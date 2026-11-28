@@ -1,4 +1,5 @@
 using Supabase.Core.Attributes;
+
 namespace Supabase.Storage;
 
 /// <summary>

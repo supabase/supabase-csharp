@@ -56,7 +56,7 @@ public class StorageFileApprovalTests : RequestApprovalFixture
     {
         this.RespondWith("{}");
         await this.Client.From("photos").Copy("cat.png", "cat.png",
-            new DestinationOptions { DestinationBucket = "archive", SourceVersionId = "version"});
+            new DestinationOptions { DestinationBucket = "archive", SourceVersionId = "version" });
         await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
     }
 

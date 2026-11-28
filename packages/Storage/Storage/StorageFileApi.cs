@@ -1148,4 +1148,3 @@ public class StorageFileApi : IStorageFileApi<FileObject>
 
     private string EscapeForRequestUrl(string key, string paramName) => PathSegment.EscapeObjectPath(this.GetFinalPath(key), paramName);
 }
-
