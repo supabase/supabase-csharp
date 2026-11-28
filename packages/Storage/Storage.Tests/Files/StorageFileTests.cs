@@ -358,7 +358,7 @@ public class StorageFileTests : StorageE2EFixture
     }
 
     [TestMethod]
-    public async Task Exists_ShouldReturnTrueForExistingFile()
+    public async Task Exists_ShouldReturnTrue_GivenExistingFile()
     {
         var names = await this.UploadThreeNumbered();
         var exists = await this.bucket.Exists(names[0]);
@@ -366,7 +366,7 @@ public class StorageFileTests : StorageE2EFixture
     }
 
     [TestMethod]
-    public async Task Exists_ShouldReturnFalseForNonExistingFile()
+    public async Task Exists_ShouldReturnFalse_GivenNonExistingFile()
     {
         var exists = await this.bucket.Exists("supabase.png");
         exists.Should().BeFalse();

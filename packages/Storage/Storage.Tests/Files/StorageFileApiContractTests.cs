@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using FluentAssertions.Execution;
@@ -584,21 +585,79 @@ public class StorageFileApiContractTests
     }
 
     [TestMethod]
-    public async Task Exists_ShouldReturnTrueForExisingFile()
+    public async Task Exists_ShouldReturnTrue_GivenExistingFile()
     {
         this.Respond($"/storage/v1/object/info/{Bucket}/a.png", "GET", 200, "{\"name\":\"a.png\"}");
         var exists = await this.client.From(Bucket).Exists("a.png");
 
         exists.Should().BeTrue();
+        var request = this.SingleRequest();
+        request.Method.Should().Be("GET");
+        request.Path.Should().Be($"/storage/v1/object/info/{Bucket}/a.png");
     }
 
     [TestMethod]
-    public async Task Exists_ShouldReturnFalseForNonExisingFile()
+    public async Task Exists_ShouldReturnTrue_GivenNullJsonSuccess()
     {
-        this.Respond($"/storage/v1/object/info/{Bucket}/a.png", "GET", 404, "{\"name\":\"a.png\"}");
+        this.Respond($"/storage/v1/object/info/{Bucket}/a.png", "GET", 200, "null");
+        (await this.client.From(Bucket).Exists("a.png")).Should().BeTrue();
+    }
+
+    [TestMethod]
+    public async Task Exists_ShouldReturnFalse_GivenNoSuchKey()
+    {
+        this.Respond($"/storage/v1/object/info/{Bucket}/a.png", "GET", 404,
+            "{\"statusCode\":\"404\",\"code\":\"NoSuchKey\",\"message\":\"Object not found\"}");
+        (await this.client.From(Bucket).Exists("a.png")).Should().BeFalse();
+    }
+
+    [TestMethod]
+    public async Task Exists_ShouldReturnFalse_GivenCodeLess404()
+    {
+        this.Respond($"/storage/v1/object/info/{Bucket}/a.png", "GET", 404, "{\"message\":\"Not found\"}");
         var exists = await this.client.From(Bucket).Exists("a.png");
 
         exists.Should().BeFalse();
+    }
+
+    [TestMethod]
+    [DataRow(401, "Unauthorized")]
+    [DataRow(403, "AccessDenied")]
+    [DataRow(404, "NoSuchBucket")]
+    [DataRow(500, "InternalError")]
+    public async Task Exists_ShouldSurfaceStorageException_GivenNonMissingError(int statusCode, string code)
+    {
+        this.Respond($"/storage/v1/object/info/{Bucket}/a.png", "GET", statusCode,
+            $"{{\"statusCode\":\"{statusCode}\",\"code\":\"{code}\",\"message\":\"Service error\"}}");
+        var act = () => this.client.From(Bucket).Exists("a.png");
+        var exception = (await act.Should().ThrowAsync<SupabaseStorageException>()).Which;
+        exception.StatusCode.Should().Be(statusCode);
+        exception.Code.Should().Be(code);
+    }
+
+    [TestMethod]
+    public async Task Exists_ShouldCancel_GivenCancelledToken()
+    {
+        this.Respond($"/storage/v1/object/info/{Bucket}/a.png", "GET", 200, "{\"name\":\"a.png\"}");
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var act = () => this.client.From(Bucket).Exists("a.png", cts.Token);
+        await act.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [TestMethod]
+    public async Task Exists_ShouldSurfaceNetworkFailure()
+    {
+        using var httpClient = new HttpClient(new FailingHandler());
+        var storage = new Client($"{this.server.Url}/storage/v1", new ClientOptions { HttpRequestClient = httpClient });
+        var act = () => storage.From(Bucket).Exists("a.png");
+        await act.Should().ThrowAsync<HttpRequestException>().WithMessage("Network failure");
+    }
+
+    private sealed class FailingHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromException<HttpResponseMessage>(new HttpRequestException("Network failure"));
     }
 
 
