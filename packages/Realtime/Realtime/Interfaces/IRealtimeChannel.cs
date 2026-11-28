@@ -313,6 +313,27 @@ public interface IRealtimeChannel
     IRealtimeChannel Register(PostgresChangesOptions postgresChangesOptions);
 
     /// <summary>
+    /// Asks the server to answer each join only once the postgres_changes listeners are streaming, and
+    /// <see cref="Subscribe"/> waits for that answer. When the listeners cannot start, Subscribe fails with the
+    /// server's reason. Needs Realtime server v2.143.2 or later.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// var channel = client.Channel("todos")
+    ///     .OnPostgresChange((_, change) => Console.WriteLine(change.Model&lt;Todo&gt;()), ListenType.Inserts);
+    /// channel.WaitForPostgresChanges();
+    /// await channel.Subscribe();
+    /// </code>
+    /// </example>
+    void WaitForPostgresChanges();
+
+    /// <summary>
+    /// Asks the server to answer each join only once the postgres_changes listeners are streaming, waiting at most <paramref name="timeout"/>.
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="timeout"/> is not a positive whole number of milliseconds.</exception>
+    void WaitForPostgresChanges(TimeSpan timeout);
+
+    /// <summary>
     /// Subscribes to a channel.
     /// </summary>
     /// <param name="timeoutMs"></param>

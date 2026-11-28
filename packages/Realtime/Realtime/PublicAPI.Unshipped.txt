@@ -16,5 +16,9 @@ Supabase.Realtime.Exceptions.FailureHint.Reason.PersistenceInvalidTtl = 10 -> Su
 Supabase.Realtime.Exceptions.FailureHint.Reason.PersistenceUnauthorized = 8 -> Supabase.Realtime.Exceptions.FailureHint.Reason
 Supabase.Realtime.Interfaces.IRealtimeBroadcast.SendPersistedAsync(string! eventName, object! payload, Supabase.Realtime.Broadcast.BroadcastPersistence! persistence, int timeoutMs = 10000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Supabase.Realtime.Interfaces.IRealtimeChannel.HttpSendPersistedAsync(string! eventName, object! payload, Supabase.Realtime.Broadcast.BroadcastPersistence! persistence, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Supabase.Realtime.Interfaces.IRealtimeChannel.WaitForPostgresChanges() -> void
+Supabase.Realtime.Interfaces.IRealtimeChannel.WaitForPostgresChanges(System.TimeSpan timeout) -> void
 Supabase.Realtime.RealtimeBroadcast<TBroadcastModel>.SendPersistedAsync(string! eventName, object! payload, Supabase.Realtime.Broadcast.BroadcastPersistence! persistence, int timeoutMs = 10000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Supabase.Realtime.RealtimeChannel.HttpSendPersistedAsync(string! eventName, object! payload, Supabase.Realtime.Broadcast.BroadcastPersistence! persistence, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Supabase.Realtime.RealtimeChannel.WaitForPostgresChanges() -> void
+Supabase.Realtime.RealtimeChannel.WaitForPostgresChanges(System.TimeSpan timeout) -> void
