@@ -11,7 +11,7 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
-using Supabase.Core;
+using Supabase.Core.ClientIdentification;
 using Supabase.Core.Diagnostics;
 using Supabase.Core.Extensions;
 using Supabase.Core.Http;
@@ -30,8 +30,6 @@ internal static class Helpers
 
     // One client per proxy object. It is freed when the proxy is.
     private static readonly ConditionalWeakTable<IWebProxy, HttpClient> ProxyClients = new();
-
-    private static readonly Guid AppSession = Guid.NewGuid();
 
     /// <summary>
     /// Resolves the client a request should be sent through, once per <see cref="Postgrest.Client"/>/<see cref="Table{TModel}"/>
@@ -71,12 +69,12 @@ internal static class Helpers
     /// <param name="serializerSettings"></param>
     /// <param name="getHeaders"></param>
     /// <param name="cancellationToken"></param>
-    /// <param name="operation">Logical operation name recorded on telemetry (select/insert/update/…).</param>
+    /// <param name="call">What the request is about (operation and table or function), recorded on telemetry.</param>
     /// <returns></returns>
-    public static async Task<ModeledResponse<T>> MakeRequestAsync<T>(ClientOptions clientOptions, HttpClient? httpClient, HttpMethod method, string url, JsonSerializerOptions serializerSettings, object? data,
-        Dictionary<string, string> headers, Func<Dictionary<string, string>>? getHeaders = null, CancellationToken cancellationToken = default, string? operation = null) where T : BaseModel, new()
+    public static async Task<ModeledResponse<T>> MakeRequestAsync<T>(ClientOptions clientOptions, HttpClient? httpClient, HttpMethod method, PostgrestCall call, string url, JsonSerializerOptions serializerSettings, object? data,
+        Dictionary<string, string> headers, Func<Dictionary<string, string>>? getHeaders = null, CancellationToken cancellationToken = default) where T : BaseModel, new()
     {
-        var baseResponse = await MakeRequestAsync(clientOptions, httpClient, method, url, serializerSettings, data, headers, cancellationToken, operation).ConfigureAwait(false);
+        var baseResponse = await MakeRequestAsync(clientOptions, httpClient, method, call, url, serializerSettings, data, headers, cancellationToken).ConfigureAwait(false);
         return new ModeledResponse<T>(baseResponse, serializerSettings, getHeaders);
     }
 
@@ -91,10 +89,10 @@ internal static class Helpers
     /// <param name="headers"></param>
     /// <param name="serializerSettings"></param>
     /// <param name="cancellationToken"></param>
-    /// <param name="operation">Logical operation name recorded on telemetry (select/insert/update/…).</param>
+    /// <param name="call">What the request is about (operation and table or function), recorded on telemetry.</param>
     /// <returns></returns>
-    public static async Task<BaseResponse> MakeRequestAsync(ClientOptions clientOptions, HttpClient? httpClient, HttpMethod method, string url, JsonSerializerOptions serializerSettings, object? data,
-        Dictionary<string, string> headers, CancellationToken cancellationToken = default, string? operation = null)
+    public static async Task<BaseResponse> MakeRequestAsync(ClientOptions clientOptions, HttpClient? httpClient, HttpMethod method, PostgrestCall call, string url, JsonSerializerOptions serializerSettings, object? data,
+        Dictionary<string, string> headers, CancellationToken cancellationToken = default)
     {
         var builder = new UriBuilder(url);
         var query = HttpUtility.ParseQueryString(builder.Query);
@@ -139,20 +137,21 @@ internal static class Helpers
                 requestMessage.Headers.TryAddWithoutValidation(kvp.Key, kvp.Value);
             }
 
+            requestMessage.Headers.AddClientInfo(typeof(Client), call.Features);
             return requestMessage;
         }
 
-        using var activity = PostgrestInstrumentation.StartHttpActivity(method, builder.Uri, operation);
+        using var activity = PostgrestInstrumentation.StartHttpActivity(method, builder.Uri, call);
         var startTimestamp = Stopwatch.GetTimestamp();
         int? statusCode = null;
         string? errorType = null;
 
-        using var timeoutCts = new CancellationTokenSource(clientOptions.Timeout ?? Timeout.InfiniteTimeSpan);
+        using var timeoutCts = clientOptions.TimeProvider.CreateCancellationTokenSource(clientOptions.Timeout ?? Timeout.InfiniteTimeSpan);
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
 
         try
         {
-            using var response = await RetryExecutor.SendAsync(httpClient ?? Client, CreateRequest, clientOptions.Retry, clientOptions.TracePropagation, clientOptions.Logger, linkedCts.Token).ConfigureAwait(false);
+            using var response = await RetryExecutor.SendAsync(httpClient ?? Client, CreateRequest, clientOptions.Retry, clientOptions.TracePropagation, clientOptions.Logger, clientOptions.TimeProvider, linkedCts.Token).ConfigureAwait(false);
             statusCode = (int) response.StatusCode;
             activity.SetHttpResponseTags(statusCode.Value);
 
@@ -187,7 +186,7 @@ internal static class Helpers
         }
         finally
         {
-            PostgrestInstrumentation.RecordRequest(method, builder.Uri, operation, statusCode, errorType, startTimestamp);
+            PostgrestInstrumentation.RecordRequest(method, builder.Uri, call, statusCode, errorType, startTimestamp);
         }
     }
 
@@ -246,22 +245,6 @@ internal static class Helpers
 
             headers.Add("Range-Unit", "items");
             headers.Add("Range", $"{rangeFrom}-{formatRangeTo}");
-        }
-
-        if (!headers.ContainsKey("X-Client-Info"))
-        {
-            try
-            {
-                // Default version to match other clients
-                // https://github.com/search?q=org%3Asupabase-community+x-client-info&type=code
-                headers.Add("X-Client-Info", Util.GetAssemblyVersion(typeof(Client)));
-            }
-            catch (Exception)
-            {
-                // Fallback for when the version can't be found
-                // e.g. running in the Unity Editor, ILL2CPP builds, etc.
-                headers.Add("X-Client-Info", $"supabase.postgrest-csharp/session-{AppSession}");
-            }
         }
 
         return headers;

@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using FluentAssertions.Execution;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.Core.Http;
 using Supabase.Functions;
@@ -139,7 +140,27 @@ public class ClientContractTests
     {
         this.RespondWith(200, "ok");
         await this.client.Invoke(FunctionName);
-        this.HeaderOf("X-Client-Info").Should().StartWith("supabase.functions-csharp/");
+        this.HeaderOf("X-Client-Info").Should().Be(Supabase.Core.Util.GetAssemblyVersion(typeof(Client)));
+    }
+
+    [TestMethod]
+    public async Task Invoke_ShouldSendTheSuppliedClientInfo_GivenOptionHeaderInAnyCasing()
+    {
+        this.RespondWith(200, "ok");
+        await this.client.Invoke(FunctionName, options: new InvokeFunctionOptions
+        {
+            Headers = new Dictionary<string, string> { { "x-client-info", "my-lib/1.0" } }
+        });
+        this.HeaderOf("X-Client-Info").Should().Be("my-lib/1.0", "an application-supplied value replaces the SDK's (client_info spec)");
+    }
+
+    [TestMethod]
+    public async Task Invoke_ShouldSendTheSuppliedClientInfo_GivenDynamicHeaders()
+    {
+        this.client.GetHeaders = () => new Dictionary<string, string> { { "X-Client-Info", "supabase-csharp/8.0.0" } };
+        this.RespondWith(200, "ok");
+        await this.client.Invoke(FunctionName);
+        this.HeaderOf("X-Client-Info").Should().Be("supabase-csharp/8.0.0", "through the umbrella client, the umbrella identifies the SDK");
     }
 
     [TestMethod]
@@ -291,6 +312,20 @@ public class ClientContractTests
             .RespondWith(Response.Create().WithStatusCode(200).WithDelay(TimeSpan.FromMilliseconds(200)));
         var act = () => this.client.Invoke(FunctionName, options: new InvokeFunctionOptions { HttpTimeout = TimeSpan.FromMilliseconds(20) });
         (await act.Should().ThrowAsync<TaskCanceledException>()).Which.InnerException.Should().BeOfType<TimeoutException>();
+    }
+
+    [TestMethod]
+    public async Task Invoke_ShouldThrowTimeoutException_GivenTheSuppliedClockReachedTheHttpTimeout()
+    {
+        this.server.Given(Request.Create().WithPath($"/functions/v1/{FunctionName}").UsingAnyMethod())
+            .RespondWith(Response.Create().WithStatusCode(200).WithDelay(TimeSpan.FromMinutes(1)));
+        var clock = new FakeTimeProvider();
+        this.client = new Client($"{this.server.Url}/functions/v1", options: new ClientOptions { TimeProvider = clock });
+        var invoke = this.client.Invoke(FunctionName, options: new InvokeFunctionOptions { HttpTimeout = TimeSpan.FromHours(1) });
+        clock.Advance(TimeSpan.FromHours(1));
+        var act = () => invoke;
+        (await act.Should().ThrowAsync<TaskCanceledException>().WaitAsync(Deadline)).Which.InnerException.Should().BeOfType<TimeoutException>(
+            "the timeout runs on the supplied clock, so an hour there outlasts a response a minute away on the system one");
     }
 
     [TestMethod]

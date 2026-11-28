@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq.Expressions;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Interfaces;
+using Supabase.Postgrest.Explain;
+using Supabase.Postgrest.GetGeoJson;
 using Supabase.Postgrest.Models;
 using Supabase.Postgrest.Responses;
 
@@ -429,6 +432,77 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     Task<TModel?> Single(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Executes the read and returns the matching rows as CSV text instead of models: a header line of column
+    /// names, then one line per row. Filters, ordering, <see cref="Limit"/>, <see cref="Offset"/> and
+    /// <see cref="Range(int, int)"/> apply as they do to <see cref="Get"/>.
+    /// </summary>
+    /// <remarks>
+    /// The text is returned exactly as PostgREST sends it, so a query that matches no row returns an empty
+    /// line without a header. <see cref="StripNulls"/> has no effect on CSV.
+    /// </remarks>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The rows as CSV text.</returns>
+    /// <exception cref="Exceptions.PostgrestException">PostgREST refuses the request.</exception>
+    /// <example>
+    /// <code>
+    /// var csv = await client.Table&lt;Movie&gt;().Order(x =&gt; x.Id, Ordering.Ascending).Range(0, 99).GetCsvAsync();
+    /// await File.WriteAllTextAsync("movies.csv", csv);
+    /// </code>
+    /// </example>
+    Task<string> GetCsvAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Executes the read and returns the matching rows as a GeoJSON <c>FeatureCollection</c>: one feature per row,
+    /// holding the row's geometry and its other selected columns as the model. Filters, ordering,
+    /// <see cref="Limit"/>, <see cref="Offset"/> and <see cref="Range(int, int)"/> apply as they do to <see cref="Get"/>.
+    /// </summary>
+    /// <remarks>
+    /// PostgREST builds the collection with PostGIS, so the database needs the <c>postgis</c> extension and the
+    /// relation a geometry column; the first geometry column becomes each feature's geometry.
+    /// The models are attached to the table, like those <see cref="Get"/> returns. <see cref="StripNulls"/> has no effect on GeoJSON.
+    /// </remarks>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The rows as GeoJSON features.</returns>
+    /// <exception cref="Exceptions.PostgrestException">PostgREST refuses the request, for example
+    /// <see cref="Exceptions.FailureHint.Reason.UndefinedFunction"/> when PostGIS is not installed.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var shops = await client.Table<Shop>().Select("id,address,location").GetGeoJsonAsync();
+    /// foreach (var shop in shops.Features)
+    ///     Console.WriteLine($"{shop.Properties.Address}: {shop.Geometry}");
+    /// ]]></code>
+    /// </example>
+    Task<GeoJsonFeatureCollection<TModel>> GetGeoJsonAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the Postgres execution plan of the read instead of its rows, as the JSON output of
+    /// <c>EXPLAIN (FORMAT JSON)</c>: an array holding one plan object, whose <c>Plan</c> is the root node.
+    /// Filters, ordering, <see cref="Limit"/>, <see cref="Offset"/> and <see cref="Range(int, int)"/> shape the
+    /// planned query as they do for <see cref="Get"/>.
+    /// </summary>
+    /// <remarks>
+    /// PostgREST serves plans only when its <c>db-plan-enabled</c> setting is on, which is not the default: run
+    /// <c>alter role authenticator set pgrst.db_plan_enabled to 'true'; notify pgrst, 'reload config';</c>.
+    /// A plan reveals details of the database, so enable it outside production, or restrict it with a
+    /// pre-request function. The root node is the aggregate PostgREST wraps around the query.
+    /// </remarks>
+    /// <param name="options">The extra details to include. None by default.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The plan, as Postgres reports it.</returns>
+    /// <exception cref="Exceptions.PostgrestException">PostgREST does not serve plans
+    /// (<see cref="Exceptions.FailureHint.Reason.MediaTypeNotAcceptable"/>), or refuses the request.</exception>
+    /// <example>
+    /// <code>
+    /// var plan = await client.Table&lt;Movie&gt;()
+    ///     .Filter("name", Operator.Equals, "Alien")
+    ///     .ExplainAsync(new ExplainOptions { Analyze = true });
+    /// var root = plan[0].GetProperty("Plan");
+    /// Console.WriteLine($"{root.GetProperty("Node Type")} in {plan[0].GetProperty("Execution Time")} ms");
+    /// </code>
+    /// </example>
+    Task<JsonElement> ExplainAsync(ExplainOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Executes a read that must match exactly one row, and returns that row. The server enforces the count
     /// by answering with a single object, so a query that matches no row or several rows throws.
     /// </summary>
@@ -483,6 +557,33 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// </code>
     /// </example>
     IPostgrestTable<TModel> MaxAffected(int rows);
+
+    /// <summary>
+    /// Runs the next request as a dry run: PostgREST executes it, then rolls its transaction back instead of
+    /// committing. The response still carries what the request would have returned, after row level security,
+    /// triggers and constraints ran, but no row is inserted, updated or deleted.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Sends <c>Prefer: tx=rollback</c>. PostgREST honors it only when its <c>db-tx-end</c> setting allows an
+    /// override, for example <c>alter role authenticator set pgrst.db_tx_end to 'commit-allow-override'; notify pgrst, 'reload config';</c>.
+    /// </para>
+    /// <para>
+    /// Warning: with the default <c>db-tx-end</c> of <c>commit</c>, PostgREST ignores the preference and commits
+    /// the change silently. Nothing in the answer reports it as an error, so enable the setting before relying on a dry run.
+    /// </para>
+    /// <para>
+    /// Applies only to the next request, whatever its terminal. It does not group several requests into one
+    /// transaction: use a database function for that.
+    /// </para>
+    /// </remarks>
+    /// <example>
+    /// <code><![CDATA[
+    /// var wouldInsert = await client.Table<Movie>().DryRun().Insert(new Movie { Name = "Alien" });
+    /// Console.WriteLine(wouldInsert.Model!.Id);
+    /// ]]></code>
+    /// </example>
+    IPostgrestTable<TModel> DryRun();
 
     /// <summary>
     /// Leaves null values out of the returned rows. Needs PostgREST 11.2 or later.

@@ -15,14 +15,16 @@ using Supabase.Core.Attributes;
 using Supabase.Core.Extensions;
 using Supabase.Postgrest.Attributes;
 using Supabase.Postgrest.BulkWrite;
+using Supabase.Postgrest.Common;
 using Supabase.Postgrest.Exceptions;
+using Supabase.Postgrest.Explain;
 using Supabase.Postgrest.Extensions;
+using Supabase.Postgrest.GetGeoJson;
 using Supabase.Postgrest.Interfaces;
 using Supabase.Postgrest.LimitAffectedRows;
 using Supabase.Postgrest.Linq;
 using Supabase.Postgrest.Models;
 using Supabase.Postgrest.Responses;
-using Supabase.Postgrest.SingleOrThrow;
 using static Supabase.Postgrest.Constants;
 
 namespace Supabase.Postgrest;
@@ -76,6 +78,8 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     private RowRepresentation representation = RowRepresentation.Default;
 
     private AffectedRowsLimit? affectedRowsLimit;
+
+    private bool dryRun;
 
     #endregion
 
@@ -463,6 +467,15 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
 
 
     /// <inheritdoc />
+    [ImplementedCapability("database.using_modifiers.dry_run")]
+    public IPostgrestTable<TModel> DryRun()
+    {
+        this.dryRun = true;
+        return this;
+    }
+
+
+    /// <inheritdoc />
     [ImplementedCapability("database.using_modifiers.strip_nulls")]
     public IPostgrestTable<TModel> StripNulls()
     {
@@ -677,6 +690,44 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
                 StatusCode = (int) HttpStatusCode.NotAcceptable,
                 Reason = FailureHint.Reason.UnexpectedRowCount
             };
+
+    /// <inheritdoc />
+    [ImplementedCapability("database.using_modifiers.format_csv")]
+    public async Task<string> GetCsvAsync(CancellationToken cancellationToken = default)
+    {
+        this.method = HttpMethod.Get;
+        this.representation = this.representation.AsCsv();
+        var request = this.Send(this.method, null, null, cancellationToken);
+        this.Clear();
+        return (await request.ConfigureAwait(false)).Content!;
+    }
+
+    /// <inheritdoc />
+    [ImplementedCapability("database.using_modifiers.format_geojson")]
+    public async Task<GeoJsonFeatureCollection<TModel>> GetGeoJsonAsync(CancellationToken cancellationToken = default)
+    {
+        this.method = HttpMethod.Get;
+        this.representation = this.representation.AsGeoJson();
+        var request = this.Send(this.method, null, null, cancellationToken);
+        this.Clear();
+        var collection = Helpers.DeserializeBody<GeoJsonFeatureCollection<TModel>>(await request.ConfigureAwait(false), this.serializerSettings)!;
+        foreach (var feature in collection.Features)
+            feature.Properties.AttachTo(this.BaseUrl, this.options, this.GetHeaders);
+        return collection;
+    }
+
+    /// <inheritdoc />
+    [ImplementedCapability("database.using_modifiers.explain")]
+    public async Task<JsonElement> ExplainAsync(ExplainOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        this.method = HttpMethod.Get;
+        var request = this.Send(this.method, null, PlanRequestHeaders(options ?? new ExplainOptions()), cancellationToken);
+        this.Clear();
+        return Helpers.DeserializeBody<JsonElement>(await request.ConfigureAwait(false), this.serializerSettings);
+    }
+
+    private static Dictionary<string, string> PlanRequestHeaders(ExplainOptions options) =>
+        new() { ["Accept"] = options.MediaType };
 
     /// <inheritdoc />
     [ImplementedCapability("database.using_modifiers.request_cancellation", "Every terminal (Get/Insert/Update/Delete/Single/Count) accepts a CancellationToken.")]
@@ -978,6 +1029,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         this.onConflict = null;
         this.representation = RowRepresentation.Default;
         this.affectedRowsLimit = null;
+        this.dryRun = false;
     }
 
 
@@ -1015,6 +1067,9 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         }
 
         this.affectedRowsLimit?.ApplyTo(method, requestHeaders);
+        this.RequestRollbackOnDryRun(requestHeaders);
+
+        this.representation.ApplyTo(requestHeaders);
 
         var url = this.GenerateUrl();
         var preparedData = this.PrepareRequestData(data, isInsert, isUpdate, isUpsert);
@@ -1027,9 +1082,9 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
             $"Headers:\n\t{JsonSerializer.Serialize(requestHeaders, PostgrestSerializerOptions.Passthrough)}\n" +
             $"Data:\n\t{JsonSerializer.Serialize(preparedData, PostgrestSerializerOptions.Passthrough)}");
 
-        var operation = PostgrestInstrumentation.ResolveOperation(method, isInsert, isUpdate, isUpsert);
-        return Helpers.MakeRequestAsync(this.options, this.httpClient, method, url, this.serializerSettings, preparedData, requestHeaders,
-            cancellationToken, operation);
+        var call = PostgrestCall.OnTable(PostgrestInstrumentation.ResolveOperation(method, isInsert, isUpdate, isUpsert), this.TableName);
+        return Helpers.MakeRequestAsync(this.options, this.httpClient, method, call, url, this.serializerSettings, preparedData, requestHeaders,
+            cancellationToken);
     }
 
     private Task<ModeledResponse<TU>> Send<TU>(HttpMethod method, object? data,
@@ -1043,6 +1098,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
             requestHeaders = this.GetHeaders().MergeLeft(requestHeaders);
 
         this.affectedRowsLimit?.ApplyTo(method, requestHeaders);
+        this.RequestRollbackOnDryRun(requestHeaders);
 
         this.representation.ApplyTo(requestHeaders);
 
@@ -1058,8 +1114,14 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
             $"Headers:\n\t{JsonSerializer.Serialize(requestHeaders, PostgrestSerializerOptions.Passthrough)}\n" +
             $"Data:\n\t{JsonSerializer.Serialize(preparedData, PostgrestSerializerOptions.Passthrough)}");
 
-        var operation = PostgrestInstrumentation.ResolveOperation(method, isInsert, isUpdate, isUpsert);
-        return Helpers.MakeRequestAsync<TU>(this.options, this.httpClient, method, url, this.serializerSettings, preparedData, requestHeaders, this.GetHeaders, cancellationToken, operation);
+        var call = PostgrestCall.OnTable(PostgrestInstrumentation.ResolveOperation(method, isInsert, isUpdate, isUpsert), this.TableName);
+        return Helpers.MakeRequestAsync<TU>(this.options, this.httpClient, method, call, url, this.serializerSettings, preparedData, requestHeaders, this.GetHeaders, cancellationToken);
+    }
+
+    private void RequestRollbackOnDryRun(Dictionary<string, string> headers)
+    {
+        if (this.dryRun)
+            PreferHeader.Append(headers, "tx=rollback");
     }
 
     private void SpecifyColumnsOfBulkRows(object? preparedData)

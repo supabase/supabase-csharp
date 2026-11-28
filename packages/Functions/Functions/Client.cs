@@ -11,8 +11,8 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
-using Supabase.Core;
 using Supabase.Core.Attributes;
+using Supabase.Core.ClientIdentification;
 using Supabase.Core.Diagnostics;
 using Supabase.Core.Extensions;
 using Supabase.Core.Http;
@@ -203,8 +203,6 @@ public partial class Client : IFunctionsClient
             headers["Authorization"] = $"Bearer {bearerToken}";
         }
 
-        headers["X-Client-Info"] = Util.GetAssemblyVersion(typeof(Client));
-
         var region = options.FunctionRegion ?? this.region;
         if (region != FunctionRegion.Any)
         {
@@ -218,12 +216,12 @@ public partial class Client : IFunctionsClient
         int? statusCode = null;
         string? errorType = null;
 
-        using var timeoutCts = new CancellationTokenSource(options.HttpTimeout);
+        using var timeoutCts = this.Options.TimeProvider.CreateCancellationTokenSource(options.HttpTimeout);
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
 
         try
         {
-            var response = await RetryExecutor.SendAsync(this.httpClient, () => BuildRequestMessage(options, headers, uri), this.Options.Retry, this.Options.TracePropagation, this.Options.Logger, completionOption, linkedCts.Token).ConfigureAwait(false);
+            var response = await RetryExecutor.SendAsync(this.httpClient, () => BuildRequestMessage(options, headers, uri), this.Options.Retry, this.Options.TracePropagation, this.Options.Logger, this.Options.TimeProvider, completionOption, linkedCts.Token).ConfigureAwait(false);
             statusCode = (int) response.StatusCode;
             var isRelayError = response.Headers.Contains("x-relay-error");
             activity.SetHttpResponseTags(statusCode.Value);
@@ -327,6 +325,7 @@ public partial class Client : IFunctionsClient
             }
         }
 
+        request.Headers.AddClientInfo(typeof(Client));
         return request;
     }
 }

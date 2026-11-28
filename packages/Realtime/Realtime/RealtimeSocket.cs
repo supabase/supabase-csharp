@@ -2,13 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using System.Net.NetworkInformation;
 using System.Net.WebSockets;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Supabase.Core.ClientIdentification;
 using Supabase.Core.Extensions;
 using Supabase.Core.Logging;
+using Supabase.Realtime.Broadcast;
 using Supabase.Realtime.Exceptions;
 using Supabase.Realtime.HttpSend;
 using Supabase.Realtime.Interfaces;
@@ -44,7 +47,7 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
             {
                 { "token", this.options.Parameters.Token },
                 { "apikey", this.options.Parameters.ApiKey },
-                { "vsn", "1.0.0" }
+                { "vsn", Core.Helpers.GetMappedToAttr(this.options.ProtocolVersion).Mapping }
             };
 
             return string.Format($"{this.endpoint}?{Utils.QueryString(parameters)}");
@@ -56,9 +59,22 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
 
     /// <summary>
     /// Shortcut property that merges <see cref="GetHeaders"/> with <see cref="options"/>
-    /// Headers specified in <see cref="options"/> take precedence over <see cref="GetHeaders"/>
+    /// Headers specified in <see cref="options"/> take precedence over <see cref="GetHeaders"/>.
+    /// The SDK's <c>X-Client-Info</c> is added unless one of them supplies it.
     /// </summary>
-    internal Dictionary<string, string> Headers => this.GetHeaders != null ? this.GetHeaders().MergeLeft(this.options.Headers) : this.options.Headers;
+    internal Dictionary<string, string> Headers => WithClientInfo(this.GetHeaders != null
+        ? this.GetHeaders().MergeLeft(this.options.Headers)
+        : new Dictionary<string, string>(this.options.Headers));
+
+    private static Dictionary<string, string> WithClientInfo(Dictionary<string, string> headers)
+    {
+        if (!headers.Keys.Any(IsClientInfo))
+            headers[ClientInfoHeader.Name] = ClientInfoHeader.Of(typeof(Client));
+        return headers;
+    }
+
+    private static bool IsClientInfo(string headerName) =>
+        string.Equals(headerName, ClientInfoHeader.Name, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Reports each heartbeat to the owning client.
@@ -71,7 +87,6 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
     private readonly HandlerCollection<IRealtimeSocket.ErrorEventHandler> errorEventHandlers = new();
 
     private readonly string endpoint;
-    private const string LogComponent = "Supabase.Realtime";
     private const long NotWaiting = long.MaxValue;
     private static readonly TimeSpan NetworkWakeSpacing = TimeSpan.FromSeconds(2);
 
@@ -79,7 +94,7 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
     private readonly IWebsocketClient connection;
     private readonly HttpBroadcaster httpBroadcaster;
 
-    private CancellationTokenSource? heartbeatTokenSource;
+    private ITimer? heartbeatTimer;
 
     private bool hasSuccessfullyConnectedOnce;
     private bool hasPendingHeartbeat;
@@ -93,9 +108,9 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
     private bool isOpen;
     private bool disconnectRequested;
     private int reconnectionAttempts = 0;
-    private readonly Timer reconnectTimer;
+    private readonly ITimer reconnectTimer;
     private readonly object reconnectLock = new();
-    private readonly Stopwatch attemptClock = new();
+    private long? attemptStartedAt;
     private long reconnectDueAt = NotWaiting;
     private Action stopWatchingNetworkPath = () => { };
 
@@ -109,23 +124,20 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
         this.endpoint = $"{endpoint}/{TransportWebsocket}";
         this.options = options;
 
-        if (!options.Headers.ContainsKey("X-Client-Info"))
-            options.Headers.Add("X-Client-Info", Core.Util.GetAssemblyVersion(typeof(Client)));
-
         this.connection = (options.WebSocketFactory ?? DefaultWebSocketFactory.Instance)
             .Create(new Uri(this.EndpointUrl), () => this.Headers);
         this.httpBroadcaster = new HttpBroadcaster(endpoint, options, () => this.Headers);
-        this.reconnectTimer = new Timer(_ => this.Reconnect());
+        this.reconnectTimer = options.TimeProvider.CreateTimer(_ => this.Reconnect(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
-    Task IRealtimeSocket.HttpSendAsync(RealtimeChannel channel, string eventName, object payload, CancellationToken cancellationToken) =>
-        this.httpBroadcaster.SendAsync(channel, eventName, payload, cancellationToken);
+    Task IRealtimeSocket.HttpSendAsync(RealtimeChannel channel, string eventName, object payload, BroadcastPersistence? persistence, CancellationToken cancellationToken) =>
+        this.httpBroadcaster.SendAsync(channel, eventName, payload, persistence, cancellationToken);
 
     void IDisposable.Dispose()
     {
         this.disconnectRequested = true;
         this.stopWatchingNetworkPath();
-        this.heartbeatTokenSource?.Cancel();
+        this.StopHeartbeat();
         this.DisposeConnection();
     }
 
@@ -167,7 +179,7 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
     {
         this.disconnectRequested = true;
         this.stopWatchingNetworkPath();
-        this.heartbeatTokenSource?.Cancel();
+        this.StopHeartbeat();
         this.connection.IsReconnectionEnabled = false;
         this.connection.Stop(code, reason);
     }
@@ -304,12 +316,20 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
         Debugger.Instance.Log(this,
             $"Socket Push [topic: {data.Topic}, event: {data.Event}, ref: {data.Ref}]:\n\t{JsonSerializer.Serialize(data.Payload, new JsonSerializerOptions { WriteIndented = true })}");
 
-        var task = new Task(() => this.options.Encode!(data, encoded => this.connection.Send(encoded)));
+        var task = new Task(() => this.Write(data));
 
         if (this.connection.IsRunning)
             task.Start();
         else
             this.buffer.Add(task);
+    }
+
+    private void Write(SocketRequest data)
+    {
+        if (data.Payload is BinaryBroadcast broadcast)
+            this.connection.Send(WireFrame.UserBroadcastPush(data.JoinRef!, data.Ref!, data.Topic!, broadcast));
+        else
+            this.options.Encode!(data, encoded => this.connection.Send(this.options.ProtocolVersion == ProtocolVersion.V2 ? WireFrame.ToTextFrame(encoded) : encoded));
     }
 
     /// <summary>
@@ -351,7 +371,7 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
 
             this.hasPendingHeartbeat = false;
             Debugger.Instance.Log(this, "Socket Heartbeat Timeout: Attempting to re-establish a connection.");
-            this.options.Logger.BackgroundWorkEvent(LogComponent, "heartbeat timed out, reconnecting");
+            this.options.Logger.BackgroundWorkEvent(RealtimeLogging.Category, "heartbeat timed out, reconnecting");
             this.OnHeartbeat?.Invoke(HeartbeatStatus.Timeout, null);
             _ = this.connection.Reconnect();
             return;
@@ -386,12 +406,9 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
         this.isReconnecting = false;
 
         Debugger.Instance.Log(this, $"Socket Connected to: {this.EndpointUrl}");
-        this.options.Logger.BackgroundWorkEvent(LogComponent, "connected");
+        this.options.Logger.BackgroundWorkEvent(RealtimeLogging.Category, "connected");
 
-        this.heartbeatTokenSource?.Cancel();
-        this.hasPendingHeartbeat = false;
-        this.heartbeatTokenSource = new CancellationTokenSource();
-        Task.Run(this.EmitHeartbeat, this.heartbeatTokenSource.Token);
+        this.StartHeartbeat();
 
         // Send any pending `Push` messages that were queued while socket was disconnected.
         this.FlushBuffer();
@@ -400,14 +417,30 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
         this.NotifySocketStateChange(SocketState.Open);
     }
 
-    private async Task EmitHeartbeat()
+    private void StartHeartbeat()
     {
-        while (this.heartbeatTokenSource is { IsCancellationRequested: false })
+        lock (this.heartbeatLock)
         {
-            lock (this.heartbeatLock)
-                this.SendHeartbeat();
-            await Task.Delay(this.options.HeartbeatInterval, this.heartbeatTokenSource.Token);
+            this.heartbeatTimer?.Dispose();
+            this.hasPendingHeartbeat = false;
+            this.heartbeatTimer = this.options.TimeProvider.CreateTimer(_ => Debugger.Instance.Guard(this, this.EmitHeartbeat), null,
+                TimeSpan.Zero, this.options.HeartbeatInterval);
         }
+    }
+
+    private void StopHeartbeat()
+    {
+        lock (this.heartbeatLock)
+        {
+            this.heartbeatTimer?.Dispose();
+            this.heartbeatTimer = null;
+        }
+    }
+
+    private void EmitHeartbeat()
+    {
+        lock (this.heartbeatLock)
+            this.SendHeartbeat();
     }
 
     internal void Probe() => Task.Run(this.ProbeAsync);
@@ -427,7 +460,7 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
             this.probedHeartbeatRef = probed;
         }
 
-        await Task.Delay(this.options.ProbeTimeout);
+        await this.options.TimeProvider.Delay(this.options.ProbeTimeout).ConfigureAwait(false);
 
         lock (this.heartbeatLock)
         {
@@ -447,7 +480,7 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
     private void HandleSocketReconnectionHappened(ReconnectionInfo reconnectionInfo)
     {
         Debugger.Instance.Log(this, $"Socket Reconnection: {reconnectionInfo.Type}");
-        this.options.Logger.BackgroundWorkEvent(LogComponent, $"reconnection {reconnectionInfo.Type}");
+        this.options.Logger.BackgroundWorkEvent(RealtimeLogging.Category, $"reconnection {reconnectionInfo.Type}");
 
         if (this.disconnectRequested)
         {
@@ -468,7 +501,7 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
     private void HandleSocketDisconnectionHappened(DisconnectionInfo disconnectionInfo)
     {
         Debugger.Instance.Log(this, $"Socket Disconnection: {disconnectionInfo.Type}", disconnectionInfo.Exception);
-        this.options.Logger.BackgroundWorkEvent(LogComponent, $"disconnected ({disconnectionInfo.Type})");
+        this.options.Logger.BackgroundWorkEvent(RealtimeLogging.Category, $"disconnected ({disconnectionInfo.Type})");
 
         if (disconnectionInfo.Type != DisconnectionType.Error)
             this.MarkAttemptStarted();
@@ -489,14 +522,18 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
     /// Parses a received socket message into a non-generic type.
     /// </summary>
     /// <param name="args"></param>
-    private void HandleSocketMessage(ResponseMessage args)
+    private void HandleSocketMessage(ResponseMessage args) => Debugger.Instance.Guard(this, () =>
     {
-        Debugger.Instance.Guard(this, () => this.options.Decode!(args.Text, decoded =>
+        byte[]? binaryPayload = null;
+        var message = args.MessageType == WebSocketMessageType.Binary
+            ? WireFrame.ToMessage(args.Binary!, out binaryPayload)
+            : this.options.ProtocolVersion == ProtocolVersion.V2 ? WireFrame.ToMessage(args.Text!) : args.Text!;
+        this.options.Decode!(message, decoded =>
         {
             Debugger.Instance.Log(this, $"Socket Message Received:\n\t{args.Text}");
 
             // Send Separate heartbeat event
-            if (decoded!.Ref == this.pendingHeartbeatRef)
+            if (decoded!.Ref != null && decoded.Ref == this.pendingHeartbeatRef)
             {
                 this.hasPendingHeartbeat = false;
                 var status = decoded.Payload?.Status == PhoenixStatusOk ? HeartbeatStatus.Ok : HeartbeatStatus.Error;
@@ -505,10 +542,11 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
                 return;
             }
 
-            decoded.Json = args.Text;
+            decoded.Json = message;
+            decoded.BinaryPayload = binaryPayload;
             this.NotifyMessageReceived(decoded);
-        }));
-    }
+        });
+    });
 
     /// <summary>
     /// Handles socket errors, increments reconnection count if a connection has been established at least once.
@@ -528,13 +566,13 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
                     var delay = new TimeSpan(Math.Max(0, this.options.ReconnectAfterInterval(++this.reconnectionAttempts).Ticks));
                     lock (this.reconnectLock)
                     {
-                        this.reconnectDueAt = this.attemptClock.Elapsed.Ticks + delay.Ticks;
+                        this.reconnectDueAt = this.SinceAttemptStarted.Ticks + delay.Ticks;
                         this.reconnectTimer.Change(delay, Timeout.InfiniteTimeSpan);
                     }
 
                     var nextInterval = DateTime.Now.Add(delay);
                     Debugger.Instance.Log(this, $"Next reconnection attempt will occur at: {nextInterval}");
-                    this.options.Logger.BackgroundWorkEvent(LogComponent, "reconnection attempt scheduled");
+                    this.options.Logger.BackgroundWorkEvent(RealtimeLogging.Category, "reconnection attempt scheduled");
                     break;
                 }
             case false when disconnectionInfo is { Exception: not RealtimeException }:
@@ -550,13 +588,16 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
             _ = this.connection.Reconnect();
     }
 
+    private TimeSpan SinceAttemptStarted =>
+        this.attemptStartedAt is { } startedAt ? this.options.TimeProvider.GetElapsedTime(startedAt) : TimeSpan.Zero;
+
     private void MarkAttemptStarted()
     {
         lock (this.reconnectLock)
         {
             this.reconnectDueAt = NotWaiting;
             this.reconnectTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
-            this.attemptClock.Restart();
+            this.attemptStartedAt = this.options.TimeProvider.GetTimestamp();
         }
     }
 
@@ -567,7 +608,7 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
             if (this.reconnectDueAt != NotWaiting)
             {
                 var wakeAt = Math.Min(this.reconnectDueAt, NetworkWakeSpacing.Ticks);
-                this.reconnectTimer.Change(new TimeSpan(Math.Max(0, wakeAt - this.attemptClock.Elapsed.Ticks)), Timeout.InfiniteTimeSpan);
+                this.reconnectTimer.Change(new TimeSpan(Math.Max(0, wakeAt - this.SinceAttemptStarted.Ticks)), Timeout.InfiniteTimeSpan);
             }
         }
     }
