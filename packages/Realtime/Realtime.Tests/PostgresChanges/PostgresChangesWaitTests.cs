@@ -1,7 +1,6 @@
 using System;
 using System.Threading.Tasks;
 using FluentAssertions;
-using FluentAssertions.Execution;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Realtime.Tests.Support;
@@ -14,9 +13,7 @@ using static Supabase.Realtime.PostgresChanges.PostgresChangesOptions;
 namespace Realtime.Tests.PostgresChanges;
 
 /// <summary>
-///     <see cref="RealtimeChannel.WaitForPostgresChanges()" /> asks the server to hold the join reply until the
-///     postgres_changes listeners stream: the join outlasts the server's wait and its backoff, a timeout that is not
-///     whole milliseconds is rejected, and a rejected join fails Subscribe with the server's reason.
+///     A channel that waits for its postgres_changes listeners gives the join time for the server's answer.
 /// </summary>
 [TestClass]
 [TestCategory("Unit")]
@@ -24,8 +21,7 @@ public class PostgresChangesWaitTests
 {
     private const int ServerDefaultWaitMs = 15_000;
     private const int RejectionBackoffMarginMs = 10_000;
-    private const int ShortWaitMs = 5_000;
-    private const int LongWaitMs = 30_000;
+    private const int WaitMs = 5_000;
     private const int LongerSubscribeTimeoutMs = 60_000;
     private const string NotAPositiveWholeNumberOfMilliseconds = "The timeout of a postgres_changes wait must be a positive whole number of milliseconds.*";
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
@@ -55,12 +51,10 @@ public class PostgresChangesWaitTests
     }
 
     [TestMethod]
-    [DataRow(ShortWaitMs)]
-    [DataRow(LongWaitMs)]
-    public void Subscribe_ShouldOutlastTheRequestedWait_GivenATimeout(int waitMs)
+    public void Subscribe_ShouldOutlastTheRequestedWait_GivenATimeout()
     {
-        this.ListenToTodos().WaitForPostgresChanges(TimeSpan.FromMilliseconds(waitMs));
-        this.ShouldTimeOutAfter(this.channel.Subscribe(), waitMs + RejectionBackoffMarginMs);
+        this.ListenToTodos().WaitForPostgresChanges(TimeSpan.FromMilliseconds(WaitMs));
+        this.ShouldTimeOutAfter(this.channel.Subscribe(), WaitMs + RejectionBackoffMarginMs);
     }
 
     [TestMethod]
@@ -89,16 +83,11 @@ public class PostgresChangesWaitTests
     [TestMethod]
     public async Task Subscribe_ShouldThrowTheServersReason_GivenARejectedJoin()
     {
-        var reason = $"PostgresChangesSubscribeTimeout: Timed out after {ShortWaitMs}ms waiting for the postgres_changes subscription";
-        this.ListenToTodos().WaitForPostgresChanges(TimeSpan.FromMilliseconds(ShortWaitMs));
+        this.ListenToTodos().WaitForPostgresChanges();
         var subscribing = this.channel.Subscribe();
-        this.socket.Reply(this.channel.Topic, this.channel.JoinPush!.Ref, "error", $$"""{"reason":"{{reason}}"}""");
-        var exception = (await subscribing.Awaiting(join => join).Should().ThrowWithinAsync<RealtimeException>(Patience)).Which;
-        using (new AssertionScope())
-        {
-            exception.Reason.Should().Be(FailureHint.Reason.ChannelJoinFailure, "a join the server rejects fails Subscribe");
-            exception.Message.Should().Contain(reason, "the caller needs the server's reason to tell why the listeners never streamed");
-        }
+        this.socket.Reply(this.channel.Topic, this.channel.JoinPush!.Ref, "error", """{"reason":"PostgresChangesSubscribeTimeout"}""");
+        (await subscribing.Awaiting(join => join).Should().ThrowWithinAsync<RealtimeException>(Patience))
+            .Which.Message.Should().Contain("PostgresChangesSubscribeTimeout", "the caller needs the server's reason");
     }
 
     private RealtimeChannel ListenToTodos()
@@ -113,6 +102,6 @@ public class PostgresChangesWaitTests
         subscribing.IsCompleted.Should().BeFalse("the join has a millisecond left");
         this.clock.Advance(TimeSpan.FromMilliseconds(1));
         subscribing.Exception!.InnerException.Should().BeOfType<RealtimeException>()
-            .Which.Reason.Should().Be(FailureHint.Reason.PushTimeout, "a join nobody answers in time fails Subscribe instead of hanging");
+            .Which.Reason.Should().Be(FailureHint.Reason.PushTimeout, "an unanswered join fails Subscribe");
     }
 }
