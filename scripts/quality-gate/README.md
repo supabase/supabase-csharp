@@ -31,7 +31,7 @@ Requirements: `dotnet`, `jq`, and `git`. For the E2E stage, a running Supabase s
 
 | id | Stage                      | Kind   | What it checks                                                                                                                                        |
 |----|----------------------------|--------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1a | Build (analyzers)          | block  | `dotnet build -c Release --no-incremental`. Warning count per package must not exceed its baseline.                                                   |
+| 1a | Build (analyzers)          | block  | `dotnet build -c Release --no-incremental`. Warning count per package must not exceed its baseline. Packing validates each package against its last NuGet release (see below). |
 | 1b | Format + naming            | block¹ | `dotnet format --verify-no-changes` on **changed** files only (whitespace + IDE1006 naming).                                                          |
 | 2  | Inner loop / Tests         | block  | `--fast`: unit + contract (`TestCategory!=E2E`). Full: a hermetic run (`!=E2E`) then an E2E run (`=E2E`), each test once. A run that executed **zero** tests FAILs. |
 | 2b | Coverage (line)            | block  | Line coverage of the hermetic (unit+contract) run must not drop below baseline. Full-suite coverage is shown for info, not gated.                     |
@@ -130,6 +130,27 @@ Locally, from a regular checkout:
 Inside a `git worktree`, `--since` finds no changed files (Stryker's git library does not
 resolve the worktree's `.git` file), so name the changed files instead:
 `dotnet stryker -m '**/<File>.cs' -m '**/<Other>.cs'`.
+
+## Package validation
+
+Every build packs (`GeneratePackageOnBuild`), and every pack compares the package with the
+version in `PackageValidationBaselineVersion` (`Directory.Build.targets`), the last one on
+NuGet. A removed or changed public member, a dropped target framework or a breaking
+dependency change fails the build (`CP0001`, `CP0002`, …), so stage 1a FAILs.
+
+`PublicAPI.*.txt` (stages 5a and 5) tracks the declared surface as text. Package validation
+compares the compiled packages, so it also sees changes the text doesn't show.
+
+An intended break is accepted by committing the suppression file it generates beside the
+project, so the acceptance is reviewed like any other change:
+
+```sh
+dotnet build packages/<Name>/<Name> -c Release -p:ApiCompatGenerateSuppressionFile=true
+```
+
+After a release is published, `release.yml` (`mark-api-shipped`) moves the baseline to that
+release and deletes the suppression files, which the new baseline makes unnecessary. It can't
+happen earlier: the release commit already carries the new version, which isn't on NuGet yet.
 
 ## Testing the gate itself
 
