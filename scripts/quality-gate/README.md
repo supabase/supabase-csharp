@@ -144,7 +144,8 @@ FIXTURE_KEEP=1 ./scripts/quality-gate/fixtures/run-fixtures.sh   # keep work dir
 ```
 
 Change the gate's behavior → add or update the fixture that pins it. A behavior with no
-fixture is untested.
+fixture is untested. CI runs all four suites (this one, `fixtures-baseline-tightened`,
+`fixtures-changed-areas`, `fixtures-mark-api`) on any change under `scripts/quality-gate/`.
 
 ## Baselines only tighten
 
@@ -164,6 +165,7 @@ a looser one can only come from a hand edit.
 |----------|---------------------------------------------------------------------------|------------------------------------------------------|
 | `code`   | anything but `sdk-compliance.yaml`, `CHANGELOG.md`, `.gate-baseline.json` | the full gate                                        |
 | `csharp` | a `.cs` file                                                              | mutation, annotation validation, format, matrix sync |
+| `gate`   | a file under `scripts/quality-gate/`                                      | the gate's own test suites (`Gate self-tests`)       |
 
 The decision comes from the files alone, never from the PR's author, title, branch or
 commit message: those are chosen by whoever opens the PR, so skipping on them would let
