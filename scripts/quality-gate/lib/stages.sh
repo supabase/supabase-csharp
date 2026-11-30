@@ -173,12 +173,15 @@ stage_format() {
 # TestCategory!=E2E also admits uncategorised tests deliberately: the
 # TestConventions guardrails fail on anything uncategorised, so it surfaces as a
 # red test rather than being silently filtered away.
+#
+# Packages run in parallel (for_each_package_in_parallel); rows are still added in
+# package order, so the report doesn't depend on which run finishes first.
 stage_inner_loop() {
   local i log sum ff
+  for_each_package_in_parallel run_inner_loop
   for i in "${!PKG_DIR[@]}"; do
     _use_pkg "$i"
-    log="$LOGS/2-inner-loop.log"
-    run "$log" dotnet test "$TEST_PROJECT" -c Release --no-build --filter "TestCategory!=E2E" -v minimal
+    log="$LOGS/2-inner-loop.log"; RC="$(cat "$LOGS/2-inner-loop.rc")"
     sum="$(grep -E '^(Passed!|Failed!)' "$log" 2>/dev/null | tail -n1 || true)"
     # An empty run is checked BEFORE the exit code: `dotnet test` exits 0 when the
     # filter matches no tests on current SDKs, so a zero exit with zero tests would
@@ -195,6 +198,28 @@ stage_inner_loop() {
     fi
   done
 }
+
+run_inner_loop() {
+  run "$LOGS/2-inner-loop.log" dotnet test "$TEST_PROJECT" -c Release --no-build --filter "TestCategory!=E2E" -v minimal
+  echo "$RC" > "$LOGS/2-inner-loop.rc"
+}
+
+# for_each_package_in_parallel <function> — runs <function> once per package, bound to
+# that package (_use_pkg), as background processes: at most one per CPU, so timing-
+# sensitive tests don't compete for more than the machine has. Each call records its
+# own outcome in files under $LOGS. Polls `jobs` instead of `wait -n`, which the
+# bash 3.2 shipped with macOS lacks.
+for_each_package_in_parallel() {
+  local i slots; slots="$(cpu_count)"
+  for i in "${!PKG_DIR[@]}"; do
+    while [[ "$(jobs -pr | wc -l)" -ge "$slots" ]]; do sleep 0.2; done
+    _use_pkg "$i"
+    "$1" &
+  done
+  wait
+}
+
+cpu_count() { getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2; }
 
 # ================================================================= 4  security
 # Trap: `dotnet list package --vulnerable` exits 0 even when it finds
@@ -350,7 +375,9 @@ pkg_assembly_name() {  # pkg_assembly_name <production-csproj>
 # ============================================================ 2  tests (full)
 # Full mode, stack reachable: two DISJOINT runs per package, each with coverage —
 # hermetic (TestCategory!=E2E) then E2E (TestCategory=E2E). Together they execute
-# every test exactly once. The hermetic report is the coverage baseline's source
+# every test exactly once. The hermetic runs go in parallel across packages; the E2E
+# runs follow one package at a time, because they share one stack and the slowest
+# of them (Realtime) measures real time windows that CPU contention could stretch. The hermetic report is the coverage baseline's source
 # (lib/coverage.sh); stage_coverage merges both reports, line by line, for the
 # informational "full incl. E2E" figure. One row per package carries both
 # outcomes: it FAILs if either run does, so a red E2E test blocks like a red unit
@@ -359,15 +386,16 @@ pkg_assembly_name() {  # pkg_assembly_name <production-csproj>
 # A package with no E2E tests is fine (its E2E run matches nothing); a package
 # with no tests at all is not.
 stage_tests_full() {
-  local i asm hermetic_log e2e_log
+  local i hermetic_log e2e_log hermetic_rc e2e_rc
+  for_each_package_in_parallel run_hermetic_tests
   for i in "${!PKG_DIR[@]}"; do
     _use_pkg "$i"
-    asm="$(pkg_assembly_name "$PROJECT")"
+    run_tests_with_coverage "$LOGS/2-tests-e2e.log" "$LOGS/coverage-e2e" "TestCategory=E2E"
+  done
+  for i in "${!PKG_DIR[@]}"; do
+    _use_pkg "$i"
     hermetic_log="$LOGS/2-tests-hermetic.log"; e2e_log="$LOGS/2-tests-e2e.log"
-    run_tests_with_coverage "$hermetic_log" "$LOGS/coverage-hermetic" "TestCategory!=E2E" "$asm"
-    local hermetic_rc=$RC
-    run_tests_with_coverage "$e2e_log" "$LOGS/coverage-e2e" "TestCategory=E2E" "$asm"
-    local e2e_rc=$RC
+    hermetic_rc="$(cat "$LOGS/2-tests-hermetic.rc")"; e2e_rc="$(cat "$LOGS/2-tests-e2e.rc")"
 
     if no_tests_matched "$hermetic_log" && no_tests_matched "$e2e_log"; then
       add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" FAIL \
@@ -384,10 +412,15 @@ stage_tests_full() {
   done
 }
 
-run_tests_with_coverage() {  # run_tests_with_coverage <log> <results-dir> <filter> <assembly>
+run_hermetic_tests() { run_tests_with_coverage "$LOGS/2-tests-hermetic.log" "$LOGS/coverage-hermetic" "TestCategory!=E2E"; }
+
+# run_tests_with_coverage <log> <results-dir> <filter> — for the bound package. The exit
+# code is written beside the log (x.log → x.rc), so a background run reports it too.
+run_tests_with_coverage() {
   rm -rf "$2"
   run "$1" dotnet test "$TEST_PROJECT" -c Release --no-build --filter "$3" \
-    --collect:"XPlat Code Coverage;Include=[$4]*" --results-directory "$2" -v minimal
+    --collect:"XPlat Code Coverage;Include=[$(pkg_assembly_name "$PROJECT")]*" --results-directory "$2" -v minimal
+  echo "$RC" > "${1%.log}.rc"
 }
 
 passed_count() {  # passed_count <log> — tests passed per the summary line, 0 when none ran
