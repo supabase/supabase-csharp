@@ -56,16 +56,16 @@ run_fixture() {
   mode="$(jq -r '.mode // ""' "$exp")"
   run_log="$work/.run.log"
 
-  stack_pid=""
-  if [[ "$(jq -r '.needsStack // false' "$exp")" == "true" ]]; then
+  supabase_pid=""
+  if [[ "$(jq -r '.needsSupabase // false' "$exp")" == "true" ]]; then
     if ! command -v python3 >/dev/null; then
-      echo "  ${RED}FAIL${OFF}  $name — needs a stack listener but python3 is not available"
+      echo "  ${RED}FAIL${OFF}  $name — needs a Supabase stand-in but python3 is not available"
       return 1
     fi
     url="$(jq -r '.e2eHealthUrl // empty' "$work/.gate-baseline.json")"
     hp="${url#*://}"; hp="${hp%%/*}"; shost="${hp%%:*}"; sport="${hp##*:}"
     python3 -m http.server "$sport" --bind "$shost" >/dev/null 2>&1 &
-    stack_pid=$!
+    supabase_pid=$!
     disown 2>/dev/null || true
     listening=0
     for _ in $(seq 1 100); do
@@ -73,8 +73,8 @@ run_fixture() {
       sleep 0.1
     done
     if [[ $listening -eq 0 ]]; then
-      kill "$stack_pid" 2>/dev/null
-      echo "  ${RED}FAIL${OFF}  $name — the stack listener on $shost:$sport didn't accept connections within 10s"
+      kill "$supabase_pid" 2>/dev/null
+      echo "  ${RED}FAIL${OFF}  $name — the Supabase stand-in on $shost:$sport didn't accept connections within 10s"
       return 1
     fi
   fi
@@ -84,7 +84,7 @@ run_fixture() {
 
   NO_COLOR=1 bash "$GATE" "$work" $mode >"$run_log" 2>&1
   rc=$?
-  [[ -n "$stack_pid" ]] && kill "$stack_pid" 2>/dev/null
+  [[ -n "$supabase_pid" ]] && kill "$supabase_pid" 2>/dev/null
 
   report="$work/.gate/report.json"
   miss=""

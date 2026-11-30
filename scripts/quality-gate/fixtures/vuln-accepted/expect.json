@@ -1,7 +1,7 @@
 {
   "description": "A vulnerable dependency accepted with NuGetAuditSuppress passes.",
   "mode": "",
-  "needsStack": true,
+  "needsSupabase": true,
   "exit": 0,
   "verdict": "PASS",
   "stages": [

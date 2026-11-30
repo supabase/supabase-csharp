@@ -1,7 +1,7 @@
 {
   "description": "A shipped member deleted by hand from PublicAPI.Shipped.txt, without a migration entry, fails the API diff.",
   "mode": "",
-  "needsStack": true,
+  "needsSupabase": true,
   "exit": 1,
   "verdict": "FAIL",
   "stages": [

@@ -21,7 +21,7 @@ jobs:
         with:
           fetch-depth: 0
       - id: areas
-        run: ./scripts/quality-gate/changed-areas.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+        run: ./scripts/quality-gate/identify-changes.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
 

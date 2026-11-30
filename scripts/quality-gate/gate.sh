@@ -16,7 +16,8 @@ Runs the quality gate on a package, or on every package under dir.
 
   (no option)            full gate
   --fast                 build, format, unit tests and public API declarations
-  --part hermetic|e2e    one half of the full gate, as CI runs it
+  --unit                 everything but E2E tests, without a local Supabase
+  --e2e                  an incremental build, then E2E tests
   --mutation             fail on surviving mutants on changed lines (reads a Stryker report)
   --bypass-format        report format violations without failing
   --overwrite-baseline   save lower warning counts and higher coverage to .gate-baseline.json
@@ -35,11 +36,8 @@ while [[ $# -gt 0 ]]; do
     --all)  ALL=1; shift ;;
     --bypass-format) BYPASS_FORMAT=1; shift ;;
     --overwrite-baseline) OVERWRITE_BASELINE=1; shift ;;
-    --part)
-      case "${2:-}" in
-        hermetic|e2e) MODE="$2"; shift 2 ;;
-        *) echo "--part takes hermetic or e2e, got: ${2:-nothing}" >&2; exit 3 ;;
-      esac ;;
+    --unit) MODE="unit"; shift ;;
+    --e2e) MODE="e2e"; shift ;;
     -h|--help) usage; exit 0 ;;
     -*) echo "unknown option: $1  (try --help)" >&2; exit 3 ;;
     *)  PACKAGE_DIR="$1"; shift ;;
@@ -79,10 +77,10 @@ else
 fi
 echo
 
-STACK_OK=0
-probe_stack() {
+SUPABASE_UP=0
+probe_supabase() {
   BASELINE="${PKG_DIR[0]}/.gate-baseline.json"
-  if stack_up; then STACK_OK=1; fi
+  if supabase_up; then SUPABASE_UP=1; fi
   BASELINE=""
 }
 
@@ -91,60 +89,60 @@ if [[ "$MODE" == "mutation" ]]; then
 elif [[ "$MODE" == "e2e" ]]; then
   stage_build_for_e2e
   if [[ $BUILD_OK -eq 0 ]]; then
-    add 7 "E2E / acceptance" block "" SKIP "not run — build failed" ""
+    add 7 "E2E tests" blocking "" SKIP "not run — build failed" ""
   else
-    probe_stack
-    if [[ $STACK_OK -eq 1 ]]; then stage_e2e
-    else add 7 "E2E / acceptance" block "" SKIP "stack down per $STACK_CHECK — run: supabase start" "$SCOPE_LOGS/7-stack.log"; fi
+    probe_supabase
+    if [[ $SUPABASE_UP -eq 1 ]]; then stage_e2e
+    else add 7 "E2E tests" blocking "" SKIP "local Supabase not running ($SUPABASE_CHECK) — run: supabase start" "$SCOPE_LOGS/7-supabase.log"; fi
   fi
 else
 
   stage_build
-  if [[ $BUILD_OK -eq 1 && "$MODE" == "standard" ]]; then probe_stack; fi
+  if [[ $BUILD_OK -eq 1 && "$MODE" == "standard" ]]; then probe_supabase; fi
 
   if [[ $BUILD_OK -eq 1 ]]; then
     stage_format
     if [[ "$MODE" == "fast" ]]; then
-      stage_inner_loop
-    elif [[ "$MODE" == "hermetic" ]]; then
-      stage_hermetic_tests
+      stage_fast_tests
+    elif [[ "$MODE" == "unit" ]]; then
+      stage_unit_tests
       stage_coverage
-      stage_changed_line_coverage
-    elif [[ $STACK_OK -eq 1 ]]; then
+      stage_diff_coverage
+    elif [[ $SUPABASE_UP -eq 1 ]]; then
       stage_tests_full
       stage_coverage
-      stage_changed_line_coverage
+      stage_diff_coverage
     else
-      stage_inner_loop
+      stage_fast_tests
     fi
   else
-    add 1b "Format + naming"              block "" SKIP "not run — build failed" ""
-    add 2  "Inner loop (Unit + Contract)" block "" SKIP "not run — build failed" ""
+    add 1b "Format"              blocking "" SKIP "not run — build failed" ""
+    add 2  "Unit tests" blocking "" SKIP "not run — build failed" ""
   fi
 
   if [[ $BUILD_OK -eq 1 ]]; then stage_api_sync
-  else add 5a "Public API declared" block "" SKIP "not run — build failed" ""; fi
-  if [[ "$MODE" != "fast" ]]; then stage_package_consumer; fi
+  else add 5a "Public API declared" blocking "" SKIP "not run — build failed" ""; fi
+  if [[ "$MODE" != "fast" ]]; then stage_package_smoke_test; fi
 
   if [[ "$MODE" != "fast" ]]; then
     stage_security
     stage_api_diff
 
     if [[ $BUILD_OK -eq 0 ]]; then
-      if [[ "$MODE" == "standard" ]]; then add 7 "E2E / acceptance" block "" SKIP "not run — build failed" ""; fi
-      add 2b "Coverage (line, unit+contract)"  block "" SKIP "not run — build failed" ""
-      add 2c "Changed-line coverage" block "" SKIP "not run — build failed" ""
-    elif [[ "$MODE" == "standard" && $STACK_OK -eq 0 ]]; then
-      add 7  "E2E / acceptance" block "" SKIP "stack down per $STACK_CHECK — run: supabase start" "$SCOPE_LOGS/7-stack.log"
-      add 2b "Coverage (line, unit+contract)"  block "" SKIP "not measured — stack down, full run did not execute" ""
-      add 2c "Changed-line coverage" block "" SKIP "not measured — stack down, full run did not execute" ""
+      if [[ "$MODE" == "standard" ]]; then add 7 "E2E tests" blocking "" SKIP "not run — build failed" ""; fi
+      add 2b "Coverage"  blocking "" SKIP "not run — build failed" ""
+      add 2c "Diff coverage" blocking "" SKIP "not run — build failed" ""
+    elif [[ "$MODE" == "standard" && $SUPABASE_UP -eq 0 ]]; then
+      add 7  "E2E tests" blocking "" SKIP "local Supabase not running ($SUPABASE_CHECK) — run: supabase start" "$SCOPE_LOGS/7-supabase.log"
+      add 2b "Coverage"  blocking "" SKIP "not measured — local Supabase not running" ""
+      add 2c "Diff coverage" blocking "" SKIP "not measured — local Supabase not running" ""
     fi
   fi
 fi
 
 EXIT=0
 for i in "${!R_ID[@]}"; do
-  [[ "${R_KIND[$i]}" == "block" ]] || continue
+  [[ "${R_KIND[$i]}" == "blocking" ]] || continue
   case "${R_STATUS[$i]}" in
     FAIL) EXIT=1 ;;
     SKIP) [[ $EXIT -eq 0 ]] && EXIT=2 ;;

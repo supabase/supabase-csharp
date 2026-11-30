@@ -5,5 +5,5 @@
   "testProject": "Sample.Tests/Sample.Tests.csproj",
   "warnings": { "total": 3, "byCode": {} },
   "updated": "2026-08-12T00:00:00Z",
-  "coverage": { "hermeticLine": 99.5 }
+  "coverage": { "line": 99.5 }
 }

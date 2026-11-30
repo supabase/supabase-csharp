@@ -1,7 +1,7 @@
 {
   "description": "An E2E test that calls Assert.Inconclusive fails the E2E row.",
-  "mode": "--part e2e",
-  "needsStack": true,
+  "mode": "--e2e",
+  "needsSupabase": true,
   "exit": 1,
   "verdict": "FAIL",
   "stages": [

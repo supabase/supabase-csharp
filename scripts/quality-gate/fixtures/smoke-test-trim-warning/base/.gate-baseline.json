@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "package": "smoke-test-trim-warning",
+  "project": "Sample/Sample.csproj",
+  "testProject": "Sample.Tests/Sample.Tests.csproj",
+  "warnings": {
+    "total": 0,
+    "byCode": {}
+  },
+  "smokeTestProject": "smoke-test",
+  "updated": "2026-11-30T00:00:00Z"
+}

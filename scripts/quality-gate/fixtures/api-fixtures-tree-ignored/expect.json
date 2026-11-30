@@ -1,7 +1,7 @@
 {
   "description": "A *REMOVED* entry under scripts/quality-gate/fixtures is ignored by the API diff.",
   "mode": "",
-  "needsStack": true,
+  "needsSupabase": true,
   "exit": 0,
   "verdict": "PASS",
   "stages": [

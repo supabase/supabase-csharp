@@ -10,7 +10,7 @@ public class E2ETests
     [TestCategory("E2E")]
     public void Roundtrip_ShouldSucceed()
     {
-        Assert.Inconclusive("the stack feature this needs isn't enabled");
+        Assert.Inconclusive("the Supabase feature this needs isn't enabled");
         Assert.AreEqual(2, Widget.Add(1, 1));
     }
 }
