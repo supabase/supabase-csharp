@@ -76,8 +76,10 @@ A package with zero `[TestCategory("E2E")]` tests passes stage `2` with
 The **public-API diff** (`5`) blocks only a break that isn't written down: a
 shipped member removed without a change under `docs/migrations/` in the same
 change. Whether to break stays the maintainer's call; the gate makes sure users
-get the migration entry. The signal stage `[s]` is the **dependency-vulnerability
-scan**, because a vulnerability may have no fix available (QUALITY_RUBRIC §4).
+get the migration entry. The **dependency-vulnerability scan** (`4`) blocks only
+when the change brings an advisory to a shipped package (it touches dependency
+files); an advisory published since, or in a test project, is a signal. Accept one
+with no fix via `NuGetAuditSuppress` (README, "Vulnerable dependencies").
 
 Stages are skipped only when an earlier failure makes them impossible or
 meaningless — a failed build blocks format, tests, E2E and coverage; a stack

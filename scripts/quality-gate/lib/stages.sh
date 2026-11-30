@@ -228,27 +228,91 @@ cpu_count() { getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2; }
 # absence of the findings line: if the tool's output drifts, absence would read as
 # clean. It needs network — offline is SKIP, never PASS.
 #
-# This is a SIGNAL, not a blocking stage: a vulnerable dependency may have no
-# fixed version available, and blocking the merge on something we cannot act on
-# would wedge every PR for a defect that is not the PR's to fix. A finding is
-# surfaced for the maintainer to weigh — bump the dependency when a fix exists,
-# accept and track it when one doesn't — not enforced by the gate's exit code.
+# An advisory accepted with <NuGetAuditSuppress Include="<advisory url>" /> (the
+# restore audit's own mechanism) is left out: `dotnet list` doesn't apply it.
+#
+# Blocking only when the change is the cause: an advisory on a SHIPPED package (a
+# packable production project) when the change touches dependency files. The same
+# advisory with dependencies untouched was published since the last change, which is
+# not this change's to fix; one in a test or tooling project never reaches users.
+# Both are signals.
 stage_security() {
-  local log="$SCOPE_LOGS/4-security.log"
-  run "$log" dotnet list "$SCAN_TARGET" package --vulnerable --include-transitive
+  local log="$SCOPE_LOGS/4-security.log" targets target worst=0
+  if [[ $MULTI -eq 1 ]]; then targets=("$SLN"); else targets=("${PKG_PROJ[0]}" "${PKG_TEST[0]}"); fi
+  : > "$log"
+  for target in "${targets[@]}"; do
+    run "$log.part" dotnet list "$target" package --vulnerable --include-transitive
+    cat "$log.part" >> "$log"; rm -f "$log.part"
+    [[ $RC -ne 0 ]] && worst=$RC
+  done
   if grep -qiE 'unable to load the service index|could not resolve|failed to retrieve' "$log"; then
-    add 4 "Dependency vulnerabilities" signal "" SKIP "no network — scan not performed" "$log"
-  elif [[ $RC -ne 0 ]]; then
-    add 4 "Dependency vulnerabilities" signal "" SKIP "command failed (exit $RC)" "$log"
-  elif grep -qi 'has the following vulnerable packages' "$log"; then
-    add 4 "Dependency vulnerabilities" signal "" FAIL \
-      "$(awk '/^[[:space:]]+> /{n++} END{print n+0}' "$log") vulnerable package(s)" "$log"
-  elif grep -qi 'no vulnerable packages' "$log"; then
-    add 4 "Dependency vulnerabilities" signal "" PASS "none known" "$log"
-  else
+    add 4 "Dependency vulnerabilities" signal "" SKIP "no network — scan not performed" "$log"; return
+  elif [[ $worst -ne 0 ]]; then
+    add 4 "Dependency vulnerabilities" signal "" SKIP "command failed (exit $worst)" "$log"; return
+  elif ! grep -qiE 'has the following vulnerable packages|no vulnerable packages' "$log"; then
     add 4 "Dependency vulnerabilities" signal "" SKIP \
-      "scan produced no recognizable result — neither confirmation nor findings (see log)" "$log"
+      "scan produced no recognizable result — neither confirmation nor findings (see log)" "$log"; return
   fi
+
+  local findings accepted shipped open suppressed
+  findings="$(vulnerable_packages "$log")"
+  accepted="$(suppressed_advisories)"
+  open="$(printf '%s\n' "$findings" | grep -Fv -f <(printf '%s\n' "${accepted:-#none#}") | sed '/^$/d' || true)"
+  suppressed="$(count_lines "$(printf '%s\n' "$findings" | grep -F -f <(printf '%s\n' "${accepted:-#none#}") | cut -f4 | sort -u || true)")"
+  shipped="$(printf '%s\n' "$open" | grep -E "^($(shipped_project_names | paste -sd'|' -))"$'\t' || true)"
+
+  local accepted_note=""
+  if [[ $suppressed -gt 0 ]]; then accepted_note=", $suppressed accepted with NuGetAuditSuppress"; fi
+  if [[ -z "$open" ]]; then
+    add 4 "Dependency vulnerabilities" signal "" PASS "none known$accepted_note" "$log"
+  elif [[ -n "$shipped" ]] && dependencies_changed; then
+    add 4 "Dependency vulnerabilities" block "" FAIL \
+      "$(count_lines "$shipped") advisory(ies) on shipped packages, and this change touches dependencies — fix the version, or accept it with NuGetAuditSuppress; first: $(advisory_summary "$shipped")" "$log"
+  elif [[ -n "$shipped" ]]; then
+    add 4 "Dependency vulnerabilities" signal "" FAIL \
+      "$(count_lines "$shipped") advisory(ies) on shipped packages, not introduced by this change; first: $(advisory_summary "$shipped")" "$log"
+  else
+    add 4 "Dependency vulnerabilities" signal "" FAIL \
+      "$(count_lines "$open") advisory(ies) in test or tooling projects only; first: $(advisory_summary "$open")" "$log"
+  fi
+}
+
+# vulnerable_packages <log> — one line per finding: project, package, resolved version,
+# advisory url. Top-level rows have a Requested column that transitive rows lack, so the
+# resolved version is counted from the end: it precedes the severity and the url.
+vulnerable_packages() {
+  awk '
+    /has the following vulnerable packages/ { match($0, /`[^`]+`/); project = substr($0, RSTART + 1, RLENGTH - 2); next }
+    /^[[:space:]]*> / && project != "" { print project "\t" $2 "\t" $(NF - 2) "\t" $NF }' "$1" | sort -u
+}
+
+advisory_summary() { printf '%s\n' "$1" | head -n1 | awk -F'\t' '{ print $2 " " $3 " in " $1 " (" $4 ")" }'; }
+
+# The advisory urls accepted anywhere in the repository's MSBuild files.
+suppressed_advisories() {
+  local root; root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null || echo "$SCOPE_DIR")"
+  grep -rhoE 'NuGetAuditSuppress[[:space:]]+Include="[^"]+"' "$root" \
+    --include='*.props' --include='*.targets' --include='*.csproj' 2>/dev/null \
+    | grep -v '/scripts/quality-gate/fixtures/' | sed -E 's/.*Include="([^"]+)"/\1/' | sort -u || true
+}
+
+# The production projects that ship as packages, by project name as `dotnet list` prints it.
+shipped_project_names() {
+  local p
+  for p in "${PKG_PROJ[@]}"; do
+    grep -qiE '<IsPackable>[[:space:]]*false' "$p" 2>/dev/null || basename "$p" .csproj
+  done
+}
+
+# True when the change touches a file that decides which package versions are used.
+dependencies_changed() {
+  local root base; root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null)" || return 1
+  base="$(default_base_ref)"
+  { [[ -n "$base" ]] && git -C "$root" diff --name-only "$base"...HEAD
+    git -C "$root" diff --name-only HEAD
+    git -C "$root" ls-files --others --exclude-standard; } 2>/dev/null \
+    | grep -v '^scripts/quality-gate/fixtures/' \
+    | grep -qiE '(^|/)([^/]+\.csproj|Directory\.Packages\.props|Directory\.Build\.(props|targets)|global\.json|nuget\.config)$'
 }
 
 # ========================================================= 5a  public API declared

@@ -72,8 +72,8 @@ jobs:
       # Its exit code is the merge gate: build/analyzers, inner-loop tests,
       # public-API sync, public-API breaks without a migration guide entry and
       # E2E/acceptance tests are all blocking — a non-zero exit fails the job. The
-      # dependency-vulnerability scan (a vulnerable package may have no available
-      # fix, which shouldn't wedge every PR) is a signal — surfaced but non-blocking.
+      # dependency-vulnerability scan blocks only an advisory the change brings to a
+      # shipped package; one published since, or in a test project, is a signal.
       #
       # The flag depends on where the change comes from:
       #   push           → --overwrite-baseline: the gate writes the improved baseline
