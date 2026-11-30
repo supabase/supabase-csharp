@@ -56,12 +56,11 @@ test — there is no green build with a red test.
 
 **Test execution differs by mode.** `--fast` runs the inner loop only
 (`TestCategory!=E2E`) — no coverage measured, verdict is `PARTIAL`. The full gate,
-when the local/CI Supabase stack is reachable, runs every test **in one
-unfiltered pass** — unit, contract and E2E together, under stage id `2` — so a
-red unit test no longer prevents E2E from executing in the same run (they either
-both ran, or neither did). That same run is also the coverage source: `2b`
-measures line coverage across the whole suite, not just the inner loop, so
-"coverage" always means the full picture. **Stage `7` doesn't appear in the
+when the local/CI Supabase stack is reachable, runs every test **once, in two
+disjoint runs** — hermetic (unit + contract), then E2E — reported together under
+stage id `2`. Both always run, so a red unit test doesn't prevent E2E from
+executing. `2b` gates on the hermetic run's line coverage and shows the merged
+hermetic + E2E figure for information. **Stage `7` doesn't appear in the
 report at all when this happens** — id `2`'s own per-package rows (labeled
 "Tests (Unit + Contract + E2E)") already carry the full outcome, so a separate
 E2E row would only restate it, and imprecisely at that (a package with zero E2E
@@ -71,11 +70,8 @@ coverage (`2b`) SKIP with a reason — "full" coverage isn't measurable without 
 E2E half of the suite, and a check that couldn't run must never read as passed.
 Either way, a stack that can't be reached holds the gate at `INCOMPLETE`.
 
-Dropped intentionally: a package with zero `[TestCategory("E2E")]` tests used to
-get its own non-blocking signal row under `7` ("no E2E tests in this package").
-Now that E2E runs folded into the unfiltered stage `2`, that distinction isn't
-separately observable without a second test-discovery pass, so it's gone — not a
-regression to chase, just a note so its absence isn't a surprise.
+A package with zero `[TestCategory("E2E")]` tests passes stage `2` with
+"E2E 0" in its detail; only a package with no tests at all fails.
 
 Signal stages `[s]` never fail the build: the **public-API diff**, because the
 maintainer is the merge gate on breaking changes — a break may be intended — and
