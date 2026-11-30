@@ -37,6 +37,7 @@ Requirements: `dotnet`, `jq`, and `git`. For the E2E stage, a running Supabase s
 | 2b | Coverage (line)            | block  | Line coverage of the hermetic (unit+contract) run must not drop below baseline. Full-suite coverage is shown for info, not gated.                     |
 | 3  | Mutation (new survivors)   | block² | Reads a Stryker report and FAILs on a surviving mutant **on a changed line**. See [Mutation](#mutation-testing).                                      |
 | 4  | Dependency vulnerabilities | signal, block when caused | `dotnet list package --vulnerable`, minus advisories accepted with `NuGetAuditSuppress`. Blocks only an advisory on a shipped package when the change touches dependency files; otherwise reported (see below). |
+| 6  | Package consumer           | block  | Builds and runs `consumerProject` (config) against the packages this run built, from a local feed and its own packages folder. Not run in `--fast` or `--part e2e`. |
 | 5a | Public API declared        | block  | Committed `PublicAPI.*.txt` must match the compiled public surface. Runs in `--fast` too: it costs seconds.                                           |
 | 5  | Public API diff            | block  | A shipped member removed (a `*REMOVED*` line added to Unshipped, or a line deleted from Shipped) FAILs unless the same change touches `docs/migrations/`. A member whose entry is replaced (const value, parameters, nullability, return type) is reported as changed; package validation judges binary compatibility. Unshipped churn is not a break. |
 | 7  | E2E / acceptance           | block  | Runs as part of stage 2 in full mode (no separate row).                                                                                               |
@@ -78,7 +79,8 @@ Two files, both committed:
 - **`.gate-config.json`** (repo root) — repo-wide settings, found by walking up from the
   package. Keys: `formatBaseRef` (what to diff against for changed-file scoping),
   `e2eHealthUrl` (the stack probe target), `migrationsDir` (where stage 5 looks for a
-  breaking change's migration guide entry, default `docs/migrations`).
+  breaking change's migration guide entry, default `docs/migrations`), `consumerProject`
+  (the app stage 6 builds against this run's packages; no key, no stage).
 - **`.gate-baseline.json`** (per package) — the package's measured baselines:
   `warnings.byCode`, `coverage.hermeticLine`, and `testProject`. A baseline key
   overrides the repo config. Created / updated only with `--overwrite-baseline`, which is
@@ -167,6 +169,18 @@ again, so the decision is reviewed like any other change:
 
 Restore stops warning about it, and stage 4 leaves it out (`dotnet list` itself doesn't
 apply suppressions), reporting how many were accepted.
+
+## Package consumer
+
+Stage 6 installs this run's packages into a small app, `scripts/package-consumer/`, the way a
+user would, then builds and runs it (a `net8.0` app, rolled forward to the installed runtime).
+A missing dependency declaration, a wrong target framework asset or a type left out of a
+package fails here even though the solution compiles.
+
+The app is copied out of the repository, so none of our `Directory.*.props` apply to it, and it
+restores into its own packages folder. That matters: the NuGet cache can hold the *published*
+package with the same version, and a normal restore would use it instead of this build's.
+Fixture `consumer-package-empty` fails without that isolation.
 
 ## Package validation
 

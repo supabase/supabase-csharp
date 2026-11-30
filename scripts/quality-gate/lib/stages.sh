@@ -37,6 +37,7 @@ first_failure() {  # first failed test name, for an actionable summary line
 BUILD_OK=0
 stage_build() {
   local log="$SCOPE_LOGS/1a-build.log"
+  touch "$SCOPE_LOGS/.build-started"   # stage_package_consumer takes only packages newer than this
   run "$log" dotnet build "$BUILD_TARGET" -c Release --no-incremental -v n -nologo
   if [[ $RC -ne 0 ]]; then
     add 1a "Build (analyzers)" block "" FAIL "build failed (exit $RC)" "$log"; BUILD_OK=0; return
@@ -267,6 +268,60 @@ stage_e2e() {
       add 7 "E2E / acceptance" block "$PACKAGE_NAME" FAIL "$(failed_run_detail "$log")" "$log"
     fi
   done
+}
+
+# ================================================================ 6  package consumer
+# Builds and runs a small app (.consumerProject in config) against the packages this
+# run's build produced, the way a user installs them: a missing dependency declaration,
+# a wrong target framework asset or a type left out of a package fails here, though the
+# solution itself compiles. Not configured → no row.
+#
+# TRAP: the NuGet cache may already hold the PUBLISHED package of the same version, and
+# restore would silently use it. So the app restores into its own packages folder, with
+# the packages under test mapped to a local feed of this build's output only. It is
+# copied out of the repository first, so no Directory.*.props of ours applies to it.
+stage_package_consumer() {
+  local app; app="$(cget .consumerProject)"; [[ -n "$app" ]] || return 0
+  if [[ $BUILD_OK -eq 0 ]]; then add 6 "Package consumer" block "" SKIP "not run — build failed" ""; return; fi
+  local root log="$SCOPE_LOGS/6-consumer.log" work packages
+  root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null || echo "$SCOPE_DIR")"
+  work="$(mktemp -d "${TMPDIR:-/tmp}/gate-consumer.XXXXXX")"
+  mkdir -p "$work/feed" && cp -R "$root/$app/." "$work/app"
+  find "$SCOPE_DIR" -path '*/bin/Release/*' -name '*.nupkg' -newer "$SCOPE_LOGS/.build-started" -exec cp {} "$work/feed" \;
+  packages="$(find "$work/feed" -name '*.nupkg' | wc -l | tr -d ' ')"
+  if [[ "$packages" -eq 0 ]]; then
+    add 6 "Package consumer" block "" FAIL "the build produced no package to consume" ""; rm -rf "$work"; return
+  fi
+  consumer_nuget_config "$work" > "$work/app/nuget.config"
+  # A net8.0 app on whichever runtime is installed: loading the packages' assemblies is the point.
+  DOTNET_ROLL_FORWARD=Major run "$log" dotnet run --project "$work/app" -c Release
+  if [[ $RC -eq 0 ]]; then
+    add 6 "Package consumer" block "" PASS "$packages package(s) installed from this build; the app builds and runs" "$log"
+  else
+    add 6 "Package consumer" block "" FAIL "the app doesn't build or run against this build's packages — see log" "$log"
+  fi
+  rm -rf "$work"
+}
+
+consumer_nuget_config() {  # consumer_nuget_config <work> — this build's packages from the feed, the rest from nuget.org
+  local ids; ids="$(for f in "$1"/feed/*.nupkg; do basename "$f" | sed -E 's/\.[0-9]+\.[0-9]+\.[0-9]+([-.][^/]*)?\.nupkg$//'; done | sort -u)"
+  cat <<EOF
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <config><add key="globalPackagesFolder" value="$1/packages" /></config>
+  <packageSources>
+    <clear />
+    <add key="this-build" value="$1/feed" />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+  </packageSources>
+  <packageSourceMapping>
+    <packageSource key="this-build">
+$(printf '%s\n' "$ids" | sed 's#.*#      <package pattern="&" />#')
+    </packageSource>
+    <packageSource key="nuget.org"><package pattern="*" /></packageSource>
+  </packageSourceMapping>
+</configuration>
+EOF
 }
 
 # ================================================================= 4  security
