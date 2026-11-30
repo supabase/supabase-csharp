@@ -6,7 +6,7 @@ set -euo pipefail
 # Run it on a freshly started stack: an older local database can hold versioning indexes
 # without COLLATE "C", which makes every upload fail (42P10). `supabase stop --no-backup` resets it.
 
-CONFIG=${1:-Supabase/config.toml}
+CONFIG=${1:-supabase/config.toml}
 PROJECT_ID=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' "$CONFIG")
 STORAGE="supabase_storage_$PROJECT_ID"
 if [[ -z "$PROJECT_ID" ]] || ! docker inspect "$STORAGE" >/dev/null 2>&1; then
