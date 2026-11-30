@@ -8,6 +8,8 @@
 #                      reads those, so a diff made only of them skips the gate.
 #   csharp=true|false  any .cs file. Mutation, annotation validation, formatting
 #                      and the capability sync only ever look at .cs files.
+#   gate=true|false    any file under scripts/quality-gate/. The gate's own test
+#                      suites only exercise those scripts.
 #
 # The decision is made from the files alone, never from the PR's author, title,
 # branch or commit message: those are chosen by whoever opens the PR, so skipping
@@ -20,6 +22,7 @@ set -euo pipefail
 
 INERT='^(sdk-compliance\.yaml|CHANGELOG\.md|packages/[^/]+/\.gate-baseline\.json)$'
 CSHARP='\.cs$'
+GATE='^scripts/quality-gate/'
 
 base="${1:-}"
 if [[ -z "$base" || "$base" =~ ^0+$ ]] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
@@ -31,8 +34,10 @@ fi
 if [[ -z "$files" ]]; then
   echo "code=true"
   echo "csharp=true"
+  echo "gate=true"
   exit 0
 fi
 
 grep -qvE "$INERT" <<<"$files" && echo "code=true" || echo "code=false"
 grep -qE "$CSHARP" <<<"$files" && echo "csharp=true" || echo "csharp=false"
+grep -qE "$GATE" <<<"$files" && echo "gate=true" || echo "gate=false"

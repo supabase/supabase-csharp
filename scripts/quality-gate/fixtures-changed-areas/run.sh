@@ -56,24 +56,27 @@ areas_case() {
   report "$name" "$expected" "$(cd "$repo" && bash "$AREAS" "$(git rev-parse HEAD~1)" | paste -sd' ' -)"
 }
 
-areas_case "capability sync"           "code=false csharp=false" sdk-compliance.yaml
-areas_case "baseline refresh"          "code=false csharp=false" packages/Gotrue/.gate-baseline.json
-areas_case "bookkeeping together"      "code=false csharp=false" sdk-compliance.yaml CHANGELOG.md packages/Core/.gate-baseline.json
-areas_case "release"                   "code=true csharp=false"  CHANGELOG.md .release-please-manifest.json packages/Core/Core/Core.csproj
-areas_case "mark API shipped"          "code=true csharp=false"  packages/Gotrue/Gotrue/PublicAPI.Shipped.txt
-areas_case "feature"                   "code=true csharp=true"   packages/Gotrue/Gotrue/Client.cs
-areas_case "feature with bookkeeping"  "code=true csharp=true"   packages/Gotrue/Gotrue/Client.cs sdk-compliance.yaml
-areas_case "workflow"                  "code=true csharp=false"  .github/workflows/build-and-test.yml
-areas_case "nested compliance file"    "code=true csharp=false"  docs/sdk-compliance.yaml
-areas_case "nested changelog"          "code=true csharp=false"  packages/Core/CHANGELOG.md
-areas_case "baseline outside a package" "code=true csharp=false" .gate-baseline.json
-areas_case "empty diff"                "code=true csharp=true"
+areas_case "capability sync"           "code=false csharp=false gate=false" sdk-compliance.yaml
+areas_case "baseline refresh"          "code=false csharp=false gate=false" packages/Gotrue/.gate-baseline.json
+areas_case "bookkeeping together"      "code=false csharp=false gate=false" sdk-compliance.yaml CHANGELOG.md packages/Core/.gate-baseline.json
+areas_case "release"                   "code=true csharp=false gate=false"  CHANGELOG.md .release-please-manifest.json packages/Core/Core/Core.csproj
+areas_case "mark API shipped"          "code=true csharp=false gate=false"  packages/Gotrue/Gotrue/PublicAPI.Shipped.txt
+areas_case "feature"                   "code=true csharp=true gate=false"   packages/Gotrue/Gotrue/Client.cs
+areas_case "feature with bookkeeping"  "code=true csharp=true gate=false"   packages/Gotrue/Gotrue/Client.cs sdk-compliance.yaml
+areas_case "workflow"                  "code=true csharp=false gate=false"  .github/workflows/build-and-test.yml
+areas_case "nested compliance file"    "code=true csharp=false gate=false"  docs/sdk-compliance.yaml
+areas_case "nested changelog"          "code=true csharp=false gate=false"  packages/Core/CHANGELOG.md
+areas_case "baseline outside a package" "code=true csharp=false gate=false" .gate-baseline.json
+areas_case "gate script"               "code=true csharp=false gate=true"  scripts/quality-gate/lib/stages.sh
+areas_case "gate fixture source"       "code=true csharp=true gate=true"   scripts/quality-gate/fixtures/red-test/overlay/Sample.Tests/WidgetTests.cs
+areas_case "other script"              "code=true csharp=false gate=false" scripts/dev/enable-storage-test-features.sh
+areas_case "empty diff"                "code=true csharp=true gate=true"
 
-report "no base" "code=true csharp=true" \
+report "no base" "code=true csharp=true gate=true" \
   "$(cd "$RUNROOT/feature" && bash "$AREAS" "" | paste -sd' ' -)"
-report "all-zero base" "code=true csharp=true" \
+report "all-zero base" "code=true csharp=true gate=true" \
   "$(cd "$RUNROOT/capability-sync" && bash "$AREAS" 0000000000000000000000000000000000000000 | paste -sd' ' -)"
-report "unknown base" "code=true csharp=true" \
+report "unknown base" "code=true csharp=true gate=true" \
   "$(cd "$RUNROOT/capability-sync" && bash "$AREAS" 1234567890abcdef1234567890abcdef12345678 | paste -sd' ' -)"
 
 echo

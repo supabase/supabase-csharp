@@ -20,6 +20,7 @@ jobs:
     outputs:
       code: ${{ steps.areas.outputs.code }}
       csharp: ${{ steps.areas.outputs.csharp }}
+      gate: ${{ steps.areas.outputs.gate }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -137,6 +138,35 @@ jobs:
           exit "$verdict"
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
+
+  # The gate's own test suites: a change to the gate that makes it pass too easily
+  # fails one of them before it can wave anything else through.
+  gate-self-tests:
+    name: Gate self-tests
+    needs: changes
+    if: needs.changes.outputs.gate == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Gate fixtures
+        run: ./scripts/quality-gate/fixtures/run-fixtures.sh
+
+      - name: Baseline-tightened cases
+        run: ./scripts/quality-gate/fixtures-baseline-tightened/run.sh
+
+      - name: Changed-areas cases
+        run: ./scripts/quality-gate/fixtures-changed-areas/run.sh
+
+      - name: Mark-API-shipped fixtures
+        run: ./scripts/quality-gate/fixtures-mark-api/run.sh
 
   # Validates the in-code capability annotations against the canonical matrix spec:
   # catches a mistyped feature key or a feature reported with conflicting statuses.
