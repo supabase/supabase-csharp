@@ -38,7 +38,7 @@ Requirements: `dotnet`, `jq`, and `git`. For the E2E stage, a running Supabase s
 | 3  | Mutation (new survivors)   | block² | Reads a Stryker report and FAILs on a surviving mutant **on a changed line**. See [Mutation](#mutation-testing).                                      |
 | 4  | Dependency vulnerabilities | signal | `dotnet list package --vulnerable`. Reported, never blocks — a vuln may have no fix available.                                                        |
 | 5a | Public API declared        | block  | Committed `PublicAPI.*.txt` must match the compiled public surface. Runs in `--fast` too: it costs seconds.                                           |
-| 5  | Public API diff            | block  | A shipped member removed (a `*REMOVED*` line added to Unshipped, or a line deleted from Shipped) FAILs unless the same change touches `docs/migrations/`. Unshipped churn is not a break. |
+| 5  | Public API diff            | block  | A shipped member removed (a `*REMOVED*` line added to Unshipped, or a line deleted from Shipped) FAILs unless the same change touches `docs/migrations/`. A member whose entry is replaced (const value, parameters, nullability, return type) is reported as changed; package validation judges binary compatibility. Unshipped churn is not a break. |
 | 7  | E2E / acceptance           | block  | Runs as part of stage 2 in full mode (no separate row).                                                                                               |
 
 ¹ Blocking by default; `--bypass-format` demotes it to a signal (PR-time CI — see below).

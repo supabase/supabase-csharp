@@ -262,10 +262,14 @@ stage_api_sync() {
 #
 # A break is a member leaving the SHIPPED surface. The analyzer's fix records it as a
 # `*REMOVED*<member>` line added to PublicAPI.Unshipped.txt; a hand edit removes the
-# line from PublicAPI.Shipped.txt. Two changes are not breaks: entries coming and
-# going within Unshipped (never released), and the post-release fold
-# (mark-api-shipped.sh), which removes a marker from Unshipped together with the
-# Shipped line it names.
+# line from PublicAPI.Shipped.txt. Three changes are not breaks: entries coming and
+# going within Unshipped (never released); the post-release fold (mark-api-shipped.sh),
+# which removes a marker from Unshipped together with the Shipped line it names; and
+# a member whose entry is replaced in the same change — the analyzer writes a const's
+# value, parameters, nullability and return type into the entry, so changing any of
+# them retires the old line and adds a new one for the same member. Those are
+# reported as changed; a binary-breaking change among them fails package validation
+# (Directory.Build.targets) instead.
 stage_api_diff() {
   local log="$SCOPE_LOGS/5-api-diff.log" root
   root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null)" || {
@@ -274,20 +278,28 @@ stage_api_diff() {
     add 5 "Public API diff" block "" SKIP "PublicApiAnalyzers not wired — surface changes unreviewed" ""; return; }
 
   local base shipped unshipped; base="$(default_base_ref)"
-  shipped="$(api_file_diff "$root" "$base" '*PublicAPI.Shipped.txt')"
-  unshipped="$(api_file_diff "$root" "$base" '*PublicAPI.Unshipped.txt')"
+  shipped="$(api_file_diff "$base" '*PublicAPI.Shipped.txt')"
+  unshipped="$(api_file_diff "$base" '*PublicAPI.Unshipped.txt')"
   printf '%s\n%s\n' "$shipped" "$unshipped" > "$log"
 
-  local marked folded removed_by_hand breaking added
+  # A line added to Shipped is either folded in from Unshipped after a release, or a
+  # hand edit replacing a shipped entry: it can make a retired member "changed", but it
+  # is never an addition of its own.
+  local marked folded removed_by_hand retired declared entered breaking changed added
   marked="$(api_entries '+' "$unshipped" | sed -n 's/^\*REMOVED\*//p')"
   folded="$(api_entries '-' "$unshipped" | sed -n 's/^\*REMOVED\*//p')"
   removed_by_hand="$(grep -Fxv -f <(printf '%s\n' "$folded" | sed '/^$/d') <(api_entries '-' "$shipped") || true)"
-  breaking="$(printf '%s\n%s\n' "$marked" "$removed_by_hand" | sed '/^$/d' | sort -u)"
-  added="$(api_entries '+' "$unshipped" | grep -v '^\*REMOVED\*' || true)"
+  retired="$(printf '%s\n%s\n' "$marked" "$removed_by_hand" | sed '/^$/d' | sort -u)"
+  declared="$(api_entries '+' "$unshipped" | grep -v '^\*REMOVED\*' || true)"
+  entered="$(printf '%s\n%s\n' "$declared" "$(api_entries '+' "$shipped")")"
+  breaking="$(entries_by_member unshared "$retired" "$entered")"
+  changed="$(entries_by_member shared "$retired" "$entered")"
+  added="$(entries_by_member unshared "$declared" "$retired")"
 
-  local nb na=0; nb="$(count_lines "$breaking")"; na="$(count_lines "$added")"
+  local nb nc na; nb="$(count_lines "$breaking")"; nc="$(count_lines "$changed")"; na="$(count_lines "$added")"
+  [[ "$nc" -gt 0 ]] && { echo; echo "CHANGED (same member, new entry):"; printf '%s\n' "$changed" | sed 's/^/  /'; } >> "$log"
   if [[ "$nb" -eq 0 ]]; then
-    if [[ "$na" -gt 0 ]]; then add 5 "Public API diff" block "" PASS "$na member(s) added, additive" "$log"
+    if [[ "$na" -gt 0 || "$nc" -gt 0 ]]; then add 5 "Public API diff" block "" PASS "$na member(s) added, $nc changed — no shipped member removed" "$log"
     else add 5 "Public API diff" block "" PASS "no shipped member removed" "$log"; fi
     return
   fi
@@ -302,13 +314,31 @@ stage_api_diff() {
   fi
 }
 
-api_file_diff() {  # api_file_diff <root> <base> <pathspec> — committed and working-tree changes
-  { [[ -n "$2" ]] && git -C "$1" diff --unified=0 "$2"...HEAD -- "$3"
-    git -C "$1" diff --unified=0 HEAD -- "$3"; } 2>/dev/null || true
+# api_file_diff <base> <pathspec> — committed and working-tree changes to the matching
+# files under the gated scope (a pathspec is relative to -C's directory). The gate's
+# own fixtures are never gated content: their PublicAPI files plant removals on purpose.
+api_file_diff() {
+  local fixtures=':(top,exclude)scripts/quality-gate/fixtures'
+  { [[ -n "$1" ]] && git -C "$SCOPE_DIR" diff --unified=0 "$1"...HEAD -- "$2" "$fixtures"
+    git -C "$SCOPE_DIR" diff --unified=0 HEAD -- "$2" "$fixtures"; } 2>/dev/null || true
 }
 
 api_entries() {  # api_entries <+|-> <diff> — the API lines added or removed, without headers or #nullable
   printf '%s\n' "$2" | grep -E "^\\$1[^$1]" | sed 's/^.//' | grep -v '^#nullable' || true
+}
+
+# entries_by_member <shared|unshared> <entries> <others> — the entries whose member does
+# (shared) or doesn't (unshared) also appear among <others>. The member is the entry up
+# to its parameters, value or return type: `static A.B.Add(int a) -> int` is A.B.Add.
+entries_by_member() {
+  awk -v want="$1" '
+    function member(entry) {
+      sub(/^\*REMOVED\*/, "", entry); sub(/\(.*/, "", entry); sub(/ = .*/, "", entry); sub(/ -> .*/, "", entry)
+      return entry
+    }
+    FNR == NR { if ($0 != "") others[member($0)] = 1; next }
+    $0 != "" && ((member($0) in others) == (want == "shared"))' \
+    <(printf '%s\n' "$3") <(printf '%s\n' "$2")
 }
 
 count_lines() { [[ -z "$1" ]] && echo 0 || printf '%s\n' "$1" | wc -l | tr -d ' '; }
