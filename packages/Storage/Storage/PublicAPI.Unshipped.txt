@@ -428,6 +428,8 @@ Supabase.Storage.FileBuckets.Common.NoncurrentVersionExpiration.NewerNoncurrentV
 Supabase.Storage.FileBuckets.Common.NoncurrentVersionExpiration.NoncurrentDays.get -> int
 Supabase.Storage.FileBuckets.Common.NoncurrentVersionExpiration.NoncurrentDays.init -> void
 Supabase.Storage.FileBuckets.Common.NoncurrentVersionExpiration.NoncurrentVersionExpiration() -> void
+Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.DownloadVersionAsync(string! supabasePath, string! versionId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+Supabase.Storage.StorageFileApi.DownloadVersionAsync(string! supabasePath, string! versionId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
 Supabase.Storage.FileObject.ArchivedAt.get -> System.DateTimeOffset?
 Supabase.Storage.FileObject.ArchivedAt.set -> void
 Supabase.Storage.FileObject.IsDeleteMarker.get -> bool?
