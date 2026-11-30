@@ -47,10 +47,12 @@ jobs:
         with:
           global-json-file: global.json
 
+      # The commit being published, not the branch: by the time this runs, master may
+      # point at a newer commit whose run says nothing about this one.
       - name: Wait for tests to succeed
         uses: lewagon/wait-on-check-action@v1.9.1
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.sha }}
           check-name: build-and-test
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           wait-interval: 10
