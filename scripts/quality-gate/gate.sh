@@ -219,6 +219,7 @@ else
   # public member that only CI reports is found after the push instead of before.
   if [[ $BUILD_OK -eq 1 ]]; then stage_api_sync
   else add 5a "Public API declared" block "" SKIP "not run — build failed" ""; fi
+  if [[ "$MODE" != "fast" ]]; then stage_package_consumer; fi
 
   if [[ "$MODE" != "fast" ]]; then
     stage_security

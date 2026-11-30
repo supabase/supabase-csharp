@@ -1,0 +1,17 @@
+{
+  "description": "The package builds, and the consumer app (consumerProject) installs it from this build's output and runs. Stage 6 PASSes. Runs before consumer-package-empty, which publishes the same id and version broken.",
+  "mode": "--part hermetic",
+  "exit": 0,
+  "verdict": "PARTIAL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "6",
+      "status": "PASS",
+      "detailContains": "1 package(s) installed from this build"
+    }
+  ]
+}
