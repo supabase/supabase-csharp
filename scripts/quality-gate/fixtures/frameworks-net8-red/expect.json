@@ -1,5 +1,5 @@
 {
-  "description": "A test fails on net8.0 only: the primary framework's row stays green, and the net8.0 row must FAIL and block. A behavior that differs on an older runtime the packages support is a defect, even when the newest runtime is fine.",
+  "description": "A test failing on net8.0 only fails the net8.0 row.",
   "mode": "--part hermetic",
   "exit": 1,
   "verdict": "FAIL",

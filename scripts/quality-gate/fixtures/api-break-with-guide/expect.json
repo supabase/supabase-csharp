@@ -1,5 +1,5 @@
 {
-  "description": "The same marked removal of a shipped member as api-break-marked, with a migration guide entry in the same change. The break is written down for users, so the Public API diff PASSes.",
+  "description": "The same removal with a docs/migrations entry passes.",
   "mode": "",
   "needsStack": true,
   "exit": 0,

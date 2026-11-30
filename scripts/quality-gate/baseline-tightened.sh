@@ -1,25 +1,16 @@
 #!/usr/bin/env bash
-#
-# baseline-tightened.sh <before.json> <after.json> — exit 0 when the per-package
-# .gate-baseline.json only got stricter, 1 when any measurement got looser.
-#
-# The gate reads the baseline it is given, so a PR that loosens one passes the
-# gate it just weakened. This check closes that: the gate itself only ever moves
-# a baseline toward stricter (warnings down, coverage up), so a looser value can
-# only come from a hand edit.
-#
-#   before missing          a new package's first baseline: allowed.
-#   after missing           a deleted baseline: the next run would re-establish it
-#                           from whatever it measures, so this is a loosening.
-#   package/project/...     identity fields must not change.
-#   warnings.total          must not rise.
-#   warnings.byCode.<code>  must not rise; a code absent before counted as 0.
-#   coverage.hermeticLine   must not fall, and must not disappear.
-#   updated                 free.
-#
 set -euo pipefail
 
-[[ $# -eq 2 ]] || { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 3; }
+usage() {
+  cat <<'EOF'
+Usage: baseline-tightened.sh <before.json> <after.json>
+
+Fails when a package's .gate-baseline.json allows more warnings or less coverage than
+before, changes the package or project it names, or was deleted. A new baseline passes.
+EOF
+}
+
+[[ $# -eq 2 ]] || { usage; exit 3; }
 BEFORE="$1"; AFTER="$2"
 
 command -v jq >/dev/null 2>&1 || { echo "jq not found" >&2; exit 3; }

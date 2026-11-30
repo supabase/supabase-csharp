@@ -1,5 +1,5 @@
 {
-  "description": "The change adds Subtract and a unit test for it: every changed line the hermetic tests can reach is hit, so changed-line coverage PASSes.",
+  "description": "A new method with a test passes changed-line coverage.",
   "mode": "--part hermetic",
   "exit": 0,
   "verdict": "PARTIAL",

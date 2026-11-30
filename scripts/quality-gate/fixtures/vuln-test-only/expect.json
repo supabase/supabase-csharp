@@ -1,5 +1,5 @@
 {
-  "description": "The change adds a vulnerable package to the test project only. It never ships, so even though the change touches dependencies, stage 4 reports it as a signal and the gate passes. Depends on the live advisory database: Newtonsoft.Json 12.0.1 has a known advisory (GHSA-5crp-9r3c-p9vr).",
+  "description": "A vulnerable dependency added to a test project is reported without failing.",
   "mode": "",
   "needsStack": true,
   "exit": 0,

@@ -1,5 +1,5 @@
 {
-  "description": "The change adds Subtract without a test, in a package with no coverage baseline yet: the package-wide check (2b) has nothing to compare against and passes, which is the gap. Changed-line coverage must FAIL and point at the new line.",
+  "description": "A new untested method fails changed-line coverage, though package coverage passes.",
   "mode": "--part hermetic",
   "exit": 1,
   "verdict": "FAIL",

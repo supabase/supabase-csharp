@@ -1,5 +1,5 @@
 {
-  "description": "The tests target net8.0 and net10.0. Coverage comes from the primary (last) framework, and the hermetic tests also run on net8.0, in a row of their own. Both green: PARTIAL.",
+  "description": "Tests targeting net8.0 and net10.0 run on both, with coverage from net10.0.",
   "mode": "--part hermetic",
   "exit": 0,
   "verdict": "PARTIAL",

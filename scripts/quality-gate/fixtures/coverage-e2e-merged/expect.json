@@ -1,5 +1,5 @@
 {
-  "description": "Subtract is reached only by an E2E test. The hermetic run covers 1/2 lines, which is the committed baseline, so the package-wide check (2b) PASSes on the hermetic number alone, and its detail shows the hermetic and E2E reports merged line by line (2/2). Changed-line coverage (2c) must still FAIL: a changed line has to be covered by the inner loop, and an E2E hit doesn't count. Guards that E2E-only coverage is reported but never gated, by either check.",
+  "description": "A method covered only by an E2E test passes package coverage but fails changed-line coverage.",
   "mode": "",
   "needsStack": true,
   "exit": 1,

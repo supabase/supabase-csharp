@@ -1,5 +1,5 @@
 {
-  "description": "The change adds a vulnerable package to the shipped project: the advisory reaches users because of this change, so stage 4 must FAIL as a blocking stage. The build stays at its baseline: restore's audit warnings (NU1903) are judged here, not counted as build warnings. Depends on the live advisory database: Newtonsoft.Json 12.0.1 has a known advisory (GHSA-5crp-9r3c-p9vr).",
+  "description": "Adding a vulnerable dependency to a shipped package fails.",
   "mode": "",
   "needsStack": true,
   "exit": 1,

@@ -1,15 +1,4 @@
 #!/usr/bin/env bash
-#
-# run.sh — the test for changed-areas.sh.
-#
-# Each case commits a set of files on top of a base commit in a throwaway repo and
-# asserts the areas the script reports. A wrong answer here skips a check a change
-# needed, so every rule in the script's header has a case.
-#
-#   run.sh    run every case
-#
-# Exit 0 if every case passed, 1 otherwise.
-
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -41,7 +30,6 @@ commit_all() {
   git -c user.email=fixture@gate -c user.name=fixture commit -q --allow-empty -m "$1"
 }
 
-# areas_case <name> <expected> <changed file>... — commits the files on a fresh base
 areas_case() {
   local name="$1" expected="$2"; shift 2
   local repo="$RUNROOT/${name// /-}"

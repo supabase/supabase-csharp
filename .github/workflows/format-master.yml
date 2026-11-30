@@ -1,10 +1,5 @@
 name: Auto-format master
 
-# Runs only on push to master. It exists because build-and-test.yml's PR-time
-# gate runs with --bypass-format for PRs from forks (a fork contributor can't
-# always fix a format violation themselves the way an agent can), so master can
-# land a merge with a format violation still in it. This closes that gap: format
-# whatever the merge actually changed, and commit the fix directly.
 on:
   push:
     branches: [master]
@@ -14,8 +9,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Formats only the .cs files this push changed, so a push without one has
-  # nothing to format (scripts/quality-gate/changed-areas.sh).
   changes:
     runs-on: ubuntu-latest
     permissions:
@@ -52,8 +45,6 @@ jobs:
       - name: Apply dotnet format to this push's changed files
         run: |
           before="${{ github.event.before }}"
-          # All-zero SHA (new branch) or a commit we don't have (history rewrite):
-          # fall back to the last commit rather than erroring.
           if [[ "$before" =~ ^0+$ ]] || ! git cat-file -e "$before" 2>/dev/null; then
             before="HEAD~1"
           fi

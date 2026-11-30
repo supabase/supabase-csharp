@@ -1,13 +1,26 @@
 {
-  "description": "A failing E2E test in full mode with the stack reachable. Build and format are green; the E2E run (after the hermetic one) executes the failing acceptance test, so id 2 — not a separate E2E stage — goes FAIL. Coverage is still measured from the hermetic run despite the E2E failure. Guards the rule that a red acceptance test blocks the merge exactly like a red unit test.",
+  "description": "A failing E2E test fails the tests stage.",
   "mode": "",
   "needsStack": true,
   "exit": 1,
   "verdict": "FAIL",
   "stages": [
-    { "id": "1a", "status": "PASS" },
-    { "id": "1b", "status": "PASS" },
-    { "id": "2",  "status": "FAIL", "detailContains": "Failed" },
-    { "id": "2b", "status": "PASS" }
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "1b",
+      "status": "PASS"
+    },
+    {
+      "id": "2",
+      "status": "FAIL",
+      "detailContains": "Failed"
+    },
+    {
+      "id": "2b",
+      "status": "PASS"
+    }
   ]
 }

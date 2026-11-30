@@ -1,5 +1,5 @@
 {
-  "description": "Subtract was added after the last release, so it only exists in PublicAPI.Unshipped.txt; the change renames it to Minus. Nothing shipped is removed, so this is not a break: the Public API diff PASSes and reports one addition. Guards the false 'REMOVED' the old diff reported for unshipped renames and moves.",
+  "description": "Renaming a member that only exists in PublicAPI.Unshipped.txt isn't a break.",
   "mode": "",
   "needsStack": true,
   "exit": 0,

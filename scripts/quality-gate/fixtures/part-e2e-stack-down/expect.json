@@ -1,5 +1,5 @@
 {
-  "description": "--part e2e with no reachable stack: E2E is all this part does, so it must SKIP and hold the run at INCOMPLETE, never PASS.",
+  "description": "--part e2e without a local Supabase is incomplete.",
   "mode": "--part e2e",
   "exit": 2,
   "verdict": "INCOMPLETE",

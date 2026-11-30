@@ -1,17 +1,4 @@
 #!/usr/bin/env bash
-#
-# run.sh — the test for baseline-tightened.sh.
-#
-# Each case is inline: a before/after baseline pair and the verdict it must
-# produce. A wrong answer here lets a PR loosen the gate unnoticed, or blocks a
-# legitimate baseline refresh, so every rule in the script's header has a case.
-# A "loosened" verdict must come with a LOOSENED line, so a jq error can never
-# pass for a detected loosening.
-#
-#   run.sh    run every case
-#
-# Exit 0 if every case passed, 1 otherwise.
-
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
