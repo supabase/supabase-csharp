@@ -297,14 +297,46 @@ stage_package_consumer() {
   DOTNET_ROLL_FORWARD=Major run "$log" dotnet run --project "$work/app" -c Release
   if [[ $RC -eq 0 ]]; then
     add 6 "Package consumer" block "" PASS "$packages package(s) installed from this build; the app builds and runs" "$log"
+    trim_analysis "$work"
   else
     add 6 "Package consumer" block "" FAIL "the app doesn't build or run against this build's packages — see log" "$log"
+    add 6b "Trim analysis" signal "" SKIP "not run — the consumer app doesn't build" ""
   fi
   rm -rf "$work"
 }
 
+# 6b, a signal: a trimmed publish of the same app, counting the trim warnings in the
+# packages under test, which are attributed by the root namespace of their package ids.
+# Trimming and native AOT need code that doesn't depend on members the trimmer can't
+# see; the count shows how far the packages are from that. TrimmerSingleWarn=false,
+# since by default a publish collapses each package's warnings into one IL2104.
+trim_analysis() {
+  local work="$1" log="$SCOPE_LOGS/6b-trim.log" roots warnings
+  run "$log" dotnet publish "$work/app" -c Release --use-current-runtime -p:PublishTrimmed=true -p:TrimmerSingleWarn=false -o "$work/trimmed"
+  if [[ $RC -ne 0 ]]; then
+    add 6b "Trim analysis" signal "" SKIP "the trimmed publish failed (exit $RC) — see log" "$log"; return
+  fi
+  roots="$(package_ids "$work" | cut -d. -f1 | sort -u | paste -sd'|' -)"
+  warnings="$(grep -oE "warning IL[0-9]+: ($roots)\.[^:]+" "$log" | sed 's/^warning //' | sort -u || true)"
+  if [[ -z "$warnings" ]]; then
+    add 6b "Trim analysis" signal "" PASS "no trim warning in the packages" "$log"
+  else
+    add 6b "Trim analysis" signal "" FAIL \
+      "$(count_lines "$warnings") trim warning(s) in the packages ($(warning_codes "$warnings")); first: $(printf '%s' "$warnings" | head -n1)" "$log"
+  fi
+}
+
+warning_codes() {  # warning_codes <warnings> — "IL2026 ×11, IL2067 ×1"
+  printf '%s\n' "$1" | grep -oE '^IL[0-9]+' | sort | uniq -c | sort -rn | awk '{ printf "%s%s ×%s", separator, $2, $1; separator = ", " }'
+}
+
+package_ids() {  # package_ids <work> — the ids of the packages in the consumer's feed
+  local f
+  for f in "$1"/feed/*.nupkg; do basename "$f" | sed -E 's/\.[0-9]+\.[0-9]+\.[0-9]+([-.][^/]*)?\.nupkg$//'; done | sort -u
+}
+
 consumer_nuget_config() {  # consumer_nuget_config <work> — this build's packages from the feed, the rest from nuget.org
-  local ids; ids="$(for f in "$1"/feed/*.nupkg; do basename "$f" | sed -E 's/\.[0-9]+\.[0-9]+\.[0-9]+([-.][^/]*)?\.nupkg$//'; done | sort -u)"
+  local ids; ids="$(package_ids "$1")"
   cat <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>

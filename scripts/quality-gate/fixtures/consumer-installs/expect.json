@@ -1,5 +1,5 @@
 {
-  "description": "The package builds, and the consumer app (consumerProject) installs it from this build's output and runs. Stage 6 PASSes. Runs before consumer-package-empty, which publishes the same id and version broken.",
+  "description": "The package builds, and the consumer app (consumerProject) installs it from this build's output and runs. Stage 6 PASSes, and the trimmed publish finds no trim warning in the package (6b). Runs before consumer-package-empty, which publishes the same id and version broken.",
   "mode": "--part hermetic",
   "exit": 0,
   "verdict": "PARTIAL",
@@ -12,6 +12,11 @@
       "id": "6",
       "status": "PASS",
       "detailContains": "1 package(s) installed from this build"
+    },
+    {
+      "id": "6b",
+      "status": "PASS",
+      "detailContains": "no trim warning in the packages"
     }
   ]
 }

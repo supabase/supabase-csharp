@@ -1,0 +1,17 @@
+{
+  "description": "The package serializes an object with System.Text.Json's reflection-based API, which trimming can't follow, and the consumer calls it. The app still builds and runs (6 PASS), and the trim analysis reports the IL2026 in the package as a signal (6b): the gate passes.",
+  "mode": "--part hermetic",
+  "exit": 0,
+  "verdict": "PARTIAL",
+  "stages": [
+    {
+      "id": "6",
+      "status": "PASS"
+    },
+    {
+      "id": "6b",
+      "status": "FAIL",
+      "detailContains": "IL2026: Sample.Widget.Describe"
+    }
+  ]
+}
