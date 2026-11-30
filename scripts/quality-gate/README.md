@@ -51,6 +51,8 @@ Requirements: `dotnet`, `jq`, and `git`. For the E2E stage, a running Supabase s
 | *(none)*               | Full gate.                                                                                                                                                |
 | `--fast`               | Inner loop (build + format + unit/contract) and the Public API declared check. No coverage, E2E, scan or API diff. PARTIAL on success — not the full bar. |
 | `--mutation`           | Evaluate a Stryker report only. Does not build or run Stryker.                                                                                            |
+| `--part hermetic`      | Everything but E2E, without probing a stack: build, format, hermetic tests, coverage, public API, security. PARTIAL on success.                           |
+| `--part e2e`           | E2E only: an incremental build (warnings are judged by the hermetic part), then the E2E tests against the stack. PARTIAL on success.                      |
 | `--bypass-format`      | Format reports as a signal, not a blocker, for this run.                                                                                                  |
 | `--overwrite-baseline` | Persist improvements (warnings down, coverage up) to `.gate-baseline.json`. Without it the gate is **read-only** and never edits the file.                |
 | `--all`                | Force the solution run for a directory that would resolve to one package.                                                                                 |
@@ -88,11 +90,21 @@ they are not allowed to regress.
 
 ## How CI uses it
 
-| Workflow                              | Invocation                              | Why                                                                                                                                                                          |
-|---------------------------------------|-----------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `build-and-test.yml` (PR)             | `gate.sh packages --bypass-format`      | A fork contributor can't always fix formatting from their branch; master is auto-formatted after merge anyway. No `--overwrite-baseline`, so a PR never rewrites a baseline. |
-| `build-and-test.yml` (push to master) | `gate.sh packages --overwrite-baseline` | Format is already clean post-merge; persist any baseline improvement so master's baselines stay current.                                                                     |
-| `mutation.yml` (PR)                   | `gate.sh packages --mutation`           | Separate job — see below.                                                                                                                                                    |
+`build-and-test.yml` runs the gate as its two parts, in parallel jobs. `build-and-test`
+is their verdict: it passes when both parts passed, or when the diff can't affect the
+gate and both were skipped. It is the check `release.yml` waits on.
+
+| Job                     | Invocation                               | Notes                                                                                                                       |
+|-------------------------|------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `Gate (hermetic)`       | `gate.sh packages --part hermetic [flag]` | No Docker. Push to master adds `--overwrite-baseline` and opens the baseline-refresh PR; a PR from a fork adds `--bypass-format`. |
+| `Gate (E2E)`            | `gate.sh packages --part e2e`            | Starts the stack in the background and builds meanwhile, then runs E2E on the incremental build.                           |
+| `mutation.yml` (PR)     | `gate.sh packages --mutation`            | Separate workflow — see below.                                                                                              |
+
+A PR run never passes `--overwrite-baseline`, so it never rewrites a baseline. A PR from a
+branch of this repository gets no flag: format blocks, so a violation is fixed before
+merge. A fork contributor can't always fix it from their branch, and `format-master.yml`
+formats master after the merge anyway. CI doesn't show the informational "full incl. E2E"
+coverage figure, since the two reports end up in different jobs; a local full run does.
 
 ## Mutation testing
 

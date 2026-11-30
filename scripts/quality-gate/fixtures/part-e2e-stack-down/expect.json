@@ -1,0 +1,17 @@
+{
+  "description": "--part e2e with no reachable stack: E2E is all this part does, so it must SKIP and hold the run at INCOMPLETE, never PASS.",
+  "mode": "--part e2e",
+  "exit": 2,
+  "verdict": "INCOMPLETE",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "7",
+      "status": "SKIP",
+      "detailContains": "stack down"
+    }
+  ]
+}
