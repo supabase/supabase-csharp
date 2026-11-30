@@ -29,7 +29,7 @@
     </PackageVersion>
     <PackageVersion Include="System.Text.Json" Version="8.0.6" />
     <PackageVersion Include="System.Diagnostics.DiagnosticSource" Version="8.0.1" />
-    <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="7.7.3" />
+    <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
     <PackageVersion Include="Websocket.Client" Version="5.5.1" />
     <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.100" />
     <!-- Tooling dependencies (CapabilityMatrix generator — unreleased, not packed) -->
