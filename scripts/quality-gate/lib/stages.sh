@@ -234,9 +234,11 @@ add_other_framework_rows() {
 add_hermetic_row() {
   local name="$1" log="$2" rc sum
   rc="$(cat "${log%.log}.rc")"
-  sum="$(grep -E '^(Passed!|Failed!)' "$log" 2>/dev/null | tail -n1 || true)"
+  sum="$(grep -E '^(Passed|Failed|Skipped)!' "$log" 2>/dev/null | tail -n1 || true)"
   if no_tests_matched "$log"; then
     add 2 "$name" block "$PACKAGE_NAME" FAIL "no tests matched TestCategory!=E2E — the package has no inner loop" "$log"
+  elif [[ $rc -eq 0 && -n "$(skipped_tests_detail "$log")" ]]; then
+    add 2 "$name" block "$PACKAGE_NAME" FAIL "$(skipped_tests_detail "$log")" "$log"
   elif [[ $rc -eq 0 ]]; then
     add 2 "$name" block "$PACKAGE_NAME" PASS "${sum:-green}" "$log"
   else
@@ -292,6 +294,8 @@ stage_e2e() {
       --filter "TestCategory=E2E" -v minimal
     if no_tests_matched "$log"; then
       add 7 "E2E / acceptance" block "$PACKAGE_NAME" PASS "no E2E tests in this package" "$log"
+    elif [[ $RC -eq 0 && -n "$(skipped_tests_detail "$log")" ]]; then
+      add 7 "E2E / acceptance" block "$PACKAGE_NAME" FAIL "$(skipped_tests_detail "$log")" "$log"
     elif [[ $RC -eq 0 ]]; then
       add 7 "E2E / acceptance" block "$PACKAGE_NAME" PASS "$(passed_count "$log") passed" "$log"
     else
@@ -693,6 +697,10 @@ stage_tests_full() {
       add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" FAIL "$(failed_run_detail "$hermetic_log")" "$hermetic_log"
     elif ! no_tests_matched "$e2e_log" && [[ $e2e_rc -ne 0 ]]; then
       add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" FAIL "$(failed_run_detail "$e2e_log")" "$e2e_log"
+    elif [[ -n "$(skipped_tests_detail "$hermetic_log")" ]]; then
+      add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" FAIL "$(skipped_tests_detail "$hermetic_log")" "$hermetic_log"
+    elif [[ -n "$(skipped_tests_detail "$e2e_log")" ]]; then
+      add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" FAIL "$(skipped_tests_detail "$e2e_log")" "$e2e_log"
     else
       add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" PASS \
         "$(( $(passed_count "$hermetic_log") + $(passed_count "$e2e_log") )) passed (hermetic $(passed_count "$hermetic_log") + E2E $(passed_count "$e2e_log"))" \
@@ -738,13 +746,24 @@ run_tests_with_coverage() {
 }
 
 passed_count() {  # passed_count <log> — tests passed per the summary line, 0 when none ran
-  local n; n="$(grep -E '^(Passed!|Failed!)' "$1" 2>/dev/null | tail -n1 | grep -oE 'Passed: +[0-9]+' | grep -oE '[0-9]+' || true)"
+  local n; n="$(grep -E '^(Passed|Failed|Skipped)!' "$1" 2>/dev/null | tail -n1 | grep -oE 'Passed: +[0-9]+' | grep -oE '[0-9]+' || true)"
   echo "${n:-0}"
+}
+
+# skipped_tests_detail <log> — empty when nothing was skipped. A skipped test proves
+# nothing, and [Ignore] on a red test would otherwise turn the gate green; MSTest
+# reports Assert.Inconclusive as skipped too.
+skipped_tests_detail() {
+  local skipped first
+  skipped="$( { grep -E '^(Passed|Failed|Skipped)!' "$1" 2>/dev/null || true; } | { grep -oE 'Skipped: +[0-9]+' || true; } | awk '{ n += $2 } END { print n + 0 }')"
+  [[ "$skipped" -gt 0 ]] || return 0
+  first="$(grep -oE '^[[:space:]]+Skipped [A-Za-z0-9_.]+' "$1" 2>/dev/null | head -n1 | sed -E 's/^[[:space:]]+Skipped //' || true)"
+  echo "$skipped test(s) skipped — a skipped test proves nothing: fix or delete it${first:+; first: $first}"
 }
 
 failed_run_detail() {  # failed_run_detail <log> — summary line plus the first failing test
   local sum ff
-  sum="$(grep -E '^(Passed!|Failed!)' "$1" 2>/dev/null | tail -n1 || true)"
+  sum="$(grep -E '^(Passed|Failed|Skipped)!' "$1" 2>/dev/null | tail -n1 || true)"
   ff="$(first_failure "$1")"
   echo "${sum:-tests failed}${ff:+ — first: $ff}"
 }

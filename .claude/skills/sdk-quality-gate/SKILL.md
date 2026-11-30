@@ -76,6 +76,9 @@ both end in `PARTIAL` because each is a subset. Locally, run the full gate.
 A package with zero `[TestCategory("E2E")]` tests passes stage `2` with
 "E2E 0" in its detail; only a package with no tests at all fails.
 
+A skipped test fails its row: `[Ignore]` on a red test, or an `Assert.Inconclusive`
+that gives up, would otherwise read as green. Fix the test or delete it.
+
 The **public-API diff** (`5`) blocks only a break that isn't written down: a
 shipped member removed without a change under `docs/migrations/` in the same
 change. Whether to break stays the maintainer's call; the gate makes sure users
