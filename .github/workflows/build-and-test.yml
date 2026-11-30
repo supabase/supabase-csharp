@@ -5,6 +5,10 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
+  # Gates master as it is, against the CLI's latest stack: a regression a new stack
+  # release brings shows up here, not on whichever PR runs next (nightly-failure below).
+  schedule:
+    - cron: "17 3 * * *"
 
 # A new push to a PR cancels its previous run. On master every commit gets its own group,
 # so each one is gated: release.yml waits on the run for the exact commit it publishes.
@@ -77,7 +81,7 @@ jobs:
         run: |
           if [[ "$EVENT" == "push" ]]; then
             mode="--overwrite-baseline"
-          elif [[ "$HEAD_REPOSITORY" != "$REPOSITORY" ]]; then
+          elif [[ "$EVENT" == "pull_request" && "$HEAD_REPOSITORY" != "$REPOSITORY" ]]; then
             mode="--bypass-format"
           else
             mode=""
@@ -160,6 +164,13 @@ jobs:
           cat "$RUNNER_TEMP/stack.log"
           exit "$(cat "$RUNNER_TEMP/stack.rc")"
 
+      # The stack is the CLI's latest on purpose, the version customers meet first. Print
+      # what this run got, so a failure a new release caused is visible at a glance.
+      - name: Stack versions
+        run: |
+          supabase --version
+          docker ps --format '{{.Image}}' | sort
+
       - name: Quality gate (E2E)
         run: ./scripts/quality-gate/gate.sh packages --part e2e
 
@@ -183,6 +194,32 @@ jobs:
           CODE: ${{ needs.changes.outputs.code }}
           HERMETIC: ${{ needs.gate-hermetic.result }}
           E2E: ${{ needs.gate-e2e.result }}
+
+  # A failing nightly is news nobody's PR caused, so it goes to an issue: a new one, or a
+  # comment on the one still open.
+  nightly-failure:
+    name: Report a failing nightly
+    needs: build-and-test
+    if: always() && github.event_name == 'schedule' && needs.build-and-test.result == 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the nightly issue
+        run: |
+          title="Nightly gate failing on master"
+          body="The scheduled gate failed on $SHA: $RUN_URL"
+          number=$(gh issue list --repo "$REPO" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [[ -n "$number" ]]; then
+            gh issue comment "$number" --repo "$REPO" --body "$body"
+          else
+            gh issue create --repo "$REPO" --title "$title" --body "$body" --label bug
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
   # The gate reads the baseline it is given, so a PR that loosens a
   # .gate-baseline.json would pass the gate it just weakened.
