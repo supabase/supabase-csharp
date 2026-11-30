@@ -54,10 +54,13 @@ jobs:
           # so it needs full history rather than a shallow clone.
           fetch-depth: 0
 
+      # SDK 10 builds (global.json); the .NET 8 runtime runs the hermetic tests on net8.0,
+      # the oldest runtime the packages support.
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+          dotnet-version: 8.0.x
 
       # Runs the same quality gate as contributors and agents (scripts/quality-gate).
       # Its exit code is the merge gate: build/analyzers, tests, coverage, public-API
@@ -259,10 +262,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # SDK 10 builds (global.json); the .NET 8 runtime runs the hermetic tests on net8.0,
+      # the oldest runtime the packages support.
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+          dotnet-version: 8.0.x
 
       - name: Gate fixtures
         run: ./scripts/quality-gate/fixtures/run-fixtures.sh

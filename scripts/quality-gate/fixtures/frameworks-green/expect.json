@@ -1,0 +1,25 @@
+{
+  "description": "The tests target net8.0 and net10.0. Coverage comes from the primary (last) framework, and the hermetic tests also run on net8.0, in a row of their own. Both green: PARTIAL.",
+  "mode": "--part hermetic",
+  "exit": 0,
+  "verdict": "PARTIAL",
+  "stages": [
+    {
+      "id": "2",
+      "name": "Tests (Unit + Contract)",
+      "status": "PASS",
+      "detailContains": "(net10.0)"
+    },
+    {
+      "id": "2",
+      "name": "Unit + Contract on net8.0",
+      "status": "PASS",
+      "detailContains": "(net8.0)"
+    },
+    {
+      "id": "2b",
+      "status": "PASS",
+      "detailContains": "100.00%, at baseline"
+    }
+  ]
+}
