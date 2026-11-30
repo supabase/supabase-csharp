@@ -1,5 +1,13 @@
 # Changelog
 
+## [8.15.1](https://github.com/supabase/supabase-csharp/compare/v8.15.0...v8.15.1) (2026-11-30)
+
+
+### Performance Improvements
+
+* **ci:** start only the Supabase services the E2E tests use ([#952](https://github.com/supabase/supabase-csharp/issues/952)) ([d0ad865](https://github.com/supabase/supabase-csharp/commit/d0ad86587de788dea2beedcb6bf8ee01b3ecbc1f))
+* **quality-gate:** run each test once in full mode ([#951](https://github.com/supabase/supabase-csharp/issues/951)) ([f40a5f6](https://github.com/supabase/supabase-csharp/commit/f40a5f6ca7e500f42b2b457bc41fe3f15dc48736))
+
 ## [8.15.0](https://github.com/supabase/supabase-csharp/compare/v8.14.0...v8.15.0) (2026-11-30)
 
 
