@@ -73,10 +73,11 @@ Either way, a stack that can't be reached holds the gate at `INCOMPLETE`.
 A package with zero `[TestCategory("E2E")]` tests passes stage `2` with
 "E2E 0" in its detail; only a package with no tests at all fails.
 
-Signal stages `[s]` never fail the build: the **public-API diff**, because the
-maintainer is the merge gate on breaking changes — a break may be intended — and
-the **dependency-vulnerability scan**, because a vulnerability may have no fix
-available (QUALITY_RUBRIC §4).
+The **public-API diff** (`5`) blocks only a break that isn't written down: a
+shipped member removed without a change under `docs/migrations/` in the same
+change. Whether to break stays the maintainer's call; the gate makes sure users
+get the migration entry. The signal stage `[s]` is the **dependency-vulnerability
+scan**, because a vulnerability may have no fix available (QUALITY_RUBRIC §4).
 
 Stages are skipped only when an earlier failure makes them impossible or
 meaningless — a failed build blocks format, tests, E2E and coverage; a stack
@@ -93,7 +94,7 @@ report a stage as passing when the script recorded `SKIP`. Detail is in
 Add the triage a number alone doesn't carry:
 
 - **Public-API diff** — additive, or a break needing sign-off + a major plan +
-  `[Obsolete]` + a `MIGRATION_vN.md` entry.
+  `[Obsolete]` + an entry in `docs/migrations/`.
 
 ## On failure — fix the cause, not the check
 

@@ -1,0 +1,26 @@
+{
+  "description": "Subtract shipped, and the change deletes it from the code and by hand from PublicAPI.Shipped.txt, without the analyzer's *REMOVED* marker. Still a break without a migration guide entry: the Public API diff must FAIL.",
+  "mode": "",
+  "needsStack": true,
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "5a",
+      "status": "PASS"
+    },
+    {
+      "id": "5",
+      "status": "FAIL",
+      "detailContains": "Subtract"
+    }
+  ]
+}

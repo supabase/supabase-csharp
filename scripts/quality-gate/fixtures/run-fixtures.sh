@@ -72,6 +72,8 @@ for fx in "${fixtures[@]}"; do
   # git repo used the way the gate is: commit a clean base, THEN plant the defect.
   # The planted files then show up as a diff against HEAD, which is what puts them
   # in scope. (A commitless repo is a different, latent bug — covered separately.)
+  # A fixture's base/ changes that committed starting point, e.g. an API already shipped.
+  [[ -d "$fx/base" ]] && cp -R "$fx/base/." "$work/"
   git -C "$work" init -q -b main
   git -C "$work" -c user.email=fixture@gate -c user.name=fixture add -A
   git -C "$work" -c user.email=fixture@gate -c user.name=fixture commit -q -m "clean base"

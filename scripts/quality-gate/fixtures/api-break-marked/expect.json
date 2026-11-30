@@ -1,0 +1,26 @@
+{
+  "description": "Subtract shipped, and the change removes it the way the analyzer's fix records it: a *REMOVED* line added to PublicAPI.Unshipped.txt. Nothing under docs/migrations changed, so the Public API diff must FAIL. Guards the path the old diff read as an ADDITION, because the marker is an added line.",
+  "mode": "",
+  "needsStack": true,
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "5a",
+      "status": "PASS"
+    },
+    {
+      "id": "5",
+      "status": "FAIL",
+      "detailContains": "describe it under docs/migrations/"
+    }
+  ]
+}

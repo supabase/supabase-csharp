@@ -1,0 +1,2 @@
+#nullable enable
+static Sample.Widget.Minus(int a, int b) -> int

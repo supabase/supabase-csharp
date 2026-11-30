@@ -281,37 +281,97 @@ stage_api_sync() {
 }
 
 # ============================================================== 5  public API diff
-# Signal, not blocking: the maintainer is the merge gate on breaks and the tool
-# informs that call rather than vetoing it (QUALITY_RUBRIC §4).
+# Blocking on a break, which must come with its migration guide entry in the same
+# change: the maintainer still decides whether to break, the gate makes sure the
+# decision is written down for users (docs/migrations, or .migrationsDir in config).
+#
+# A break is a member leaving the SHIPPED surface. The analyzer's fix records it as a
+# `*REMOVED*<member>` line added to PublicAPI.Unshipped.txt; a hand edit removes the
+# line from PublicAPI.Shipped.txt. Three changes are not breaks: entries coming and
+# going within Unshipped (never released); the post-release fold (mark-api-shipped.sh),
+# which removes a marker from Unshipped together with the Shipped line it names; and
+# a member whose entry is replaced in the same change — the analyzer writes a const's
+# value, parameters, nullability and return type into the entry, so changing any of
+# them retires the old line and adds a new one for the same member. Those are
+# reported as changed; a binary-breaking change among them fails package validation
+# (Directory.Build.targets) instead.
 stage_api_diff() {
   local log="$SCOPE_LOGS/5-api-diff.log" root
   root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null)" || {
-    add 5 "Public API diff" signal "" SKIP "not a git repository" ""; return; }
+    add 5 "Public API diff" block "" SKIP "not a git repository" ""; return; }
   find "$SCOPE_DIR" -name 'PublicAPI.*.txt' -not -path '*/obj/*' 2>/dev/null | grep -q . || {
-    add 5 "Public API diff" signal "" SKIP "PublicApiAnalyzers not wired — surface changes unreviewed" ""; return; }
+    add 5 "Public API diff" block "" SKIP "PublicApiAnalyzers not wired — surface changes unreviewed" ""; return; }
 
-  local base; base="$(default_base_ref)"
-  set +e
-  { [[ -n "$base" ]] && git -C "$root" diff --unified=0 "$base"...HEAD -- '*PublicAPI.*.txt'
-    git -C "$root" diff --unified=0 HEAD -- '*PublicAPI.*.txt'; } > "$log" 2>&1
-  set -e
+  local base shipped unshipped; base="$(default_base_ref)"
+  shipped="$(api_file_diff "$base" '*PublicAPI.Shipped.txt')"
+  unshipped="$(api_file_diff "$base" '*PublicAPI.Unshipped.txt')"
+  printf '%s\n%s\n' "$shipped" "$unshipped" > "$log"
 
-  # API entries only: drop diff headers and the #nullable marker line.
-  local added removed na=0 nr=0
-  added=$(grep -E '^\+[^+]' "$log" 2>/dev/null | grep -v '#nullable' | sed 's/^+//' || true)
-  removed=$(grep -E '^-[^-]' "$log" 2>/dev/null | grep -v '#nullable' | sed 's/^-//' || true)
-  [[ -n "$added" ]]   && na=$(printf '%s\n' "$added"   | wc -l | tr -d ' ')
-  [[ -n "$removed" ]] && nr=$(printf '%s\n' "$removed" | wc -l | tr -d ' ')
+  # A line added to Shipped is either folded in from Unshipped after a release, or a
+  # hand edit replacing a shipped entry: it can make a retired member "changed", but it
+  # is never an addition of its own.
+  local marked folded removed_by_hand retired declared entered breaking changed added
+  marked="$(api_entries '+' "$unshipped" | sed -n 's/^\*REMOVED\*//p')"
+  folded="$(api_entries '-' "$unshipped" | sed -n 's/^\*REMOVED\*//p')"
+  removed_by_hand="$(grep -Fxv -f <(printf '%s\n' "$folded" | sed '/^$/d') <(api_entries '-' "$shipped") || true)"
+  retired="$(printf '%s\n%s\n' "$marked" "$removed_by_hand" | sed '/^$/d' | sort -u)"
+  declared="$(api_entries '+' "$unshipped" | grep -v '^\*REMOVED\*' || true)"
+  entered="$(printf '%s\n%s\n' "$declared" "$(api_entries '+' "$shipped")")"
+  breaking="$(entries_by_member unshared "$retired" "$entered")"
+  changed="$(entries_by_member shared "$retired" "$entered")"
+  added="$(entries_by_member unshared "$declared" "$retired")"
 
-  if [[ "$nr" -gt 0 ]]; then
-    { echo; echo "REMOVED (breaking):"; printf '%s\n' "$removed" | sed 's/^/  /'; } >> "$log"
-    add 5 "Public API diff" signal "" FAIL \
-      "$na added, $nr REMOVED — breaking: needs sign-off + [Obsolete] + MIGRATION_vN.md; first: $(printf '%s' "$removed" | head -n1)" "$log"
-  elif [[ "$na" -gt 0 ]]; then
-    add 5 "Public API diff" signal "" PASS "$na member(s) added, additive" "$log"
-  else
-    add 5 "Public API diff" signal "" PASS "no public surface change" "$log"
+  local nb nc na; nb="$(count_lines "$breaking")"; nc="$(count_lines "$changed")"; na="$(count_lines "$added")"
+  [[ "$nc" -gt 0 ]] && { echo; echo "CHANGED (same member, new entry):"; printf '%s\n' "$changed" | sed 's/^/  /'; } >> "$log"
+  if [[ "$nb" -eq 0 ]]; then
+    if [[ "$na" -gt 0 || "$nc" -gt 0 ]]; then add 5 "Public API diff" block "" PASS "$na member(s) added, $nc changed — no shipped member removed" "$log"
+    else add 5 "Public API diff" block "" PASS "no shipped member removed" "$log"; fi
+    return
   fi
+
+  { echo; echo "BREAKING (removed from the shipped surface):"; printf '%s\n' "$breaking" | sed 's/^/  /'; } >> "$log"
+  local guides; guides="$(cget .migrationsDir)"; guides="${guides:-docs/migrations}"
+  if changed_under "$root" "$base" "$guides"; then
+    add 5 "Public API diff" block "" PASS "$nb shipped member(s) removed — breaking, with a $guides/ entry" "$log"
+  else
+    add 5 "Public API diff" block "" FAIL \
+      "$nb shipped member(s) removed — breaking: describe it under $guides/ in this change; first: $(printf '%s' "$breaking" | head -n1)" "$log"
+  fi
+}
+
+# api_file_diff <base> <pathspec> — committed and working-tree changes to the matching
+# files under the gated scope (a pathspec is relative to -C's directory). The gate's
+# own fixtures are never gated content: their PublicAPI files plant removals on purpose.
+api_file_diff() {
+  local fixtures=':(top,exclude)scripts/quality-gate/fixtures'
+  { [[ -n "$1" ]] && git -C "$SCOPE_DIR" diff --unified=0 "$1"...HEAD -- "$2" "$fixtures"
+    git -C "$SCOPE_DIR" diff --unified=0 HEAD -- "$2" "$fixtures"; } 2>/dev/null || true
+}
+
+api_entries() {  # api_entries <+|-> <diff> — the API lines added or removed, without headers or #nullable
+  printf '%s\n' "$2" | grep -E "^\\$1[^$1]" | sed 's/^.//' | grep -v '^#nullable' || true
+}
+
+# entries_by_member <shared|unshared> <entries> <others> — the entries whose member does
+# (shared) or doesn't (unshared) also appear among <others>. The member is the entry up
+# to its parameters, value or return type: `static A.B.Add(int a) -> int` is A.B.Add.
+entries_by_member() {
+  awk -v want="$1" '
+    function member(entry) {
+      sub(/^\*REMOVED\*/, "", entry); sub(/\(.*/, "", entry); sub(/ = .*/, "", entry); sub(/ -> .*/, "", entry)
+      return entry
+    }
+    FNR == NR { if ($0 != "") others[member($0)] = 1; next }
+    $0 != "" && ((member($0) in others) == (want == "shared"))' \
+    <(printf '%s\n' "$3") <(printf '%s\n' "$2")
+}
+
+count_lines() { [[ -z "$1" ]] && echo 0 || printf '%s\n' "$1" | wc -l | tr -d ' '; }
+
+changed_under() {  # changed_under <root> <base> <dir> — committed, working-tree or untracked change in dir
+  { [[ -n "$2" ]] && git -C "$1" diff --name-only "$2"...HEAD -- "$3"
+    git -C "$1" diff --name-only HEAD -- "$3"
+    git -C "$1" ls-files --others --exclude-standard -- "$3"; } 2>/dev/null | grep -q .
 }
 
 # ================================================================ stack probe

@@ -1,0 +1,26 @@
+{
+  "description": "Subtract was added after the last release, so it only exists in PublicAPI.Unshipped.txt; the change renames it to Minus. Nothing shipped is removed, so this is not a break: the Public API diff PASSes and reports one addition. Guards the false 'REMOVED' the old diff reported for unshipped renames and moves.",
+  "mode": "",
+  "needsStack": true,
+  "exit": 0,
+  "verdict": "PASS",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "5a",
+      "status": "PASS"
+    },
+    {
+      "id": "5",
+      "status": "PASS",
+      "detailContains": "1 member(s) added"
+    }
+  ]
+}
