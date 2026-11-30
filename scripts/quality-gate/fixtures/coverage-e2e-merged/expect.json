@@ -1,7 +1,7 @@
 {
-  "description": "A method covered only by an E2E test passes package coverage but fails changed-line coverage.",
+  "description": "A method covered only by an E2E test passes package coverage but fails diff coverage.",
   "mode": "",
-  "needsStack": true,
+  "needsSupabase": true,
   "exit": 1,
   "verdict": "FAIL",
   "stages": [
@@ -16,7 +16,7 @@
     {
       "id": "2",
       "status": "PASS",
-      "detailContains": "2 passed (hermetic 1 + E2E 1)"
+      "detailContains": "2 passed (unit 1 + E2E 1)"
     },
     {
       "id": "2b",

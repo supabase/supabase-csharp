@@ -70,7 +70,7 @@ coverage (`2b`) SKIP with a reason — "full" coverage isn't measurable without 
 E2E half of the suite, and a check that couldn't run must never read as passed.
 Either way, a stack that can't be reached holds the gate at `INCOMPLETE`.
 
-CI runs the same gate as two parallel parts, `--part hermetic` and `--part e2e`;
+CI runs the same gate as two parallel parts, `--unit` and `--e2e`;
 both end in `PARTIAL` because each is a subset. Locally, run the full gate.
 
 A package with zero `[TestCategory("E2E")]` tests passes stage `2` with
@@ -123,7 +123,7 @@ report it. Do not work around it and continue.
 `<package>/.gate-baseline.json` is committed and holds the discovered project
 paths, the warning count per code, and line coverage. The warning baseline only
 moves *down* (fewer is better); coverage only *up* (more is better,
-`coverage.hermeticLine`, a single percentage). Either direction, moving the number the
+`coverage.line`, a single percentage). Either direction, moving the number the
 wrong way means editing the file by hand, so the regression appears in code review.
 
 **Writing the baseline is opt-in.** A plain `gate.sh` run is read-only — it reads

@@ -1,7 +1,7 @@
 {
   "description": "Coverage dropping from 100% to 50% fails the coverage stage.",
   "mode": "",
-  "needsStack": true,
+  "needsSupabase": true,
   "exit": 1,
   "verdict": "FAIL",
   "stages": [

@@ -1,17 +1,17 @@
 {
   "description": "A test failing on net8.0 only fails the net8.0 row.",
-  "mode": "--part hermetic",
+  "mode": "--unit",
   "exit": 1,
   "verdict": "FAIL",
   "stages": [
     {
       "id": "2",
-      "name": "Tests (Unit + Contract)",
+      "name": "Unit tests",
       "status": "PASS"
     },
     {
       "id": "2",
-      "name": "Unit + Contract on net8.0",
+      "name": "Unit tests on net8.0",
       "status": "FAIL",
       "detailContains": "Add_ShouldReturnSum"
     }

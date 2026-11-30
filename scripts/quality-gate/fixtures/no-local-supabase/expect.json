@@ -1,0 +1,30 @@
+{
+  "description": "The full gate without a local Supabase runs unit tests but is incomplete.",
+  "mode": "",
+  "exit": 2,
+  "verdict": "INCOMPLETE",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "1b",
+      "status": "PASS"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "7",
+      "status": "SKIP",
+      "detailContains": "local Supabase not running"
+    },
+    {
+      "id": "2b",
+      "status": "SKIP",
+      "detailContains": "not measured"
+    }
+  ]
+}

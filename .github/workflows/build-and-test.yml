@@ -28,12 +28,12 @@ jobs:
         with:
           fetch-depth: 0
       - id: areas
-        run: ./scripts/quality-gate/changed-areas.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+        run: ./scripts/quality-gate/identify-changes.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
 
-  gate-hermetic:
-    name: Gate (hermetic)
+  gate-unit:
+    name: Gate (unit)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -52,7 +52,7 @@ jobs:
           global-json-file: global.json
           dotnet-version: 8.0.x
 
-      - name: Quality gate (hermetic)
+      - name: Quality gate (unit)
         run: |
           if [[ "$EVENT" == "push" ]]; then
             mode="--overwrite-baseline"
@@ -61,7 +61,7 @@ jobs:
           else
             mode=""
           fi
-          ./scripts/quality-gate/gate.sh packages --part hermetic $mode
+          ./scripts/quality-gate/gate.sh packages --unit $mode
         env:
           EVENT: ${{ github.event_name }}
           HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
@@ -117,28 +117,28 @@ jobs:
         run: |
           ( supabase start -x studio,postgres-meta,logflare,vector,imgproxy,supavisor \
               && ./scripts/dev/enable-storage-test-features.sh
-            echo $? > "$RUNNER_TEMP/stack.rc" ) > "$RUNNER_TEMP/stack.log" 2>&1 &
+            echo $? > "$RUNNER_TEMP/supabase.rc" ) > "$RUNNER_TEMP/supabase.log" 2>&1 &
 
-      - name: Build while the stack starts
+      - name: Build while Supabase starts
         run: dotnet build Supabase.sln -c Release
 
-      - name: Wait for the stack
+      - name: Wait for Supabase
         timeout-minutes: 10
         run: |
-          while [[ ! -f "$RUNNER_TEMP/stack.rc" ]]; do sleep 2; done
-          cat "$RUNNER_TEMP/stack.log"
-          exit "$(cat "$RUNNER_TEMP/stack.rc")"
+          while [[ ! -f "$RUNNER_TEMP/supabase.rc" ]]; do sleep 2; done
+          cat "$RUNNER_TEMP/supabase.log"
+          exit "$(cat "$RUNNER_TEMP/supabase.rc")"
 
-      - name: Stack versions
+      - name: Supabase versions
         run: |
           supabase --version
           docker ps --format '{{.Image}}' | sort
 
       - name: Quality gate (E2E)
-        run: ./scripts/quality-gate/gate.sh packages --part e2e
+        run: ./scripts/quality-gate/gate.sh packages --e2e
 
   build-and-test:
-    needs: [changes, gate-hermetic, gate-e2e]
+    needs: [changes, gate-unit, gate-e2e]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -148,26 +148,26 @@ jobs:
             echo "No change the gate can see: both parts skipped."
             exit 0
           fi
-          echo "hermetic: $HERMETIC, E2E: $E2E"
-          [[ "$HERMETIC" == "success" && "$E2E" == "success" ]]
+          echo "unit: $UNIT, E2E: $E2E"
+          [[ "$UNIT" == "success" && "$E2E" == "success" ]]
         env:
           CHANGES: ${{ needs.changes.result }}
           CODE: ${{ needs.changes.outputs.code }}
-          HERMETIC: ${{ needs.gate-hermetic.result }}
+          UNIT: ${{ needs.gate-unit.result }}
           E2E: ${{ needs.gate-e2e.result }}
 
-  nightly-failure:
-    name: Report a failing nightly
+  scheduled-run-failure:
+    name: Scheduled run failure
     needs: build-and-test
     if: always() && github.event_name == 'schedule' && needs.build-and-test.result == 'failure'
     runs-on: ubuntu-latest
     permissions:
       issues: write
     steps:
-      - name: Open or update the nightly issue
+      - name: Open or update the issue
         run: |
-          title="Nightly gate failing on master"
-          body="The scheduled gate failed on $SHA: $RUN_URL"
+          title="Scheduled run failing on master"
+          body="The scheduled run failed on $SHA: $RUN_URL"
           number=$(gh issue list --repo "$REPO" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
           if [[ -n "$number" ]]; then
             gh issue comment "$number" --repo "$REPO" --body "$body"
@@ -180,8 +180,8 @@ jobs:
           SHA: ${{ github.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-  baseline-tightened:
-    name: Baseline only tightens
+  compare-baselines:
+    name: Compare baselines
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -198,14 +198,14 @@ jobs:
             before="$RUNNER_TEMP/before.json"
             git show "$BASE:$file" > "$before" 2>/dev/null || rm -f "$before"
             echo "== $file"
-            ./scripts/quality-gate/baseline-tightened.sh "$before" "$file" || verdict=1
+            ./scripts/quality-gate/compare-baselines.sh "$before" "$file" || verdict=1
           done < <(git diff --name-only "$BASE"...HEAD -- 'packages/*/.gate-baseline.json')
           exit "$verdict"
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
 
-  gate-self-tests:
-    name: Gate self-tests
+  quality-gate-tests:
+    name: Quality gate tests
     needs: changes
     if: needs.changes.outputs.gate == 'true'
     runs-on: ubuntu-latest
@@ -237,13 +237,13 @@ jobs:
           include-hidden-files: true
           retention-days: 14
 
-      - name: Baseline-tightened cases
-        run: ./scripts/quality-gate/fixtures-baseline-tightened/run.sh
+      - name: Compare-baselines tests
+        run: ./scripts/quality-gate/fixtures-compare-baselines/run.sh
 
-      - name: Changed-areas cases
-        run: ./scripts/quality-gate/fixtures-changed-areas/run.sh
+      - name: Identify-changes tests
+        run: ./scripts/quality-gate/fixtures-identify-changes/run.sh
 
-      - name: Mark-API-shipped fixtures
+      - name: Mark-API-shipped tests
         run: ./scripts/quality-gate/fixtures-mark-api/run.sh
 
   capability-matrix:

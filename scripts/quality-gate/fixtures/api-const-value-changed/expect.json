@@ -1,7 +1,7 @@
 {
   "description": "A shipped const whose value changes is reported as changed, not removed.",
   "mode": "",
-  "needsStack": true,
+  "needsSupabase": true,
   "exit": 0,
   "verdict": "PASS",
   "stages": [

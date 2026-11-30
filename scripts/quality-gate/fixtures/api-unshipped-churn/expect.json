@@ -1,7 +1,7 @@
 {
   "description": "Renaming a member that only exists in PublicAPI.Unshipped.txt isn't a break.",
   "mode": "",
-  "needsStack": true,
+  "needsSupabase": true,
   "exit": 0,
   "verdict": "PASS",
   "stages": [

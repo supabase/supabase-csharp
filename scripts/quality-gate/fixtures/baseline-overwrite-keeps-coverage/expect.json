@@ -5,7 +5,7 @@
   "verdict": "PARTIAL",
   "baselineWrite": true,
   "baselineKeeps": [
-    ".coverage.hermeticLine"
+    ".coverage.line"
   ],
   "stages": [
     {

@@ -1,7 +1,7 @@
 {
   "description": "The same removal with a docs/migrations entry passes.",
   "mode": "",
-  "needsStack": true,
+  "needsSupabase": true,
   "exit": 0,
   "verdict": "PASS",
   "stages": [

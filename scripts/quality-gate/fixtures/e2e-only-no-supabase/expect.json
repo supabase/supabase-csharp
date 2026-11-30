@@ -1,0 +1,17 @@
+{
+  "description": "--e2e without a local Supabase is incomplete.",
+  "mode": "--e2e",
+  "exit": 2,
+  "verdict": "INCOMPLETE",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "7",
+      "status": "SKIP",
+      "detailContains": "local Supabase not running"
+    }
+  ]
+}

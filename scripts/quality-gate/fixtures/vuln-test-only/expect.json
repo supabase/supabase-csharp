@@ -1,7 +1,7 @@
 {
   "description": "A vulnerable dependency added to a test project is reported without failing.",
   "mode": "",
-  "needsStack": true,
+  "needsSupabase": true,
   "exit": 0,
   "verdict": "PASS",
   "stages": [

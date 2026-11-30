@@ -1,7 +1,7 @@
 {
   "description": "A failing E2E test fails the tests stage.",
   "mode": "",
-  "needsStack": true,
+  "needsSupabase": true,
   "exit": 1,
   "verdict": "FAIL",
   "stages": [
