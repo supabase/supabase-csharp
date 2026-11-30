@@ -5,6 +5,10 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
+  # The merge queue tests each PR merged with everything queued ahead of it, so a PR is
+  # never merged on the strength of a master it no longer matches.
+  merge_group:
+    types: [checks_requested]
   # Gates master as it is, against the CLI's latest stack: a regression a new stack
   # release brings shows up here, not on whichever PR runs next (nightly-failure below).
   schedule:
@@ -34,7 +38,7 @@ jobs:
       - id: areas
         run: ./scripts/quality-gate/changed-areas.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
 
   # The gate runs as two parts in parallel: everything but E2E, which needs no stack, and
   # E2E, which builds while its stack starts. build-and-test below is their verdict.
@@ -79,12 +83,15 @@ jobs:
       #   PR from a branch of this repository → no flag: format blocks, so the
       #                    violation is fixed before merge instead of in a format PR
       #                    after it.
-      # A PR run never passes --overwrite-baseline, so it never rewrites a baseline.
+      #   merge queue    → --bypass-format: the PR's own run already judged format
+      #                    (blocking, or bypassed for a fork); the queue mustn't
+      #                    reverse that verdict and leave a fork PR stuck in it.
+      # A PR or queue run never passes --overwrite-baseline, so it never rewrites a baseline.
       - name: Quality gate (hermetic)
         run: |
           if [[ "$EVENT" == "push" ]]; then
             mode="--overwrite-baseline"
-          elif [[ "$EVENT" == "pull_request" && "$HEAD_REPOSITORY" != "$REPOSITORY" ]]; then
+          elif [[ "$EVENT" == "pull_request" && "$HEAD_REPOSITORY" != "$REPOSITORY" ]] || [[ "$EVENT" == "merge_group" ]]; then
             mode="--bypass-format"
           else
             mode=""
