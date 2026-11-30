@@ -63,7 +63,7 @@ Done when:
 | Line-coverage baseline | **Block** | Per-package `coverage.hermeticLine`, up-only, ~1% jitter band, no ceiling. |
 | Public API declared | **Block** | `PublicAPI.Shipped.txt` / `PublicAPI.Unshipped.txt` match the compiled surface. |
 | Mutation (new survivors) | **Block** (own workflow) | `mutation.yml` runs Stryker `--since:origin/master` on changed packages on every PR; `gate.sh --mutation` fails on any survivor on a changed line. Stryker runs hermetic tests only (`TestCategory!=E2E`). |
-| Public-API diff | Signal | Added/removed members. A removal is a break needing maintainer sign-off. |
+| Public-API diff | **Block** | A shipped member removed fails unless the same change adds its `docs/migrations/` entry. Whether to break is still the maintainer's call. |
 | Vulnerable dependencies | Signal | A vulnerability may have no fixed version; bump when one exists, track when none does. |
 
 - **Baselines are ratchets.** Warnings only go down, coverage only up. They are written only by the post-merge master run (`--overwrite-baseline`); PR and local runs are read-only.

@@ -25,7 +25,7 @@ internal sealed class MockGotrueServer : IDisposable
 
     internal string Url => this.server.Url!;
 
-    public void Dispose() => this.server.Stop();
+    public void Dispose() => this.server.Dispose();
 
     internal IRespondWithAProvider Given(IRequestBuilder requestBuilder) => this.server.Given(requestBuilder);
 

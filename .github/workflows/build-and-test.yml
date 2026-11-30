@@ -70,10 +70,10 @@ jobs:
 
       # Runs the same quality gate as contributors and agents (scripts/quality-gate).
       # Its exit code is the merge gate: build/analyzers, inner-loop tests,
-      # public-API sync and E2E/acceptance tests are all blocking — a non-zero exit
-      # fails the job. The public-API diff (breaking changes may be intentional) and
-      # the dependency-vulnerability scan (a vulnerable package may have no available
-      # fix, which shouldn't wedge every PR) are signals — surfaced but non-blocking.
+      # public-API sync, public-API breaks without a migration guide entry and
+      # E2E/acceptance tests are all blocking — a non-zero exit fails the job. The
+      # dependency-vulnerability scan (a vulnerable package may have no available
+      # fix, which shouldn't wedge every PR) is a signal — surfaced but non-blocking.
       #
       # The flag depends on where the change comes from:
       #   push           → --overwrite-baseline: the gate writes the improved baseline

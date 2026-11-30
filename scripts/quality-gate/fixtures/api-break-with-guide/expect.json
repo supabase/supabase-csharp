@@ -1,0 +1,26 @@
+{
+  "description": "The same marked removal of a shipped member as api-break-marked, with a migration guide entry in the same change. The break is written down for users, so the Public API diff PASSes.",
+  "mode": "",
+  "needsStack": true,
+  "exit": 0,
+  "verdict": "PASS",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "5a",
+      "status": "PASS"
+    },
+    {
+      "id": "5",
+      "status": "PASS",
+      "detailContains": "breaking, with a docs/migrations/ entry"
+    }
+  ]
+}

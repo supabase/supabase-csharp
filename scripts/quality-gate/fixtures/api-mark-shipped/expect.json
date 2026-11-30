@@ -1,0 +1,26 @@
+{
+  "description": "The post-release fold by mark-api-shipped.sh: a released *REMOVED* marker leaves PublicAPI.Unshipped.txt together with the Shipped line it names. The break was reported when the marker was added, not now, so the Public API diff PASSes on the automation PR.",
+  "mode": "",
+  "needsStack": true,
+  "exit": 0,
+  "verdict": "PASS",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "5a",
+      "status": "PASS"
+    },
+    {
+      "id": "5",
+      "status": "PASS",
+      "detailContains": "no shipped member removed"
+    }
+  ]
+}

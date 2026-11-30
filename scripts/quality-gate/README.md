@@ -38,7 +38,7 @@ Requirements: `dotnet`, `jq`, and `git`. For the E2E stage, a running Supabase s
 | 3  | Mutation (new survivors)   | block² | Reads a Stryker report and FAILs on a surviving mutant **on a changed line**. See [Mutation](#mutation-testing).                                      |
 | 4  | Dependency vulnerabilities | signal | `dotnet list package --vulnerable`. Reported, never blocks — a vuln may have no fix available.                                                        |
 | 5a | Public API declared        | block  | Committed `PublicAPI.*.txt` must match the compiled public surface. Runs in `--fast` too: it costs seconds.                                           |
-| 5  | Public API diff            | signal | Flags added/removed public members; a **removal** is a breaking change needing sign-off.                                                              |
+| 5  | Public API diff            | block  | A shipped member removed (a `*REMOVED*` line added to Unshipped, or a line deleted from Shipped) FAILs unless the same change touches `docs/migrations/`. Unshipped churn is not a break. |
 | 7  | E2E / acceptance           | block  | Runs as part of stage 2 in full mode (no separate row).                                                                                               |
 
 ¹ Blocking by default; `--bypass-format` demotes it to a signal (PR-time CI — see below).
@@ -65,7 +65,7 @@ Requirements: `dotnet`, `jq`, and `git`. For the E2E stage, a running Supabase s
 | 2    | INCOMPLETE | A blocking stage could not run (SKIP) — couldn't check ≠ done. |
 | 3    | —          | Usage or environment error (missing `dotnet`/`jq`, bad path).  |
 
-Signal stages (4, 5) never change the exit code; they surface information for the human
+The signal stage (4) never changes the exit code; they surface information for the human
 merge decision. The full report is written to `<scope>/.gate/report.json`, with per-stage
 logs under `<scope>/.gate/logs/`.
 
@@ -75,7 +75,8 @@ Two files, both committed:
 
 - **`.gate-config.json`** (repo root) — repo-wide settings, found by walking up from the
   package. Keys: `formatBaseRef` (what to diff against for changed-file scoping),
-  `e2eHealthUrl` (the stack probe target).
+  `e2eHealthUrl` (the stack probe target), `migrationsDir` (where stage 5 looks for a
+  breaking change's migration guide entry, default `docs/migrations`).
 - **`.gate-baseline.json`** (per package) — the package's measured baselines:
   `warnings.byCode`, `coverage.hermeticLine`, and `testProject`. A baseline key
   overrides the repo config. Created / updated only with `--overwrite-baseline`, which is
