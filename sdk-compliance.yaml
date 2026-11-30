@@ -935,6 +935,10 @@ features:
     status: implemented
     symbols:
       - StorageBucketApi.PurgeProjectCacheAsync
+  storage.file_buckets.download_specific_version:
+    status: implemented
+    symbols:
+      - StorageFileApi.DownloadVersionAsync
   storage.file_buckets.list_file_versions:
     status: implemented
     symbols:
