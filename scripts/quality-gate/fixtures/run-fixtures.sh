@@ -130,14 +130,16 @@ for fx in "${fixtures[@]}"; do
     # Per-stage status (and optional detail substring).
     n="$(jq '.stages | length' "$exp")"
     for ((i=0; i<n; i++)); do
+      # A stage can have several rows (e.g. one per test framework); "name" picks one.
       id="$(jq -r ".stages[$i].id" "$exp")"
+      stage_name="$(jq -r ".stages[$i].name // empty" "$exp")"
       want="$(jq -r ".stages[$i].status" "$exp")"
-      got="$(jq -r --arg id "$id" '(.stages[] | select(.id==$id) | .status) // "MISSING"' "$report")"
-      assert "stage $id" "$want" "$got"
+      got="$(jq -r --arg id "$id" --arg name "$stage_name" '(.stages[] | select(.id==$id and ($name == "" or .name==$name)) | .status) // "MISSING"' "$report")"
+      assert "stage $id${stage_name:+ ($stage_name)}" "$want" "$got"
 
       needle="$(jq -r ".stages[$i].detailContains // empty" "$exp")"
       if [[ -n "$needle" ]]; then
-        detail="$(jq -r --arg id "$id" '(.stages[] | select(.id==$id) | .detail) // ""' "$report")"
+        detail="$(jq -r --arg id "$id" --arg name "$stage_name" '(.stages[] | select(.id==$id and ($name == "" or .name==$name)) | .detail) // ""' "$report")"
         case "$detail" in
           *"$needle"*) ;;
           *) miss+="      ${RED}✗${OFF} stage $id detail: expected to contain ${BLD}$needle${OFF}, got ${DIM}$detail${OFF}\n" ;;

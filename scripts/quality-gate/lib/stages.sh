@@ -21,6 +21,15 @@ _use_pkg() {  # _use_pkg <index>
   PROJECT="${PKG_PROJ[$i]}"; TEST_PROJECT="${PKG_TEST[$i]}"
   BASELINE="$PACKAGE_DIR/.gate-baseline.json"
   OUT="$PACKAGE_DIR/.gate"; LOGS="$OUT/logs"; mkdir -p "$LOGS"
+  PRIMARY_FRAMEWORK="$(test_frameworks | tail -n1)"
+}
+
+# The bound package's test frameworks, as its test project lists them. The last one is
+# the primary framework: the coverage baseline, E2E and --fast run there only. The full
+# gate and --part hermetic also run the hermetic tests on each of the others, so a
+# behavior that differs on an older runtime the packages support is caught.
+test_frameworks() {
+  grep -oE '<TargetFrameworks?>[^<]+' "$TEST_PROJECT" 2>/dev/null | head -n1 | sed -E 's/<[^>]+>//' | tr ';' '\n' | sed '/^$/d' || true
 }
 
 no_tests_matched() { grep -qi 'no test matches the given testcase filter' "$1" 2>/dev/null; }
@@ -196,6 +205,25 @@ stage_hermetic_tests() {
     rm -rf "$LOGS/coverage-e2e"   # an earlier full run's E2E report would add a stale "full" figure
     add_hermetic_row "Tests (Unit + Contract)" "$LOGS/2-tests-hermetic.log"
   done
+  add_other_framework_rows
+}
+
+# One row per package and framework besides the primary one, in a phase of their own
+# after the main rows. A runtime that isn't installed is SKIP: those tests didn't run.
+add_other_framework_rows() {
+  local i result framework
+  for i in "${!PKG_DIR[@]}"; do
+    _use_pkg "$i"
+    for result in "$LOGS"/2-tests-hermetic-*.log "$LOGS"/2-tests-hermetic-*.skipped; do
+      [[ -e "$result" ]] || continue
+      framework="${result##*/2-tests-hermetic-}"; framework="${framework%.*}"
+      if [[ "$result" == *.skipped ]]; then
+        add 2 "Unit + Contract on $framework" block "$PACKAGE_NAME" SKIP "$(cat "$result") — not run" ""
+      else
+        add_hermetic_row "Unit + Contract on $framework" "$result"
+      fi
+    done
+  done
 }
 
 # add_hermetic_row <name> <log> — the bound package's row for a TestCategory!=E2E run,
@@ -217,7 +245,8 @@ add_hermetic_row() {
 }
 
 run_inner_loop() {
-  run "$LOGS/2-inner-loop.log" dotnet test "$TEST_PROJECT" -c Release --no-build --filter "TestCategory!=E2E" -v minimal
+  run "$LOGS/2-inner-loop.log" dotnet test "$TEST_PROJECT" -c Release --no-build ${PRIMARY_FRAMEWORK:+-f "$PRIMARY_FRAMEWORK"} \
+    --filter "TestCategory!=E2E" -v minimal
   echo "$RC" > "$LOGS/2-inner-loop.rc"
 }
 
@@ -259,7 +288,8 @@ stage_e2e() {
   for i in "${!PKG_DIR[@]}"; do
     _use_pkg "$i"
     log="$LOGS/7-e2e.log"
-    run "$log" dotnet test "$TEST_PROJECT" -c Release --no-build --filter "TestCategory=E2E" -v minimal
+    run "$log" dotnet test "$TEST_PROJECT" -c Release --no-build ${PRIMARY_FRAMEWORK:+-f "$PRIMARY_FRAMEWORK"} \
+      --filter "TestCategory=E2E" -v minimal
     if no_tests_matched "$log"; then
       add 7 "E2E / acceptance" block "$PACKAGE_NAME" PASS "no E2E tests in this package" "$log"
     elif [[ $RC -eq 0 ]]; then
@@ -637,15 +667,40 @@ stage_tests_full() {
         "$hermetic_log"
     fi
   done
+  add_other_framework_rows
 }
 
-run_hermetic_tests() { run_tests_with_coverage "$LOGS/2-tests-hermetic.log" "$LOGS/coverage-hermetic" "TestCategory!=E2E"; }
+run_hermetic_tests() {
+  run_tests_with_coverage "$LOGS/2-tests-hermetic.log" "$LOGS/coverage-hermetic" "TestCategory!=E2E"
+  run_hermetic_tests_on_other_frameworks
+}
+
+# The hermetic tests on each framework but the primary one, without coverage: a log per
+# framework (2-tests-hermetic-<framework>.log) with its exit code beside it, or a
+# .skipped file saying why it couldn't run.
+run_hermetic_tests_on_other_frameworks() {
+  local framework log
+  rm -f "$LOGS"/2-tests-hermetic-*.log "$LOGS"/2-tests-hermetic-*.rc "$LOGS"/2-tests-hermetic-*.skipped
+  for framework in $(test_frameworks | sed '$d'); do
+    log="$LOGS/2-tests-hermetic-$framework.log"
+    if ! runtime_installed "$framework"; then
+      echo "the $framework runtime isn't installed" > "${log%.log}.skipped"; continue
+    fi
+    run "$log" dotnet test "$TEST_PROJECT" -c Release --no-build -f "$framework" --filter "TestCategory!=E2E" -v minimal
+    echo "$RC" > "${log%.log}.rc"
+  done
+}
+
+runtime_installed() {  # runtime_installed <framework> — e.g. net8.0 needs Microsoft.NETCore.App 8.x
+  local major="${1#net}"; major="${major%%.*}"
+  dotnet --list-runtimes 2>/dev/null | grep -q "^Microsoft.NETCore.App $major\."
+}
 
 # run_tests_with_coverage <log> <results-dir> <filter> — for the bound package. The exit
 # code is written beside the log (x.log → x.rc), so a background run reports it too.
 run_tests_with_coverage() {
   rm -rf "$2"
-  run "$1" dotnet test "$TEST_PROJECT" -c Release --no-build --filter "$3" \
+  run "$1" dotnet test "$TEST_PROJECT" -c Release --no-build ${PRIMARY_FRAMEWORK:+-f "$PRIMARY_FRAMEWORK"} --filter "$3" \
     --collect:"XPlat Code Coverage;Include=[$(pkg_assembly_name "$PROJECT")]*" --results-directory "$2" -v minimal
   echo "$RC" > "${1%.log}.rc"
 }

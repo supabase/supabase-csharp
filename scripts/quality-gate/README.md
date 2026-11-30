@@ -24,7 +24,7 @@ packages. A directory with more than one test project runs as a solution: one bu
 one scan, one API check, per-package test and coverage rows, one verdict. A single
 package keeps the fast per-package path. `--all` forces the solution run.
 
-Requirements: `dotnet`, `jq`, and `git`. For the E2E stage, a running Supabase stack
+Requirements: `dotnet`, `jq`, and `git`, plus a runtime for each test framework: the library tests target `net8.0` and `net10.0`, so both runtimes (a missing one makes its rows SKIP, and the run INCOMPLETE). For the E2E stage, a running Supabase stack
 (`supabase start`); without it, E2E and coverage SKIP and the run is INCOMPLETE.
 
 ## Stages
@@ -33,7 +33,7 @@ Requirements: `dotnet`, `jq`, and `git`. For the E2E stage, a running Supabase s
 |----|----------------------------|--------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
 | 1a | Build (analyzers)          | block  | `dotnet build -c Release --no-incremental`. Warning count per package must not exceed its baseline. Packing validates each package against its last NuGet release (see below). |
 | 1b | Format + naming            | block¹ | `dotnet format --verify-no-changes` on **changed** files only (whitespace + IDE1006 naming).                                                          |
-| 2  | Inner loop / Tests         | block  | `--fast`: unit + contract (`TestCategory!=E2E`). Full: a hermetic run (`!=E2E`) then an E2E run (`=E2E`), each test once. Hermetic runs go in parallel across packages (one per CPU); E2E runs one package at a time. A run that executed **zero** tests FAILs. |
+| 2  | Inner loop / Tests         | block  | `--fast`: unit + contract (`TestCategory!=E2E`). Full: a hermetic run (`!=E2E`) then an E2E run (`=E2E`), each test once. Hermetic runs go in parallel across packages (one per CPU); E2E runs one package at a time. A test project with several frameworks runs coverage, E2E and `--fast` on the last (primary) one, and the hermetic tests on each of the others too, as rows of their own. A run that executed **zero** tests FAILs. |
 | 2b | Coverage (line)            | block  | Line coverage of the hermetic (unit+contract) run must not drop below baseline. Full-suite coverage is shown for info, not gated.                     |
 | 3  | Mutation (new survivors)   | block² | Reads a Stryker report and FAILs on a surviving mutant **on a changed line**. See [Mutation](#mutation-testing).                                      |
 | 4  | Dependency vulnerabilities | signal, block when caused | `dotnet list package --vulnerable`, minus advisories accepted with `NuGetAuditSuppress`. Blocks only an advisory on a shipped package when the change touches dependency files; otherwise reported (see below). |
