@@ -1,0 +1,23 @@
+{
+  "description": "The shipped project already depended on the vulnerable package before this change, which leaves dependencies alone: the advisory was published since, not introduced here. Stage 4 reports it as a signal and the gate passes. The build stays at its baseline, although restore emits NU1903: an advisory published overnight must not fail stage 1a on an unrelated change. Depends on the live advisory database: Newtonsoft.Json 12.0.1 has a known advisory (GHSA-5crp-9r3c-p9vr).",
+  "mode": "",
+  "needsStack": true,
+  "exit": 0,
+  "verdict": "PASS",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS",
+      "detailContains": "0, at baseline"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "4",
+      "status": "FAIL",
+      "detailContains": "not introduced by this change"
+    }
+  ]
+}

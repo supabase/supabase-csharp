@@ -14,11 +14,15 @@ WARN_TOTAL=""
 # is attributed back to each package. No filter = all warnings.
 #
 # Multi-targeting emits each warning once per TFM, hence the dedupe before counting.
+#
+# Restore's audit warnings (NU1901-NU1904, a package with a known vulnerability) are
+# not counted: they change when an advisory is published, not when the code does, so a
+# new one would fail an unrelated change. Stage 4 judges advisories instead.
 parse_warnings() {  # parse_warnings <log> <list-out> <codes-out> [proj...]
   local log="$1" list="$2" codes="$3"; shift 3
   local grepf=(cat)
   if [[ $# -gt 0 ]]; then grepf=(grep -F); for p in "$@"; do grepf+=(-e "[$p]"); done; fi
-  grep -E ': warning [A-Za-z]+[0-9]+:' "$log" 2>/dev/null | "${grepf[@]}" \
+  grep -E ': warning [A-Za-z]+[0-9]+:' "$log" 2>/dev/null | grep -vE ': warning NU190[1-4]:' | "${grepf[@]}" \
     | sed -E 's/ \[[^]]*\]$//; s/^[[:space:]]+//' | sort -u > "$list" || true
   WARN_TOTAL=$(wc -l < "$list" | tr -d ' ')
   grep -oE ': warning [A-Za-z]+[0-9]+:' "$list" 2>/dev/null \

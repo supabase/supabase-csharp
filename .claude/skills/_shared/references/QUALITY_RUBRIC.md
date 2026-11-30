@@ -64,7 +64,7 @@ Done when:
 | Public API declared | **Block** | `PublicAPI.Shipped.txt` / `PublicAPI.Unshipped.txt` match the compiled surface. |
 | Mutation (new survivors) | **Block** (own workflow) | `mutation.yml` runs Stryker `--since:origin/master` on changed packages on every PR; `gate.sh --mutation` fails on any survivor on a changed line. Stryker runs hermetic tests only (`TestCategory!=E2E`). |
 | Public-API diff | **Block** | A shipped member removed fails unless the same change adds its `docs/migrations/` entry. Whether to break is still the maintainer's call. |
-| Vulnerable dependencies | Signal | A vulnerability may have no fixed version; bump when one exists, track when none does. |
+| Vulnerable dependencies | Signal, **Block** when caused | Blocks an advisory on a shipped package when the change touches dependencies. Otherwise a signal: bump when a fix exists, accept with `NuGetAuditSuppress` when none does. |
 
 - **Baselines are ratchets.** Warnings only go down, coverage only up. They are written only by the post-merge master run (`--overwrite-baseline`); PR and local runs are read-only.
 - **A check that could not run is never a pass.** SKIP makes the verdict INCOMPLETE.
