@@ -1,0 +1,14 @@
+{
+  "description": "An E2E test gives up with Assert.Inconclusive, which MSTest reports as skipped: the acceptance check never ran. The E2E row must FAIL and name it, never PASS.",
+  "mode": "--part e2e",
+  "needsStack": true,
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "7",
+      "status": "FAIL",
+      "detailContains": "first: Roundtrip_ShouldSucceed"
+    }
+  ]
+}
