@@ -98,15 +98,27 @@ jobs:
       - name: Fold Unshipped API into Shipped
         run: ./scripts/quality-gate/mark-api-shipped.sh packages
 
+      # Package validation compares each pack with the last published version. That is now
+      # this release, which already contains every break the suppression files accepted.
+      - name: Validate packages against this release
+        run: |
+          version=$(jq -r '."."' .release-please-manifest.json)
+          sed -i -E "s|<PackageValidationBaselineVersion>[^<]+<|<PackageValidationBaselineVersion>$version<|" Directory.Build.targets
+          find packages -name CompatibilitySuppressions.xml -delete
+
       - name: Open PR to mark shipped API
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ steps.app-token.outputs.token }}
-          add-paths: packages/*/PublicAPI.*.txt
+          add-paths: |
+            packages/*/PublicAPI.*.txt
+            packages/**/CompatibilitySuppressions.xml
+            Directory.Build.targets
           base: master
           branch: automation/mark-api-shipped
           delete-branch: true
           commit-message: "chore(quality-gate): mark public API shipped after release"
           title: "chore(quality-gate): mark public API shipped after release"
           body: |
-            Folds Unshipped public API into Shipped after release ${{ needs.release-please.outputs.tag_name }}.
+            Folds Unshipped public API into Shipped after release ${{ needs.release-please.outputs.tag_name }},
+            and makes it the version package validation compares against.

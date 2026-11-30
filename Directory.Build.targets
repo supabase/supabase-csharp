@@ -10,4 +10,18 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <WarningsAsErrors></WarningsAsErrors>
   </PropertyGroup>
+
+  <!--
+    Every pack compares the package with the last one published to NuGet: a public member removed or
+    changed, a dropped target framework or a breaking dependency change fails the build. An intended
+    break is accepted in a CompatibilitySuppressions.xml beside the project, generated with
+    -p:ApiCompatGenerateSuppressionFile=true, so it is reviewed like any other change.
+    The baseline version moves only after a release is published (release.yml, mark-api-shipped):
+    the release commit already carries the new version, which is not on NuGet yet.
+    In this file rather than Directory.Build.props, which is read before a project sets IsPackable.
+  -->
+  <PropertyGroup Condition="'$(IsPackable)' != 'false'">
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>8.15.0</PackageValidationBaselineVersion>
+  </PropertyGroup>
 </Project>
