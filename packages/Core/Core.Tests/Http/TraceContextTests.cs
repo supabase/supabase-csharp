@@ -15,8 +15,9 @@ using Supabase.Core.Http;
 namespace Core.Tests.Http;
 
 /// <summary>
-/// The current <see cref="Activity"/> travels with every request the SDK sends as W3C trace context, and without one the SDK
-/// originates an unsampled trace, unless the caller turned propagation off or already set the header (client.observability.trace_propagation).
+/// The current <see cref="Activity"/> travels with every request the SDK sends as W3C trace context, on every runtime and
+/// whatever propagator the app configured, and without one the SDK originates an unsampled trace, unless the caller turned
+/// propagation off or already set the header (client.observability.trace_propagation).
 /// </summary>
 [TestClass]
 [TestCategory("Unit")]
@@ -163,22 +164,36 @@ public class TraceContextTests
     }
 
     [TestMethod]
-    public async Task SendAsync_ShouldStillSendTheRequest_GivenThePropagatorThrows()
+    public async Task SendAsync_ShouldSendW3CBaggage_GivenTheAppReplacedThePropagator()
     {
-        var original = DistributedContextPropagator.Current;
-        var propagator = Substitute.For<DistributedContextPropagator>();
-        propagator.When(substitute => substitute.Inject(Arg.Any<Activity>(), Arg.Any<object>(), Arg.Any<DistributedContextPropagator.PropagatorSetterCallback>()))
-            .Do(_ => throw new InvalidOperationException("broken propagator"));
-        DistributedContextPropagator.Current = propagator;
-        try
-        {
-            using var activity = Source.StartActivity("operation")!;
-            (await SentThrough(TracePropagation.Enabled)).Should().NotBeNull("a failing propagator never fails the request");
-        }
-        finally
-        {
-            DistributedContextPropagator.Current = original;
-        }
+        using var replaced = PropagatorScope.Replace(ThrowingPropagator());
+        using var activity = Source.StartActivity("operation")!;
+        activity.AddBaggage("tenant", "acme");
+        (await SentThrough(TracePropagation.Enabled)).Headers.GetValues("baggage").Should().ContainSingle().Which.Should().Be("tenant = acme",
+            "the SDK writes W3C trace context itself: the app's propagator, like the Correlation-Context default of .NET 8, " +
+            "changes nothing and can't fail the request");
+    }
+
+    [TestMethod]
+    public async Task SendAsync_ShouldSendNoTraceState_GivenTheActivityHasNone()
+    {
+        using var activity = Source.StartActivity("operation")!;
+        (await SentThrough(TracePropagation.Enabled)).Headers.Contains("tracestate").Should().BeFalse("there is no state to forward");
+    }
+
+    [TestMethod]
+    public async Task SendAsync_ShouldSendNoBaggage_GivenTheActivityHasNone()
+    {
+        using var activity = Source.StartActivity("operation")!;
+        (await SentThrough(TracePropagation.Enabled)).Headers.Contains("baggage").Should().BeFalse("there is no baggage to forward");
+    }
+
+    [TestMethod]
+    public async Task SendAsync_ShouldOriginateAnUnsampledTraceParent_GivenAHierarchicalActivity()
+    {
+        using var activity = new Activity("operation").SetIdFormat(ActivityIdFormat.Hierarchical).Start();
+        (await SentThrough(TracePropagation.Enabled)).Headers.GetValues("traceparent").Should().ContainSingle().Which.Should().MatchRegex(
+            "^00-[0-9a-f]{32}-[0-9a-f]{16}-00$", "a hierarchical id has no W3C form, so the request starts its own trace like one without an activity");
     }
 
     [TestMethod]
@@ -217,5 +232,24 @@ public class TraceContextTests
             this.Received.Add(request);
             return Task.FromResult(new HttpResponseMessage(this.statuses.Count > 0 ? this.statuses.Dequeue() : HttpStatusCode.OK));
         }
+    }
+
+    private static DistributedContextPropagator ThrowingPropagator()
+    {
+        var propagator = Substitute.For<DistributedContextPropagator>();
+        propagator.When(substitute => substitute.Inject(Arg.Any<Activity>(), Arg.Any<object>(), Arg.Any<DistributedContextPropagator.PropagatorSetterCallback>()))
+            .Do(_ => throw new InvalidOperationException("broken propagator"));
+        return propagator;
+    }
+
+    private sealed class PropagatorScope : IDisposable
+    {
+        private readonly DistributedContextPropagator original = DistributedContextPropagator.Current;
+
+        private PropagatorScope(DistributedContextPropagator replacement) => DistributedContextPropagator.Current = replacement;
+
+        internal static PropagatorScope Replace(DistributedContextPropagator replacement) => new(replacement);
+
+        public void Dispose() => DistributedContextPropagator.Current = this.original;
     }
 }
