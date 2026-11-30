@@ -32,7 +32,10 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
 
-  build-and-test:
+  # The gate runs as two parts in parallel: everything but E2E, which needs no stack, and
+  # E2E, which builds while its stack starts. build-and-test below is their verdict.
+  gate-hermetic:
+    name: Gate (hermetic)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -52,28 +55,12 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Setup Supabase CLI
-        uses: supabase/setup-cli@v3
-        with:
-          version: latest
-
-      # Only the services the E2E tests call. Nothing uses Studio (or postgres-meta, which
-      # only serves it), the logging stack (logflare, vector), image transformations
-      # (imgproxy) or the pooler. Mailpit stays: the Gotrue tests read its inbox.
-      - name: Start Supabase
-        run: supabase start -x studio,postgres-meta,logflare,vector,imgproxy,supavisor
-
-      # The CLI leaves Storage lifecycles, versioning, Iceberg and CDN purge off; the Storage E2E
-      # tests need them. A fresh stack is required (see the script's header).
-      - name: Enable Storage test features
-        run: ./scripts/dev/enable-storage-test-features.sh
-
       # Runs the same quality gate as contributors and agents (scripts/quality-gate).
-      # Its exit code is the merge gate: build/analyzers, inner-loop tests,
-      # public-API sync, public-API breaks without a migration guide entry and
-      # E2E/acceptance tests are all blocking — a non-zero exit fails the job. The
-      # dependency-vulnerability scan blocks only an advisory the change brings to a
-      # shipped package; one published since, or in a test project, is a signal.
+      # Its exit code is the merge gate: build/analyzers, tests, coverage, public-API
+      # sync and public-API breaks without a migration guide entry are all blocking —
+      # a non-zero exit fails the job. The dependency-vulnerability scan blocks only an
+      # advisory the change brings to a shipped package; one published since, or in a
+      # test project, is a signal.
       #
       # The flag depends on where the change comes from:
       #   push           → --overwrite-baseline: the gate writes the improved baseline
@@ -86,7 +73,7 @@ jobs:
       #                    violation is fixed before merge instead of in a format PR
       #                    after it.
       # A PR run never passes --overwrite-baseline, so it never rewrites a baseline.
-      - name: Quality gate
+      - name: Quality gate (hermetic)
         run: |
           if [[ "$EVENT" == "push" ]]; then
             mode="--overwrite-baseline"
@@ -95,7 +82,7 @@ jobs:
           else
             mode=""
           fi
-          ./scripts/quality-gate/gate.sh packages $mode
+          ./scripts/quality-gate/gate.sh packages --part hermetic $mode
         env:
           EVENT: ${{ github.event_name }}
           HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
@@ -114,6 +101,74 @@ jobs:
           title: "chore(quality-gate): refresh baseline after merge"
           body: |
             Refreshes the quality-gate baseline after a merge to master.
+
+  gate-e2e:
+    name: Gate (E2E)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: latest
+
+      # Only the services the E2E tests call. Nothing uses Studio (or postgres-meta, which
+      # only serves it), the logging stack (logflare, vector), image transformations
+      # (imgproxy) or the pooler. Mailpit stays: the Gotrue tests read its inbox.
+      # The CLI leaves Storage lifecycles, versioning, Iceberg and CDN purge off; the Storage
+      # E2E tests need them, on a fresh stack (see the script's header).
+      # In the background, so the build below runs while the stack starts; a process
+      # started in a step keeps running until the job ends.
+      - name: Start Supabase in the background
+        run: |
+          ( supabase start -x studio,postgres-meta,logflare,vector,imgproxy,supavisor \
+              && ./scripts/dev/enable-storage-test-features.sh
+            echo $? > "$RUNNER_TEMP/stack.rc" ) > "$RUNNER_TEMP/stack.log" 2>&1 &
+
+      - name: Build while the stack starts
+        run: dotnet build Supabase.sln -c Release
+
+      - name: Wait for the stack
+        timeout-minutes: 10
+        run: |
+          while [[ ! -f "$RUNNER_TEMP/stack.rc" ]]; do sleep 2; done
+          cat "$RUNNER_TEMP/stack.log"
+          exit "$(cat "$RUNNER_TEMP/stack.rc")"
+
+      - name: Quality gate (E2E)
+        run: ./scripts/quality-gate/gate.sh packages --part e2e
+
+  # The check release.yml waits on, and the one to require: both parts passed, or the
+  # diff could not affect the gate (changed-areas.sh) and both were skipped.
+  build-and-test:
+    needs: [changes, gate-hermetic, gate-e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Both gate parts passed
+        run: |
+          if [[ "$CHANGES" == "success" && "$CODE" != "true" ]]; then
+            echo "No change the gate can see: both parts skipped."
+            exit 0
+          fi
+          echo "hermetic: $HERMETIC, E2E: $E2E"
+          [[ "$HERMETIC" == "success" && "$E2E" == "success" ]]
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          HERMETIC: ${{ needs.gate-hermetic.result }}
+          E2E: ${{ needs.gate-e2e.result }}
 
   # The gate reads the baseline it is given, so a PR that loosens a
   # .gate-baseline.json would pass the gate it just weakened.

@@ -1,0 +1,33 @@
+{
+  "description": "--part hermetic with no stack reachable: everything but E2E runs, and nothing waits for the stack. Tests and coverage come from the hermetic run alone, and there is no E2E row and no 'stack down' SKIP: E2E belongs to the other part. A green run is PARTIAL, a subset of the gate, never PASS.",
+  "mode": "--part hermetic",
+  "exit": 0,
+  "verdict": "PARTIAL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "1b",
+      "status": "PASS"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "2b",
+      "status": "PASS",
+      "detailContains": "100.00%, at baseline"
+    },
+    {
+      "id": "5a",
+      "status": "PASS"
+    },
+    {
+      "id": "7",
+      "status": "MISSING"
+    }
+  ]
+}

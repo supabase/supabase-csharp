@@ -177,26 +177,42 @@ stage_format() {
 # Packages run in parallel (for_each_package_in_parallel); rows are still added in
 # package order, so the report doesn't depend on which run finishes first.
 stage_inner_loop() {
-  local i log sum ff
+  local i
   for_each_package_in_parallel run_inner_loop
   for i in "${!PKG_DIR[@]}"; do
     _use_pkg "$i"
-    log="$LOGS/2-inner-loop.log"; RC="$(cat "$LOGS/2-inner-loop.rc")"
-    sum="$(grep -E '^(Passed!|Failed!)' "$log" 2>/dev/null | tail -n1 || true)"
-    # An empty run is checked BEFORE the exit code: `dotnet test` exits 0 when the
-    # filter matches no tests on current SDKs, so a zero exit with zero tests would
-    # otherwise record PASS "green" — a stage that executed nothing reading as passed.
-    if no_tests_matched "$log"; then
-      add 2 "Inner loop (Unit + Contract)" block "${PKG_NAME[$i]}" FAIL \
-        "no tests matched TestCategory!=E2E — the package has no inner loop" "$log"
-    elif [[ $RC -eq 0 ]]; then
-      add 2 "Inner loop (Unit + Contract)" block "${PKG_NAME[$i]}" PASS "${sum:-green}" "$log"
-    else
-      ff="$(first_failure "$log")"
-      add 2 "Inner loop (Unit + Contract)" block "${PKG_NAME[$i]}" FAIL \
-        "${sum:-tests failed}${ff:+ — first: $ff}" "$log"
-    fi
+    add_hermetic_row "Inner loop (Unit + Contract)" "$LOGS/2-inner-loop.log"
   done
+}
+
+# --part hermetic: the hermetic runs alone, with the coverage the baseline gates. E2E
+# runs in its own CI job (--part e2e), so it never waits for a stack here.
+stage_hermetic_tests() {
+  local i
+  for_each_package_in_parallel run_hermetic_tests
+  for i in "${!PKG_DIR[@]}"; do
+    _use_pkg "$i"
+    rm -rf "$LOGS/coverage-e2e"   # an earlier full run's E2E report would add a stale "full" figure
+    add_hermetic_row "Tests (Unit + Contract)" "$LOGS/2-tests-hermetic.log"
+  done
+}
+
+# add_hermetic_row <name> <log> — the bound package's row for a TestCategory!=E2E run,
+# whose exit code is beside the log. An empty run is checked BEFORE the exit code:
+# `dotnet test` exits 0 when the filter matches no tests on current SDKs, so a zero
+# exit with zero tests would otherwise record PASS "green" — a stage that executed
+# nothing reading as passed.
+add_hermetic_row() {
+  local name="$1" log="$2" rc sum
+  rc="$(cat "${log%.log}.rc")"
+  sum="$(grep -E '^(Passed!|Failed!)' "$log" 2>/dev/null | tail -n1 || true)"
+  if no_tests_matched "$log"; then
+    add 2 "$name" block "$PACKAGE_NAME" FAIL "no tests matched TestCategory!=E2E — the package has no inner loop" "$log"
+  elif [[ $rc -eq 0 ]]; then
+    add 2 "$name" block "$PACKAGE_NAME" PASS "${sum:-green}" "$log"
+  else
+    add 2 "$name" block "$PACKAGE_NAME" FAIL "$(failed_run_detail "$log")" "$log"
+  fi
 }
 
 run_inner_loop() {
@@ -220,6 +236,38 @@ for_each_package_in_parallel() {
 }
 
 cpu_count() { getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2; }
+
+# ===================================================================== 7  E2E part
+# --part e2e: the build is a prerequisite only. Its warnings are judged by --part
+# hermetic, so an incremental build is enough, and fast when CI built ahead while the
+# stack started.
+stage_build_for_e2e() {
+  local log="$SCOPE_LOGS/1a-build.log"
+  run "$log" dotnet build "$BUILD_TARGET" -c Release -nologo
+  if [[ $RC -ne 0 ]]; then
+    add 1a "Build" block "" FAIL "build failed (exit $RC)" "$log"; BUILD_OK=0
+  else
+    add 1a "Build" block "" PASS "built — warnings are judged by --part hermetic" "$log"; BUILD_OK=1
+  fi
+}
+
+# One package at a time: E2E runs share one stack (see stage_tests_full). No coverage:
+# the gated coverage is hermetic, and instrumentation would only slow the run.
+stage_e2e() {
+  local i log
+  for i in "${!PKG_DIR[@]}"; do
+    _use_pkg "$i"
+    log="$LOGS/7-e2e.log"
+    run "$log" dotnet test "$TEST_PROJECT" -c Release --no-build --filter "TestCategory=E2E" -v minimal
+    if no_tests_matched "$log"; then
+      add 7 "E2E / acceptance" block "$PACKAGE_NAME" PASS "no E2E tests in this package" "$log"
+    elif [[ $RC -eq 0 ]]; then
+      add 7 "E2E / acceptance" block "$PACKAGE_NAME" PASS "$(passed_count "$log") passed" "$log"
+    else
+      add 7 "E2E / acceptance" block "$PACKAGE_NAME" FAIL "$(failed_run_detail "$log")" "$log"
+    fi
+  done
+}
 
 # ================================================================= 4  security
 # Trap: `dotnet list package --vulnerable` exits 0 even when it finds
@@ -577,7 +625,7 @@ stage_coverage() {
   for i in "${!PKG_DIR[@]}"; do
     _use_pkg "$i"
     log="$LOGS/2-tests-hermetic.log"
-    cov="$(find "$LOGS/coverage-hermetic" -name 'coverage.cobertura.xml' 2>/dev/null | head -n1)"
+    cov="$(find "$LOGS/coverage-hermetic" -name 'coverage.cobertura.xml' 2>/dev/null | head -n1 || true)"
     if [[ -z "$cov" || ! -s "$cov" ]]; then
       add 2b "Coverage (line, unit+contract)" block "${PKG_NAME[$i]}" SKIP "no coverage report produced — see log" "$log"
       continue
@@ -593,7 +641,7 @@ stage_coverage() {
     if [[ "${OVERWRITE_BASELINE:-0}" -eq 1 ]]; then save_coverage_baseline; fi
 
     detail="${v#*|||}"
-    cov_e2e="$(find "$LOGS/coverage-e2e" -name 'coverage.cobertura.xml' 2>/dev/null | head -n1)"
+    cov_e2e="$(find "$LOGS/coverage-e2e" -name 'coverage.cobertura.xml' 2>/dev/null | head -n1 || true)"
     if [[ -s "$cov_e2e" ]] && parse_merged_coverage "$cov" "$cov_e2e"; then
       detail="$detail · full incl. E2E: ${COV_PCT}% (${COV_COVERED}/${COV_VALID})"
     fi

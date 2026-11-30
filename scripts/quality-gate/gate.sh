@@ -6,6 +6,11 @@
 #   gate.sh [dir] --fast         inner loop + public-API declaration — the agent's red/green cycle
 #   gate.sh [dir] --mutation     evaluate a Stryker report (a separate CI job produces
 #                                it; not run here). Opt-in — off the default/PR path.
+#   gate.sh [dir] --part hermetic  everything but E2E, without a stack: build, format,
+#                                hermetic tests, coverage, public API, security
+#   gate.sh [dir] --part e2e     E2E only: an incremental build, then the E2E tests
+#                                against the stack. The two parts together are the
+#                                full gate, run as two CI jobs (build-and-test.yml).
 #   gate.sh [dir] --bypass-format  format + naming reports as a signal, not a
 #                                blocking stage, for this run. For PR-time CI
 #                                only: a human contributor can't always fix a
@@ -72,7 +77,12 @@ while [[ $# -gt 0 ]]; do
     --all)  ALL=1; shift ;;
     --bypass-format) BYPASS_FORMAT=1; shift ;;
     --overwrite-baseline) OVERWRITE_BASELINE=1; shift ;;
-    -h|--help) sed -n '3,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --part)
+      case "${2:-}" in
+        hermetic|e2e) MODE="$2"; shift 2 ;;
+        *) echo "--part takes hermetic or e2e, got: ${2:-nothing}" >&2; exit 3 ;;
+      esac ;;
+    -h|--help) sed -n '3,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "unknown option: $1  (try --help)" >&2; exit 3 ;;
     *)  PACKAGE_DIR="$1"; shift ;;
   esac
@@ -151,29 +161,43 @@ else
 fi
 echo
 
+# The scope-wide stages run with $BASELINE reset to "" (so it doesn't leak into them)
+# — restore it to a package's own baseline while probing, so a per-package
+# e2eHealthUrl override is actually read. Without this, the probe silently falls
+# through to $CONFIG / the hardcoded default, which can false-positive against an
+# unrelated stack already running on the default port. First package is
+# representative for a solution run.
+STACK_OK=0
+probe_stack() {
+  BASELINE="${PKG_DIR[0]}/.gate-baseline.json"
+  if stack_up; then STACK_OK=1; fi
+  BASELINE=""
+}
+
 # Mutation mode only reads a report — skip the build-first orchestration below.
 if [[ "$MODE" == "mutation" ]]; then
   stage_mutation
+elif [[ "$MODE" == "e2e" ]]; then
+  stage_build_for_e2e
+  if [[ $BUILD_OK -eq 0 ]]; then
+    add 7 "E2E / acceptance" block "" SKIP "not run — build failed" ""
+  else
+    probe_stack
+    if [[ $STACK_OK -eq 1 ]]; then stage_e2e
+    else add 7 "E2E / acceptance" block "" SKIP "stack down per $STACK_CHECK — run: supabase start" "$SCOPE_LOGS/7-stack.log"; fi
+  fi
 else
 
   stage_build
-  STACK_OK=0
-  if [[ $BUILD_OK -eq 1 && "$MODE" != "fast" ]]; then
-    # stage_build just reset $BASELINE to "" (so it doesn't leak into the
-    # scope-wide stages below) — restore it to a package's own baseline before
-    # probing, so a per-package e2eHealthUrl override is actually read. Without
-    # this, the probe silently falls through to $CONFIG / the hardcoded default,
-    # which can false-positive against an unrelated stack already running on the
-    # default port. First package is representative for a solution run.
-    BASELINE="${PKG_DIR[0]}/.gate-baseline.json"
-    if stack_up; then STACK_OK=1; fi
-    BASELINE=""
-  fi
+  if [[ $BUILD_OK -eq 1 && "$MODE" == "standard" ]]; then probe_stack; fi
 
   if [[ $BUILD_OK -eq 1 ]]; then
     stage_format
     if [[ "$MODE" == "fast" ]]; then
       stage_inner_loop
+    elif [[ "$MODE" == "hermetic" ]]; then
+      stage_hermetic_tests
+      stage_coverage
     elif [[ $STACK_OK -eq 1 ]]; then
       stage_tests_full
       # No separate id-7 row here: stage_tests_full's own per-package rows already
@@ -201,9 +225,9 @@ else
     stage_api_diff
 
     if [[ $BUILD_OK -eq 0 ]]; then
-      add 7  "E2E / acceptance" block "" SKIP "not run — build failed" ""
+      if [[ "$MODE" == "standard" ]]; then add 7 "E2E / acceptance" block "" SKIP "not run — build failed" ""; fi
       add 2b "Coverage (line, unit+contract)"  block "" SKIP "not run — build failed" ""
-    elif [[ $STACK_OK -eq 0 ]]; then
+    elif [[ "$MODE" == "standard" && $STACK_OK -eq 0 ]]; then
       add 7  "E2E / acceptance" block "" SKIP "stack down per $STACK_CHECK — run: supabase start" "$SCOPE_LOGS/7-stack.log"
       add 2b "Coverage (line, unit+contract)"  block "" SKIP "not measured — stack down, full run did not execute" ""
     fi
@@ -220,7 +244,7 @@ for i in "${!R_ID[@]}"; do
   esac
 done
 case $EXIT in 0) V="PASS" ;; 1) V="FAIL" ;; 2) V="INCOMPLETE" ;; esac
-[[ "$MODE" == "fast" && $EXIT -eq 0 ]] && V="PARTIAL"
+[[ "$MODE" != "standard" && "$MODE" != "mutation" && $EXIT -eq 0 ]] && V="PARTIAL"
 
 write_report "$V" "$EXIT"
 print_verdict "$V" "$EXIT"
