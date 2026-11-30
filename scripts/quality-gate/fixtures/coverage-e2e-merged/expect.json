@@ -1,0 +1,14 @@
+{
+  "description": "Subtract is reached only by an E2E test. The hermetic run covers 1/2 lines, which is the committed baseline, so coverage PASSes on the hermetic number alone; the detail must show the hermetic and E2E reports merged line by line (2/2). Guards that full mode runs each test once, in a hermetic and an E2E run, and that E2E-only coverage is reported but never gated.",
+  "mode": "",
+  "needsStack": true,
+  "exit": 0,
+  "verdict": "PASS",
+  "stages": [
+    { "id": "1a", "status": "PASS" },
+    { "id": "1b", "status": "PASS" },
+    { "id": "2",  "status": "PASS", "detailContains": "2 passed (hermetic 1 + E2E 1)" },
+    { "id": "2b", "status": "PASS", "detailContains": "50.00%, at baseline · full incl. E2E: 100.00% (2/2)" },
+    { "id": "5a", "status": "PASS" }
+  ]
+}

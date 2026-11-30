@@ -1,5 +1,5 @@
 {
-  "description": "Full mode with no reachable stack. Build/format are green and the inner-loop fallback runs (keeping local dev feedback without `supabase start`), but E2E and coverage both require the unfiltered run, which never executed — both must SKIP, never PASS, forcing INCOMPLETE.",
+  "description": "Full mode with no reachable stack. Build/format are green and the inner-loop fallback runs (keeping local dev feedback without `supabase start`), but E2E and coverage both require the full-mode runs, which never executed — both must SKIP, never PASS, forcing INCOMPLETE.",
   "mode": "",
   "exit": 2,
   "verdict": "INCOMPLETE",

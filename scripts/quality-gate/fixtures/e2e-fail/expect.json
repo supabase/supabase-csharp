@@ -1,5 +1,5 @@
 {
-  "description": "A failing E2E test in full mode with the stack reachable. Build and format are green; the unfiltered run (unit + contract + E2E together) includes the failing acceptance test, so id 2 — not a separate E2E stage — goes FAIL. Coverage is still measured from that same run despite the test failure. Guards the rule that a red acceptance test blocks the merge exactly like a red unit test.",
+  "description": "A failing E2E test in full mode with the stack reachable. Build and format are green; the E2E run (after the hermetic one) executes the failing acceptance test, so id 2 — not a separate E2E stage — goes FAIL. Coverage is still measured from the hermetic run despite the E2E failure. Guards the rule that a red acceptance test blocks the merge exactly like a red unit test.",
   "mode": "",
   "needsStack": true,
   "exit": 1,

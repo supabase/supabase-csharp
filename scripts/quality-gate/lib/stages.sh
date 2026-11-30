@@ -348,65 +348,78 @@ pkg_assembly_name() {  # pkg_assembly_name <production-csproj>
 }
 
 # ============================================================ 2  tests (full)
-# Full mode, stack reachable: one UNFILTERED dotnet test run per package — every
-# TestCategory, unit/contract/E2E together — instead of the two disjoint filtered
-# runs (inner loop, then E2E-if-green) that --fast still uses. This is what makes
-# "full coverage" (unit+contract+E2E, not just the inner loop) measurable, and it
-# is the single source of test-correctness truth: this row's PASS/FAIL is what
-# blocks on a red test, E2E included.
+# Full mode, stack reachable: two DISJOINT runs per package, each with coverage —
+# hermetic (TestCategory!=E2E) then E2E (TestCategory=E2E). Together they execute
+# every test exactly once. The hermetic report is the coverage baseline's source
+# (lib/coverage.sh); stage_coverage merges both reports, line by line, for the
+# informational "full incl. E2E" figure. One row per package carries both
+# outcomes: it FAILs if either run does, so a red E2E test blocks like a red unit
+# test. Both runs always execute: a red unit test does not hide E2E results.
 #
-# TRADEOFF, deliberate: a red unit test no longer blocks E2E from running in the
-# same pass (previously E2E was "worth minutes only when the inner loop is
-# green"). Both categories execute together now; the row FAILs if either does.
+# A package with no E2E tests is fine (its E2E run matches nothing); a package
+# with no tests at all is not.
 stage_tests_full() {
-  local i log sum ff resdir hermetic_log hermetic_dir asm
+  local i asm hermetic_log e2e_log
   for i in "${!PKG_DIR[@]}"; do
     _use_pkg "$i"
     asm="$(pkg_assembly_name "$PROJECT")"
-    log="$LOGS/2-tests.log"; resdir="$LOGS/coverage"; rm -rf "$resdir"
-    run "$log" dotnet test "$TEST_PROJECT" -c Release --no-build \
-      --collect:"XPlat Code Coverage;Include=[$asm]*" --results-directory "$resdir" -v minimal
-    sum="$(grep -E '^(Passed!|Failed!)' "$log" 2>/dev/null | tail -n1 || true)"
-    if no_tests_matched "$log"; then
-      add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" FAIL \
-        "no tests matched — the package has no tests at all" "$log"
-    elif [[ $RC -eq 0 ]]; then
-      add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" PASS "${sum:-green}" "$log"
-    else
-      ff="$(first_failure "$log")"
-      add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" FAIL \
-        "${sum:-tests failed}${ff:+ — first: $ff}" "$log"
-    fi
+    hermetic_log="$LOGS/2-tests-hermetic.log"; e2e_log="$LOGS/2-tests-e2e.log"
+    run_tests_with_coverage "$hermetic_log" "$LOGS/coverage-hermetic" "TestCategory!=E2E" "$asm"
+    local hermetic_rc=$RC
+    run_tests_with_coverage "$e2e_log" "$LOGS/coverage-e2e" "TestCategory=E2E" "$asm"
+    local e2e_rc=$RC
 
-    # A second, filtered pass sources the coverage baseline below from a hermetic
-    # (unit+contract-only) report — see lib/coverage.sh for why the coverage baseline
-    # must not read the unfiltered run above. Not a correctness check of its own: the
-    # same tests already ran, and any failure already surfaced, in the pass just
-    # above — this run exists only to produce a reproducible Cobertura report.
-    hermetic_log="$LOGS/2c-hermetic-coverage.log"; hermetic_dir="$LOGS/coverage-hermetic"; rm -rf "$hermetic_dir"
-    run "$hermetic_log" dotnet test "$TEST_PROJECT" -c Release --no-build --filter "TestCategory!=E2E" \
-      --collect:"XPlat Code Coverage;Include=[$asm]*" --results-directory "$hermetic_dir" -v minimal
+    if no_tests_matched "$hermetic_log" && no_tests_matched "$e2e_log"; then
+      add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" FAIL \
+        "no tests matched — the package has no tests at all" "$hermetic_log"
+    elif ! no_tests_matched "$hermetic_log" && [[ $hermetic_rc -ne 0 ]]; then
+      add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" FAIL "$(failed_run_detail "$hermetic_log")" "$hermetic_log"
+    elif ! no_tests_matched "$e2e_log" && [[ $e2e_rc -ne 0 ]]; then
+      add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" FAIL "$(failed_run_detail "$e2e_log")" "$e2e_log"
+    else
+      add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" PASS \
+        "$(( $(passed_count "$hermetic_log") + $(passed_count "$e2e_log") )) passed (hermetic $(passed_count "$hermetic_log") + E2E $(passed_count "$e2e_log"))" \
+        "$hermetic_log"
+    fi
   done
 }
 
+run_tests_with_coverage() {  # run_tests_with_coverage <log> <results-dir> <filter> <assembly>
+  rm -rf "$2"
+  run "$1" dotnet test "$TEST_PROJECT" -c Release --no-build --filter "$3" \
+    --collect:"XPlat Code Coverage;Include=[$4]*" --results-directory "$2" -v minimal
+}
+
+passed_count() {  # passed_count <log> — tests passed per the summary line, 0 when none ran
+  local n; n="$(grep -E '^(Passed!|Failed!)' "$1" 2>/dev/null | tail -n1 | grep -oE 'Passed: +[0-9]+' | grep -oE '[0-9]+' || true)"
+  echo "${n:-0}"
+}
+
+failed_run_detail() {  # failed_run_detail <log> — summary line plus the first failing test
+  local sum ff
+  sum="$(grep -E '^(Passed!|Failed!)' "$1" 2>/dev/null | tail -n1 || true)"
+  ff="$(first_failure "$1")"
+  echo "${sum:-tests failed}${ff:+ — first: $ff}"
+}
+
 # =========================================================== 2b  coverage
-# Blocking, but scoped to the HERMETIC (unit+contract) report the filtered pass
+# Blocking, but scoped to the HERMETIC (unit+contract) report the hermetic run
 # above just produced — never dotnet test itself. That report only exists when
 # stage_tests_full ran, so this must only ever be called when it did; gate.sh
 # emits SKIP markers directly (never calling this function) for the build-failed
 # and stack-down cases, same causal-skip pattern as every other stage: a check
 # that could not run must never report as passed.
 #
-# The full (unit+contract+E2E) report is also read here, but only to append an
-# informational figure to the detail string — never to gate the verdict or move
-# the baseline. See lib/coverage.sh's header for why: E2E is non-hermetic by
+# The hermetic and E2E reports are also merged here, but only to append an
+# informational "full" figure to the detail string — never to gate the verdict or
+# move the baseline. See lib/coverage.sh's header for why: E2E is non-hermetic by
 # design, so its coverage contribution is real and worth showing, just not a
 # reproducible enough signal to block a merge on.
 stage_coverage() {
-  local i cov cov_full log detail v
+  local i cov cov_e2e log detail v
   for i in "${!PKG_DIR[@]}"; do
     _use_pkg "$i"
-    log="$LOGS/2c-hermetic-coverage.log"
+    log="$LOGS/2-tests-hermetic.log"
     cov="$(find "$LOGS/coverage-hermetic" -name 'coverage.cobertura.xml' 2>/dev/null | head -n1)"
     if [[ -z "$cov" || ! -s "$cov" ]]; then
       add 2b "Coverage (line, unit+contract)" block "${PKG_NAME[$i]}" SKIP "no coverage report produced — see log" "$log"
@@ -423,11 +436,11 @@ stage_coverage() {
     if [[ "${OVERWRITE_BASELINE:-0}" -eq 1 ]]; then save_coverage_baseline; fi
 
     detail="${v#*|||}"
-    cov_full="$(find "$LOGS/coverage" -name 'coverage.cobertura.xml' 2>/dev/null | head -n1)"
-    if [[ -n "$cov_full" && -s "$cov_full" ]] && parse_coverage "$cov_full"; then
+    cov_e2e="$(find "$LOGS/coverage-e2e" -name 'coverage.cobertura.xml' 2>/dev/null | head -n1)"
+    if [[ -s "$cov_e2e" ]] && parse_merged_coverage "$cov" "$cov_e2e"; then
       detail="$detail · full incl. E2E: ${COV_PCT}% (${COV_COVERED}/${COV_VALID})"
     fi
-    add 2b "Coverage (line, unit+contract)" block "${PKG_NAME[$i]}" "${v%%|||*}" "$detail" "$LOGS/2-tests.log"
+    add 2b "Coverage (line, unit+contract)" block "${PKG_NAME[$i]}" "${v%%|||*}" "$detail" "$log"
   done
 }
 

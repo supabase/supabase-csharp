@@ -133,12 +133,12 @@ SCOPE_OUT="$SCOPE_DIR/.gate"; SCOPE_LOGS="$SCOPE_OUT/logs"; mkdir -p "$SCOPE_LOG
 # network check instead of probing twice):
 #   --fast                    stage_inner_loop, filtered TestCategory!=E2E — the
 #                              fast local cycle; no coverage, verdict is PARTIAL.
-#   full mode, stack up       stage_tests_full — an unfiltered run (every
-#                              TestCategory together) that is the test-correctness
-#                              result, plus a second filtered run that sources the
-#                              coverage baseline from a hermetic report — then
-#                              stage_coverage (see lib/coverage.sh: the coverage
-#                              baseline is hermetic-only by design, E2E stays pass/fail).
+#   full mode, stack up       stage_tests_full — two disjoint runs, hermetic
+#                              (TestCategory!=E2E) then E2E, so every test runs
+#                              once; the hermetic report sources the coverage
+#                              baseline — then stage_coverage (see lib/coverage.sh:
+#                              the coverage baseline is hermetic-only by design,
+#                              E2E stays pass/fail).
 #   full mode, stack down     stage_inner_loop as a fallback, so local dev still
 #                              gets build/test feedback without `supabase start`;
 #                              E2E and coverage both SKIP — "full" coverage isn't
