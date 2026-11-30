@@ -313,6 +313,16 @@ public interface IRealtimeChannel
     IRealtimeChannel Register(PostgresChangesOptions postgresChangesOptions);
 
     /// <summary>
+    /// Asks the server to answer each join only once the postgres_changes listeners are streaming.
+    /// </summary>
+    void WaitForPostgresChanges();
+
+    /// <summary>
+    /// Same as <see cref="WaitForPostgresChanges()"/>, with the server waiting at most <paramref name="timeout"/>.
+    /// </summary>
+    void WaitForPostgresChanges(TimeSpan timeout);
+
+    /// <summary>
     /// Subscribes to a channel.
     /// </summary>
     /// <param name="timeoutMs"></param>
