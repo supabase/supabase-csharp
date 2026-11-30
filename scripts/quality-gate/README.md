@@ -102,6 +102,11 @@ gate and both were skipped. It is the check `release.yml` waits on.
 | `Gate (E2E)`            | `gate.sh packages --part e2e`            | Starts the stack in the background and builds meanwhile, then runs E2E on the incremental build.                           |
 | `mutation.yml` (PR)     | `gate.sh packages --mutation`            | Separate workflow — see below.                                                                                              |
 
+The workflow also runs every night on master (03:17 UTC), against the CLI's latest stack, which
+CI uses on purpose. A failure opens an issue titled "Nightly gate failing on master", or comments
+on the one still open, so a regression a new stack release brings doesn't first surface on an
+unrelated PR. The E2E job prints the CLI version and every container image it ran against.
+
 A PR run never passes `--overwrite-baseline`, so it never rewrites a baseline. A PR from a
 branch of this repository gets no flag: format blocks, so a violation is fixed before
 merge. A fork contributor can't always fix it from their branch, and `format-master.yml`
