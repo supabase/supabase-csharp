@@ -3,6 +3,8 @@ set -euo pipefail
 
 # Adapted from supabase-swift scripts/enable-storage-test-features.sh. The CLI leaves lifecycles,
 # versioning, Iceberg and CDN purge off; this recreates the local Storage container with them on.
+# Run it on a freshly started stack: an older local database can hold versioning indexes
+# without COLLATE "C", which makes every upload fail (42P10). `supabase stop --no-backup` resets it.
 
 CONFIG=${1:-Supabase/config.toml}
 PROJECT_ID=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' "$CONFIG")

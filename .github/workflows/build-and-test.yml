@@ -57,6 +57,11 @@ jobs:
       - name: Start Supabase
         run: supabase start
 
+      # The CLI leaves Storage lifecycles, versioning, Iceberg and CDN purge off; the Storage E2E
+      # tests need them. A fresh stack is required (see the script's header).
+      - name: Enable Storage test features
+        run: ./scripts/dev/enable-storage-test-features.sh
+
       # Runs the same quality gate as contributors and agents (scripts/quality-gate).
       # Its exit code is the merge gate: build/analyzers, inner-loop tests,
       # public-API sync and E2E/acceptance tests are all blocking — a non-zero exit
