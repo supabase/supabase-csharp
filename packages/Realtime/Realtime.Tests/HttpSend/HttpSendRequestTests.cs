@@ -40,7 +40,7 @@ public class HttpSendRequestTests
     }
 
     [TestCleanup]
-    public void TestCleanup() => this.server.Dispose();
+    public void TestCleanup() => this.server.Stop();
 
     [TestMethod]
     [DataRow("realtime:room:1")]
