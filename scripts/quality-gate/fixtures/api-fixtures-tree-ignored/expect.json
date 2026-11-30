@@ -1,12 +1,22 @@
 {
-  "description": "The package's API is untouched, but a PublicAPI file under scripts/quality-gate/fixtures gains a *REMOVED* line — what a gate fixture planting a break looks like to a run over the whole repository. The gate's own fixtures are never gated content, so the Public API diff must PASS. Regression for #959's first CI run, which failed on its own api-break-marked fixture.",
+  "description": "A *REMOVED* entry under scripts/quality-gate/fixtures is ignored by the API diff.",
   "mode": "",
   "needsStack": true,
   "exit": 0,
   "verdict": "PASS",
   "stages": [
-    { "id": "1a", "status": "PASS" },
-    { "id": "2",  "status": "PASS" },
-    { "id": "5",  "status": "PASS", "detailContains": "no shipped member removed" }
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "5",
+      "status": "PASS",
+      "detailContains": "no shipped member removed"
+    }
   ]
 }

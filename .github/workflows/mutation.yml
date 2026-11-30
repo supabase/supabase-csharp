@@ -10,8 +10,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Stryker only mutates changed .cs files, so a diff without one has nothing to
-  # mutate (scripts/quality-gate/changed-areas.sh).
   changes:
     runs-on: ubuntu-latest
     permissions:
@@ -31,14 +29,12 @@ jobs:
     needs: changes
     if: needs.changes.outputs.csharp == 'true'
     runs-on: ubuntu-latest
-    # Ceiling, not the norm: Stryker.NET mutates everything if a non-C# file changed
-    # (stryker-net#3013), so the timeout bounds that worst case.
     timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0   # --since and the gate's diff both need origin/master
+          fetch-depth: 0
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -50,8 +46,6 @@ jobs:
 
       - name: Mutate changed packages
         env:
-          # Relaxes warnings-as-errors for the instrumented build (Directory.Build.targets) and
-          # compiles the E2E test files out of the test projects.
           STRYKER_MUTATION: "true"
         run: |
           git diff --name-only origin/master...HEAD -- 'packages/**/*.cs' \

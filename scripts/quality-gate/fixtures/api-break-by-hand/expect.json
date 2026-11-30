@@ -1,5 +1,5 @@
 {
-  "description": "Subtract shipped, and the change deletes it from the code and by hand from PublicAPI.Shipped.txt, without the analyzer's *REMOVED* marker. Still a break without a migration guide entry: the Public API diff must FAIL.",
+  "description": "A shipped member deleted by hand from PublicAPI.Shipped.txt, without a migration entry, fails the API diff.",
   "mode": "",
   "needsStack": true,
   "exit": 1,

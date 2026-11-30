@@ -1,5 +1,5 @@
 {
-  "description": "A red test is marked [Ignore] instead of being fixed. The run says Passed! (Skipped: 1), and the gate used to read that as green; the inner loop must FAIL and name the skipped test.",
+  "description": "An [Ignore]d unit test fails the tests stage.",
   "mode": "--fast",
   "exit": 1,
   "verdict": "FAIL",

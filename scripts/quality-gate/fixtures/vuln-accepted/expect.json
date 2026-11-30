@@ -1,5 +1,5 @@
 {
-  "description": "The shipped project depends on the vulnerable package, and the advisory is accepted with NuGetAuditSuppress. dotnet list still reports it; the stage must leave it out and PASS, saying how many were accepted. Depends on the live advisory database: Newtonsoft.Json 12.0.1 has a known advisory (GHSA-5crp-9r3c-p9vr).",
+  "description": "A vulnerable dependency accepted with NuGetAuditSuppress passes.",
   "mode": "",
   "needsStack": true,
   "exit": 0,

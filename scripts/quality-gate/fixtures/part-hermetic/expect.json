@@ -1,5 +1,5 @@
 {
-  "description": "--part hermetic with no stack reachable: everything but E2E runs, and nothing waits for the stack. Tests and coverage come from the hermetic run alone, and there is no E2E row and no 'stack down' SKIP: E2E belongs to the other part. A green run is PARTIAL, a subset of the gate, never PASS.",
+  "description": "--part hermetic runs without a local Supabase and has no E2E row.",
   "mode": "--part hermetic",
   "exit": 0,
   "verdict": "PARTIAL",

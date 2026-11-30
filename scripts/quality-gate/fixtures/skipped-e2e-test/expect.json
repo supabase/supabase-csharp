@@ -1,5 +1,5 @@
 {
-  "description": "An E2E test gives up with Assert.Inconclusive, which MSTest reports as skipped: the acceptance check never ran. The E2E row must FAIL and name it, never PASS.",
+  "description": "An E2E test that calls Assert.Inconclusive fails the E2E row.",
   "mode": "--part e2e",
   "needsStack": true,
   "exit": 1,

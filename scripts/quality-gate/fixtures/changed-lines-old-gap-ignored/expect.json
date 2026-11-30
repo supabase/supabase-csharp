@@ -1,5 +1,5 @@
 {
-  "description": "Multiply was already untested before this change, which adds a tested Subtract. The old uncovered line is the package's existing debt, not this change's, so changed-line coverage PASSes.",
+  "description": "An untested method that was already there doesn't fail changed-line coverage.",
   "mode": "--part hermetic",
   "exit": 0,
   "verdict": "PARTIAL",

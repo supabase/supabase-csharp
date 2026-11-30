@@ -1,5 +1,5 @@
 {
-  "description": "Subtract shipped, and the change removes it the way the analyzer's fix records it: a *REMOVED* line added to PublicAPI.Unshipped.txt. Nothing under docs/migrations changed, so the Public API diff must FAIL. Guards the path the old diff read as an ADDITION, because the marker is an added line.",
+  "description": "A shipped member removed with a *REMOVED* entry, without a migration entry, fails the API diff.",
   "mode": "",
   "needsStack": true,
   "exit": 1,

@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       id-token: write
-      actions: read   # find this commit's gate run and download its packages
+      actions: read
     steps:
       - uses: actions/checkout@v7
 
@@ -48,8 +48,6 @@ jobs:
         with:
           global-json-file: global.json
 
-      # The commit being published, not the branch: by the time this runs, master may
-      # point at a newer commit whose run says nothing about this one.
       - name: Wait for tests to succeed
         uses: lewagon/wait-on-check-action@v1.9.1
         with:
@@ -58,11 +56,6 @@ jobs:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           wait-interval: 10
 
-      # The packages the gate built and checked for this exact commit (build-and-test.yml,
-      # "Keep the packages for release"), not a rebuild. The check above proves that run
-      # passed; the run itself may still be finishing other jobs, and its artifact is
-      # available as soon as it's uploaded. A commit whose gate didn't pass has none, and
-      # nothing is published.
       - name: Find this commit's gate run
         id: gate
         run: |
@@ -123,8 +116,6 @@ jobs:
       - name: Fold Unshipped API into Shipped
         run: ./scripts/quality-gate/mark-api-shipped.sh packages
 
-      # Package validation compares each pack with the last published version. That is now
-      # this release, which already contains every break the suppression files accepted.
       - name: Validate packages against this release
         run: |
           version=$(jq -r '."."' .release-please-manifest.json)
