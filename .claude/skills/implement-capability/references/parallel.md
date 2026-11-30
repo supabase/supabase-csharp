@@ -34,13 +34,13 @@ git fetch origin master
 git worktree add ../wt/<key> -b feat/<key> origin/master
 ```
 
-The local Supabase stack is shared by all lanes (one project, fixed ports). E2E tests are self-isolating, so concurrent runs against it are safe. Lanes never stop, restart or reset it. If a lane needs a stack configuration change, either restart the stack once now from that lane's worktree after it commits the change (`supabase stop && supabase start --workdir ../wt/<key>`), or — when lanes need conflicting changes — run E2E in CI only for that lane.
+The local Supabase is shared by all lanes (one project, fixed ports). E2E tests are self-isolating, so concurrent runs against it are safe. Lanes never stop, restart or reset it. If a lane needs a stack configuration change, either restart the stack once now from that lane's worktree after it commits the change (`supabase stop && supabase start --workdir ../wt/<key>`), or — when lanes need conflicting changes — run E2E in CI only for that lane.
 
 ## 5. Implement — lanes in parallel
 
 Continue each lane agent (`SendMessage`, so it keeps its research context):
 
-> Approved: <final proposal(s)>. Implement them in order, phases 4–8 of the skill, each in its worktree `<path>` on branch `feat/<key>`. Work only inside your worktree. Never stop, restart or reset the Supabase stack. Locally, run the inner loop (`gate.sh --fast`), the changed-line coverage script and Stryker; the full gate including E2E runs in CI on the draft PR — watch it with `gh pr checks --watch` and fix until green. Return, per feature: PR URL, final check status, coverage and mutation results, deviations, and anything needing the maintainer's judgment.
+> Approved: <final proposal(s)>. Implement them in order, phases 4–8 of the skill, each in its worktree `<path>` on branch `feat/<key>`. Work only inside your worktree. Never stop, restart or reset the local Supabase. Locally, run `gate.sh --fast`, `gate.sh --unit` (diff coverage) and Stryker; the full gate including E2E runs in CI on the draft PR — watch it with `gh pr checks --watch` and fix until green. Return, per feature: PR URL, final check status, coverage and mutation results, deviations, and anything needing the maintainer's judgment.
 
 ## 6. Report and merge
 

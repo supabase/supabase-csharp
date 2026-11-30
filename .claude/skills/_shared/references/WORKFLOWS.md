@@ -18,11 +18,11 @@ Five steps. They do not change between flows. Each has a stable input/output so 
 |---|---|---|
 | **Establish-contract** | Produce the behavior spec the change must honor | trigger → **contract** (frozen behavior + definition of done + diff rules) |
 | **Design** | Idiomatic .NET plan against the contract (vertical slice, types, API) | contract → plan |
-| **Drive** | Double-loop TDD: failing outer test → green via inner red/green/refactor | plan + contract → code + tests |
+| **Drive** | Test first: a failing E2E test, then unit tests red → green → refactor | plan + contract → code + tests |
 | **Refine** | Declarative pass, honor test design-feedback, apply conventions | code → code |
-| **Verify** | Run the ordered gauntlet (QUALITY_RUBRIC §4) | contract → pass / signal report |
+| **Verify** | Run the quality gate (QUALITY_RUBRIC §4) | PASS, non-blocking results reported |
 
-`Drive` is always double-loop TDD (QUALITY_RUBRIC §2). `Refine` always enforces declarative composition and the design-feedback rule. `Verify` is always the same pipeline. That invariance is the point — it's what makes the pieces reusable.
+`Drive` is always test-first (QUALITY_RUBRIC §2). `Refine` always enforces declarative composition and the design-feedback rule. `Verify` is always the same pipeline. That invariance is the point — it's what makes the pieces reusable.
 
 **`Establish-contract` has variants** (same output shape, different source of truth):
 - *Gap analysis* — assemble the capability's contract from the capability-matrix spec, the service's API spec and the matching supabase-js package (as behavioral inspiration, never as code to port), and map what the .NET surface is missing.
@@ -36,7 +36,7 @@ The only thing that differs between flows is a four-field contract that `Establi
 1. **Source of truth** — where behavior-truth comes from.
 2. **Definition of done** — is behavior *added*, or *frozen*?
 3. **Diff semantics** — does an API / wire / behavior delta mean *feature* or *defect*?
-4. **Primary gate** — which gauntlet signal decides success.
+4. **Primary gate** — which gate stage decides success.
 
 Set those four and the same five steps become a different flow. The contract artifact is also the **only interface between steps** — it's the glue that lets them recombine.
 
@@ -44,7 +44,7 @@ Set those four and the same five steps become a different flow. The contract art
 
 | Flow | Source of truth | Done | A diff means | Primary gate | Entry variant |
 |---|---|---|---|---|---|
-| **Feature / parity** | capability contract (matrix spec + API spec, supabase-js as example) | new behavior exists | feature | behavior-equivalence + full gauntlet | Gap analysis |
+| **Feature / parity** | capability contract (matrix spec + API spec, supabase-js as example) | new behavior exists | feature | behavior-equivalence + full gate | Gap analysis |
 | **Production refactor** | current behavior | behavior frozen, shape better | **defect** | empty wire-snapshot + API diff | Characterization |
 | **Test-suite refactor** *(transitional — §5)* | E2E + snapshots (**not** the unit tests) | net ≥ old, reads better | n/a | **mutation score held** | Characterization |
 | **Bugfix** | expected-vs-actual in the report | failing case green, nothing else moves | regression | new test green + no other diff | Reproduce |
@@ -65,7 +65,7 @@ Flows are **subsets and orderings of the same DAG**, not separate pipelines:
 
 ## 5. Transitional flows — built to be removed
 
-Not every flow is permanent. **Test-suite refactor is transitional**: it exists to lift the *existing* packages onto the double-loop bar, and it is **retired once that bar is reached** — it is not part of steady-state work.
+Not every flow is permanent. **Test-suite refactor is transitional**: it exists to lift the *existing* packages onto that test bar, and it is **retired once that bar is reached** — it is not part of steady-state work.
 
 - **Exit criteria (per package):** the tiers that fit the package's responsibility are present and **explicitly categorized** (`[TestCategory(...)]` on every class, `Unit` included) — a pure composition/umbrella package that owns no wire contract legitimately has **no Contract tier** (QUALITY_RUBRIC §2); tests assert behavior through the public surface, not internals, using NSubstitute rather than hand-written fakes; a mutation-score baseline is established and healthy, **read per QUALITY_RUBRIC §4** (dead-code and E2E-only survivors are triaged, not blindly chased); the suite is green and reads to style (CONVENTIONS §5.6).
 - When every package clears it, the flow (and any `/test-refactor` skill wiring it) is **deleted, not kept around.** Steady state is Feature, Production refactor, and Bugfix; test quality is then maintained inside those flows via `Drive` + `Verify`, not as a standalone campaign.
@@ -73,4 +73,4 @@ Not every flow is permanent. **Test-suite refactor is transitional**: it exists 
 
 ---
 
-**Companions:** [CONVENTIONS.md](CONVENTIONS.md) (how code looks) · [QUALITY_RUBRIC.md](QUALITY_RUBRIC.md) (when it's done). Each flow's `Verify` step is the QUALITY_RUBRIC gauntlet; each flow's `Refine` step enforces CONVENTIONS.
+**Companions:** [CONVENTIONS.md](CONVENTIONS.md) (how code looks) · [QUALITY_RUBRIC.md](QUALITY_RUBRIC.md) (when it's done). Each flow's `Verify` step is the QUALITY_RUBRIC gate; each flow's `Refine` step enforces CONVENTIONS.
