@@ -61,7 +61,7 @@ public class AdminUserManagementTests : AdminFixture
     public async Task UpdateUserById_ShouldBanThenUnbanUser()
     {
         var created = await this.Admin.CreateUser(RandomEmail(), Password);
-        var banSeconds = RandomNumber();
+        const int banSeconds = 3600;
         var bannedUntil = DateTime.UtcNow + TimeSpan.FromSeconds(banSeconds);
         var banned = await this.Admin.UpdateUserById(created!.Id ?? throw new InvalidOperationException(),
             new AdminUserAttributes { BanDuration = $"{banSeconds}s" });

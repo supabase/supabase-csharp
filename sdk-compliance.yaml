@@ -368,6 +368,10 @@ features:
     status: implemented
     symbols:
       - SupabaseOptions.LoggerFactory
+  client.observability.client_info:
+    status: implemented
+    no_public_symbols: true
+    note: "Automatic, no API to call: every request of every package carries the structured X-Client-Info header; an X-Client-Info set through the client's headers (SupabaseOptions.Headers, a package's ClientOptions.Headers or per-request headers) replaces the SDK's value."
 
   # ── Database (PostgREST) ───────────────────────────────────────────────────
 
@@ -532,6 +536,22 @@ features:
     note: "Mutations return the affected rows by default (QueryOptions.Returning = Representation)."
     symbols:
       - QueryOptions.Returning
+  database.using_modifiers.dry_run:
+    status: implemented
+    symbols:
+      - Table.DryRun
+  database.using_modifiers.explain:
+    status: implemented
+    symbols:
+      - Table.ExplainAsync
+  database.using_modifiers.format_csv:
+    status: implemented
+    symbols:
+      - Table.GetCsvAsync
+  database.using_modifiers.format_geojson:
+    status: implemented
+    symbols:
+      - Table.GetGeoJsonAsync
   database.using_modifiers.limit:
     status: implemented
     symbols:
@@ -710,6 +730,10 @@ features:
     status: implemented
     symbols:
       - PostgresChangesOptions.Filter
+  realtime.subscriptions.postgres_changes_wait:
+    status: implemented
+    symbols:
+      - RealtimeChannel.WaitForPostgresChanges
   realtime.subscriptions.private_channel:
     status: implemented
     symbols:
@@ -911,6 +935,26 @@ features:
     status: implemented
     symbols:
       - StorageBucketApi.PurgeProjectCacheAsync
+  storage.file_buckets.download_specific_version:
+    status: implemented
+    symbols:
+      - StorageFileApi.DownloadVersionAsync
+  storage.file_buckets.list_file_versions:
+    status: implemented
+    symbols:
+      - FileObject.ArchivedAt
+      - FileObject.IsDeleteMarker
+      - FileObject.IsVersioned
+      - FileObject.Version
+      - SearchOptions.DeleteMarkers
+      - SearchOptions.NoncurrentVersions
+      - SearchV2Options.DeleteMarkers
+      - SearchV2Options.NoncurrentVersions
+  storage.file_buckets.bucket_versioning_status:
+    status: implemented
+    symbols:
+      - Bucket.VersioningStatus
+      - BucketUpsertOptions.VersioningStatus
   storage.file_buckets.get_bucket_lifecycle:
     status: implemented
     symbols:
@@ -972,6 +1016,10 @@ features:
     status: implemented
     symbols:
       - IStorageVectorBucketApi.ListVectorBucketsAsync
+  storage.vector_buckets.get_vector_bucket:
+    status: implemented
+    symbols:
+      - IStorageVectorBucketApi.GetVectorBucketAsync
   storage.vector_buckets.delete_vector_bucket:
     status: implemented
     symbols:

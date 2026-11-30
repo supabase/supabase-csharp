@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "package": "frameworks-net8-red",
+  "project": "Sample/Sample.csproj",
+  "testProject": "Sample.Tests/Sample.Tests.csproj",
+  "warnings": {
+    "total": 0,
+    "byCode": {}
+  },
+  "coverage": {
+    "line": 100.0
+  },
+  "updated": "2026-11-30T00:00:00Z"
+}

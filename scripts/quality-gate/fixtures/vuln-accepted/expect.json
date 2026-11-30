@@ -1,0 +1,23 @@
+{
+  "description": "A vulnerable dependency accepted with NuGetAuditSuppress passes.",
+  "mode": "",
+  "needsSupabase": true,
+  "exit": 0,
+  "verdict": "PASS",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS",
+      "detailContains": "0, at baseline"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "4",
+      "status": "PASS",
+      "detailContains": "1 accepted with NuGetAuditSuppress"
+    }
+  ]
+}

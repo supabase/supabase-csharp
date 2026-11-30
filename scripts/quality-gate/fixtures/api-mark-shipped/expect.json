@@ -1,0 +1,26 @@
+{
+  "description": "Moving Unshipped entries into Shipped after a release removes nothing.",
+  "mode": "",
+  "needsSupabase": true,
+  "exit": 0,
+  "verdict": "PASS",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "5a",
+      "status": "PASS"
+    },
+    {
+      "id": "5",
+      "status": "PASS",
+      "detailContains": "no shipped member removed"
+    }
+  ]
+}

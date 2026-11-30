@@ -1,0 +1,4 @@
+#nullable enable
+const Sample.Widget.Name = "Widget" -> string!
+Sample.Widget
+static Sample.Widget.Add(int a, int b) -> int

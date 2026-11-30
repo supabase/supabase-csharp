@@ -20,23 +20,24 @@ internal class JoinPush
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? AccessToken { get; private set; }
 
-    private JoinPush(BroadcastOptions? broadcastOptions, PresenceOptions? presenceOptions, List<PostgresChangesOptions>? postgresChangesOptions, bool isPrivate, string? accessToken)
+    private JoinPush(BroadcastOptions? broadcastOptions, PresenceOptions? presenceOptions, List<PostgresChangesOptions>? postgresChangesOptions, bool isPrivate, string? accessToken, PostgresChangesWait? postgresChangesWait)
     {
         this.Config = new JoinPushConfig
         {
             Broadcast = broadcastOptions,
             Presence = presenceOptions,
             PostgresChanges = postgresChangesOptions ?? new List<PostgresChangesOptions>(),
+            PostgresChangesWait = postgresChangesWait,
             IsPrivate = isPrivate
         };
         this.AccessToken = string.IsNullOrEmpty(accessToken) ? null : accessToken;
     }
 
-    public static JoinPush ForPublicChannel(BroadcastOptions? broadcastOptions = null, PresenceOptions? presenceOptions = null, List<PostgresChangesOptions>? postgresChangesOptions = null, string? accessToken = null)
-        => new(broadcastOptions, presenceOptions, postgresChangesOptions, isPrivate: false, accessToken);
+    public static JoinPush ForPublicChannel(BroadcastOptions? broadcastOptions = null, PresenceOptions? presenceOptions = null, List<PostgresChangesOptions>? postgresChangesOptions = null, string? accessToken = null, PostgresChangesWait? postgresChangesWait = null)
+        => new(broadcastOptions, presenceOptions, postgresChangesOptions, isPrivate: false, accessToken, postgresChangesWait);
 
-    public static JoinPush ForPrivateChannel(BroadcastOptions? broadcastOptions = null, PresenceOptions? presenceOptions = null, List<PostgresChangesOptions>? postgresChangesOptions = null, string? accessToken = null)
-        => new(broadcastOptions, presenceOptions, postgresChangesOptions, isPrivate: true, accessToken);
+    public static JoinPush ForPrivateChannel(BroadcastOptions? broadcastOptions = null, PresenceOptions? presenceOptions = null, List<PostgresChangesOptions>? postgresChangesOptions = null, string? accessToken = null, PostgresChangesWait? postgresChangesWait = null)
+        => new(broadcastOptions, presenceOptions, postgresChangesOptions, isPrivate: true, accessToken, postgresChangesWait);
 
     internal class JoinPushConfig
     {
@@ -51,6 +52,10 @@ internal class JoinPush
         [JsonPropertyName("postgres_changes")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<PostgresChangesOptions> PostgresChanges { get; set; } = new List<PostgresChangesOptions> { };
+
+        [JsonPropertyName("postgres_changes_options")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public PostgresChangesWait? PostgresChangesWait { get; set; }
 
         [JsonPropertyName("private")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

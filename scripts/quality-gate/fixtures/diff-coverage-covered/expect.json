@@ -1,0 +1,17 @@
+{
+  "description": "A new method with a test passes diff coverage.",
+  "mode": "--unit",
+  "exit": 0,
+  "verdict": "PARTIAL",
+  "stages": [
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "2c",
+      "status": "PASS",
+      "detailContains": "changed line(s), all covered by unit tests"
+    }
+  ]
+}

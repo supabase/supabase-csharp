@@ -1,13 +1,26 @@
 {
-  "description": "A new, untested method drops line coverage below the committed baseline (100%→50%). Tests still pass; only the coverage baseline check must FAIL.",
+  "description": "Coverage dropping from 100% to 50% fails the coverage stage.",
   "mode": "",
-  "needsStack": true,
+  "needsSupabase": true,
   "exit": 1,
   "verdict": "FAIL",
   "stages": [
-    { "id": "1a", "status": "PASS" },
-    { "id": "1b", "status": "PASS" },
-    { "id": "2",  "status": "PASS" },
-    { "id": "2b", "status": "FAIL", "detailContains": "regression" }
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "1b",
+      "status": "PASS"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "2b",
+      "status": "FAIL",
+      "detailContains": "regression"
+    }
   ]
 }

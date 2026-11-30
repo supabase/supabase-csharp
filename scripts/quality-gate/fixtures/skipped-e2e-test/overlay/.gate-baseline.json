@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "package": "skipped-e2e-test",
+  "project": "Sample/Sample.csproj",
+  "testProject": "Sample.Tests/Sample.Tests.csproj",
+  "warnings": {
+    "total": 0,
+    "byCode": {}
+  },
+  "e2eHealthUrl": "http://127.0.0.1:51756/",
+  "updated": "2026-11-30T00:00:00Z"
+}

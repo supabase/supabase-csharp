@@ -1,24 +1,10 @@
-# lib/warnings.sh — the analyzer warning baseline and its per-package IO.
-#
-# The per-package baseline holds MEASUREMENTS (warning counts) and the package's
-# own project paths. Repo-wide settings (formatBaseRef, e2eHealthUrl) live in
-# .gate-config.json; a package baseline may override any of them. The baseline only
-# ever moves DOWN automatically — raising a number means editing the file by hand,
-# so the increase shows up in code review.
-
 WARN_TOTAL=""
 
-# Split the raw build log into a package's de-duplicated warning list and a
-# per-code count file, then read WARN_TOTAL. Project filters keep only warnings
-# whose owning [<proj>.csproj] is one of them — that is how a single solution build
-# is attributed back to each package. No filter = all warnings.
-#
-# Multi-targeting emits each warning once per TFM, hence the dedupe before counting.
-parse_warnings() {  # parse_warnings <log> <list-out> <codes-out> [proj...]
+parse_warnings() {
   local log="$1" list="$2" codes="$3"; shift 3
   local grepf=(cat)
   if [[ $# -gt 0 ]]; then grepf=(grep -F); for p in "$@"; do grepf+=(-e "[$p]"); done; fi
-  grep -E ': warning [A-Za-z]+[0-9]+:' "$log" 2>/dev/null | "${grepf[@]}" \
+  grep -E ': warning [A-Za-z]+[0-9]+:' "$log" 2>/dev/null | grep -vE ': warning NU190[1-4]:' | "${grepf[@]}" \
     | sed -E 's/ \[[^]]*\]$//; s/^[[:space:]]+//' | sort -u > "$list" || true
   WARN_TOTAL=$(wc -l < "$list" | tr -d ' ')
   grep -oE ': warning [A-Za-z]+[0-9]+:' "$list" 2>/dev/null \
@@ -26,10 +12,7 @@ parse_warnings() {  # parse_warnings <log> <list-out> <codes-out> [proj...]
     | awk '{print $2" "$1}' > "$codes" || true
 }
 
-# Compare WARN_TOTAL and the per-code counts against $BASELINE. Echoes
-# "STATUS|||detail". A rise in any single code fails even when the total is flat,
-# which catches trading one class of warning for another.
-warn_verdict() {  # warn_verdict <codes-file>
+warn_verdict() {
   local codes="$1" base risen="" was code n
   base="$(bget .warnings.total)"
   if [[ -z "$base" ]]; then
@@ -51,18 +34,13 @@ warn_verdict() {  # warn_verdict <codes-file>
   fi
 }
 
-# An existing baseline gets only .warnings and .updated replaced: every other key
-# (coverage.hermeticLine, mutationScore, e2eHealthUrl, formatBaseRef) is kept.
-# Rewriting the whole file dropped coverage.hermeticLine whenever warnings fell,
-# and save_coverage_baseline then re-established it from the current run, up to
-# COVERAGE_EPSILON lower: the ratchet slid down a little on every such merge.
-merge_warnings_into_baseline() {  # merge_warnings_into_baseline <total> <byCode-json>
+merge_warnings_into_baseline() {
   jq --argjson total "$1" --argjson codes "$2" --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
     '.warnings = {total: $total, byCode: $codes} | .updated = $now' \
     "$BASELINE" > "$BASELINE.tmp" && mv "$BASELINE.tmp" "$BASELINE"
 }
 
-write_new_baseline() {  # write_new_baseline <total> <byCode-json>
+write_new_baseline() {
   cat > "$BASELINE" <<EOF
 {
   "schema": 1,
@@ -75,9 +53,6 @@ write_new_baseline() {  # write_new_baseline <total> <byCode-json>
 EOF
 }
 
-# Written whenever a measurement improves, or when the file doesn't exist yet.
-# Reads $BASELINE/$PACKAGE_NAME/$PROJECT/$TEST_PROJECT/$PACKAGE_DIR/$OUT — all set
-# by _use_pkg before this is called.
 save_baseline() {
   local base_w; base_w="$(bget .warnings.total)"
   local w="${base_w:-$WARN_TOTAL}" why=""

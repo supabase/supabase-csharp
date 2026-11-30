@@ -1,11 +1,20 @@
 {
-  "description": "A changed .cs file has a formatting violation (trailing whitespace). Build and tests are green; format must FAIL. Guards the trap where --include given absolute paths matched nothing and reported clean.",
+  "description": "A format violation in a changed file fails the format stage.",
   "mode": "--fast",
   "exit": 1,
   "verdict": "FAIL",
   "stages": [
-    { "id": "1a", "status": "PASS" },
-    { "id": "1b", "status": "FAIL" },
-    { "id": "2",  "status": "PASS" }
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "1b",
+      "status": "FAIL"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    }
   ]
 }

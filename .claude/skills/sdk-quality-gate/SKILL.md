@@ -56,12 +56,11 @@ test — there is no green build with a red test.
 
 **Test execution differs by mode.** `--fast` runs the inner loop only
 (`TestCategory!=E2E`) — no coverage measured, verdict is `PARTIAL`. The full gate,
-when the local/CI Supabase stack is reachable, runs every test **in one
-unfiltered pass** — unit, contract and E2E together, under stage id `2` — so a
-red unit test no longer prevents E2E from executing in the same run (they either
-both ran, or neither did). That same run is also the coverage source: `2b`
-measures line coverage across the whole suite, not just the inner loop, so
-"coverage" always means the full picture. **Stage `7` doesn't appear in the
+when the local/CI Supabase stack is reachable, runs every test **once, in two
+disjoint runs** — hermetic (unit + contract), then E2E — reported together under
+stage id `2`. Both always run, so a red unit test doesn't prevent E2E from
+executing. `2b` gates on the hermetic run's line coverage and shows the merged
+hermetic + E2E figure for information. **Stage `7` doesn't appear in the
 report at all when this happens** — id `2`'s own per-package rows (labeled
 "Tests (Unit + Contract + E2E)") already carry the full outcome, so a separate
 E2E row would only restate it, and imprecisely at that (a package with zero E2E
@@ -71,16 +70,22 @@ coverage (`2b`) SKIP with a reason — "full" coverage isn't measurable without 
 E2E half of the suite, and a check that couldn't run must never read as passed.
 Either way, a stack that can't be reached holds the gate at `INCOMPLETE`.
 
-Dropped intentionally: a package with zero `[TestCategory("E2E")]` tests used to
-get its own non-blocking signal row under `7` ("no E2E tests in this package").
-Now that E2E runs folded into the unfiltered stage `2`, that distinction isn't
-separately observable without a second test-discovery pass, so it's gone — not a
-regression to chase, just a note so its absence isn't a surprise.
+CI runs the same gate as two parallel parts, `--unit` and `--e2e`;
+both end in `PARTIAL` because each is a subset. Locally, run the full gate.
 
-Signal stages `[s]` never fail the build: the **public-API diff**, because the
-maintainer is the merge gate on breaking changes — a break may be intended — and
-the **dependency-vulnerability scan**, because a vulnerability may have no fix
-available (QUALITY_RUBRIC §4).
+A package with zero `[TestCategory("E2E")]` tests passes stage `2` with
+"E2E 0" in its detail; only a package with no tests at all fails.
+
+A skipped test fails its row: `[Ignore]` on a red test, or an `Assert.Inconclusive`
+that gives up, would otherwise read as green. Fix the test or delete it.
+
+The **public-API diff** (`5`) blocks only a break that isn't written down: a
+shipped member removed without a change under `docs/migrations/` in the same
+change. Whether to break stays the maintainer's call; the gate makes sure users
+get the migration entry. The **dependency-vulnerability scan** (`4`) blocks only
+when the change brings an advisory to a shipped package (it touches dependency
+files); an advisory published since, or in a test project, is a signal. Accept one
+with no fix via `NuGetAuditSuppress` (README, "Vulnerable dependencies").
 
 Stages are skipped only when an earlier failure makes them impossible or
 meaningless — a failed build blocks format, tests, E2E and coverage; a stack
@@ -97,7 +102,7 @@ report a stage as passing when the script recorded `SKIP`. Detail is in
 Add the triage a number alone doesn't carry:
 
 - **Public-API diff** — additive, or a break needing sign-off + a major plan +
-  `[Obsolete]` + a `MIGRATION_vN.md` entry.
+  `[Obsolete]` + an entry in `docs/migrations/`.
 
 ## On failure — fix the cause, not the check
 
@@ -118,7 +123,7 @@ report it. Do not work around it and continue.
 `<package>/.gate-baseline.json` is committed and holds the discovered project
 paths, the warning count per code, and line coverage. The warning baseline only
 moves *down* (fewer is better); coverage only *up* (more is better,
-`coverage.hermeticLine`, a single percentage). Either direction, moving the number the
+`coverage.line`, a single percentage). Either direction, moving the number the
 wrong way means editing the file by hand, so the regression appears in code review.
 
 **Writing the baseline is opt-in.** A plain `gate.sh` run is read-only — it reads

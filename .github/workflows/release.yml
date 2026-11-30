@@ -35,10 +35,11 @@ jobs:
   publish:
     needs: release-please
     if: ${{ github.repository_owner == 'supabase' && (needs.release-please.outputs.releases_created == 'true'|| github.event_name == 'workflow_dispatch') }}
-    name: build, pack & publish
+    name: publish the tested packages
     runs-on: ubuntu-latest
     permissions:
       id-token: write
+      actions: read
     steps:
       - uses: actions/checkout@v7
 
@@ -50,16 +51,33 @@ jobs:
       - name: Wait for tests to succeed
         uses: lewagon/wait-on-check-action@v1.9.1
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.sha }}
           check-name: build-and-test
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           wait-interval: 10
 
-      - name: Restore dependencies
-        run: dotnet restore
+      - name: Find this commit's gate run
+        id: gate
+        run: |
+          run_id=$(gh run list --repo "$REPO" --workflow build-and-test.yml --commit "$SHA" --event push \
+            --json databaseId --jq '.[0].databaseId')
+          if [[ -z "$run_id" ]]; then
+            echo "No build-and-test run on push for $SHA: no tested packages to publish." >&2
+            exit 1
+          fi
+          echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
 
-      - name: Build all packages
-        run: dotnet build Supabase.sln --configuration Release --no-restore
+      - name: Download the tested packages
+        uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: tested-packages
+          run-id: ${{ steps.gate.outputs.run-id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: NuGet login
         uses: NuGet/login@v1
@@ -69,7 +87,7 @@ jobs:
 
       - name: Publish
         run: >
-          dotnet nuget push "**/*.nupkg"
+          dotnet nuget push "tested-packages/**/*.nupkg"
           --source https://api.nuget.org/v3/index.json
           --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
           --skip-duplicate
@@ -98,15 +116,25 @@ jobs:
       - name: Fold Unshipped API into Shipped
         run: ./scripts/quality-gate/mark-api-shipped.sh packages
 
+      - name: Validate packages against this release
+        run: |
+          version=$(jq -r '."."' .release-please-manifest.json)
+          sed -i -E "s|<PackageValidationBaselineVersion>[^<]+<|<PackageValidationBaselineVersion>$version<|" Directory.Build.targets
+          find packages -name CompatibilitySuppressions.xml -delete
+
       - name: Open PR to mark shipped API
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ steps.app-token.outputs.token }}
-          add-paths: packages/*/PublicAPI.*.txt
+          add-paths: |
+            packages/*/PublicAPI.*.txt
+            packages/**/CompatibilitySuppressions.xml
+            Directory.Build.targets
           base: master
           branch: automation/mark-api-shipped
           delete-branch: true
           commit-message: "chore(quality-gate): mark public API shipped after release"
           title: "chore(quality-gate): mark public API shipped after release"
           body: |
-            Folds Unshipped public API into Shipped after release ${{ needs.release-please.outputs.tag_name }}.
+            Folds Unshipped public API into Shipped after release ${{ needs.release-please.outputs.tag_name }},
+            and makes it the version package validation compares against.
