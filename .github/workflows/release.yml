@@ -35,10 +35,11 @@ jobs:
   publish:
     needs: release-please
     if: ${{ github.repository_owner == 'supabase' && (needs.release-please.outputs.releases_created == 'true'|| github.event_name == 'workflow_dispatch') }}
-    name: build, pack & publish
+    name: publish the tested packages
     runs-on: ubuntu-latest
     permissions:
       id-token: write
+      actions: read   # find this commit's gate run and download its packages
     steps:
       - uses: actions/checkout@v7
 
@@ -57,11 +58,33 @@ jobs:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           wait-interval: 10
 
-      - name: Restore dependencies
-        run: dotnet restore
+      # The packages the gate built and checked for this exact commit (build-and-test.yml,
+      # "Keep the packages for release"), not a rebuild. The check above proves that run
+      # passed; the run itself may still be finishing other jobs, and its artifact is
+      # available as soon as it's uploaded. A commit whose gate didn't pass has none, and
+      # nothing is published.
+      - name: Find this commit's gate run
+        id: gate
+        run: |
+          run_id=$(gh run list --repo "$REPO" --workflow build-and-test.yml --commit "$SHA" --event push \
+            --json databaseId --jq '.[0].databaseId')
+          if [[ -z "$run_id" ]]; then
+            echo "No build-and-test run on push for $SHA: no tested packages to publish." >&2
+            exit 1
+          fi
+          echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
 
-      - name: Build all packages
-        run: dotnet build Supabase.sln --configuration Release --no-restore
+      - name: Download the tested packages
+        uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: tested-packages
+          run-id: ${{ steps.gate.outputs.run-id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: NuGet login
         uses: NuGet/login@v1
@@ -71,7 +94,7 @@ jobs:
 
       - name: Publish
         run: >
-          dotnet nuget push "**/*.nupkg"
+          dotnet nuget push "tested-packages/**/*.nupkg"
           --source https://api.nuget.org/v3/index.json
           --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
           --skip-duplicate

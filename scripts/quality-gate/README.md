@@ -36,7 +36,7 @@ Requirements: `dotnet`, `jq`, and `git`. For the E2E stage, a running Supabase s
 | 2  | Inner loop / Tests         | block  | `--fast`: unit + contract (`TestCategory!=E2E`). Full: a hermetic run (`!=E2E`) then an E2E run (`=E2E`), each test once. Hermetic runs go in parallel across packages (one per CPU); E2E runs one package at a time. A run that executed **zero** tests FAILs. |
 | 2b | Coverage (line)            | block  | Line coverage of the hermetic (unit+contract) run must not drop below baseline. Full-suite coverage is shown for info, not gated.                     |
 | 3  | Mutation (new survivors)   | block² | Reads a Stryker report and FAILs on a surviving mutant **on a changed line**. See [Mutation](#mutation-testing).                                      |
-| 4  | Dependency vulnerabilities | signal | `dotnet list package --vulnerable`. Reported, never blocks — a vuln may have no fix available.                                                        |
+| 4  | Dependency vulnerabilities | signal, block when caused | `dotnet list package --vulnerable`, minus advisories accepted with `NuGetAuditSuppress`. Blocks only an advisory on a shipped package when the change touches dependency files; otherwise reported (see below). |
 | 6  | Package consumer           | block  | Builds and runs `consumerProject` (config) against the packages this run built, from a local feed and its own packages folder. Not run in `--fast` or `--part e2e`. |
 | 5a | Public API declared        | block  | Committed `PublicAPI.*.txt` must match the compiled public surface. Runs in `--fast` too: it costs seconds.                                           |
 | 5  | Public API diff            | block  | A shipped member removed (a `*REMOVED*` line added to Unshipped, or a line deleted from Shipped) FAILs unless the same change touches `docs/migrations/`. A member whose entry is replaced (const value, parameters, nullability, return type) is reported as changed; package validation judges binary compatibility. Unshipped churn is not a break. |
@@ -98,7 +98,7 @@ gate and both were skipped. It is the check `release.yml` waits on.
 
 | Job                     | Invocation                               | Notes                                                                                                                       |
 |-------------------------|------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
-| `Gate (hermetic)`       | `gate.sh packages --part hermetic [flag]` | No Docker. Push to master adds `--overwrite-baseline` and opens the baseline-refresh PR; a PR from a fork adds `--bypass-format`. |
+| `Gate (hermetic)`       | `gate.sh packages --part hermetic [flag]` | No Docker. Push to master adds `--overwrite-baseline`, opens the baseline-refresh PR, and keeps the built packages as the `packages` artifact, which `release.yml` publishes for that commit; a PR from a fork adds `--bypass-format`. |
 | `Gate (E2E)`            | `gate.sh packages --part e2e`            | Starts the stack in the background and builds meanwhile, then runs E2E on the incremental build.                           |
 | `mutation.yml` (PR)     | `gate.sh packages --mutation`            | Separate workflow — see below.                                                                                              |
 
@@ -145,6 +145,30 @@ Locally, from a regular checkout:
 Inside a `git worktree`, `--since` finds no changed files (Stryker's git library does not
 resolve the worktree's `.git` file), so name the changed files instead:
 `dotnet stryker -m '**/<File>.cs' -m '**/<Other>.cs'`.
+
+## Vulnerable dependencies
+
+Stage 4 blocks only when the change is the cause: an advisory on a package that ships
+(a packable production project) while the change touches a dependency file (`*.csproj`,
+`Directory.Packages.props`, `Directory.Build.*`, `global.json`, `nuget.config`). Everything
+else is a signal: an advisory published since the last change, which isn't this change's
+to fix, or one in a test or tooling project, which never reaches users.
+
+Restore's own audit warnings (`NU1901`–`NU1904`) aren't counted by the build stage's
+warnings baseline: they change when an advisory is published, not when the code does.
+
+When an advisory has no fix yet, accept it explicitly, with the reason and a date to look
+again, so the decision is reviewed like any other change:
+
+```xml
+<!-- Directory.Build.props — accepted 2026-11-30: no fixed version; only reached through X. Review 2027-01. -->
+<ItemGroup>
+  <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-xxxx-xxxx-xxxx" />
+</ItemGroup>
+```
+
+Restore stops warning about it, and stage 4 leaves it out (`dotnet list` itself doesn't
+apply suppressions), reporting how many were accepted.
 
 ## Package consumer
 
