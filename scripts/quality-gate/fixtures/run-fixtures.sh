@@ -204,6 +204,13 @@ run_into_results() {  # run_into_results <dir> — in a subshell, so run_fixture
   echo $? > "$results.rc"
 }
 
+# On a machine where dotnet never ran, its first command runs a one-time setup that takes a
+# system-wide lock (NuGet's migrations). Several first commands started at once race to
+# create that lock and one can crash ("NuGet-Migrations ... mkdirat ... ENOENT", seen on a
+# fresh CI runner). One command first, then the parallel ones. `dotnet --version` skips
+# that setup; this one runs it, and is offline and cheap.
+dotnet nuget locals global-packages --list >/dev/null 2>&1 || true
+
 slots="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
 later=()
 for fx in "${fixtures[@]}"; do
