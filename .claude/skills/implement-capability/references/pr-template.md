@@ -31,7 +31,7 @@ Capability: `<key>` — <name>. <Link to the capability spec when one exists.>
 | Contract | `<Class>` | <wire interaction / failure mapping> |
 | Unit | `<Class>` | <logic> |
 
-Changed-line coverage: 100% (<n> lines). Mutation: <killed>/<total> on changed lines, 0 survivors.
+Diff coverage: 100% (<n> lines). Mutation: <killed>/<total> on changed lines, 0 survivors.
 
 ## Notes (optional)
 
