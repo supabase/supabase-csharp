@@ -60,7 +60,7 @@ Done when:
 | Build + analyzers | **Block** | `dotnet build --no-incremental`; warning count per package may not exceed its committed baseline. Analyzers: .NET (`AnalysisLevel` latest) + PublicApiAnalyzers, configured by `.editorconfig` / `.globalconfig`. |
 | Format + naming | **Block** (signal on PR CI) | `dotnet format --verify-no-changes` on changed files. PR CI bypasses it because master is auto-formatted after merge; an agent's change must be format-clean anyway. |
 | Tests | **Block** | Unit + Contract, then E2E, each test run once when the stack is reachable; inner loop only with `--fast`. Zero tests executed is a failure, and so is a skipped test. |
-| Line-coverage baseline | **Block** | Per-package `coverage.hermeticLine`, up-only, ~1% jitter band, no ceiling. |
+| Line-coverage baseline | **Block** | Per-package `coverage.line`, up-only, ~1% jitter band, no ceiling. |
 | Changed-line coverage | **Block** | Every new or changed production line the hermetic suite can reach is hit by it. The package baseline bounds the total; this bounds the change. |
 | Public API declared | **Block** | `PublicAPI.Shipped.txt` / `PublicAPI.Unshipped.txt` match the compiled surface. |
 | Mutation (new survivors) | **Block** (own workflow) | `mutation.yml` runs Stryker `--since:origin/master` on changed packages on every PR; `gate.sh --mutation` fails on any survivor on a changed line. Stryker runs hermetic tests only (`TestCategory!=E2E`). |

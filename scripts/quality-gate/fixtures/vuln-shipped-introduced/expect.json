@@ -1,7 +1,7 @@
 {
   "description": "Adding a vulnerable dependency to a shipped package fails.",
   "mode": "",
-  "needsStack": true,
+  "needsSupabase": true,
   "exit": 1,
   "verdict": "FAIL",
   "stages": [

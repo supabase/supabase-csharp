@@ -1,7 +1,7 @@
 {
   "description": "Moving Unshipped entries into Shipped after a release removes nothing.",
   "mode": "",
-  "needsStack": true,
+  "needsSupabase": true,
   "exit": 0,
   "verdict": "PASS",
   "stages": [

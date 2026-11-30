@@ -1,0 +1,18 @@
+{
+  "description": "A package built without its assembly fails the smoke test stage, even with a good copy of it in the NuGet cache.",
+  "runsAfter": "smoke-test-installs",
+  "mode": "--unit",
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "6",
+      "status": "FAIL",
+      "detailContains": "doesn't build or run"
+    }
+  ]
+}

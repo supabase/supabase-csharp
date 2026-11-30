@@ -1,0 +1,17 @@
+{
+  "description": "Reflection-based JSON serialization in the package is reported by trim analysis without failing the gate.",
+  "mode": "--unit",
+  "exit": 0,
+  "verdict": "PARTIAL",
+  "stages": [
+    {
+      "id": "6",
+      "status": "PASS"
+    },
+    {
+      "id": "6b",
+      "status": "FAIL",
+      "detailContains": "IL2026: Sample.Widget.Describe"
+    }
+  ]
+}

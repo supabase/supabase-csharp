@@ -24,7 +24,7 @@ stage_build() {
   touch "$SCOPE_LOGS/.build-started"
   run "$log" dotnet build "$BUILD_TARGET" -c Release --no-incremental -v n -nologo
   if [[ $RC -ne 0 ]]; then
-    add 1a "Build (analyzers)" block "" FAIL "build failed (exit $RC)" "$log"; BUILD_OK=0; return
+    add 1a "Build" blocking "" FAIL "build failed (exit $RC)" "$log"; BUILD_OK=0; return
   fi
   BUILD_OK=1
   local i v
@@ -32,7 +32,7 @@ stage_build() {
     _use_pkg "$i"
     parse_warnings "$log" "$OUT/warnings.txt" "$OUT/warnings-by-code.txt" "$PROJECT" "$TEST_PROJECT"
     v="$(warn_verdict "$OUT/warnings-by-code.txt")"
-    add 1a "Build (analyzers)" block "${PKG_NAME[$i]}" "${v%%|||*}" "${v#*|||}" "$log"
+    add 1a "Build" blocking "${PKG_NAME[$i]}" "${v%%|||*}" "${v#*|||}" "$log"
     if [[ "${OVERWRITE_BASELINE:-0}" -eq 1 ]]; then save_baseline; fi
   done
   BASELINE=""
@@ -65,15 +65,15 @@ changed_cs_files() {
 
 stage_format() {
   local log="$SCOPE_LOGS/1b-format.log" root
-  local kind="block"; [[ "${BYPASS_FORMAT:-0}" -eq 1 ]] && kind="signal"
+  local kind="blocking"; [[ "${BYPASS_FORMAT:-0}" -eq 1 ]] && kind="non-blocking"
   if ! root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null)"; then
-    add 1b "Format + naming" "$kind" "" SKIP "not a git repository — cannot scope to changed files" ""
+    add 1b "Format" "$kind" "" SKIP "not a git repository — cannot scope to changed files" ""
     return
   fi
   local files=() rel
   while IFS= read -r rel; do [[ -n "$rel" && -f "$root/$rel" ]] && files+=("$rel"); done < <(changed_cs_files)
   if [[ ${#files[@]} -eq 0 ]]; then
-    add 1b "Format + naming" "$kind" "" PASS "no changed .cs files in the gated scope" ""; return
+    add 1b "Format" "$kind" "" PASS "no changed .cs files in the gated scope" ""; return
   fi
 
   : > "$log"
@@ -95,36 +95,36 @@ stage_format() {
     done
     [[ $pkg_matched -eq 0 ]] && continue
     if [[ $pkg_fail -eq 0 ]]; then
-      add 1b "Format + naming" "$kind" "${PKG_NAME[$i]}" PASS "$pkg_matched changed file(s) clean" "$log"
+      add 1b "Format" "$kind" "${PKG_NAME[$i]}" PASS "$pkg_matched changed file(s) clean" "$log"
     else
-      add 1b "Format + naming" "$kind" "${PKG_NAME[$i]}" FAIL \
+      add 1b "Format" "$kind" "${PKG_NAME[$i]}" FAIL \
         "$pkg_matched changed file(s) with violations — fix: (cd $root && dotnet format <proj> --include <files>)" "$log"
     fi
   done
 
   if [[ $any -eq 0 ]]; then
-    add 1b "Format + naming" "$kind" "" FAIL \
+    add 1b "Format" "$kind" "" FAIL \
       "matched 0 of ${#files[@]} changed .cs file(s) — none fall under a gated project; nothing was inspected" "$log"
   fi
   return 0
 }
 
-stage_inner_loop() {
+stage_fast_tests() {
   local i
-  for_each_package_in_parallel run_inner_loop
+  for_each_package_in_parallel run_fast_tests
   for i in "${!PKG_DIR[@]}"; do
     _use_pkg "$i"
-    add_hermetic_row "Inner loop (Unit + Contract)" "$LOGS/2-inner-loop.log"
+    add_unit_test_row "Unit tests" "$LOGS/2-fast-tests.log"
   done
 }
 
-stage_hermetic_tests() {
+stage_unit_tests() {
   local i
-  for_each_package_in_parallel run_hermetic_tests
+  for_each_package_in_parallel run_unit_tests
   for i in "${!PKG_DIR[@]}"; do
     _use_pkg "$i"
     rm -rf "$LOGS/coverage-e2e"
-    add_hermetic_row "Tests (Unit + Contract)" "$LOGS/2-tests-hermetic.log"
+    add_unit_test_row "Unit tests" "$LOGS/2-unit-tests.log"
   done
   add_other_framework_rows
 }
@@ -133,37 +133,37 @@ add_other_framework_rows() {
   local i result framework
   for i in "${!PKG_DIR[@]}"; do
     _use_pkg "$i"
-    for result in "$LOGS"/2-tests-hermetic-*.log "$LOGS"/2-tests-hermetic-*.skipped; do
+    for result in "$LOGS"/2-unit-tests-*.log "$LOGS"/2-unit-tests-*.skipped; do
       [[ -e "$result" ]] || continue
-      framework="${result##*/2-tests-hermetic-}"; framework="${framework%.*}"
+      framework="${result##*/2-unit-tests-}"; framework="${framework%.*}"
       if [[ "$result" == *.skipped ]]; then
-        add 2 "Unit + Contract on $framework" block "$PACKAGE_NAME" SKIP "$(cat "$result") — not run" ""
+        add 2 "Unit tests on $framework" blocking "$PACKAGE_NAME" SKIP "$(cat "$result") — not run" ""
       else
-        add_hermetic_row "Unit + Contract on $framework" "$result"
+        add_unit_test_row "Unit tests on $framework" "$result"
       fi
     done
   done
 }
 
-add_hermetic_row() {
+add_unit_test_row() {
   local name="$1" log="$2" rc sum
   rc="$(cat "${log%.log}.rc")"
   sum="$(grep -E '^(Passed|Failed|Skipped)!' "$log" 2>/dev/null | tail -n1 || true)"
   if no_tests_matched "$log"; then
-    add 2 "$name" block "$PACKAGE_NAME" FAIL "no tests matched TestCategory!=E2E — the package has no inner loop" "$log"
+    add 2 "$name" blocking "$PACKAGE_NAME" FAIL "no tests matched TestCategory!=E2E — the package has no unit tests" "$log"
   elif [[ $rc -eq 0 && -n "$(skipped_tests_detail "$log")" ]]; then
-    add 2 "$name" block "$PACKAGE_NAME" FAIL "$(skipped_tests_detail "$log")" "$log"
+    add 2 "$name" blocking "$PACKAGE_NAME" FAIL "$(skipped_tests_detail "$log")" "$log"
   elif [[ $rc -eq 0 ]]; then
-    add 2 "$name" block "$PACKAGE_NAME" PASS "${sum:-green}" "$log"
+    add 2 "$name" blocking "$PACKAGE_NAME" PASS "${sum:-green}" "$log"
   else
-    add 2 "$name" block "$PACKAGE_NAME" FAIL "$(failed_run_detail "$log")" "$log"
+    add 2 "$name" blocking "$PACKAGE_NAME" FAIL "$(failed_run_detail "$log")" "$log"
   fi
 }
 
-run_inner_loop() {
-  run "$LOGS/2-inner-loop.log" dotnet test "$TEST_PROJECT" -c Release --no-build ${PRIMARY_FRAMEWORK:+-f "$PRIMARY_FRAMEWORK"} \
+run_fast_tests() {
+  run "$LOGS/2-fast-tests.log" dotnet test "$TEST_PROJECT" -c Release --no-build ${PRIMARY_FRAMEWORK:+-f "$PRIMARY_FRAMEWORK"} \
     --filter "TestCategory!=E2E" -v minimal
-  echo "$RC" > "$LOGS/2-inner-loop.rc"
+  echo "$RC" > "$LOGS/2-fast-tests.rc"
 }
 
 for_each_package_in_parallel() {
@@ -182,9 +182,9 @@ stage_build_for_e2e() {
   local log="$SCOPE_LOGS/1a-build.log"
   run "$log" dotnet build "$BUILD_TARGET" -c Release -nologo
   if [[ $RC -ne 0 ]]; then
-    add 1a "Build" block "" FAIL "build failed (exit $RC)" "$log"; BUILD_OK=0
+    add 1a "Build" blocking "" FAIL "build failed (exit $RC)" "$log"; BUILD_OK=0
   else
-    add 1a "Build" block "" PASS "built — warnings are judged by --part hermetic" "$log"; BUILD_OK=1
+    add 1a "Build" blocking "" PASS "built — warnings are judged by --unit" "$log"; BUILD_OK=1
   fi
 }
 
@@ -196,37 +196,37 @@ stage_e2e() {
     run "$log" dotnet test "$TEST_PROJECT" -c Release --no-build ${PRIMARY_FRAMEWORK:+-f "$PRIMARY_FRAMEWORK"} \
       --filter "TestCategory=E2E" -v minimal
     if no_tests_matched "$log"; then
-      add 7 "E2E / acceptance" block "$PACKAGE_NAME" PASS "no E2E tests in this package" "$log"
+      add 7 "E2E tests" blocking "$PACKAGE_NAME" PASS "no E2E tests in this package" "$log"
     elif [[ $RC -eq 0 && -n "$(skipped_tests_detail "$log")" ]]; then
-      add 7 "E2E / acceptance" block "$PACKAGE_NAME" FAIL "$(skipped_tests_detail "$log")" "$log"
+      add 7 "E2E tests" blocking "$PACKAGE_NAME" FAIL "$(skipped_tests_detail "$log")" "$log"
     elif [[ $RC -eq 0 ]]; then
-      add 7 "E2E / acceptance" block "$PACKAGE_NAME" PASS "$(passed_count "$log") passed" "$log"
+      add 7 "E2E tests" blocking "$PACKAGE_NAME" PASS "$(passed_count "$log") passed" "$log"
     else
-      add 7 "E2E / acceptance" block "$PACKAGE_NAME" FAIL "$(failed_run_detail "$log")" "$log"
+      add 7 "E2E tests" blocking "$PACKAGE_NAME" FAIL "$(failed_run_detail "$log")" "$log"
     fi
   done
 }
 
-stage_package_consumer() {
-  local app; app="$(cget .consumerProject)"; [[ -n "$app" ]] || return 0
-  if [[ $BUILD_OK -eq 0 ]]; then add 6 "Package consumer" block "" SKIP "not run — build failed" ""; return; fi
-  local root log="$SCOPE_LOGS/6-consumer.log" work packages
+stage_package_smoke_test() {
+  local app; app="$(cget .smokeTestProject)"; [[ -n "$app" ]] || return 0
+  if [[ $BUILD_OK -eq 0 ]]; then add 6 "Package smoke test" blocking "" SKIP "not run — build failed" ""; return; fi
+  local root log="$SCOPE_LOGS/6-smoke-test.log" work packages
   root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null || echo "$SCOPE_DIR")"
-  work="$(mktemp -d "${TMPDIR:-/tmp}/gate-consumer.XXXXXX")"
+  work="$(mktemp -d "${TMPDIR:-/tmp}/gate-smoke-test.XXXXXX")"
   mkdir -p "$work/feed" && cp -R "$root/$app/." "$work/app"
   find "$SCOPE_DIR" -path '*/bin/Release/*' -name '*.nupkg' -newer "$SCOPE_LOGS/.build-started" -exec cp {} "$work/feed" \;
   packages="$(find "$work/feed" -name '*.nupkg' | wc -l | tr -d ' ')"
   if [[ "$packages" -eq 0 ]]; then
-    add 6 "Package consumer" block "" FAIL "the build produced no package to consume" ""; rm -rf "$work"; return
+    add 6 "Package smoke test" blocking "" FAIL "the build produced no package to consume" ""; rm -rf "$work"; return
   fi
-  consumer_nuget_config "$work" > "$work/app/nuget.config"
+  smoke_test_nuget_config "$work" > "$work/app/nuget.config"
   DOTNET_ROLL_FORWARD=Major run "$log" dotnet run --project "$work/app" -c Release
   if [[ $RC -eq 0 ]]; then
-    add 6 "Package consumer" block "" PASS "$packages package(s) installed from this build; the app builds and runs" "$log"
+    add 6 "Package smoke test" blocking "" PASS "$packages package(s) installed from this build; the app builds and runs" "$log"
     trim_analysis "$work"
   else
-    add 6 "Package consumer" block "" FAIL "the app doesn't build or run against this build's packages — see log" "$log"
-    add 6b "Trim analysis" signal "" SKIP "not run — the consumer app doesn't build" ""
+    add 6 "Package smoke test" blocking "" FAIL "the app doesn't build or run against this build's packages — see log" "$log"
+    add 6b "Trim analysis" non-blocking "" SKIP "not run — the smoke test app doesn't build" ""
   fi
   rm -rf "$work"
 }
@@ -235,14 +235,14 @@ trim_analysis() {
   local work="$1" log="$SCOPE_LOGS/6b-trim.log" roots warnings
   run "$log" dotnet publish "$work/app" -c Release --use-current-runtime -p:PublishTrimmed=true -p:TrimmerSingleWarn=false -o "$work/trimmed"
   if [[ $RC -ne 0 ]]; then
-    add 6b "Trim analysis" signal "" SKIP "the trimmed publish failed (exit $RC) — see log" "$log"; return
+    add 6b "Trim analysis" non-blocking "" SKIP "the trimmed publish failed (exit $RC) — see log" "$log"; return
   fi
   roots="$(package_ids "$work" | cut -d. -f1 | sort -u | paste -sd'|' -)"
   warnings="$(grep -oE "warning IL[0-9]+: ($roots)\.[^:]+" "$log" | sed 's/^warning //' | sort -u || true)"
   if [[ -z "$warnings" ]]; then
-    add 6b "Trim analysis" signal "" PASS "no trim warning in the packages" "$log"
+    add 6b "Trim analysis" non-blocking "" PASS "no trim warning in the packages" "$log"
   else
-    add 6b "Trim analysis" signal "" FAIL \
+    add 6b "Trim analysis" non-blocking "" FAIL \
       "$(count_lines "$warnings") trim warning(s) in the packages ($(warning_codes "$warnings")); first: $(printf '%s' "$warnings" | head -n1)" "$log"
   fi
 }
@@ -256,7 +256,7 @@ package_ids() {
   for f in "$1"/feed/*.nupkg; do basename "$f" | sed -E 's/\.[0-9]+\.[0-9]+\.[0-9]+([-.][^/]*)?\.nupkg$//'; done | sort -u
 }
 
-consumer_nuget_config() {
+smoke_test_nuget_config() {
   local ids; ids="$(package_ids "$1")"
   cat <<EOF
 <?xml version="1.0" encoding="utf-8"?>
@@ -287,11 +287,11 @@ stage_security() {
     [[ $RC -ne 0 ]] && worst=$RC
   done
   if grep -qiE 'unable to load the service index|could not resolve|failed to retrieve' "$log"; then
-    add 4 "Dependency vulnerabilities" signal "" SKIP "no network — scan not performed" "$log"; return
+    add 4 "Dependency vulnerabilities" non-blocking "" SKIP "no network — scan not performed" "$log"; return
   elif [[ $worst -ne 0 ]]; then
-    add 4 "Dependency vulnerabilities" signal "" SKIP "command failed (exit $worst)" "$log"; return
+    add 4 "Dependency vulnerabilities" non-blocking "" SKIP "command failed (exit $worst)" "$log"; return
   elif ! grep -qiE 'has the following vulnerable packages|no vulnerable packages' "$log"; then
-    add 4 "Dependency vulnerabilities" signal "" SKIP \
+    add 4 "Dependency vulnerabilities" non-blocking "" SKIP \
       "scan produced no recognizable result — neither confirmation nor findings (see log)" "$log"; return
   fi
 
@@ -305,15 +305,15 @@ stage_security() {
   local accepted_note=""
   if [[ $suppressed -gt 0 ]]; then accepted_note=", $suppressed accepted with NuGetAuditSuppress"; fi
   if [[ -z "$open" ]]; then
-    add 4 "Dependency vulnerabilities" signal "" PASS "none known$accepted_note" "$log"
+    add 4 "Dependency vulnerabilities" non-blocking "" PASS "none known$accepted_note" "$log"
   elif [[ -n "$shipped" ]] && dependencies_changed; then
-    add 4 "Dependency vulnerabilities" block "" FAIL \
+    add 4 "Dependency vulnerabilities" blocking "" FAIL \
       "$(count_lines "$shipped") advisory(ies) on shipped packages, and this change touches dependencies — fix the version, or accept it with NuGetAuditSuppress; first: $(advisory_summary "$shipped")" "$log"
   elif [[ -n "$shipped" ]]; then
-    add 4 "Dependency vulnerabilities" signal "" FAIL \
+    add 4 "Dependency vulnerabilities" non-blocking "" FAIL \
       "$(count_lines "$shipped") advisory(ies) on shipped packages, not introduced by this change; first: $(advisory_summary "$shipped")" "$log"
   else
-    add 4 "Dependency vulnerabilities" signal "" FAIL \
+    add 4 "Dependency vulnerabilities" non-blocking "" FAIL \
       "$(count_lines "$open") advisory(ies) in test or tooling projects only; first: $(advisory_summary "$open")" "$log"
   fi
 }
@@ -353,28 +353,28 @@ dependencies_changed() {
 stage_api_sync() {
   local log="$SCOPE_LOGS/5a-api-sync.log"
   if [[ "$SCAN_TARGET" == *.csproj ]] && ! grep -qi 'PublicApiAnalyzers' "$SCAN_TARGET" 2>/dev/null; then
-    add 5a "Public API declared" block "" SKIP \
+    add 5a "Public API declared" blocking "" SKIP \
       "PublicApiAnalyzers not referenced by $(basename "$SCAN_TARGET") — surface is untracked" ""; return
   fi
   if ! find "$SCOPE_DIR" -name 'PublicAPI.*.txt' -not -path '*/obj/*' 2>/dev/null | grep -q .; then
-    add 5a "Public API declared" block "" SKIP \
+    add 5a "Public API declared" blocking "" SKIP \
       "no PublicAPI.*.txt under scope — nothing to verify against" ""; return
   fi
   run "$log" dotnet format analyzers "$SCAN_TARGET" --verify-no-changes --severity info --diagnostics RS0016 RS0017
   case $RC in
-    0) add 5a "Public API declared" block "" PASS "PublicAPI.*.txt matches the compiled surface" "$log" ;;
-    2) add 5a "Public API declared" block "" FAIL \
+    0) add 5a "Public API declared" blocking "" PASS "PublicAPI.*.txt matches the compiled surface" "$log" ;;
+    2) add 5a "Public API declared" blocking "" FAIL \
          "undeclared or stale public surface — sync + commit: dotnet format analyzers <proj> --severity info --diagnostics RS0016 RS0017" "$log" ;;
-    *) add 5a "Public API declared" block "" SKIP "dotnet format could not run (exit $RC) — see log" "$log" ;;
+    *) add 5a "Public API declared" blocking "" SKIP "dotnet format could not run (exit $RC) — see log" "$log" ;;
   esac
 }
 
 stage_api_diff() {
   local log="$SCOPE_LOGS/5-api-diff.log" root
   root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null)" || {
-    add 5 "Public API diff" block "" SKIP "not a git repository" ""; return; }
+    add 5 "Public API diff" blocking "" SKIP "not a git repository" ""; return; }
   find "$SCOPE_DIR" -name 'PublicAPI.*.txt' -not -path '*/obj/*' 2>/dev/null | grep -q . || {
-    add 5 "Public API diff" block "" SKIP "PublicApiAnalyzers not wired — surface changes unreviewed" ""; return; }
+    add 5 "Public API diff" blocking "" SKIP "PublicApiAnalyzers not wired — surface changes unreviewed" ""; return; }
 
   local base shipped unshipped; base="$(default_base_ref)"
   shipped="$(api_file_diff "$base" '*PublicAPI.Shipped.txt')"
@@ -395,17 +395,17 @@ stage_api_diff() {
   local nb nc na; nb="$(count_lines "$breaking")"; nc="$(count_lines "$changed")"; na="$(count_lines "$added")"
   [[ "$nc" -gt 0 ]] && { echo; echo "CHANGED (same member, new entry):"; printf '%s\n' "$changed" | sed 's/^/  /'; } >> "$log"
   if [[ "$nb" -eq 0 ]]; then
-    if [[ "$na" -gt 0 || "$nc" -gt 0 ]]; then add 5 "Public API diff" block "" PASS "$na member(s) added, $nc changed — no shipped member removed" "$log"
-    else add 5 "Public API diff" block "" PASS "no shipped member removed" "$log"; fi
+    if [[ "$na" -gt 0 || "$nc" -gt 0 ]]; then add 5 "Public API diff" blocking "" PASS "$na member(s) added, $nc changed — no shipped member removed" "$log"
+    else add 5 "Public API diff" blocking "" PASS "no shipped member removed" "$log"; fi
     return
   fi
 
   { echo; echo "BREAKING (removed from the shipped surface):"; printf '%s\n' "$breaking" | sed 's/^/  /'; } >> "$log"
   local guides; guides="$(cget .migrationsDir)"; guides="${guides:-docs/migrations}"
   if changed_under "$root" "$base" "$guides"; then
-    add 5 "Public API diff" block "" PASS "$nb shipped member(s) removed — breaking, with a $guides/ entry" "$log"
+    add 5 "Public API diff" blocking "" PASS "$nb shipped member(s) removed — breaking, with a $guides/ entry" "$log"
   else
-    add 5 "Public API diff" block "" FAIL \
+    add 5 "Public API diff" blocking "" FAIL \
       "$nb shipped member(s) removed — breaking: describe it under $guides/ in this change; first: $(printf '%s' "$breaking" | head -n1)" "$log"
   fi
 }
@@ -450,15 +450,15 @@ supabase_root() {
 
 e2e_url() { local u; u="$(cget .e2eHealthUrl)"; echo "${u:-http://127.0.0.1:54321/auth/v1/health}"; }
 
-STACK_CHECK=""
-stack_up() {
+SUPABASE_CHECK=""
+supabase_up() {
   local root
   if have supabase && root="$(supabase_root)"; then
-    STACK_CHECK="supabase status in $root"
-    ( cd "$root" && supabase status ) >"$SCOPE_LOGS/7-stack.log" 2>&1 && return 0 || return 1
+    SUPABASE_CHECK="supabase status in $root"
+    ( cd "$root" && supabase status ) >"$SCOPE_LOGS/7-supabase.log" 2>&1 && return 0 || return 1
   fi
   local url; url="$(e2e_url)"
-  STACK_CHECK="probe of $url"
+  SUPABASE_CHECK="probe of $url"
   if have curl; then
     local code
     code=$(curl -sS -m 3 -o /dev/null -w '%{http_code}' "$url" 2>/dev/null) || code=""
@@ -476,47 +476,47 @@ pkg_assembly_name() {
 }
 
 stage_tests_full() {
-  local i hermetic_log e2e_log hermetic_rc e2e_rc
-  for_each_package_in_parallel run_hermetic_tests
+  local i unit_log e2e_log unit_rc e2e_rc
+  for_each_package_in_parallel run_unit_tests
   for i in "${!PKG_DIR[@]}"; do
     _use_pkg "$i"
     run_tests_with_coverage "$LOGS/2-tests-e2e.log" "$LOGS/coverage-e2e" "TestCategory=E2E"
   done
   for i in "${!PKG_DIR[@]}"; do
     _use_pkg "$i"
-    hermetic_log="$LOGS/2-tests-hermetic.log"; e2e_log="$LOGS/2-tests-e2e.log"
-    hermetic_rc="$(cat "$LOGS/2-tests-hermetic.rc")"; e2e_rc="$(cat "$LOGS/2-tests-e2e.rc")"
+    unit_log="$LOGS/2-unit-tests.log"; e2e_log="$LOGS/2-tests-e2e.log"
+    unit_rc="$(cat "$LOGS/2-unit-tests.rc")"; e2e_rc="$(cat "$LOGS/2-tests-e2e.rc")"
 
-    if no_tests_matched "$hermetic_log" && no_tests_matched "$e2e_log"; then
-      add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" FAIL \
-        "no tests matched — the package has no tests at all" "$hermetic_log"
-    elif ! no_tests_matched "$hermetic_log" && [[ $hermetic_rc -ne 0 ]]; then
-      add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" FAIL "$(failed_run_detail "$hermetic_log")" "$hermetic_log"
+    if no_tests_matched "$unit_log" && no_tests_matched "$e2e_log"; then
+      add 2 "Tests" blocking "${PKG_NAME[$i]}" FAIL \
+        "no tests matched — the package has no tests at all" "$unit_log"
+    elif ! no_tests_matched "$unit_log" && [[ $unit_rc -ne 0 ]]; then
+      add 2 "Tests" blocking "${PKG_NAME[$i]}" FAIL "$(failed_run_detail "$unit_log")" "$unit_log"
     elif ! no_tests_matched "$e2e_log" && [[ $e2e_rc -ne 0 ]]; then
-      add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" FAIL "$(failed_run_detail "$e2e_log")" "$e2e_log"
-    elif [[ -n "$(skipped_tests_detail "$hermetic_log")" ]]; then
-      add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" FAIL "$(skipped_tests_detail "$hermetic_log")" "$hermetic_log"
+      add 2 "Tests" blocking "${PKG_NAME[$i]}" FAIL "$(failed_run_detail "$e2e_log")" "$e2e_log"
+    elif [[ -n "$(skipped_tests_detail "$unit_log")" ]]; then
+      add 2 "Tests" blocking "${PKG_NAME[$i]}" FAIL "$(skipped_tests_detail "$unit_log")" "$unit_log"
     elif [[ -n "$(skipped_tests_detail "$e2e_log")" ]]; then
-      add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" FAIL "$(skipped_tests_detail "$e2e_log")" "$e2e_log"
+      add 2 "Tests" blocking "${PKG_NAME[$i]}" FAIL "$(skipped_tests_detail "$e2e_log")" "$e2e_log"
     else
-      add 2 "Tests (Unit + Contract + E2E)" block "${PKG_NAME[$i]}" PASS \
-        "$(( $(passed_count "$hermetic_log") + $(passed_count "$e2e_log") )) passed (hermetic $(passed_count "$hermetic_log") + E2E $(passed_count "$e2e_log"))" \
-        "$hermetic_log"
+      add 2 "Tests" blocking "${PKG_NAME[$i]}" PASS \
+        "$(( $(passed_count "$unit_log") + $(passed_count "$e2e_log") )) passed (unit $(passed_count "$unit_log") + E2E $(passed_count "$e2e_log"))" \
+        "$unit_log"
     fi
   done
   add_other_framework_rows
 }
 
-run_hermetic_tests() {
-  run_tests_with_coverage "$LOGS/2-tests-hermetic.log" "$LOGS/coverage-hermetic" "TestCategory!=E2E"
-  run_hermetic_tests_on_other_frameworks
+run_unit_tests() {
+  run_tests_with_coverage "$LOGS/2-unit-tests.log" "$LOGS/coverage-unit" "TestCategory!=E2E"
+  run_unit_tests_on_other_frameworks
 }
 
-run_hermetic_tests_on_other_frameworks() {
+run_unit_tests_on_other_frameworks() {
   local framework log
-  rm -f "$LOGS"/2-tests-hermetic-*.log "$LOGS"/2-tests-hermetic-*.rc "$LOGS"/2-tests-hermetic-*.skipped
+  rm -f "$LOGS"/2-unit-tests-*.log "$LOGS"/2-unit-tests-*.rc "$LOGS"/2-unit-tests-*.skipped
   for framework in $(test_frameworks | sed '$d'); do
-    log="$LOGS/2-tests-hermetic-$framework.log"
+    log="$LOGS/2-unit-tests-$framework.log"
     if ! runtime_installed "$framework"; then
       echo "the $framework runtime isn't installed" > "${log%.log}.skipped"; continue
     fi
@@ -561,14 +561,14 @@ stage_coverage() {
   local i cov cov_e2e log detail v
   for i in "${!PKG_DIR[@]}"; do
     _use_pkg "$i"
-    log="$LOGS/2-tests-hermetic.log"
-    cov="$(find "$LOGS/coverage-hermetic" -name 'coverage.cobertura.xml' 2>/dev/null | head -n1 || true)"
+    log="$LOGS/2-unit-tests.log"
+    cov="$(find "$LOGS/coverage-unit" -name 'coverage.cobertura.xml' 2>/dev/null | head -n1 || true)"
     if [[ -z "$cov" || ! -s "$cov" ]]; then
-      add 2b "Coverage (line, unit+contract)" block "${PKG_NAME[$i]}" SKIP "no coverage report produced — see log" "$log"
+      add 2b "Coverage" blocking "${PKG_NAME[$i]}" SKIP "no coverage report produced — see log" "$log"
       continue
     fi
     if ! parse_coverage "$cov"; then
-      add 2b "Coverage (line, unit+contract)" block "${PKG_NAME[$i]}" SKIP "0 instrumentable lines — nothing to measure" "$log"
+      add 2b "Coverage" blocking "${PKG_NAME[$i]}" SKIP "0 instrumentable lines — nothing to measure" "$log"
       continue
     fi
     v="$(coverage_verdict)"
@@ -579,37 +579,37 @@ stage_coverage() {
     if [[ -s "$cov_e2e" ]] && parse_merged_coverage "$cov" "$cov_e2e"; then
       detail="$detail · full incl. E2E: ${COV_PCT}% (${COV_COVERED}/${COV_VALID})"
     fi
-    add 2b "Coverage (line, unit+contract)" block "${PKG_NAME[$i]}" "${v%%|||*}" "$detail" "$log"
+    add 2b "Coverage" blocking "${PKG_NAME[$i]}" "${v%%|||*}" "$detail" "$log"
   done
 }
 
-stage_changed_line_coverage() {
+stage_diff_coverage() {
   local i root ranges cov result total uncovered first
   root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null)" || {
-    add 2c "Changed-line coverage" block "" SKIP "not a git repository — cannot find the changed lines" ""; return; }
+    add 2c "Diff coverage" blocking "" SKIP "not a git repository — cannot find the changed lines" ""; return; }
   _build_changed_line_ranges
   for i in "${!PKG_DIR[@]}"; do
     _use_pkg "$i"
     ranges="$LOGS/2c-changed-lines.tsv"
     { printf '%s\n' ${_MUT_CHANGED_LINES[@]+"${_MUT_CHANGED_LINES[@]}"} | changed_production_lines "$(package_path_in "$root")"; } > "$ranges"
     if [[ ! -s "$ranges" ]]; then
-      add 2c "Changed-line coverage" block "$PACKAGE_NAME" PASS "no changed production line" ""; continue
+      add 2c "Diff coverage" blocking "$PACKAGE_NAME" PASS "no changed production line" ""; continue
     fi
-    cov="$(find "$LOGS/coverage-hermetic" -name 'coverage.cobertura.xml' 2>/dev/null | head -n1 || true)"
+    cov="$(find "$LOGS/coverage-unit" -name 'coverage.cobertura.xml' 2>/dev/null | head -n1 || true)"
     if [[ ! -s "$cov" ]]; then
-      add 2c "Changed-line coverage" block "$PACKAGE_NAME" SKIP "no hermetic coverage report to read" ""; continue
+      add 2c "Diff coverage" blocking "$PACKAGE_NAME" SKIP "no unit coverage report to read" ""; continue
     fi
-    result="$LOGS/2c-changed-line-coverage.log"
-    changed_line_hits "$ranges" "$cov" > "$result"
+    result="$LOGS/2c-diff-coverage.log"
+    diff_line_hits "$ranges" "$cov" > "$result"
     total="$(count_lines "$(cat "$result")")"; uncovered="$(grep -c '^uncovered' "$result" || true)"
     if [[ "$total" -eq 0 ]]; then
-      add 2c "Changed-line coverage" block "$PACKAGE_NAME" PASS "no instrumentable line among the changed ones" "$result"
+      add 2c "Diff coverage" blocking "$PACKAGE_NAME" PASS "no instrumentable line among the changed ones" "$result"
     elif [[ "$uncovered" -eq 0 ]]; then
-      add 2c "Changed-line coverage" block "$PACKAGE_NAME" PASS "$total changed line(s), all covered by the hermetic tests" "$result"
+      add 2c "Diff coverage" blocking "$PACKAGE_NAME" PASS "$total changed line(s), all covered by unit tests" "$result"
     else
       first="$(grep -m1 '^uncovered' "$result" | cut -f2)"
-      add 2c "Changed-line coverage" block "$PACKAGE_NAME" FAIL \
-        "$uncovered of $total changed line(s) not covered by the hermetic tests; first: $first: $(source_line "$root" "$first")" "$result"
+      add 2c "Diff coverage" blocking "$PACKAGE_NAME" FAIL \
+        "$uncovered of $total changed line(s) not covered by unit tests; first: $first: $(source_line "$root" "$first")" "$result"
     fi
   done
 }
@@ -623,7 +623,7 @@ changed_production_lines() {
     (pkg == "" || index($1, pkg "/") == 1) && $1 ~ /\.cs$/ && $1 !~ /\.Tests\// && $1 !~ /\/(bin|obj)\//'
 }
 
-changed_line_hits() {
+diff_line_hits() {
   awk -F'\t' '
     FNR == NR { range_path[NR] = $1; range_start[NR] = $2; range_end[NR] = $3; ranges = NR; next }
     /<source>/ { source = $0; sub(/.*<source>/, "", source); sub(/<\/source>.*/, "", source) }
@@ -726,15 +726,15 @@ stage_mutation() {
     log="$LOGS/3-mutation.log"
 
     if [[ ${#_MUT_CHANGED[@]} -eq 0 ]] || ! _pkg_has_changes; then
-      add 3 "Mutation (new survivors)" block "${PKG_NAME[$i]}" PASS "no changed .cs files here"; continue
+      add 3 "Mutation" blocking "${PKG_NAME[$i]}" PASS "no changed .cs files here"; continue
     fi
     if ! _pkg_is_tracked; then
-      add 3 "Mutation (new survivors)" block "${PKG_NAME[$i]}" PASS "not mutation-tracked (no stryker-config.json)"; continue
+      add 3 "Mutation" blocking "${PKG_NAME[$i]}" PASS "not mutation-tracked (no stryker-config.json)"; continue
     fi
 
     report="$(_mutation_report)"
     if [[ -z "$report" || ! -f "$report" ]] || ! jq -e . "$report" >/dev/null 2>&1; then
-      add 3 "Mutation (new survivors)" block "${PKG_NAME[$i]}" SKIP "no usable mutation report — run dotnet stryker" "${report:-}"; continue
+      add 3 "Mutation" blocking "${PKG_NAME[$i]}" SKIP "no usable mutation report — run dotnet stryker" "${report:-}"; continue
     fi
 
     : > "$log"; first=""; count=0; tested=0; uncompiled=0
@@ -751,11 +751,11 @@ stage_mutation() {
     done < <(jq -r ".files | to_entries[] | .key as \$f | .value.mutants[] | select($MUTATION_ON_CHANGED_LINES) | \"\(\$f)\t\(.status)\t\(.location.start.line // 0)\"" "$report")
 
     if [[ $count -gt 0 ]]; then
-      add 3 "Mutation (new survivors)" block "${PKG_NAME[$i]}" FAIL "$count new survivor(s) — first: $first" "$log"
+      add 3 "Mutation" blocking "${PKG_NAME[$i]}" FAIL "$count new survivor(s) — first: $first" "$log"
     elif [[ $tested -eq 0 && $uncompiled -gt 0 ]]; then
-      add 3 "Mutation (new survivors)" block "${PKG_NAME[$i]}" SKIP "$uncompiled mutant(s) on changed lines failed to compile, none tested" "$report"
+      add 3 "Mutation" blocking "${PKG_NAME[$i]}" SKIP "$uncompiled mutant(s) on changed lines failed to compile, none tested" "$report"
     else
-      add 3 "Mutation (new survivors)" block "${PKG_NAME[$i]}" PASS "no survivors on changed lines ($tested tested)" "$report"
+      add 3 "Mutation" blocking "${PKG_NAME[$i]}" PASS "no survivors on changed lines ($tested tested)" "$report"
     fi
   done
 }

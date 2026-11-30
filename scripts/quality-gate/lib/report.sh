@@ -4,18 +4,18 @@ _LAST_PHASE=""
 _badge() { case "$1" in
   PASS) printf '%s' "${GRN}PASS${OFF}" ;; FAIL) printf '%s' "${RED}FAIL${OFF}" ;;
   *)    printf '%s' "${YEL}SKIP${OFF}" ;; esac; }
-_tag() { [[ "$1" == block ]] && printf '[B]' || printf '[s]'; }
+_label() { [[ "$2" == non-blocking ]] && printf '%s (non-blocking)' "$1" || printf '%s' "$1"; }
 
 emit_row() {
   local b; b="$(_badge "$4")"
   if [[ $MULTI -eq 1 ]]; then
     if [[ "$1" != "$_LAST_PHASE" ]]; then
-      _LAST_PHASE="$1"; printf '  %s %s\n' "$(_tag "$2")" "$1"
+      _LAST_PHASE="$1"; printf '  %s\n' "$(_label "$1" "$2")"
     fi
     if [[ -n "$3" ]]; then printf '        %s %-11s %s\n' "$b" "$3" "${DIM}$5${OFF}"
     else                   printf '        %s %s\n'       "$b"       "${DIM}$5${OFF}"; fi
   else
-    printf '  %s %s %-28s %s\n' "$b" "$(_tag "$2")" "$1" "${DIM}$5${OFF}"
+    printf '  %s %-28s %s\n' "$b" "$(_label "$1" "$2")" "${DIM}$5${OFF}"
   fi
 }
 
@@ -52,7 +52,7 @@ write_report() {
 print_verdict() {
   echo
   case "$1" in
-    PASS)       echo "${GRN}${BLD}GATE: PASS${OFF} (exit 0) — blocking stages green; signal stages are the maintainer's call." ;;
+    PASS)       echo "${GRN}${BLD}GATE: PASS${OFF} (exit 0) — blocking stages passed; non-blocking stages are for review." ;;
     PARTIAL)    echo "${YEL}${BLD}GATE: PARTIAL${OFF} (exit 0) — mode=$MODE, a subset of the gate. Re-run without --fast or --part before a PR." ;;
     INCOMPLETE) echo "${YEL}${BLD}GATE: INCOMPLETE${OFF} (exit 2) — a blocking stage could not run. Unverified ≠ verified." ;;
     FAIL)       echo "${RED}${BLD}GATE: FAIL${OFF} (exit 1) — fix the cause, not the check: no #pragma disable, no"

@@ -1,7 +1,7 @@
 {
   "description": "A vulnerable dependency the change didn't add is reported without failing, and doesn't count as a build warning.",
   "mode": "",
-  "needsStack": true,
+  "needsSupabase": true,
   "exit": 0,
   "verdict": "PASS",
   "stages": [

@@ -32,7 +32,7 @@ parse_merged_coverage() {
 }
 
 coverage_verdict() {
-  local base; base="$(bget .coverage.hermeticLine)"
+  local base; base="$(bget .coverage.line)"
   if [[ -z "$base" ]]; then
     echo "PASS|||${COV_PCT}% line coverage (${COV_COVERED}/${COV_VALID}) — baseline established by this run"
     return
@@ -47,11 +47,11 @@ coverage_verdict() {
 }
 
 save_coverage_baseline() {
-  local base; base="$(bget .coverage.hermeticLine)"
+  local base; base="$(bget .coverage.line)"
   [[ -n "$COV_PCT" ]] || return 0
   if [[ -z "$base" ]] || awk -v c="$COV_PCT" -v b="$base" -v e="$COVERAGE_EPSILON" 'BEGIN{exit !(c>b+e)}'; then
     jq --argjson line "$COV_PCT" --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-      '.coverage.hermeticLine = $line | .updated = $now' "$BASELINE" > "$BASELINE.tmp" && mv "$BASELINE.tmp" "$BASELINE"
+      '.coverage.line = $line | .updated = $now' "$BASELINE" > "$BASELINE.tmp" && mv "$BASELINE.tmp" "$BASELINE"
     echo "${GRN}baseline raised${OFF} (coverage ${base:-–}%→$COV_PCT%) ${DIM}— commit $BASELINE${OFF}"
   fi
 }
