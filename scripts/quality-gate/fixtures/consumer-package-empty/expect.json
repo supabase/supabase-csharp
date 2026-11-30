@@ -1,5 +1,6 @@
 {
   "description": "The project compiles and its tests pass, but its package ships without the assembly: a packaging defect only a consumer sees. Stage 6 must FAIL. It also proves the consumer restores into its own packages folder: consumer-installs left a good Sample.GateFixture 1.0.0 behind, and a shared cache would have served it here instead.",
+  "runsAfter": "consumer-installs",
   "mode": "--part hermetic",
   "exit": 1,
   "verdict": "FAIL",

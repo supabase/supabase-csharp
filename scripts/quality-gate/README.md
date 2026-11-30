@@ -225,6 +225,10 @@ not just the exit code, so a fixture can't pass for the wrong reason.
 FIXTURE_KEEP=1 ./scripts/quality-gate/fixtures/run-fixtures.sh   # keep work dirs to inspect
 ```
 
+Fixtures run in parallel, one per CPU, each in its own work dir with its own stack port (a
+fixture that needs a stack pins a unique `e2eHealthUrl`). One that must run after another names
+it in `expect.json` as `runsAfter`, and runs once the parallel ones are done.
+
 Change the gate's behavior → add or update the fixture that pins it. A behavior with no
 fixture is untested. CI runs all four suites (this one, `fixtures-baseline-tightened`,
 `fixtures-changed-areas`, `fixtures-mark-api`) on any change under `scripts/quality-gate/`.

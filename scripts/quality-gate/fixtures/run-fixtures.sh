@@ -17,6 +17,9 @@
 #   run-fixtures.sh                 run every fixture
 #   run-fixtures.sh clean red-test  run only the named fixtures
 #
+# Fixtures run in parallel, one per CPU. A fixture that must run after another one names
+# it in expect.json ("runsAfter"); those run once the parallel ones are done.
+#
 # Exit 0 if every fixture matched its expectation, 1 otherwise.
 
 set -uo pipefail
@@ -59,10 +62,13 @@ assert() {
   return 0
 }
 
-for fx in "${fixtures[@]}"; do
+# run_fixture <dir> — runs one fixture in its own work dir and prints its verdict lines.
+# Returns 0 when the gate produced exactly the expected verdict.
+run_fixture() {
+  local fx="$1"
   name="$(basename "$fx")"
   exp="$fx/expect.json"
-  [[ -f "$exp" ]] || { echo "${RED}no expect.json for $name${OFF}"; FAIL=$((FAIL+1)); continue; }
+  [[ -f "$exp" ]] || { echo "${RED}no expect.json for $name${OFF}"; return 1; }
 
   work="$RUNROOT/$name"
   rm -rf "$work"
@@ -90,7 +96,7 @@ for fx in "${fixtures[@]}"; do
   if [[ "$(jq -r '.needsStack // false' "$exp")" == "true" ]]; then
     if ! command -v python3 >/dev/null; then
       echo "  ${RED}FAIL${OFF}  $name — needs a stack listener but python3 is not available"
-      FAIL=$((FAIL+1)); continue
+      return 1
     fi
     url="$(jq -r '.e2eHealthUrl // empty' "$work/.gate-baseline.json")"
     hp="${url#*://}"; hp="${hp%%/*}"; shost="${hp%%:*}"; sport="${hp##*:}"
@@ -108,7 +114,7 @@ for fx in "${fixtures[@]}"; do
     if [[ $listening -eq 0 ]]; then
       kill "$stack_pid" 2>/dev/null
       echo "  ${RED}FAIL${OFF}  $name — the stack listener on $shost:$sport didn't accept connections within 10s"
-      FAIL=$((FAIL+1)); continue
+      return 1
     fi
   fi
 
@@ -177,13 +183,48 @@ for fx in "${fixtures[@]}"; do
 
   if [[ -z "$miss" ]]; then
     printf "  ${GRN}PASS${OFF}  %-18s ${DIM}%s${OFF}\n" "$name" "$(jq -r '.description // ""' "$exp")"
-    PASS=$((PASS+1))
+    return 0
   else
     printf "  ${RED}FAIL${OFF}  %-18s ${DIM}%s${OFF}\n" "$name" "$(jq -r '.description // ""' "$exp")"
     printf "$miss"
     printf "      ${DIM}gate output: %s${OFF}\n" "$run_log"
-    FAIL=$((FAIL+1))
+    return 1
   fi
+}
+
+# Fixtures run in parallel, at most one per CPU: each has its own work dir and its own
+# stack port. A fixture whose expect.json names "runsAfter" waits for a second, sequential
+# phase — e.g. one that proves something about a cache another fixture fills. Output is
+# kept per fixture and printed in fixture order. Polls `jobs` instead of `wait -n`,
+# which the bash 3.2 shipped with macOS lacks.
+RESULTS="$RUNROOT/.results"; mkdir -p "$RESULTS"
+run_into_results() {  # run_into_results <dir> — in a subshell, so run_fixture's globals can't reach the paths
+  local results="$RESULTS/$(basename "$1")"
+  ( run_fixture "$1" ) > "$results.out" 2>&1
+  echo $? > "$results.rc"
+}
+
+# On a machine where dotnet never ran, its first command runs a one-time setup that takes a
+# system-wide lock (NuGet's migrations). Several first commands started at once race to
+# create that lock and one can crash ("NuGet-Migrations ... mkdirat ... ENOENT", seen on a
+# fresh CI runner). One command first, then the parallel ones. `dotnet --version` skips
+# that setup; this one runs it, and is offline and cheap.
+dotnet nuget locals global-packages --list >/dev/null 2>&1 || true
+
+slots="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
+later=()
+for fx in "${fixtures[@]}"; do
+  if [[ -n "$(jq -r '.runsAfter // empty' "$fx/expect.json" 2>/dev/null)" ]]; then later+=("$fx"); continue; fi
+  while [[ "$(jobs -pr | wc -l)" -ge "$slots" ]]; do sleep 0.2; done
+  run_into_results "$fx" &
+done
+wait
+for fx in ${later[@]+"${later[@]}"}; do ( run_into_results "$fx" ); done
+
+for fx in "${fixtures[@]}"; do
+  fixture="$(basename "$fx")"
+  cat "$RESULTS/$fixture.out"
+  if [[ "$(cat "$RESULTS/$fixture.rc" 2>/dev/null)" == "0" ]]; then PASS=$((PASS+1)); else FAIL=$((FAIL+1)); fi
 done
 
 echo
