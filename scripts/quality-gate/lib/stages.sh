@@ -810,6 +810,81 @@ stage_coverage() {
   done
 }
 
+# ===================================================== 2c  changed-line coverage
+# Blocking: every new or changed production line the hermetic tests could reach must be
+# hit by them (QUALITY_RUBRIC: "covered by the inner loop"). The package-wide baseline
+# (2b) only bounds the total, with a 1-point tolerance: a change can add untested
+# lines and still pass it. Reads the hermetic report 2b already gates on, so it costs
+# no test run; a line coverlet doesn't instrument (a brace, a comment) isn't counted.
+stage_changed_line_coverage() {
+  local i root ranges cov result total uncovered first
+  root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null)" || {
+    add 2c "Changed-line coverage" block "" SKIP "not a git repository — cannot find the changed lines" ""; return; }
+  _build_changed_line_ranges
+  for i in "${!PKG_DIR[@]}"; do
+    _use_pkg "$i"
+    ranges="$LOGS/2c-changed-lines.tsv"
+    { printf '%s\n' ${_MUT_CHANGED_LINES[@]+"${_MUT_CHANGED_LINES[@]}"} | changed_production_lines "$(package_path_in "$root")"; } > "$ranges"
+    if [[ ! -s "$ranges" ]]; then
+      add 2c "Changed-line coverage" block "$PACKAGE_NAME" PASS "no changed production line" ""; continue
+    fi
+    cov="$(find "$LOGS/coverage-hermetic" -name 'coverage.cobertura.xml' 2>/dev/null | head -n1 || true)"
+    if [[ ! -s "$cov" ]]; then
+      add 2c "Changed-line coverage" block "$PACKAGE_NAME" SKIP "no hermetic coverage report to read" ""; continue
+    fi
+    result="$LOGS/2c-changed-line-coverage.log"
+    changed_line_hits "$ranges" "$cov" > "$result"
+    total="$(count_lines "$(cat "$result")")"; uncovered="$(grep -c '^uncovered' "$result" || true)"
+    if [[ "$total" -eq 0 ]]; then
+      add 2c "Changed-line coverage" block "$PACKAGE_NAME" PASS "no instrumentable line among the changed ones" "$result"
+    elif [[ "$uncovered" -eq 0 ]]; then
+      add 2c "Changed-line coverage" block "$PACKAGE_NAME" PASS "$total changed line(s), all covered by the hermetic tests" "$result"
+    else
+      first="$(grep -m1 '^uncovered' "$result" | cut -f2)"
+      add 2c "Changed-line coverage" block "$PACKAGE_NAME" FAIL \
+        "$uncovered of $total changed line(s) not covered by the hermetic tests; first: $first: $(source_line "$root" "$first")" "$result"
+    fi
+  done
+}
+
+package_path_in() {  # package_path_in <root> — the bound package's path from the repository root, "" for the root itself
+  local rel="${PACKAGE_DIR#"$1"}"; echo "${rel#/}"
+}
+
+# changed_production_lines <package-path> — keeps the changed-line ranges ("path<TAB>start<TAB>end")
+# of the package's production .cs files: under the package, outside its test project.
+changed_production_lines() {
+  awk -F'\t' -v pkg="$1" '
+    (pkg == "" || index($1, pkg "/") == 1) && $1 ~ /\.cs$/ && $1 !~ /\.Tests\// && $1 !~ /\/(bin|obj)\//'
+}
+
+# changed_line_hits <ranges> <cobertura> — one line per changed line coverlet instruments:
+# "covered|uncovered<TAB>path:line". A report path is matched to a changed path by suffix,
+# since coverlet writes absolute paths (on macOS, /private/var and /var name one directory).
+changed_line_hits() {
+  awk -F'\t' '
+    FNR == NR { range_path[NR] = $1; range_start[NR] = $2; range_end[NR] = $3; ranges = NR; next }
+    /<source>/ { source = $0; sub(/.*<source>/, "", source); sub(/<\/source>.*/, "", source) }
+    /<class / { match($0, /filename="[^"]+"/); file = substr($0, RSTART + 10, RLENGTH - 11); if (file !~ /^\//) file = source file }
+    /<line / {
+      match($0, /number="[0-9]+"/); n = substr($0, RSTART + 8, RLENGTH - 9) + 0
+      match($0, /hits="[0-9]+"/); h = substr($0, RSTART + 6, RLENGTH - 7) + 0
+      for (r = 1; r <= ranges; r++) {
+        path = range_path[r]
+        if (n < range_start[r] || n > range_end[r]) continue
+        if (length(file) < length(path) || substr(file, length(file) - length(path) + 1) != path) continue
+        if (length(file) > length(path) && substr(file, length(file) - length(path), 1) != "/") continue
+        key = path ":" n; seen[key] = 1; if (h > 0) hit[key] = 1
+      }
+    }
+    END { for (key in seen) print (key in hit ? "covered" : "uncovered") "\t" key }' "$1" "$2" | sort -t: -k1,1 -k2,2n
+}
+
+source_line() {  # source_line <root> <path:line> — that line of the source, trimmed
+  local path="${2%:*}" line="${2##*:}"
+  sed -n "${line}p" "$1/$path" 2>/dev/null | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' | cut -c1-80
+}
+
 # ============================================================= 3  mutation
 # Opt-in (--mutation). Reads the report a separate CI job's `dotnet stryker` produced
 # and FAILs on a mutant left alive (Survived/NoCoverage) on a line this diff changed —

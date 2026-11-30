@@ -1,0 +1,17 @@
+{
+  "description": "The change adds Subtract and a unit test for it: every changed line the hermetic tests can reach is hit, so changed-line coverage PASSes.",
+  "mode": "--part hermetic",
+  "exit": 0,
+  "verdict": "PARTIAL",
+  "stages": [
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "2c",
+      "status": "PASS",
+      "detailContains": "changed line(s), all covered by the hermetic tests"
+    }
+  ]
+}
