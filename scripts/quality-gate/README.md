@@ -45,7 +45,7 @@ Unit tests are the `Unit` and `Contract` categories. Packing also validates each
 | `--bypass-format`      | stage 1b without failing                                            |
 | `--overwrite-baseline` | also saves lower warning counts and higher coverage to the baseline |
 
-Exit codes: 0 pass, 1 fail, 2 incomplete, 3 usage or environment error. The report is `<dir>/.gate/report.json`, with logs in `<dir>/.gate/logs/`.
+Exit codes: 0 pass, 1 fail, 2 incomplete, 3 usage or environment error. The report is `<dir>/.gate/report.json`, with logs in `<dir>/.gate/logs/`. A failed build lists its errors; in CI, a failed gate job keeps `.gate/` as an artifact.
 
 ## Configuration
 

@@ -67,6 +67,15 @@ jobs:
           HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
           REPOSITORY: ${{ github.repository }}
 
+      - name: Keep the gate's logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate-unit-logs
+          path: packages/**/.gate/
+          include-hidden-files: true
+          retention-days: 14
+
       - name: Keep the packages for release
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v7
@@ -136,6 +145,15 @@ jobs:
 
       - name: Quality gate (E2E)
         run: ./scripts/quality-gate/gate.sh packages --e2e
+
+      - name: Keep the gate's logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate-e2e-logs
+          path: packages/**/.gate/
+          include-hidden-files: true
+          retention-days: 14
 
   build-and-test:
     needs: [changes, gate-unit, gate-e2e]

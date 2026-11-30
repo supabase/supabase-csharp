@@ -24,7 +24,7 @@ stage_build() {
   touch "$SCOPE_LOGS/.build-started"
   run "$log" dotnet build "$BUILD_TARGET" -c Release --no-incremental -v n -nologo
   if [[ $RC -ne 0 ]]; then
-    add 1a "Build" blocking "" FAIL "build failed (exit $RC)" "$log"; BUILD_OK=0; return
+    add_build_failure "$log"; BUILD_OK=0; return
   fi
   BUILD_OK=1
   local i v
@@ -178,11 +178,29 @@ for_each_package_in_parallel() {
 
 cpu_count() { getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2; }
 
+add_build_failure() {
+  local errors main
+  errors="$(build_errors "$1")"
+  main="$(printf '%s\n' "$errors" | grep -vE ': [A-Z]+[0-9]+  ' | sed '/^$/d' || true)"
+  if [[ -z "$main" ]]; then
+    add 1a "Build" blocking "" FAIL "build failed (exit $RC), no error in the log" "$1"; return
+  fi
+  add 1a "Build" blocking "" FAIL "$(count_lines "$main") error(s); first: $(printf '%s\n' "$main" | head -n1)" "$1"
+  printf '%s\n' "$errors" | head -n 20 | sed 's/^/          /'
+}
+
+build_errors() {
+  local root; root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null || echo "$SCOPE_DIR")"
+  { grep -E ': error [A-Z]+[0-9]+:' "$1" || true; } \
+    | sed -E 's/^[[:space:]]+//; s/^[0-9]+>//; s/ \[[^]]*\][[:space:]]*$//; s#'"$root"'/##; s/[[:space:]]?: error ([A-Z]+[0-9]+): (Warning As Error: )?/: \1 /' \
+    | awk '!seen[$0]++'
+}
+
 stage_build_for_e2e() {
   local log="$SCOPE_LOGS/1a-build.log"
   run "$log" dotnet build "$BUILD_TARGET" -c Release -nologo
   if [[ $RC -ne 0 ]]; then
-    add 1a "Build" blocking "" FAIL "build failed (exit $RC)" "$log"; BUILD_OK=0
+    add_build_failure "$log"; BUILD_OK=0
   else
     add 1a "Build" blocking "" PASS "built — warnings are judged by --unit" "$log"; BUILD_OK=1
   fi
