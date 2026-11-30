@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -9,8 +9,6 @@ namespace Supabase.Storage.Extensions;
 
 internal class ProgressableStreamContent : HttpContent, IProgressableStreamContent
 {
-    private const int DefaultBufferSize = 4096;
-
     private Stream content;
     private int bufferSize;
 
@@ -24,8 +22,6 @@ internal class ProgressableStreamContent : HttpContent, IProgressableStreamConte
         PendingResponse,
         Complete
     }
-
-    public ProgressableStreamContent(Stream content) : this(content, DefaultBufferSize) { }
 
     public ProgressableStreamContent(Stream content, int bufferSize, IProgress<float>? progress = null)
     {
