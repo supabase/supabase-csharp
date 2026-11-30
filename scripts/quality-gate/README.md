@@ -38,6 +38,7 @@ Requirements: `dotnet`, `jq`, and `git`. For the E2E stage, a running Supabase s
 | 3  | Mutation (new survivors)   | block² | Reads a Stryker report and FAILs on a surviving mutant **on a changed line**. See [Mutation](#mutation-testing).                                      |
 | 4  | Dependency vulnerabilities | signal, block when caused | `dotnet list package --vulnerable`, minus advisories accepted with `NuGetAuditSuppress`. Blocks only an advisory on a shipped package when the change touches dependency files; otherwise reported (see below). |
 | 6  | Package consumer           | block  | Builds and runs `consumerProject` (config) against the packages this run built, from a local feed and its own packages folder. Not run in `--fast` or `--part e2e`. |
+| 6b | Trim analysis              | signal | A trimmed publish of the same app (`TrimmerSingleWarn=false`): the trim warnings in the packages under test, by code. Shows how far the packages are from trimming and native AOT. |
 | 5a | Public API declared        | block  | Committed `PublicAPI.*.txt` must match the compiled public surface. Runs in `--fast` too: it costs seconds.                                           |
 | 5  | Public API diff            | block  | A shipped member removed (a `*REMOVED*` line added to Unshipped, or a line deleted from Shipped) FAILs unless the same change touches `docs/migrations/`. A member whose entry is replaced (const value, parameters, nullability, return type) is reported as changed; package validation judges binary compatibility. Unshipped churn is not a break. |
 | 7  | E2E / acceptance           | block  | Runs as part of stage 2 in full mode (no separate row).                                                                                               |
@@ -181,6 +182,10 @@ The app is copied out of the repository, so none of our `Directory.*.props` appl
 restores into its own packages folder. That matters: the NuGet cache can hold the *published*
 package with the same version, and a normal restore would use it instead of this build's.
 Fixture `consumer-package-empty` fails without that isolation.
+
+Then 6b publishes the same app trimmed and counts the trim warnings attributed to the packages
+(by the root namespace of their ids). It's a signal: today the packages carry 12, all in
+System.Text.Json serialization of user types, which is the trimming/AOT work still ahead.
 
 ## Package validation
 
