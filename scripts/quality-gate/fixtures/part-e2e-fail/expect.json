@@ -1,0 +1,27 @@
+{
+  "description": "--part e2e with the stack reachable and a failing E2E test: the E2E row (7) must FAIL and block. Only the build and E2E run in this part, so there is no hermetic test or coverage row.",
+  "mode": "--part e2e",
+  "needsStack": true,
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS",
+      "detailContains": "warnings are judged by --part hermetic"
+    },
+    {
+      "id": "7",
+      "status": "FAIL",
+      "detailContains": "Failed"
+    },
+    {
+      "id": "2",
+      "status": "MISSING"
+    },
+    {
+      "id": "2b",
+      "status": "MISSING"
+    }
+  ]
+}

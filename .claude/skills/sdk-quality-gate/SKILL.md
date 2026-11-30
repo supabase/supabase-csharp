@@ -70,6 +70,9 @@ coverage (`2b`) SKIP with a reason — "full" coverage isn't measurable without 
 E2E half of the suite, and a check that couldn't run must never read as passed.
 Either way, a stack that can't be reached holds the gate at `INCOMPLETE`.
 
+CI runs the same gate as two parallel parts, `--part hermetic` and `--part e2e`;
+both end in `PARTIAL` because each is a subset. Locally, run the full gate.
+
 A package with zero `[TestCategory("E2E")]` tests passes stage `2` with
 "E2E 0" in its detail; only a package with no tests at all fails.
 
