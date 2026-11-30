@@ -43,7 +43,7 @@ Done when:
 ## 3. Test requirements (non-negotiable)
 
 - **Written first**, driven from a failing outer E2E down into the inner loop.
-- **Every new or changed production line is covered by the inner loop, and no mutant survives on it.** This is the contributor's bar, stricter than what the gate mechanizes (the gate ratchets package-level coverage and blocks new mutation survivors on changed lines). Exclusions are per-line `[ExcludeFromCodeCoverage]` with a reason visible in review — never a lowered bar.
+- **Every new or changed production line is covered by the inner loop, and no mutant survives on it.** The gate enforces the coverage half (stage `2c`, changed lines hit by the hermetic suite) on top of the package-level ratchet; the mutation workflow reports survivors on changed lines. Exclusions are per-line `[ExcludeFromCodeCoverage]` with a reason visible in review — never a lowered bar.
 - **Test behavior, not implementation.** Assert outcomes and side effects observed **through the public surface** — never internals, private state, or call counts that encode *how* it works.
 - **Honor the design feedback.** A test that is hard to write, or needs to reach into internals, signals an awkward API: fix the design, never expose the internal.
 - **No test-only code in production.** No setter, constructor parameter, or member that exists only so a test can reach it. The seam is a `protected virtual` overridden by a double in the test project.
@@ -61,6 +61,7 @@ Done when:
 | Format + naming | **Block** (signal on PR CI) | `dotnet format --verify-no-changes` on changed files. PR CI bypasses it because master is auto-formatted after merge; an agent's change must be format-clean anyway. |
 | Tests | **Block** | Unit + Contract, then E2E, each test run once when the stack is reachable; inner loop only with `--fast`. Zero tests executed is a failure. |
 | Line-coverage baseline | **Block** | Per-package `coverage.hermeticLine`, up-only, ~1% jitter band, no ceiling. |
+| Changed-line coverage | **Block** | Every new or changed production line the hermetic suite can reach is hit by it. The package baseline bounds the total; this bounds the change. |
 | Public API declared | **Block** | `PublicAPI.Shipped.txt` / `PublicAPI.Unshipped.txt` match the compiled surface. |
 | Mutation (new survivors) | **Block** (own workflow) | `mutation.yml` runs Stryker `--since:origin/master` on changed packages on every PR; `gate.sh --mutation` fails on any survivor on a changed line. Stryker runs hermetic tests only (`TestCategory!=E2E`). |
 | Public-API diff | **Block** | A shipped member removed fails unless the same change adds its `docs/migrations/` entry. Whether to break is still the maintainer's call. |

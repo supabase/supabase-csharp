@@ -1,0 +1,5 @@
+#nullable enable
+Sample.Widget
+static Sample.Widget.Add(int a, int b) -> int
+static Sample.Widget.Multiply(int a, int b) -> int
+static Sample.Widget.Subtract(int a, int b) -> int

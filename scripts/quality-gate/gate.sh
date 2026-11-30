@@ -198,6 +198,7 @@ else
     elif [[ "$MODE" == "hermetic" ]]; then
       stage_hermetic_tests
       stage_coverage
+      stage_changed_line_coverage
     elif [[ $STACK_OK -eq 1 ]]; then
       stage_tests_full
       # No separate id-7 row here: stage_tests_full's own per-package rows already
@@ -205,6 +206,7 @@ else
       # would only restate it — and imprecisely, since "E2E ran" isn't uniformly true
       # across every package (a package with zero E2E tests has nothing to report).
       stage_coverage
+      stage_changed_line_coverage
     else
       stage_inner_loop
     fi
@@ -228,9 +230,11 @@ else
     if [[ $BUILD_OK -eq 0 ]]; then
       if [[ "$MODE" == "standard" ]]; then add 7 "E2E / acceptance" block "" SKIP "not run — build failed" ""; fi
       add 2b "Coverage (line, unit+contract)"  block "" SKIP "not run — build failed" ""
+      add 2c "Changed-line coverage" block "" SKIP "not run — build failed" ""
     elif [[ "$MODE" == "standard" && $STACK_OK -eq 0 ]]; then
       add 7  "E2E / acceptance" block "" SKIP "stack down per $STACK_CHECK — run: supabase start" "$SCOPE_LOGS/7-stack.log"
       add 2b "Coverage (line, unit+contract)"  block "" SKIP "not measured — stack down, full run did not execute" ""
+      add 2c "Changed-line coverage" block "" SKIP "not measured — stack down, full run did not execute" ""
     fi
   fi
 fi

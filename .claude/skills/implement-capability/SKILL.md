@@ -105,7 +105,7 @@ Inner loop: `scripts/quality-gate/gate.sh packages/<Name> --fast`.
 
 All three, in this order; each must pass before the next:
 
-1. **Changed-line coverage — 100%.** `python3 -I .claude/skills/implement-capability/scripts/changed-lines-coverage.py packages/<Name>` exits 0. Each `UNCOVERED` line is either a missing test or dead code to delete.
+1. **Changed-line coverage — 100%.** `scripts/quality-gate/gate.sh packages/<Name> --part hermetic` shows row `2c` PASS (the full gate in step 3 checks it again). Each uncovered line it names is either a missing test or dead code to delete; `.gate/logs/2c-changed-line-coverage.log` lists them all.
 2. **Mutation — zero survivors on changed lines, and every changed line tested.** In the worktree, `--since` finds no changes, so name each changed production file:
    ```
    (cd packages/<Name>/<Name>.Tests && STRYKER_MUTATION=true dotnet stryker -m '**/<File>.cs' -m '**/<Other>.cs')
