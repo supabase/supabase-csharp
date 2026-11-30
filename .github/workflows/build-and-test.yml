@@ -6,9 +6,11 @@ on:
   pull_request:
     branches: [master]
 
+# A new push to a PR cancels its previous run. On master every commit gets its own group,
+# so each one is gated: release.yml waits on the run for the exact commit it publishes.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Skips what the diff cannot affect, decided from its files alone
