@@ -54,8 +54,11 @@ jobs:
         with:
           version: latest
 
+      # Only the services the E2E tests call. Nothing uses Studio (or postgres-meta, which
+      # only serves it), the logging stack (logflare, vector), image transformations
+      # (imgproxy) or the pooler. Mailpit stays: the Gotrue tests read its inbox.
       - name: Start Supabase
-        run: supabase start
+        run: supabase start -x studio,postgres-meta,logflare,vector,imgproxy,supavisor
 
       # The CLI leaves Storage lifecycles, versioning, Iceberg and CDN purge off; the Storage E2E
       # tests need them. A fresh stack is required (see the script's header).
