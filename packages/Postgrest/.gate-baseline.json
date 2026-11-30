@@ -4,19 +4,13 @@
   "project": "Postgrest/Postgrest.csproj",
   "testProject": "Postgrest.Tests/Postgrest.Tests.csproj",
   "warnings": {
-    "total": 64,
+    "total": 6,
     "byCode": {
-      "IDE0009": 36,
-      "IDE0022": 8,
-      "IDE0161": 6,
-      "IDE0005": 4,
       "CS0109": 4,
-      "IDE0053": 2,
-      "CS1685": 2,
       "CS0659": 2
     }
   },
-  "updated": "2026-11-30T07:05:24Z",
+  "updated": "2026-11-30T13:33:04Z",
   "coverage": {
     "hermeticLine": 80.89
   }
