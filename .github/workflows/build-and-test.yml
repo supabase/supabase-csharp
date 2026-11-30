@@ -88,6 +88,20 @@ jobs:
           HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
           REPOSITORY: ${{ github.repository }}
 
+      # The packages this commit's gate built and checked (package validation included).
+      # release.yml publishes exactly these for the commit it releases, instead of
+      # rebuilding. Only when the gate passed: a red commit leaves nothing to publish.
+      - name: Keep the packages for release
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: |
+            packages/**/bin/Release/*.nupkg
+            packages/**/bin/Release/*.snupkg
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Refresh baseline on master
         if: always() && github.event_name == 'push'
         uses: peter-evans/create-pull-request@v8

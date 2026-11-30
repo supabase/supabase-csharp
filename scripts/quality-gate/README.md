@@ -96,7 +96,7 @@ gate and both were skipped. It is the check `release.yml` waits on.
 
 | Job                     | Invocation                               | Notes                                                                                                                       |
 |-------------------------|------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
-| `Gate (hermetic)`       | `gate.sh packages --part hermetic [flag]` | No Docker. Push to master adds `--overwrite-baseline` and opens the baseline-refresh PR; a PR from a fork adds `--bypass-format`. |
+| `Gate (hermetic)`       | `gate.sh packages --part hermetic [flag]` | No Docker. Push to master adds `--overwrite-baseline`, opens the baseline-refresh PR, and keeps the built packages as the `packages` artifact, which `release.yml` publishes for that commit; a PR from a fork adds `--bypass-format`. |
 | `Gate (E2E)`            | `gate.sh packages --part e2e`            | Starts the stack in the background and builds meanwhile, then runs E2E on the incremental build.                           |
 | `mutation.yml` (PR)     | `gate.sh packages --mutation`            | Separate workflow — see below.                                                                                              |
 
