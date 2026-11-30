@@ -42,6 +42,8 @@ Supabase.Functions.ClientOptions.RetrieveAccessToken.get -> System.Func<System.T
 Supabase.Functions.ClientOptions.RetrieveAccessToken.init -> void
 Supabase.Functions.ClientOptions.Retry.get -> Supabase.Core.Http.RetryOptions!
 Supabase.Functions.ClientOptions.Retry.init -> void
+Supabase.Functions.ClientOptions.TimeProvider.get -> System.TimeProvider!
+Supabase.Functions.ClientOptions.TimeProvider.init -> void
 Supabase.Functions.ClientOptions.TracePropagation.get -> Supabase.Core.Http.TracePropagation
 Supabase.Functions.ClientOptions.TracePropagation.init -> void
 Supabase.Functions.Exceptions.FailureHint
@@ -73,7 +75,7 @@ Supabase.Functions.Responses.BaseResponse.Content.get -> string?
 Supabase.Functions.Responses.BaseResponse.Content.set -> void
 Supabase.Functions.Responses.BaseResponse.ResponseMessage.get -> System.Net.Http.HttpResponseMessage?
 Supabase.Functions.Responses.BaseResponse.ResponseMessage.set -> void
-const Supabase.Functions.FunctionsDiagnostics.SourceName = "Supabase.Functions" -> string!
+const Supabase.Functions.FunctionsDiagnostics.SourceName = "supabase.functions" -> string!
 override Supabase.Functions.Client.FunctionRegion.Equals(object! obj) -> bool
 override Supabase.Functions.Client.FunctionRegion.GetHashCode() -> int
 override Supabase.Functions.Client.FunctionRegion.ToString() -> string!

@@ -66,6 +66,8 @@ Supabase.Postgrest.ClientOptions.Schema.get -> string!
 Supabase.Postgrest.ClientOptions.Schema.set -> void
 Supabase.Postgrest.ClientOptions.SerializeEnumsAsStrings.get -> bool
 Supabase.Postgrest.ClientOptions.SerializeEnumsAsStrings.set -> void
+Supabase.Postgrest.ClientOptions.TimeProvider.get -> System.TimeProvider!
+Supabase.Postgrest.ClientOptions.TimeProvider.set -> void
 Supabase.Postgrest.ClientOptions.Timeout.get -> System.TimeSpan?
 Supabase.Postgrest.ClientOptions.Timeout.set -> void
 Supabase.Postgrest.ClientOptions.TracePropagation.get -> Supabase.Core.Http.TracePropagation
@@ -120,6 +122,7 @@ Supabase.Postgrest.Exceptions.FailureHint.Reason
 Supabase.Postgrest.Exceptions.FailureHint.Reason.ForeignKeyViolation = 2 -> Supabase.Postgrest.Exceptions.FailureHint.Reason
 Supabase.Postgrest.Exceptions.FailureHint.Reason.InvalidArgument = 7 -> Supabase.Postgrest.Exceptions.FailureHint.Reason
 Supabase.Postgrest.Exceptions.FailureHint.Reason.MaxAffectedExceeded = 9 -> Supabase.Postgrest.Exceptions.FailureHint.Reason
+Supabase.Postgrest.Exceptions.FailureHint.Reason.MediaTypeNotAcceptable = 11 -> Supabase.Postgrest.Exceptions.FailureHint.Reason
 Supabase.Postgrest.Exceptions.FailureHint.Reason.NotAuthorized = 1 -> Supabase.Postgrest.Exceptions.FailureHint.Reason
 Supabase.Postgrest.Exceptions.FailureHint.Reason.ServerError = 4 -> Supabase.Postgrest.Exceptions.FailureHint.Reason
 Supabase.Postgrest.Exceptions.FailureHint.Reason.UndefinedFunction = 6 -> Supabase.Postgrest.Exceptions.FailureHint.Reason
@@ -136,6 +139,20 @@ Supabase.Postgrest.Exceptions.PostgrestException.PostgrestException(string? mess
 Supabase.Postgrest.Exceptions.PostgrestException.Reason.get -> Supabase.Postgrest.Exceptions.FailureHint.Reason
 Supabase.Postgrest.Exceptions.PostgrestException.Response.get -> System.Net.Http.HttpResponseMessage?
 Supabase.Postgrest.Exceptions.PostgrestException.StatusCode.get -> int
+Supabase.Postgrest.Explain.ExplainOptions
+Supabase.Postgrest.Explain.ExplainOptions.<Clone>$() -> Supabase.Postgrest.Explain.ExplainOptions!
+Supabase.Postgrest.Explain.ExplainOptions.Analyze.get -> bool
+Supabase.Postgrest.Explain.ExplainOptions.Analyze.init -> void
+Supabase.Postgrest.Explain.ExplainOptions.Buffers.get -> bool
+Supabase.Postgrest.Explain.ExplainOptions.Buffers.init -> void
+Supabase.Postgrest.Explain.ExplainOptions.Equals(Supabase.Postgrest.Explain.ExplainOptions? other) -> bool
+Supabase.Postgrest.Explain.ExplainOptions.ExplainOptions() -> void
+Supabase.Postgrest.Explain.ExplainOptions.Settings.get -> bool
+Supabase.Postgrest.Explain.ExplainOptions.Settings.init -> void
+Supabase.Postgrest.Explain.ExplainOptions.Verbose.get -> bool
+Supabase.Postgrest.Explain.ExplainOptions.Verbose.init -> void
+Supabase.Postgrest.Explain.ExplainOptions.Wal.get -> bool
+Supabase.Postgrest.Explain.ExplainOptions.Wal.init -> void
 Supabase.Postgrest.Extensions.EnumExtensions
 Supabase.Postgrest.Extensions.RangeExtensions
 Supabase.Postgrest.Extensions.UriExtensions
@@ -143,6 +160,16 @@ Supabase.Postgrest.FullTextSearchConfig
 Supabase.Postgrest.FullTextSearchConfig.Config.get -> string!
 Supabase.Postgrest.FullTextSearchConfig.FullTextSearchConfig(string! queryText, string? config) -> void
 Supabase.Postgrest.FullTextSearchConfig.QueryText.get -> string!
+Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>
+Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>.GeoJsonFeature() -> void
+Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>.Geometry.get -> System.Text.Json.JsonElement?
+Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>.Geometry.init -> void
+Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>.Properties.get -> TModel!
+Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>.Properties.init -> void
+Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel>
+Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel>.Features.get -> System.Collections.Generic.IReadOnlyList<Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel!>!>!
+Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel>.Features.init -> void
+Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel>.GeoJsonFeatureCollection() -> void
 Supabase.Postgrest.Index
 Supabase.Postgrest.Index.Equals(Supabase.Postgrest.Index! other) -> bool
 Supabase.Postgrest.Index.GetOffset(int length) -> int
@@ -193,10 +220,14 @@ Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Columns(string![]! columns
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Count(Supabase.Postgrest.Constants.CountType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Delete(Supabase.Postgrest.QueryOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Delete(TModel! model, Supabase.Postgrest.QueryOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
+Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.DryRun() -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
+Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.ExplainAsync(Supabase.Postgrest.Explain.ExplainOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Text.Json.JsonElement>!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Filter<TCriterion>(System.Linq.Expressions.Expression<System.Func<TModel!, object!>!>! predicate, Supabase.Postgrest.Constants.Operator op, TCriterion? criterion) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Filter<TCriterion>(string! columnName, Supabase.Postgrest.Constants.Operator op, TCriterion? criterion) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.GenerateUrl() -> string!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Get(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken), Supabase.Postgrest.Constants.CountType countType = Supabase.Postgrest.Constants.CountType.Estimated) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
+Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.GetCsvAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.GetGeoJsonAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel!>!>!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Insert(System.Collections.Generic.ICollection<TModel!>! models, Supabase.Postgrest.QueryOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Insert(TModel! model, Supabase.Postgrest.QueryOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Limit(int limit, string? foreignTableName = null) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
@@ -337,10 +368,14 @@ Supabase.Postgrest.Table<TModel>.Columns(string![]! columns) -> Supabase.Postgre
 Supabase.Postgrest.Table<TModel>.Count(Supabase.Postgrest.Constants.CountType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 Supabase.Postgrest.Table<TModel>.Delete(Supabase.Postgrest.QueryOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
 Supabase.Postgrest.Table<TModel>.Delete(TModel! model, Supabase.Postgrest.QueryOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
+Supabase.Postgrest.Table<TModel>.DryRun() -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
+Supabase.Postgrest.Table<TModel>.ExplainAsync(Supabase.Postgrest.Explain.ExplainOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Text.Json.JsonElement>!
 Supabase.Postgrest.Table<TModel>.Filter<TCriterion>(System.Linq.Expressions.Expression<System.Func<TModel!, object!>!>! predicate, Supabase.Postgrest.Constants.Operator op, TCriterion? criterion) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
 Supabase.Postgrest.Table<TModel>.Filter<TCriterion>(string! columnName, Supabase.Postgrest.Constants.Operator op, TCriterion? criterion) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
 Supabase.Postgrest.Table<TModel>.GenerateUrl() -> string!
 Supabase.Postgrest.Table<TModel>.Get(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken), Supabase.Postgrest.Constants.CountType type = Supabase.Postgrest.Constants.CountType.Estimated) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
+Supabase.Postgrest.Table<TModel>.GetCsvAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+Supabase.Postgrest.Table<TModel>.GetGeoJsonAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel!>!>!
 Supabase.Postgrest.Table<TModel>.GetHeaders.get -> System.Func<System.Collections.Generic.Dictionary<string!, string!>!>?
 Supabase.Postgrest.Table<TModel>.GetHeaders.set -> void
 Supabase.Postgrest.Table<TModel>.Insert(System.Collections.Generic.ICollection<TModel!>! models, Supabase.Postgrest.QueryOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
@@ -384,7 +419,7 @@ Supabase.Postgrest.TableWithCache<T>.CacheProvider.get -> Supabase.Postgrest.Int
 Supabase.Postgrest.TableWithCache<T>.Get(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Requests.CacheBackedRequest<T!>!>!
 Supabase.Postgrest.TableWithCache<T>.TableWithCache(string! baseUrl, Supabase.Postgrest.Interfaces.IPostgrestCacheProvider! cacheProvider, System.Text.Json.JsonSerializerOptions! serializerSettings, Supabase.Postgrest.ClientOptions? options = null) -> void
 const Supabase.Postgrest.ClientOptions.DATE_TIME_FORMAT = "yyyy'-'MM'-'dd'T'HH':'mm':'ss.FFFFFFK" -> string!
-const Supabase.Postgrest.PostgrestDiagnostics.SourceName = "Supabase.Postgrest" -> string!
+const Supabase.Postgrest.PostgrestDiagnostics.SourceName = "supabase.postgrest" -> string!
 const Supabase.Postgrest.QueryFilter.NullVal = "null" -> string!
 override Supabase.Postgrest.Attributes.ReferenceAttribute.Equals(object? obj) -> bool
 override Supabase.Postgrest.Converters.DateTimeConverter.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> System.DateTime
@@ -395,6 +430,15 @@ override Supabase.Postgrest.Converters.IntArrayConverter.Read(ref System.Text.Js
 override Supabase.Postgrest.Converters.IntArrayConverter.Write(System.Text.Json.Utf8JsonWriter! writer, System.Collections.Generic.List<int>! value, System.Text.Json.JsonSerializerOptions! options) -> void
 override Supabase.Postgrest.Converters.PostgrestStringEnumConverter.CanConvert(System.Type! typeToConvert) -> bool
 override Supabase.Postgrest.Converters.PostgrestStringEnumConverter.CreateConverter(System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.Serialization.JsonConverter!
+override Supabase.Postgrest.Explain.ExplainOptions.Equals(object? obj) -> bool
+override Supabase.Postgrest.Explain.ExplainOptions.GetHashCode() -> int
+override Supabase.Postgrest.Explain.ExplainOptions.ToString() -> string!
+override Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>.Equals(object? obj) -> bool
+override Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>.GetHashCode() -> int
+override Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>.ToString() -> string!
+override Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel>.Equals(object? obj) -> bool
+override Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel>.GetHashCode() -> int
+override Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel>.ToString() -> string!
 override Supabase.Postgrest.Index.Equals(object? value) -> bool
 override Supabase.Postgrest.Index.GetHashCode() -> int
 override Supabase.Postgrest.Index.ToString() -> string!
@@ -404,6 +448,8 @@ override Supabase.Postgrest.IntRange.ToString() -> string!
 readonly Supabase.Postgrest.ClientOptions.DateTimeStyles -> System.Globalization.DateTimeStyles
 static Supabase.Postgrest.Client.SerializerSettings(Supabase.Postgrest.ClientOptions? options = null) -> System.Text.Json.JsonSerializerOptions!
 static Supabase.Postgrest.Exceptions.FailureHint.DetectReason(Supabase.Postgrest.Exceptions.PostgrestException! pgex) -> Supabase.Postgrest.Exceptions.FailureHint.Reason
+static Supabase.Postgrest.Explain.ExplainOptions.operator !=(Supabase.Postgrest.Explain.ExplainOptions? left, Supabase.Postgrest.Explain.ExplainOptions? right) -> bool
+static Supabase.Postgrest.Explain.ExplainOptions.operator ==(Supabase.Postgrest.Explain.ExplainOptions? left, Supabase.Postgrest.Explain.ExplainOptions? right) -> bool
 static Supabase.Postgrest.Extensions.UriExtensions.GetInstanceUrl(this System.Uri! uri) -> string!
 static Supabase.Postgrest.Index.End.get -> Supabase.Postgrest.Index!
 static Supabase.Postgrest.Index.FromEnd(int value) -> Supabase.Postgrest.Index!
@@ -417,3 +463,11 @@ virtual Supabase.Postgrest.Interfaces.IPostgrestDebugger.DebugEventHandler.Invok
 virtual Supabase.Postgrest.Models.BaseModel.Delete<T>(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 virtual Supabase.Postgrest.OnRequestPreparedEventHandler.Invoke(object! sender, Supabase.Postgrest.ClientOptions! clientOptions, System.Net.Http.HttpMethod! method, string! url, System.Text.Json.JsonSerializerOptions! serializerSettings, object? data = null, System.Collections.Generic.Dictionary<string!, string!>? headers = null) -> void
 virtual Supabase.Postgrest.Requests.CacheBackedRequest<TModel>.RemoteModelsPopulatedEventHandler.Invoke(Supabase.Postgrest.Requests.CacheBackedRequest<TModel!>! sender) -> void
+~Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>.<Clone>$() -> Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>!
+~Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>.Equals(Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>? other) -> bool
+~Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel>.<Clone>$() -> Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel>!
+~Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel>.Equals(Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel>? other) -> bool
+~static Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>.operator !=(Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>? left, Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>? right) -> bool
+~static Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>.operator ==(Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>? left, Supabase.Postgrest.GetGeoJson.GeoJsonFeature<TModel>? right) -> bool
+~static Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel>.operator !=(Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel>? left, Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel>? right) -> bool
+~static Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel>.operator ==(Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel>? left, Supabase.Postgrest.GetGeoJson.GeoJsonFeatureCollection<TModel>? right) -> bool
