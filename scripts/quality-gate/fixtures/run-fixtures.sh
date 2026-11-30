@@ -97,11 +97,19 @@ for fx in "${fixtures[@]}"; do
     python3 -m http.server "$sport" --bind "$shost" >/dev/null 2>&1 &
     stack_pid=$!
     disown 2>/dev/null || true   # keep job control from printing "Terminated" on kill
-    # Wait until it accepts, so the gate's probe never races the listener's startup.
-    for _ in $(seq 1 30); do
-      (exec 3<>"/dev/tcp/$shost/$sport") 2>/dev/null && { exec 3>&-; break; }
+    # Wait until it accepts, so the gate's probe never races the listener's startup. A
+    # listener that never comes up fails the fixture for that reason: carrying on would
+    # make the gate find the stack down and fail later as an unexplained INCOMPLETE.
+    listening=0
+    for _ in $(seq 1 100); do
+      (exec 3<>"/dev/tcp/$shost/$sport") 2>/dev/null && { exec 3>&-; listening=1; break; }
       sleep 0.1
     done
+    if [[ $listening -eq 0 ]]; then
+      kill "$stack_pid" 2>/dev/null
+      echo "  ${RED}FAIL${OFF}  $name — the stack listener on $shost:$sport didn't accept connections within 10s"
+      FAIL=$((FAIL+1)); continue
+    fi
   fi
 
   # Snapshot the baseline before the run so a fixture can assert whether the gate

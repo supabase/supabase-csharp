@@ -229,6 +229,21 @@ jobs:
 
       - name: Gate fixtures
         run: ./scripts/quality-gate/fixtures/run-fixtures.sh
+        env:
+          FIXTURE_KEEP: "1"
+          FIXTURE_RUNROOT: ${{ runner.temp }}/gate-fixtures
+
+      # Each fixture's gate log and report, so a failure can be read after the job ends.
+      - name: Keep the fixtures' logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate-fixtures
+          path: |
+            ${{ runner.temp }}/gate-fixtures/**/.run.log
+            ${{ runner.temp }}/gate-fixtures/**/.gate/
+          include-hidden-files: true
+          retention-days: 14
 
       - name: Baseline-tightened cases
         run: ./scripts/quality-gate/fixtures-baseline-tightened/run.sh
