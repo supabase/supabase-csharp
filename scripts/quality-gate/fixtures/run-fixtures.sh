@@ -23,7 +23,7 @@ else
 fi
 
 mkdir -p "$RUNROOT"
-trap '[[ -n "${FIXTURE_KEEP:-}" ]] || rm -rf "$RUNROOT"' EXIT
+trap 'stop_supabase_stand_ins; [[ -n "${FIXTURE_KEEP:-}" ]] || rm -rf "$RUNROOT"' EXIT
 
 PASS=0; FAIL=0
 
@@ -56,35 +56,11 @@ run_fixture() {
   mode="$(jq -r '.mode // ""' "$exp")"
   run_log="$work/.run.log"
 
-  supabase_pid=""
-  if [[ "$(jq -r '.needsSupabase // false' "$exp")" == "true" ]]; then
-    if ! command -v python3 >/dev/null; then
-      echo "  ${RED}FAIL${OFF}  $name — needs a Supabase stand-in but python3 is not available"
-      return 1
-    fi
-    url="$(jq -r '.e2eHealthUrl // empty' "$work/.gate-baseline.json")"
-    hp="${url#*://}"; hp="${hp%%/*}"; shost="${hp%%:*}"; sport="${hp##*:}"
-    python3 -m http.server "$sport" --bind "$shost" >/dev/null 2>&1 &
-    supabase_pid=$!
-    disown 2>/dev/null || true
-    listening=0
-    for _ in $(seq 1 100); do
-      (exec 3<>"/dev/tcp/$shost/$sport") 2>/dev/null && { exec 3>&-; listening=1; break; }
-      sleep 0.1
-    done
-    if [[ $listening -eq 0 ]]; then
-      kill "$supabase_pid" 2>/dev/null
-      echo "  ${RED}FAIL${OFF}  $name — the Supabase stand-in on $shost:$sport didn't accept connections within 10s"
-      return 1
-    fi
-  fi
-
   bl="$work/.gate-baseline.json"
   bl_before="$(cat "$bl" 2>/dev/null || echo __ABSENT__)"
 
   NO_COLOR=1 bash "$GATE" "$work" $mode >"$run_log" 2>&1
   rc=$?
-  [[ -n "$supabase_pid" ]] && kill "$supabase_pid" 2>/dev/null
 
   report="$work/.gate/report.json"
   miss=""
@@ -152,6 +128,35 @@ run_into_results() {
 }
 
 dotnet nuget locals global-packages --list >/dev/null 2>&1 || true
+
+supabase_stand_in_url() {
+  local fx="$1" tree
+  for tree in overlay base; do
+    jq -r '.e2eHealthUrl // empty' "$fx/$tree/.gate-baseline.json" 2>/dev/null
+  done | head -n1
+}
+
+STAND_IN_PIDS=()
+start_supabase_stand_ins() {
+  local fx url hp host port waited
+  for fx in "${fixtures[@]}"; do
+    [[ "$(jq -r '.needsSupabase // false' "$fx/expect.json" 2>/dev/null)" == "true" ]] || continue
+    command -v python3 >/dev/null || { echo "python3 is required by $(basename "$fx")" >&2; exit 3; }
+    url="$(supabase_stand_in_url "$fx")"; hp="${url#*://}"; hp="${hp%%/*}"; host="${hp%%:*}"; port="${hp##*:}"
+    python3 -m http.server "$port" --bind "$host" >/dev/null 2>&1 &
+    STAND_IN_PIDS+=($!)
+    disown
+    waited=0
+    until (exec 3<>"/dev/tcp/$host/$port") 2>/dev/null; do
+      sleep 0.1; waited=$((waited + 1))
+      [[ $waited -lt 300 ]] || { echo "the Supabase stand-in for $(basename "$fx") on $host:$port didn't start" >&2; exit 3; }
+    done
+  done
+}
+
+stop_supabase_stand_ins() { local pid; for pid in ${STAND_IN_PIDS[@]+"${STAND_IN_PIDS[@]}"}; do kill "$pid" 2>/dev/null; done; }
+
+start_supabase_stand_ins
 
 slots="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
 later=()

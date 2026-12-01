@@ -45,7 +45,7 @@ Unit tests are the `Unit` and `Contract` categories. Packing also validates each
 | `--bypass-format`      | stage 1b without failing                                            |
 | `--overwrite-baseline` | also saves lower warning counts and higher coverage to the baseline |
 
-Exit codes: 0 pass, 1 fail, 2 incomplete, 3 usage or environment error. The report is `<dir>/.gate/report.json`, with logs in `<dir>/.gate/logs/`.
+Exit codes: 0 pass, 1 fail, 2 incomplete, 3 usage or environment error. The report is `<dir>/.gate/report.json`, with logs in `<dir>/.gate/logs/`. A failed build lists its errors; in CI, a failed gate job keeps `.gate/` as an artifact.
 
 ## Configuration
 
@@ -57,14 +57,14 @@ An intended API break is accepted with the `CompatibilitySuppressions.xml` from 
 
 ## CI
 
-| Workflow             | Job                | Runs                                                             |
-|----------------------|--------------------|------------------------------------------------------------------|
-| `build-and-test.yml` | Gate (unit)        | `--unit`; on master, saves baselines and the packages to release |
-| `build-and-test.yml` | Gate (E2E)         | starts a local Supabase while building, then `--e2e`             |
-| `build-and-test.yml` | build-and-test     | passes when both parts pass; the check to require                |
-| `build-and-test.yml` | Quality gate tests | the four test suites below, when `scripts/quality-gate/` changes |
-| `mutation.yml`       | mutation           | Stryker on changed files, then `--mutation`                      |
-| `release.yml`        | publish            | pushes the packages the gate built for the released commit       |
+| Workflow             | Job                                  | Runs                                                             |
+|----------------------|--------------------------------------|------------------------------------------------------------------|
+| `build-and-test.yml` | Gate (unit)                          | `--unit`; on master, saves baselines and the packages to release |
+| `build-and-test.yml` | Gate (E2E)                           | starts a local Supabase while building, then `--e2e`             |
+| `build-and-test.yml` | Waiting for the test suite to finish | passes when both parts pass; the check to require                |
+| `build-and-test.yml` | Quality gate tests                   | the four test suites below, when `scripts/quality-gate/` changes |
+| `mutation.yml`       | Mutation testing                     | Stryker on changed files, then `--mutation`                      |
+| `release.yml`        | Publish tested packages              | pushes the packages the gate built for the released commit       |
 
 `build-and-test.yml` also runs on the merge queue and on a schedule on master; a failed scheduled run opens an issue.
 

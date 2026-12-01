@@ -77,6 +77,8 @@ Gotrue/
 - Standard .NET naming: `PascalCase` types/members, `camelCase` private fields, `IPascalCase` interfaces. **From → To:** the `_camelCase` underscore-prefix convention is retired — new and changed code uses a plain `camelCase` field name (no `_`); existing underscore-prefixed fields are debt, migrated deliberately, not churned.
 - **From → To:** existing async methods have no suffix. **New async public methods use the `Async` suffix** (`SignUpAsync`); the suffix-free surface is renamed at the breaking major. Don't mix styles within a new surface.
 - Names come from .NET/Supabase vocabulary, not JS transliteration (a JS `onAuthStateChange` callback → a .NET `event`/`IObservable`/`IAsyncEnumerable`).
+- **Names say what a thing is or does in the domain, not the mechanism.** No agent-noun classes ending in `-er`/`-or` (`SymbolWalker`, `CommandRunner`, `ComplianceComparer`) and no vague names (`ComplianceYaml`). `Check` is not a verb to use: say what is being checked.
+- A helper that returns a value or throws says so: `RetrieveAccessTokenOrThrow`, not `RequireAccessToken`.
 
 **Async & cancellation (library correctness):**
 - **`ConfigureAwait(false)` on every await in library code.** We ship a library, not app code — never capture a caller's synchronization context. Non-negotiable on new/changed code.
@@ -91,6 +93,8 @@ Gotrue/
 - **Separate request and response types per operation** (§2). A single type for both is allowed only when it is *not* an anemic DTO — i.e. it carries real behavior/invariants.
 - **v9:** a request owns its HTTP representation via `IRequest.BuildRequestMessage()` (§8). **v8:** requests go through the package's existing transport helper (e.g. `Helpers.MakeRequestAsync` in Gotrue).
 - Collections are exposed read-only (`IReadOnlyList<T>`, `IReadOnlyDictionary<K,V>`) and never null.
+- **New public timestamps are `DateTimeOffset`.** A type still only in `PublicAPI.Unshipped.txt` may be switched from `DateTime`. Shipped types stay `DateTime` until v9; don't copy a neighbour's `DateTime` into a new member.
+- **Return a named record carrying exactly what the caller needs, never a tuple** and never a larger result because one path needs part of it.
 - **Domain primitives over raw strings** where the SDK validates anyway: `Email`, `PhoneNumber`, etc. — parse, don't stringly-type.
 - **Serializer is System.Text.Json.** The Newtonsoft → STJ migration is complete SDK-wide (no Newtonsoft references remain in `packages/`). Keep serialization at the model/transport boundary. Map wire names with the serializer's snake_case convention; the C# surface is PascalCase.
 
@@ -102,7 +106,10 @@ The single most important readability rule, and a defining trait of the Vonage S
 - **Push implementation details down.** Loops, parsing, header assembly, string building, null/absence handling — extract into well-named private methods/functions so the high-level method stays a narrative of intent.
 - **Name for intent, not mechanism** (`BuildAuthenticationHeader`, not `ConcatTokenString`).
 - This pairs with the return-based composition of §9 (`Map`/`Bind` pipelines, v9) — the error model and the declarative style reinforce each other.
-- **No comments in code.** A method you can't read as prose without stepping into it is a signal to extract and rename, not to add a comment. XML docs on public surface are documentation, not comments, and are required (§11).
+- **No comments in code.** A method you can't read as prose without stepping into it is a signal to extract and rename, not to add a comment. Replace an explanatory comment with a named local or a named method carrying the same meaning. XML docs on public surface are documentation, not comments, and are required (§11). Leave comments in untouched code alone.
+- **Declarative over imperative.** Prefer pure projections, pattern matching and immutable records to loops that mutate.
+- **A `bool` parameter on a constructor or method is a smell:** `new Thing("x", true)` carries no intent at the call site. Use named static factory methods for each case (`PresenceOptions.WithTracking(key)`) and make the raw constructor private. A shorter overload that silently hardcodes the bool is the same smell.
+- **Don't add copy N+1.** When a method you add repeats a block already repeated in its type (a guard, a boilerplate throw), extract a helper. If that touches existing code, propose it as its own refactor PR off `master` rather than pasting the block again.
 
 ## 5.6. Test code — held to the production bar
 
@@ -112,6 +119,7 @@ Tests are code a developer reads to learn the surface; they get the same care as
 - **Class name states the element + scenario (the use case), not the tier or a mechanism.** The `[TestCategory(...)]` conveys the tier, so the name describes *what is under test*: the element and, where it varies, the scenario — `StorageBucketTests` / `StorageBucketAnonTests` / `StorageBucketUnauthenticatedTests`. Never a tier (`ClientSmokeE2ETests`) and never a cross-cutting *mechanism* (`ExceptionTests`, `AuthorizationTests`) — a mechanism name scatters an element's behaviour across the suite. If the tests probe `CreateBucket`, they belong in the bucket element's scenario family, not a theme bucket. A class `<summary>` says what you'll find inside.
 - **Lay the test project out by domain, not by tier — a screaming architecture.** Folders, and matching nested namespaces (as the production project does — `Storage/Extensions`, `Storage/Exceptions`), mirror the element/concern under test — `Buckets/`, `Files/`, `Errors/`, `Options/`, `Observability/` — so a reader finds *everything about buckets* in one place instead of scanning a flat pile. **Do not** create `Unit/`, `Contract/`, `E2E/` folders: the tier is already carried by `[TestCategory]` + the class name, and a tier-first layout screams the test taxonomy rather than the domain (the anti-pattern). The project root holds only shared test support (`Helpers`, `TestConventions`) and assets. A folder must not be named after a type in scope — a `Client/` folder becomes a `…Client` namespace that shadows the `Client` type (`CS0118`); name it for the concern (`Headers/`).
 - **Substitute, don't hand-roll.** Use **NSubstitute** for collaborators; never hand-written stub/fake classes — they carry uncovered lines and break the moment an interface gains a member. Capture callbacks with `sub.When(...).Do(...)`; verify boundary effects with `Received()` / `DidNotReceive()`.
+- **One assertion where possible.** Give the API a comparable return instead of a tuple that forces two asserts. No long tests and no `try`/`catch` in a test. Sample source and payloads live in `Data/` text files, not inline string blobs. Test class name equals its file name.
 - **Tight and inline.** No blank lines between the arrange/act/assert phases; assert directly on the expression (`sut.Call().Should()...`) rather than parking it in a throwaway local. FluentAssertions throughout, with an `AssertionScope` when several facets of one outcome are asserted together.
 
 ## 6. Options & construction
@@ -125,7 +133,10 @@ Tests are code a developer reads to learn the surface; they get the same care as
 - **Additive / opt-in only until v9.** New members/overloads/opt-in options with safe defaults. Changing a signature, default, serialized shape, or error contract on an existing member is breaking — batch it into the planned major with maintainer sign-off.
 - **New surface is built to the target now**, not to match the legacy code beside it.
 - **Deprecation discipline:** retire surface with `[Obsolete("… Favor <new API> instead.")]` pointing at the replacement, and record it in `MIGRATION_v9.md`.
-- Adding a member to a public interface is additive, not breaking: callers consume the SDK's interfaces, they do not implement them.
+- Adding a member to a public interface is additive, not breaking: callers consume the SDK's interfaces, they do not implement them. New interface members are plain abstract declarations: no default interface method bodies to make an addition "non-breaking". The one exception is `IGotrueSessionPersistence`, where the default body is the feature.
+- **Don't duplicate a public member just to override a parameter.** Gotrue ships user methods and `IGotrueApi.XAsync(string jwt, ...)` twins; they are released, so v8 stays consistent and new members keep the twin, with an `Admin` prefix only where it would overload a user-level twin (RS0026). Say in the API proposal that a second public member exists and that it is a cost. Never propose a new `string jwt` parameter without a typed token alternative. v9 removes the twins.
+- **Identifiers build their children:** `IcebergNamespace.Of("sales").Table("events")`, not `IcebergTable.Of(IcebergNamespace.Of("sales"), "events")`. A value object exposes its own escaped `internal Path`; the client only adds its base URL. Watch `params` overloads, which make two-string factories ambiguous.
+- **A shared helper extends the type that carries its meaning, nothing wider.** `HttpHeaders.AddClientInfo(Type, features)`, never an extension on `IDictionary<string, string>`. A caller holding another shape gets a value to add itself. Take the meaningful input (`Type`) instead of a prebuilt intermediate.
 - Expose capabilities on the interface, not only the concrete class. XML docs and `<example>` live on the interface member; the implementation uses `<inheritdoc/>`.
 - **Encapsulation by default.** Implementation classes, helpers and wire DTOs that callers never construct are `internal`. A type becomes public only when a caller needs to name it.
 
@@ -157,6 +168,7 @@ Tests are code a developer reads to learn the surface; they get the same care as
 
 - Every public **type and member** has an XML `<summary>`; parameters, returns, and failures are documented when not self-evident.
 - **Primary entry points carry an `<example>`** (Vonage does this pervasively — IntelliSense reads like a tutorial). `GenerateDocumentationFile` is on; a missing doc on public API is a warning we fix, not suppress.
+- **`<code>` examples are plain C# inside CDATA:** `<code><![CDATA[ ... ]]></code>`, never `&lt;Movie&gt;` escaping. Legacy escaped examples are not precedent.
 
 ## 12. Parity mapping principle
 
@@ -170,3 +182,10 @@ Behavior comes from the capability's **contract**: the capability-matrix spec wh
 - Repo-wide `.editorconfig` (seeded from the Vonage SDK's) and `.globalconfig` enforce formatting, naming and analyzer severities; `dotnet format` is the tie-breaker for anything unstated here.
 - Analyzers: the .NET analyzers at `AnalysisLevel` latest, plus `Microsoft.CodeAnalysis.PublicApiAnalyzers` tracking the public surface in `PublicAPI.Shipped.txt` / `PublicAPI.Unshipped.txt`.
 - **`TreatWarningsAsErrors` flips on per package once it reaches zero warnings** — already on for `Core`; the remaining packages still carry warning debt. New and changed code introduces **zero new warnings** so the debt only shrinks. See QUALITY_RUBRIC §4.
+
+## 14. Scripts, workflows and written docs
+
+- **No comments** in shell scripts, workflows, fixtures or skills. `--help` text is a `usage()` function, not a header comment. Intent lives in names and in one-sentence fixture descriptions.
+- **Plain engineer vocabulary.** No coined terms ("hermetic", "ratchet", "signal stage"): say unit tests, can't regress, non-blocking, scheduled run. A file name says what it does (`compare-baselines.sh`).
+- **Short.** A README states what and how in tables and one-line facts, with no rationale paragraphs. A PR description is a few lines and a table, and says in one sentence what the change does.
+- No emojis in code, docs, commits or PR descriptions.

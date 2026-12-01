@@ -4,19 +4,21 @@
   "project": "Gotrue/Gotrue.csproj",
   "testProject": "Gotrue.Tests/Gotrue.Tests.csproj",
   "warnings": {
-    "total": 210,
+    "total": 113,
     "byCode": {
-      "CS1591": 124,
-      "CS8618": 60,
-      "CS8619": 8,
-      "CS8604": 4,
-      "CS8601": 4,
-      "CS1573": 4,
-      "CS1572": 4,
-      "CS1574": 2
+      "CS1591": 62,
+      "CS8618": 30,
+      "IDE0009": 8,
+      "CS8619": 4,
+      "IDE0005": 2,
+      "CS8604": 2,
+      "CS8601": 2,
+      "CS1574": 1,
+      "CS1573": 1,
+      "CS1572": 1
     }
   },
-  "updated": "2026-11-30T13:33:04Z",
+  "updated": "2026-12-01T09:44:16Z",
   "coverage": {
     "line": 79.98
   }

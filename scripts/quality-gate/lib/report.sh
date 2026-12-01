@@ -53,7 +53,7 @@ print_verdict() {
   echo
   case "$1" in
     PASS)       echo "${GRN}${BLD}GATE: PASS${OFF} (exit 0) — blocking stages passed; non-blocking stages are for review." ;;
-    PARTIAL)    echo "${YEL}${BLD}GATE: PARTIAL${OFF} (exit 0) — mode=$MODE, a subset of the gate. Re-run without --fast or --part before a PR." ;;
+    PARTIAL)    echo "${YEL}${BLD}GATE: PARTIAL${OFF} (exit 0) — mode=$MODE, a subset of the gate. Run the full gate before a PR." ;;
     INCOMPLETE) echo "${YEL}${BLD}GATE: INCOMPLETE${OFF} (exit 2) — a blocking stage could not run. Unverified ≠ verified." ;;
     FAIL)       echo "${RED}${BLD}GATE: FAIL${OFF} (exit 1) — fix the cause, not the check: no #pragma disable, no"
                 echo "severity downgrade, no re-categorising to dodge the filter, no deleting a red test." ;;

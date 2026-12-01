@@ -6,7 +6,8 @@
   "stages": [
     {
       "id": "1a",
-      "status": "FAIL"
+      "status": "FAIL",
+      "detailContains": "3 error(s); first: Sample/Widget.cs(5,46): CS1002 ; expected"
     },
     {
       "id": "1b",

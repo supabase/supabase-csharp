@@ -381,10 +381,9 @@ features:
       - Client.From
       - Client.Table
   database.query.rpc:
-    status: partially_implemented
-    note: "Invocation works (typed + untyped) but Rpc is terminal — no post-filtering/transform chaining on the result like JS rpc()."
+    status: implemented
     symbols:
-      - Client.Rpc
+      - Client.CallFunction
   database.query.schema_selection:
     status: partially_implemented
     note: "Schema is set once at construction (ClientOptions.Schema); no per-query schema switch like JS client.schema(name)."
@@ -455,6 +454,14 @@ features:
     status: implemented
     symbols:
       - Constants.Operator.ILike
+  database.using_filters.ilike_all:
+    status: implemented
+    symbols:
+      - Constants.Operator.ILikeAll
+  database.using_filters.ilike_any:
+    status: implemented
+    symbols:
+      - Constants.Operator.ILikeAny
   database.using_filters.in:
     status: implemented
     symbols:
@@ -467,6 +474,14 @@ features:
     status: implemented
     symbols:
       - Constants.Operator.Like
+  database.using_filters.like_all:
+    status: implemented
+    symbols:
+      - Constants.Operator.LikeAll
+  database.using_filters.like_any:
+    status: implemented
+    symbols:
+      - Constants.Operator.LikeAny
   database.using_filters.lt:
     status: implemented
     symbols:
@@ -522,6 +537,10 @@ features:
     status: implemented
     symbols:
       - Constants.Operator.NotRightOf
+  database.using_filters.regex:
+    status: implemented
+    symbols:
+      - Constants.Operator.RegexMatch
   database.using_filters.text_search:
     status: implemented
     note: "FTS family: fts/plfts/phfts/wfts."
@@ -588,10 +607,9 @@ features:
     symbols:
       - Table.Get
   database.using_modifiers.relationship_embed:
-    status: partially_implemented
-    note: "Embeds expressible via PostgREST string syntax in Select(); no typed relationship builder (LINQ embed mapping is weak)."
+    status: implemented
     symbols:
-      - Table.Select
+      - Table.Embed
 
   database.configuration.request_timeout:
     status: implemented

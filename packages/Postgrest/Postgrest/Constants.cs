@@ -84,6 +84,76 @@ public static class Constants
         [MapTo("not")]
         [ImplementedCapability("database.using_filters.not")]
         Not,
+        /// <summary>
+        /// Keeps the rows where the column matches any of the patterns, case-sensitively. <c>%</c> is the wildcard.
+        /// The criterion is a <c>List&lt;string&gt;</c> of patterns; it is sent as <c>like(any).{...}</c>.
+        /// </summary>
+        /// <example>
+        /// <code><![CDATA[
+        /// var users = await client.Table<User>()
+        ///     .Filter("username", Operator.LikeAny, new List<string> { "super%", "kiwi%" })
+        ///     .Get();
+        /// ]]></code>
+        /// </example>
+        [MapTo("like(any)")]
+        [ImplementedCapability("database.using_filters.like_any")]
+        LikeAny,
+        /// <summary>
+        /// Keeps the rows where the column matches all of the patterns, case-sensitively. <c>%</c> is the wildcard.
+        /// The criterion is a <c>List&lt;string&gt;</c> of patterns; it is sent as <c>like(all).{...}</c>.
+        /// </summary>
+        /// <example>
+        /// <code><![CDATA[
+        /// var users = await client.Table<User>()
+        ///     .Filter("username", Operator.LikeAll, new List<string> { "super%", "%bot" })
+        ///     .Get();
+        /// ]]></code>
+        /// </example>
+        [MapTo("like(all)")]
+        [ImplementedCapability("database.using_filters.like_all")]
+        LikeAll,
+        /// <summary>
+        /// Keeps the rows where the column matches any of the patterns, case-insensitively. <c>%</c> is the wildcard.
+        /// The criterion is a <c>List&lt;string&gt;</c> of patterns; it is sent as <c>ilike(any).{...}</c>.
+        /// </summary>
+        /// <example>
+        /// <code><![CDATA[
+        /// var users = await client.Table<User>()
+        ///     .Filter("username", Operator.ILikeAny, new List<string> { "SUPER%", "KIWI%" })
+        ///     .Get();
+        /// ]]></code>
+        /// </example>
+        [MapTo("ilike(any)")]
+        [ImplementedCapability("database.using_filters.ilike_any")]
+        ILikeAny,
+        /// <summary>
+        /// Keeps the rows where the column matches all of the patterns, case-insensitively. <c>%</c> is the wildcard.
+        /// The criterion is a <c>List&lt;string&gt;</c> of patterns; it is sent as <c>ilike(all).{...}</c>.
+        /// </summary>
+        /// <example>
+        /// <code><![CDATA[
+        /// var users = await client.Table<User>()
+        ///     .Filter("username", Operator.ILikeAll, new List<string> { "%SUPER%", "%BOT%" })
+        ///     .Get();
+        /// ]]></code>
+        /// </example>
+        [MapTo("ilike(all)")]
+        [ImplementedCapability("database.using_filters.ilike_all")]
+        ILikeAll,
+        /// <summary>
+        /// Keeps the rows where the column matches a POSIX regular expression, case-sensitively (the <c>~</c> operator).
+        /// The criterion is the pattern, sent as is; it is sent as <c>match.pattern</c>.
+        /// </summary>
+        /// <example>
+        /// <code><![CDATA[
+        /// var users = await client.Table<User>()
+        ///     .Filter("username", Operator.RegexMatch, "^kiwi")
+        ///     .Get();
+        /// ]]></code>
+        /// </example>
+        [MapTo("match")]
+        [ImplementedCapability("database.using_filters.regex")]
+        RegexMatch,
     }
 
     public enum Ordering

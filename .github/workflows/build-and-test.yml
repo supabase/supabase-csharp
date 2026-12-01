@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   changes:
+    name: Identify changes
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -66,6 +67,15 @@ jobs:
           EVENT: ${{ github.event_name }}
           HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
           REPOSITORY: ${{ github.repository }}
+
+      - name: Keep the gate's logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate-unit-logs
+          path: packages/**/.gate/
+          include-hidden-files: true
+          retention-days: 14
 
       - name: Keep the packages for release
         if: github.event_name == 'push'
@@ -137,7 +147,17 @@ jobs:
       - name: Quality gate (E2E)
         run: ./scripts/quality-gate/gate.sh packages --e2e
 
+      - name: Keep the gate's logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate-e2e-logs
+          path: packages/**/.gate/
+          include-hidden-files: true
+          retention-days: 14
+
   build-and-test:
+    name: Waiting for the test suite to finish
     needs: [changes, gate-unit, gate-e2e]
     if: always()
     runs-on: ubuntu-latest
@@ -157,7 +177,7 @@ jobs:
           E2E: ${{ needs.gate-e2e.result }}
 
   scheduled-run-failure:
-    name: Scheduled run failure
+    name: Create issue when scheduled run fails
     needs: build-and-test
     if: always() && github.event_name == 'schedule' && needs.build-and-test.result == 'failure'
     runs-on: ubuntu-latest
