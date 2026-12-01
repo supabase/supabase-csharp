@@ -1,2 +1,3 @@
 #nullable enable
+Supabase.Postgrest.Constants.Operator.ILikeAll = 26 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Constants.Operator.LikeAny = 25 -> Supabase.Postgrest.Constants.Operator
