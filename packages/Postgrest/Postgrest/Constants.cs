@@ -84,12 +84,45 @@ public static class Constants
         [MapTo("not")]
         [ImplementedCapability("database.using_filters.not")]
         Not,
+        /// <summary>
+        /// Keeps the rows where the column matches any of the patterns, case-sensitively. <c>%</c> is the wildcard.
+        /// The criterion is a <c>List&lt;string&gt;</c> of patterns; it is sent as <c>like(any).{...}</c>.
+        /// </summary>
+        /// <example>
+        /// <code><![CDATA[
+        /// var users = await client.Table<User>()
+        ///     .Filter("username", Operator.LikeAny, new List<string> { "super%", "kiwi%" })
+        ///     .Get();
+        /// ]]></code>
+        /// </example>
         [MapTo("like(any)")]
         [ImplementedCapability("database.using_filters.like_any")]
         LikeAny,
+        /// <summary>
+        /// Keeps the rows where the column matches all of the patterns, case-sensitively. <c>%</c> is the wildcard.
+        /// The criterion is a <c>List&lt;string&gt;</c> of patterns; it is sent as <c>like(all).{...}</c>.
+        /// </summary>
+        /// <example>
+        /// <code><![CDATA[
+        /// var users = await client.Table<User>()
+        ///     .Filter("username", Operator.LikeAll, new List<string> { "super%", "%bot" })
+        ///     .Get();
+        /// ]]></code>
+        /// </example>
         [MapTo("like(all)")]
         [ImplementedCapability("database.using_filters.like_all")]
         LikeAll,
+        /// <summary>
+        /// Keeps the rows where the column matches any of the patterns, case-insensitively. <c>%</c> is the wildcard.
+        /// The criterion is a <c>List&lt;string&gt;</c> of patterns; it is sent as <c>ilike(any).{...}</c>.
+        /// </summary>
+        /// <example>
+        /// <code><![CDATA[
+        /// var users = await client.Table<User>()
+        ///     .Filter("username", Operator.ILikeAny, new List<string> { "SUPER%", "KIWI%" })
+        ///     .Get();
+        /// ]]></code>
+        /// </example>
         [MapTo("ilike(any)")]
         [ImplementedCapability("database.using_filters.ilike_any")]
         ILikeAny,
