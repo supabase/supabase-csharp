@@ -19,7 +19,7 @@ Done when:
 5. **Error model of v8** — operation failures throw the package's typed exception (`GotrueException`, `SupabaseStorageException`, `PostgrestException`, `FunctionsException`, `RealtimeException`) carrying the right reason/hint. No `Result` type on new surface until v9: two error contracts side by side would confuse callers (CONVENTIONS §9).
 6. **Async idiom** — new public I/O uses the `Async` suffix and takes a `CancellationToken` that is honored through the whole call path.
 7. **Declarative, comment-free** — orchestration reads as named intent, mechanics pushed into named private helpers (CONVENTIONS §5.5). No explanatory comments in code: a method that needs one is extracted and renamed.
-8. **Annotated** — the entry point carries `[ImplementedCapability("<key>")]` (or `[PartialCapability("<key>", "<what is missing>")]`). `sdk-compliance.yaml` is generated from these after merge and is never hand-edited.
+8. **Annotated** — the entry point carries `[ImplementedCapability("<key>")]` (or `[PartialCapability("<key>", "<what is missing>")]`). `sdk-compliance.yaml` is generated from these after merge and is never hand-edited. A capability that is browser-only or otherwise not applicable carries `[NotApplicableCapability(key, reason)]` on the public member a .NET caller uses instead (`session_url_detection` goes on `GetSessionFromUrl(Uri)`), never at assembly level and never as a generator exemption.
 9. **Additive** (§5). If parity truly needs a break, the additive version ships and the break is logged for v9.
 10. Intentional deviations from the reference are listed in the PR description.
 
@@ -60,6 +60,14 @@ An E2E test against a real Supabase is too broad to pin logic; unit and contract
 - `TreatWarningsAsErrors` is on for `Core` and `CapabilityMatrix`; other packages switch once they reach zero warnings. New code adds no warning.
 - Capability annotations are validated against the capability matrix on every PR.
 
+**Settled gate decisions** (don't re-propose):
+- Mutation is reported, not required: some mutants are hard to kill or fine to leave alive.
+- A codeowner approves their own PR; repository permissions are handled on the repository side. No required code-owner review and no gate-tampering protections.
+- CI runs the latest Supabase CLI and the latest `dotnet-stryker` on purpose: it hits what customers hit first. No pinning.
+- The target is zero warnings everywhere with `TreatWarningsAsErrors`, so a "no new warnings on changed lines" check isn't wanted.
+- Trim analysis reports the packages' trim warnings and never blocks.
+- A merge queue is acceptable once the gate is fast; it was avoided because re-syncing around an 8-minute gate was costly.
+
 **Reading the mutation score.** Kill what is reachable through the public surface. Don't chase the number by casting to concrete types or asserting internals. A survivor on code that a later step overwrites is dead code: delete it. A survivor that only an E2E test can kill is a design smell: move the logic behind a seam a unit test can reach.
 
 **Property-based testing (FsCheck)** where it earns its place: pure logic, invariants, serialization round-trips. Not a substitute for example-based tests.
@@ -69,6 +77,9 @@ An E2E test against a real Supabase is too broad to pin logic; unit and contract
 - The public API diff is **additive** in v8: no changed signatures, defaults, serialized shapes, or error contracts on existing members without maintainer sign-off.
 - Retiring surface uses `[Obsolete("… Favor <new> instead.")]` and an entry under `docs/migrations/`.
 - When unsure, state the affected consumer population and failure mode in the PR and default to the opt-in version.
+- **A migration entry needs a workaround to document.** It is warranted when the compiler error doesn't say what to do (a rename), or when behavior changes with no compile error. It is not warranted for purely additive changes, including a new optional trailing parameter, for interface member additions, or for bug fixes and new capabilities, which belong in `CHANGELOG.md`.
+- **Entries only in `PublicAPI.Unshipped.txt` can change freely.** Moving or renaming a type no release contains breaks nobody. The gate's public API diff reports them as REMOVED because it can't tell unshipped from shipped: check `git tag --contains <commit>` for the introducing commit, say in the PR that the removals are unshipped, and add no `[Obsolete]` or migration entry.
+- After `dotnet format analyzers --diagnostics RS0016 RS0017` on a change that touches an existing record, diff `PublicAPI.Unshipped.txt`: the fixer can delete the record's synthesized `Equals`, `GetHashCode`, `operator ==` and `<Clone>$` lines.
 
 ## 6. Code quality (non-negotiable)
 
@@ -88,6 +99,7 @@ An E2E test against a real Supabase is too broad to pin logic; unit and contract
 
 ## 8. Before opening the PR
 
+- [ ] Package built with zero warnings and its whole test suite, E2E included, run locally before the push.
 - [ ] Full gate PASS locally, or `--fast` PARTIAL locally with the full gate green in CI.
 - [ ] Every changed production line covered by unit tests; no surviving mutant on changed lines.
 - [ ] Wire-shape approval snapshots reviewed — every payload diff is intended.
@@ -99,3 +111,4 @@ An E2E test against a real Supabase is too broad to pin logic; unit and contract
 - [ ] Capability annotation present, key exact.
 - [ ] Parity deviations and new public surface listed in the PR description.
 - [ ] Commits follow `type(scope): description`. The scope names the affected product (`auth`, `storage`, `postgrest`, `realtime`, `functions`, `core`, `supabase`); omit it for cross-cutting changes; `!` before the colon marks a break.
+- [ ] The commit type matches what release-please does with it: only `feat`, `fix`, `perf` and `!` are releasable, and `perf` opens a patch release. CI and workflow changes are `ci(...)`, gate scripts are `ci(quality-gate)`, test-only changes are `tests(...)`, tooling is `chore`. Reserve `perf` for runtime speedups of the shipped library. To repair a merged PR, put `BEGIN_COMMIT_OVERRIDE ... END_COMMIT_OVERRIDE` in its body and let release-please rerun on the next master push; never `workflow_dispatch` `release.yml`, whose publish job runs on any dispatch.

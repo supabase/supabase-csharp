@@ -119,8 +119,8 @@ Then walk QUALITY_RUBRIC §8 item by item, and re-read the diff as the reviewer:
 ## 8. Ship
 
 1. Commit with `feat(<product>): <what a caller can now do>` — product = `auth`, `storage`, `postgrest`, `realtime`, `functions`, `supabase`. No co-author trailer, no generated-by footer.
-2. `git push -u origin feat/<key>`.
-3. `gh pr create --draft --base master` with the body from `references/pr-template.md`. No generated-by footer.
+2. Build the package with zero warnings and run its whole test suite locally, E2E included, then `git push -u origin feat/<key>`. An INCOMPLETE full gate does not excuse skipping the E2E tests.
+3. `gh pr create --draft --base master` with the body from `references/pr-template.md`. No generated-by footer. Stop at the draft: never merge.
 4. `gh pr checks <number> --watch`. Every check green — `Build and Test` (full gate incl. E2E), `Mutation`, `Validate capability annotations`. Fix and push until they are.
 5. Report: PR link, gate verdict, coverage and mutation results, deviations, anything left for the maintainer's judgment.
 
