@@ -4,9 +4,11 @@
   "project": "Supabase/Supabase.csproj",
   "testProject": "Supabase.Tests/Supabase.Tests.csproj",
   "warnings": {
-    "total": 2,
+    "total": 8,
     "byCode": {
-      "CS0618": 2
+      "IDE0009": 5,
+      "CS8618": 2,
+      "CS0618": 1
     }
   },
   "updated": "2026-11-30T13:33:04Z",

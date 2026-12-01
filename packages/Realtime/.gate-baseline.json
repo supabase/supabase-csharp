@@ -4,11 +4,12 @@
   "project": "Realtime/Realtime.csproj",
   "testProject": "Realtime.Tests/Realtime.Tests.csproj",
   "warnings": {
-    "total": 36,
+    "total": 20,
     "byCode": {
-      "CS1591": 28,
-      "CS8618": 4,
-      "CS1572": 4
+      "CS1591": 14,
+      "IDE0022": 2,
+      "CS8618": 2,
+      "CS1572": 2
     }
   },
   "updated": "2026-11-30T13:33:04Z",
