@@ -47,6 +47,12 @@ internal sealed class FunctionCall<TModel> : IPostgrestFunctionCall<TModel> wher
         TCriterion? criterion) =>
         this.Filter(ModelColumns.Only(predicate), op, criterion);
 
+    public IPostgrestFunctionCall<TModel> Filter(string columnName, string op, string criterion)
+    {
+        this.pending.AddRawFilter(columnName, op, criterion);
+        return this;
+    }
+
     public IPostgrestFunctionCall<TModel> Not(IPostgrestQueryFilter filter) =>
         this.Add(new QueryFilter(Operator.Not, filter ?? throw new ArgumentNullException(nameof(filter))));
 

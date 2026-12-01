@@ -41,6 +41,15 @@ public interface IPostgrestFunctionCall<TModel> where TModel : BaseModel, new()
     IPostgrestFunctionCall<TModel> Filter<TCriterion>(Expression<Func<TModel, object>> predicate, Constants.Operator op,
         TCriterion? criterion);
 
+    /// <summary>
+    /// Keeps the rows that satisfy a raw PostgREST filter, sent as <c>column=op.criterion</c> with the operator and
+    /// the criterion exactly as given. The caller writes and sanitizes the PostgREST syntax.
+    /// </summary>
+    /// <param name="columnName">The column to filter on.</param>
+    /// <param name="op">A PostgREST operator, such as <c>in</c>, optionally prefixed with <c>not.</c>.</param>
+    /// <param name="criterion">The value in PostgREST syntax.</param>
+    IPostgrestFunctionCall<TModel> Filter(string columnName, string op, string criterion);
+
     /// <summary>Keeps the rows that do not satisfy the filter.</summary>
     /// <param name="filter">The filter to negate.</param>
     /// <exception cref="ArgumentNullException">The filter is null.</exception>
