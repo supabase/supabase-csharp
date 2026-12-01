@@ -104,9 +104,33 @@ public class SupabaseOptions
     public Storage.ClientOptions StorageClientOptions { get; set; } = new();
 
     /// <summary>
-    /// Retry policy passed to the Postgrest client. Defaults to no retries.
+    /// Whether the Postgrest client sends a read again after a transient failure. Defaults to
+    /// <see cref="Supabase.Postgrest.RetryTransientFailures.AutoRetry.Enabled"/>; see <see cref="Supabase.Postgrest.ClientOptions.AutoRetry"/>.
     /// </summary>
-    public Supabase.Core.Http.RetryOptions PostgrestRetry { get; set; } = new();
+    public Supabase.Postgrest.RetryTransientFailures.AutoRetry PostgrestAutoRetry { get; set; } = Supabase.Postgrest.RetryTransientFailures.AutoRetry.Enabled;
+
+    /// <summary>
+    /// Retry policy passed to the Postgrest client, writes included. Default (no retries) leaves retries to
+    /// <see cref="PostgrestAutoRetry"/>.
+    /// </summary>
+    [Obsolete("Retries follow a fixed rule that never sends a write twice. Favor PostgrestAutoRetry instead. This member will be removed in v9.")]
+    public Supabase.Core.Http.RetryOptions PostgrestRetry
+    {
+        get => this.postgrestRetry;
+        set
+        {
+            this.postgrestRetry = value;
+            this.ApplyPostgrestRetry = postgrest => postgrest.Retry = value;
+        }
+    }
+
+    private Supabase.Core.Http.RetryOptions postgrestRetry = new();
+
+    /// <summary>
+    /// Hands the policy a caller assigned to <see cref="PostgrestRetry"/> to the Postgrest client's options, and does
+    /// nothing when none was assigned.
+    /// </summary>
+    internal Action<Postgrest.ClientOptions> ApplyPostgrestRetry { get; private set; } = _ => { };
 
     /// <summary>
     /// Timeout passed to the Postgrest client. Defaults to none.

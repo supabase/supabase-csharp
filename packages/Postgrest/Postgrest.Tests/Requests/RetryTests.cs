@@ -8,6 +8,7 @@ using Supabase.Postgrest;
 using Supabase.Postgrest.Attributes;
 using Supabase.Postgrest.Exceptions;
 using Supabase.Postgrest.Models;
+using Supabase.Postgrest.RetryTransientFailures;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;
@@ -15,11 +16,13 @@ using WireMock.Server;
 namespace Postgrest.Tests.Requests;
 
 /// <summary>
-///     <see cref="ClientOptions.Retry" /> reaching the transport: a 503 is retried with a fresh body, and
-///     the default options don't retry.
+///     The obsolete <see cref="ClientOptions.Retry" /> reaching the transport: a policy that allows a retry keeps
+///     its behavior, writes included, a 503 is retried with a fresh body, and the default options don't retry
+///     writes. <see cref="ClientOptions.AutoRetry" /> and the per-request override can still turn it off.
 /// </summary>
 [TestClass]
 [TestCategory("Contract")]
+[Obsolete("Pins the obsolete ClientOptions.Retry until it is removed in v9.")]
 public class RetryTests
 {
     private static readonly RetryOptions RetryOnce = new() { MaxRetries = 1, BaseDelay = TimeSpan.FromMilliseconds(1), UseJitter = false };
@@ -74,6 +77,40 @@ public class RetryTests
 
         await act.Should().ThrowAsync<PostgrestException>();
         this.server.LogEntries.Should().ContainSingle("the default policy does not retry");
+    }
+
+    [TestMethod]
+    public void Retry_ShouldAllowNoRetry_GivenDefaultOptions() =>
+        new ClientOptions().Retry.MaxRetries.Should().Be(0, "an unconfigured policy leaves retries to AutoRetry");
+
+    [TestMethod]
+    public async Task Insert_ShouldBeSentOnce_GivenTheClientDisabledRetries()
+    {
+        var client = new Client(this.server.Url!, new ClientOptions { Retry = RetryOnce, AutoRetry = AutoRetry.Disabled });
+        this.MockPostReturns503ThenCreated("[]");
+        var act = () => client.Table<Todo>().Insert(new Todo { Name = "walk the dog" });
+        await act.Should().ThrowAsync<PostgrestException>();
+        this.server.LogEntries.Should().ContainSingle("disabling retries on the client turns the obsolete policy off too");
+    }
+
+    [TestMethod]
+    public async Task Insert_ShouldBeSentOnce_GivenTheRequestDisabledRetries()
+    {
+        var client = new Client(this.server.Url!, new ClientOptions { Retry = RetryOnce });
+        this.MockPostReturns503ThenCreated("[]");
+        var act = () => client.Table<Todo>().Retry(AutoRetry.Disabled).Insert(new Todo { Name = "walk the dog" });
+        await act.Should().ThrowAsync<PostgrestException>();
+        this.server.LogEntries.Should().ContainSingle("disabling retries for a request turns the obsolete policy off for it");
+    }
+
+    [TestMethod]
+    public async Task Insert_ShouldBeSentOnce_GivenTheRequestEnabledTheDefaultRule()
+    {
+        var client = new Client(this.server.Url!, new ClientOptions { Retry = RetryOnce });
+        this.MockPostReturns503ThenCreated("[]");
+        var act = () => client.Table<Todo>().Retry(AutoRetry.Enabled).Insert(new Todo { Name = "walk the dog" });
+        await act.Should().ThrowAsync<PostgrestException>();
+        this.server.LogEntries.Should().ContainSingle("enabling retries for a request applies the default rule, which never sends a write twice");
     }
 
     private void MockPostReturns503ThenCreated(string body)

@@ -1,6 +1,8 @@
+using System;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Supabase.Postgrest.RetryTransientFailures;
 
 namespace Supabase.Tests;
 
@@ -27,7 +29,7 @@ public class SupabaseOptionsTests
             options.RealtimeUrlFormat.Should().Be("{0}/realtime/v1");
             options.StorageUrlFormat.Should().Be("{0}/storage/v1");
             options.FunctionsUrlFormat.Should().Be("{0}/functions/v1");
-            options.PostgrestRetry.MaxRetries.Should().Be(0);
+            options.PostgrestAutoRetry.Should().Be(AutoRetry.Enabled);
             options.PostgrestTimeout.Should().BeNull();
             options.GotrueRetry.MaxRetries.Should().Be(0);
             options.FunctionsRetry.MaxRetries.Should().Be(0);
@@ -36,4 +38,9 @@ public class SupabaseOptionsTests
             options.WebSocketFactory.Should().BeNull();
         }
     }
+
+    [TestMethod]
+    [Obsolete("Pins the obsolete SupabaseOptions.PostgrestRetry until it is removed in v9.")]
+    public void PostgrestRetry_ShouldAllowNoRetry_GivenDefaultOptions() =>
+        new SupabaseOptions().PostgrestRetry.MaxRetries.Should().Be(0, "an unconfigured policy leaves retries to PostgrestAutoRetry");
 }

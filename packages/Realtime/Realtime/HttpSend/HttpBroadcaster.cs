@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Supabase.Core.Http;
 using Supabase.Realtime.Broadcast;
 using Supabase.Realtime.Exceptions;
 
@@ -18,7 +19,7 @@ internal sealed class HttpBroadcaster
 {
     private const string TopicPrefix = "realtime:";
 
-    private static readonly HttpClient Client = new();
+    private static readonly FallbackHttpClient Client = new();
 
     private readonly string endpoint;
     private readonly ClientOptions options;
@@ -41,7 +42,7 @@ internal sealed class HttpBroadcaster
             request.Headers.TryAddWithoutValidation(header.Key, header.Value);
         using var timeoutCts = this.options.TimeProvider.CreateCancellationTokenSource(this.options.Timeout);
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
-        using var response = await Client.SendAsync(request, linkedCts.Token).ConfigureAwait(false);
+        using var response = await Client.Value.SendAsync(request, linkedCts.Token).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
             throw new RealtimeException(await response.Content.ReadAsStringAsync()) { StatusCode = (int) response.StatusCode };
     }

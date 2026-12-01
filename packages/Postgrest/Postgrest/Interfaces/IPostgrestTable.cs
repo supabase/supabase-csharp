@@ -5,10 +5,12 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Interfaces;
+using Supabase.Postgrest.Common;
 using Supabase.Postgrest.Explain;
 using Supabase.Postgrest.GetGeoJson;
 using Supabase.Postgrest.Models;
 using Supabase.Postgrest.Responses;
+using Supabase.Postgrest.RetryTransientFailures;
 
 namespace Supabase.Postgrest.Interfaces;
 
@@ -142,6 +144,24 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// <exception cref="ArgumentException"></exception>
     IPostgrestTable<TModel> Filter<TCriterion>(Expression<Func<TModel, object>> predicate, Constants.Operator op,
         TCriterion? criterion);
+
+    /// <summary>
+    /// Adds a raw PostgREST filter, sent as <c>column=op.criterion</c> with the operator and the criterion exactly
+    /// as given: no quoting, escaping or wildcard translation. An escape hatch for filters the
+    /// <see cref="Constants.Operator"/> members do not cover; the caller writes and sanitizes the PostgREST syntax.
+    /// </summary>
+    /// <param name="columnName">Column name in the table.</param>
+    /// <param name="op">A PostgREST operator, such as <c>in</c>, optionally prefixed with <c>not.</c>.</param>
+    /// <param name="criterion">The value in PostgREST syntax, such as <c>("Han","Yoda")</c> for <c>in</c>.</param>
+    /// <returns></returns>
+    /// <example>
+    /// <code><![CDATA[
+    /// var users = await client.Table<User>()
+    ///     .Filter("username", "in", "(\"kiwicopple\",\"dragarcia\")")
+    ///     .Get();
+    /// ]]></code>
+    /// </example>
+    IPostgrestTable<TModel> Filter(string columnName, string op, string criterion);
 
     /// <summary>
     /// Executes the query using the defined filters on the current instance.
@@ -380,6 +400,24 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// <returns></returns>
     IPostgrestTable<TModel> Select(string columnQuery);
 
+    /// <summary>Nests related rows in the result, following a foreign key PostgREST discovers.</summary>
+    /// <param name="relatedRows">The related rows to embed.</param>
+    /// <exception cref="ArgumentNullException">The related rows are null.</exception>
+    /// <remarks>
+    /// The same relationship can also be written in the string given to <c>Select</c>, or declared with a
+    /// <c>[Reference]</c> attribute on the model; the three produce the same <c>select</c> parameter. Filters on
+    /// the nested rows are written with the relationship or alias as a prefix, for example <c>"messages.message"</c>.
+    /// </remarks>
+    /// <example>
+    /// <code><![CDATA[
+    /// var channels = await client.Table<Channel>()
+    ///     .Select("id,slug")
+    ///     .Embed(RelatedRows.Of("messages").Select("id", "message"))
+    ///     .Get();
+    /// ]]></code>
+    /// </example>
+    IPostgrestTable<TModel> Embed(RelatedRows relatedRows);
+
     /// <summary>
     /// Select columns using a predicate function.
     /// 
@@ -597,6 +635,23 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// ]]></code>
     /// </example>
     IPostgrestTable<TModel> DryRun();
+
+    /// <summary>
+    /// Overrides <see cref="ClientOptions.AutoRetry"/> for the next request, in either direction.
+    /// <see cref="AutoRetry.Enabled"/> retries a read that fails transiently, even on a client that disabled retries.
+    /// <see cref="AutoRetry.Disabled"/> sends the request once, whatever the client's retry settings.
+    /// </summary>
+    /// <remarks>
+    /// Only a <c>GET</c> or <c>HEAD</c>, such as <see cref="Get"/>, <see cref="Single"/> or <see cref="Count"/>, is ever retried:
+    /// a write is sent once even when retries are enabled. Applies only to the next request, whatever its terminal.
+    /// </remarks>
+    /// <param name="autoRetry">Whether the next request is retried after a transient failure.</param>
+    /// <example>
+    /// <code><![CDATA[
+    /// var movies = await client.Table<Movie>().Retry(AutoRetry.Disabled).Get();
+    /// ]]></code>
+    /// </example>
+    IPostgrestTable<TModel> Retry(AutoRetry autoRetry);
 
     /// <summary>
     /// Leaves null values out of the returned rows. Needs PostgREST 11.2 or later.
