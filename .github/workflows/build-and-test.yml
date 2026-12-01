@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   changes:
+    name: Identify changes
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -156,6 +157,7 @@ jobs:
           retention-days: 14
 
   build-and-test:
+    name: Waiting for the test suite to finish
     needs: [changes, gate-unit, gate-e2e]
     if: always()
     runs-on: ubuntu-latest
@@ -175,7 +177,7 @@ jobs:
           E2E: ${{ needs.gate-e2e.result }}
 
   scheduled-run-failure:
-    name: Scheduled run failure
+    name: Create issue when scheduled run fails
     needs: build-and-test
     if: always() && github.event_name == 'schedule' && needs.build-and-test.result == 'failure'
     runs-on: ubuntu-latest

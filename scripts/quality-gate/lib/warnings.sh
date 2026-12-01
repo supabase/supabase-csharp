@@ -3,9 +3,9 @@ WARN_TOTAL=""
 parse_warnings() {
   local log="$1" list="$2" codes="$3"; shift 3
   local grepf=(cat)
-  if [[ $# -gt 0 ]]; then grepf=(grep -F); for p in "$@"; do grepf+=(-e "[$p]"); done; fi
+  if [[ $# -gt 0 ]]; then grepf=(grep -F); for p in "$@"; do grepf+=(-e "[$p]" -e "[$p::"); done; fi
   grep -E ': warning [A-Za-z]+[0-9]+:' "$log" 2>/dev/null | grep -vE ': warning NU190[1-4]:' | "${grepf[@]}" \
-    | sed -E 's/ \[[^]]*\]$//; s/^[[:space:]]+//' | sort -u > "$list" || true
+    | sed -E 's/ \[[^]]*\]$//; s/^[[:space:]]+//; s/^[0-9]+>//' | sort -u > "$list" || true
   WARN_TOTAL=$(wc -l < "$list" | tr -d ' ')
   grep -oE ': warning [A-Za-z]+[0-9]+:' "$list" 2>/dev/null \
     | sed -E 's/: warning ([A-Za-z]+[0-9]+):/\1/' | sort | uniq -c | sort -rn \

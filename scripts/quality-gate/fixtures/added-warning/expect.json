@@ -7,7 +7,7 @@
     {
       "id": "1a",
       "status": "FAIL",
-      "detailContains": "0"
+      "detailContains": "warnings 0→1 (CS1030 0→1)"
     },
     {
       "id": "1b",

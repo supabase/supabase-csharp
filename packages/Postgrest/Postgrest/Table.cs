@@ -928,6 +928,17 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
                 }
 
                 break;
+            case Operator.LikeAny:
+            case Operator.LikeAll:
+            case Operator.ILikeAny:
+            case Operator.ILikeAll:
+                if (filter is { Criteria: IList patterns, Property: not null })
+                {
+                    return new KeyValuePair<string, string>(filter.Property,
+                        $"{asAttribute.Mapping}.{new PatternList(patterns).Render()}");
+                }
+
+                break;
             case Operator.In:
                 if (filter is { Criteria: IList inCriteria, Property: not null })
                 {

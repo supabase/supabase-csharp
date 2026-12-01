@@ -115,8 +115,21 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// </summary>
     /// <param name="columnName">Column Name in Table.</param>
     /// <param name="op">Operation to perform.</param>
-    /// <param name="criterion">Value to filter with, must be a `string`, `List&lt;object&gt;`, `Dictionary&lt;string, object&gt;`, `FullTextSearchConfig`, or `Range`</param>
+    /// <param name="criterion">
+    /// Value to filter with. Comparison and pattern operators (<c>Equals</c>, <c>Like</c>, <c>ILike</c>, ...) take a
+    /// <c>string</c> or a scalar. List operators (<c>In</c>, <c>Contains</c>, <c>ContainedIn</c>, <c>Overlap</c>,
+    /// <c>LikeAny</c>, <c>LikeAll</c>, <c>ILikeAny</c>, <c>ILikeAll</c>) take a list, and <c>In</c>, <c>Contains</c>,
+    /// <c>ContainedIn</c> and <c>Overlap</c> also take a <c>Dictionary&lt;string, object&gt;</c>. Full text search operators take a
+    /// <c>FullTextSearchConfig</c>. Range operators take an <c>IntRange</c>.
+    /// </param>
     /// <returns></returns>
+    /// <example>
+    /// <code><![CDATA[
+    /// var users = await client.Table<User>()
+    ///     .Filter("username", Operator.LikeAny, new List<string> { "super%", "kiwi%" })
+    ///     .Get();
+    /// ]]></code>
+    /// </example>
     IPostgrestTable<TModel> Filter<TCriterion>(string columnName, Constants.Operator op, TCriterion? criterion);
 
     /// <summary>
