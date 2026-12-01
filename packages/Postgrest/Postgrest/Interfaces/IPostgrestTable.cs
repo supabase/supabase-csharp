@@ -145,6 +145,24 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
         TCriterion? criterion);
 
     /// <summary>
+    /// Adds a raw PostgREST filter, sent as <c>column=op.criterion</c> with the operator and the criterion exactly
+    /// as given: no quoting, escaping or wildcard translation. An escape hatch for filters the
+    /// <see cref="Constants.Operator"/> members do not cover; the caller writes and sanitizes the PostgREST syntax.
+    /// </summary>
+    /// <param name="columnName">Column name in the table.</param>
+    /// <param name="op">A PostgREST operator, such as <c>in</c>, optionally prefixed with <c>not.</c>.</param>
+    /// <param name="criterion">The value in PostgREST syntax, such as <c>("Han","Yoda")</c> for <c>in</c>.</param>
+    /// <returns></returns>
+    /// <example>
+    /// <code><![CDATA[
+    /// var users = await client.Table<User>()
+    ///     .Filter("username", "in", "(\"kiwicopple\",\"dragarcia\")")
+    ///     .Get();
+    /// ]]></code>
+    /// </example>
+    IPostgrestTable<TModel> Filter(string columnName, string op, string criterion);
+
+    /// <summary>
     /// Executes the query using the defined filters on the current instance.
     /// </summary>
     /// <param name="cancellationToken"></param>
