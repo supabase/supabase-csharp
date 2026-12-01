@@ -40,12 +40,12 @@ The local Supabase is shared by all lanes (one project, fixed ports). E2E tests 
 
 Continue each lane agent (`SendMessage`, so it keeps its research context):
 
-> Approved: <final proposal(s)>. Implement them in order, phases 4–8 of the skill, each in its worktree `<path>` on branch `feat/<key>`. Work only inside your worktree. Never stop, restart or reset the local Supabase. Locally, run `gate.sh --fast`, `gate.sh --unit` (diff coverage) and Stryker; the full gate including E2E runs in CI on the draft PR — watch it with `gh pr checks --watch` and fix until green. Return, per feature: PR URL, final check status, coverage and mutation results, deviations, and anything needing the maintainer's judgment.
+> Approved: <final proposal(s)>. Implement them in order, phases 4–8 of the skill, each in its worktree `<path>` on branch `feat/<key>`. Work only inside your worktree. Never stop, restart or reset the local Supabase. Before every push, build the package with zero warnings and run its whole test suite locally, E2E included, against the local Supabase. Also run `gate.sh --fast`, `gate.sh --unit` (diff coverage) and Stryker. Then open the draft PR, watch it with `gh pr checks --watch` and fix until green. Do not merge. Return, per feature: PR URL, the exact commands you ran with pass and fail counts, final check status, coverage and mutation results, deviations, and anything needing the maintainer's judgment.
 
-## 6. Report and merge
+## 6. Report
 
-Report each lane's results as they arrive: PR link, checks, deviations, open questions. Do not merge anything.
+Report each lane's results as they arrive: PR link, checks, deviations, open questions. Never merge a PR or tell a lane agent it may. The maintainer merges. A PR that depends on an unmerged one waits for the maintainer.
 
-Lanes on the same package conflict only on append-only files (`PublicAPI.Unshipped.txt`). When one PR merges, the others rebase onto `origin/master` (keep both sides' lines), push, and rerun checks.
+Lanes on the same package conflict only on append-only files (`PublicAPI.Unshipped.txt`). When one PR merges, the others merge `origin/master` into their branch and push normally; never rebase and force-push. For an interface, rebuild it from master's version and insert the branch's whole member block after the last sibling, because git interleaves the XML docs of adjacent members. For `PublicAPI.Unshipped.txt`, take the union and remove duplicates. Run `gate.sh --fast`, push, and rerun checks. Each lane agent uses its own scratchpad file names, such as `pr-body-<key>.md`.
 
 After a PR merges, `git worktree remove ../wt/<key>` and delete the local branch.
