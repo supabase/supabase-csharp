@@ -44,9 +44,10 @@ Supabase.Postgrest.Common.RelatedRows.Spread() -> Supabase.Postgrest.Common.Rela
 Supabase.Postgrest.Common.RelatedRows.Through(string! hint) -> Supabase.Postgrest.Common.RelatedRows!
 Supabase.Postgrest.Constants.Operator.ILikeAny = 27 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Constants.Operator.ILikeAll = 28 -> Supabase.Postgrest.Constants.Operator
-Supabase.Postgrest.Constants.Operator.IsDistinct = 29 -> Supabase.Postgrest.Constants.Operator
+Supabase.Postgrest.Constants.Operator.IsDistinct = 30 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Constants.Operator.LikeAll = 26 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Constants.Operator.LikeAny = 25 -> Supabase.Postgrest.Constants.Operator
+Supabase.Postgrest.Constants.Operator.RegexMatch = 29 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Interfaces.IPostgrestClient.CallFunction<TModel>(string! functionName, object? parameters = null) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Embed(Supabase.Postgrest.Common.RelatedRows! relatedRows) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
 Supabase.Postgrest.Table<TModel>.Embed(Supabase.Postgrest.Common.RelatedRows! relatedRows) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!

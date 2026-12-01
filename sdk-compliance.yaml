@@ -537,6 +537,10 @@ features:
     status: implemented
     symbols:
       - Constants.Operator.NotRightOf
+  database.using_filters.regex:
+    status: implemented
+    symbols:
+      - Constants.Operator.RegexMatch
   database.using_filters.text_search:
     status: implemented
     note: "FTS family: fts/plfts/phfts/wfts."
