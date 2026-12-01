@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Interfaces;
+using Supabase.Postgrest.Common;
 using Supabase.Postgrest.Explain;
 using Supabase.Postgrest.GetGeoJson;
 using Supabase.Postgrest.Models;
@@ -379,6 +380,24 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// <param name="columnQuery"></param>
     /// <returns></returns>
     IPostgrestTable<TModel> Select(string columnQuery);
+
+    /// <summary>Nests related rows in the result, following a foreign key PostgREST discovers.</summary>
+    /// <param name="relatedRows">The related rows to embed.</param>
+    /// <exception cref="ArgumentNullException">The related rows are null.</exception>
+    /// <remarks>
+    /// The same relationship can also be written in the string given to <c>Select</c>, or declared with a
+    /// <c>[Reference]</c> attribute on the model; the three produce the same <c>select</c> parameter. Filters on
+    /// the nested rows are written with the relationship or alias as a prefix, for example <c>"messages.message"</c>.
+    /// </remarks>
+    /// <example>
+    /// <code><![CDATA[
+    /// var channels = await client.Table<Channel>()
+    ///     .Select("id,slug")
+    ///     .Embed(RelatedRows.Of("messages").Select("id", "message"))
+    ///     .Get();
+    /// ]]></code>
+    /// </example>
+    IPostgrestTable<TModel> Embed(RelatedRows relatedRows);
 
     /// <summary>
     /// Select columns using a predicate function.

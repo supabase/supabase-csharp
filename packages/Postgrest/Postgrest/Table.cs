@@ -227,7 +227,6 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
 
     /// <inheritdoc />
     [ImplementedCapability("database.query.select")]
-    [PartialCapability("database.using_modifiers.relationship_embed", "Embeds expressible via PostgREST string syntax in Select(); no typed relationship builder (LINQ embed mapping is weak).")]
     public IPostgrestTable<TModel> Select(string columnQuery)
     {
         this.method = HttpMethod.Get;
@@ -238,6 +237,14 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     /// <inheritdoc />
     public IPostgrestTable<TModel> Select(Expression<Func<TModel, object[]>> predicate) =>
         this.Select(string.Join(",", ModelColumns.Selected(predicate)));
+
+    /// <inheritdoc />
+    [ImplementedCapability("database.using_modifiers.relationship_embed")]
+    public IPostgrestTable<TModel> Embed(RelatedRows relatedRows)
+    {
+        this.pending.Embeds.Add(relatedRows ?? throw new ArgumentNullException(nameof(relatedRows)));
+        return this;
+    }
 
     /// <inheritdoc />
     [ImplementedCapability("database.using_filters.eq")]
@@ -604,22 +611,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
                     (this.method == HttpMethod.Post && reference.IgnoreOnInsert) ||
                     (this.method == new HttpMethod("PATCH") && reference.IgnoreOnUpdate) || this.method == HttpMethod.Delete) continue;
 
-                var columns = string.Join(",", reference.Columns.ToArray());
-
-                if (!string.IsNullOrEmpty(reference.ForeignKey))
-                {
-                    if (reference.UseInnerJoin)
-                        query["select"] += $",{reference.ColumnName}:{reference.ForeignKey}!inner({columns})";
-                    else
-                        query["select"] += $",{reference.ColumnName}:{reference.ForeignKey}({columns})";
-                }
-                else
-                {
-                    if (reference.UseInnerJoin)
-                        query["select"] += $",{reference.TableName}!inner({columns})";
-                    else
-                        query["select"] += $",{reference.TableName}({columns})";
-                }
+                query["select"] += $",{RelatedRows.For(reference).Render()}";
             }
         }
 

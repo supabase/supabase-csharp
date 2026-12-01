@@ -54,6 +54,10 @@ public abstract class RequestApprovalFixture : VerifyBase
         HttpUtility.ParseQueryString(new Uri(this.server.LogEntries.Should().ContainSingle("the SDK should emit exactly one request")
             .Which.RequestMessage!.Url!).Query);
 
+    /// <summary>The query string of the last request the SDK emitted, decoded.</summary>
+    protected NameValueCollection EmittedRequestQueryOfLast =>
+        HttpUtility.ParseQueryString(new Uri(this.server.LogEntries.Last().RequestMessage!.Url!).Query);
+
     /// <summary>The value of a header on the single request the SDK emitted.</summary>
     protected string EmittedRequestHeader(string name) =>
         this.server.LogEntries.Should().ContainSingle("the SDK should emit exactly one request")

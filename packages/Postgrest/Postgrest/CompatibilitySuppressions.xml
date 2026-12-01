@@ -8,4 +8,11 @@
     <Right>lib/netstandard2.1/Supabase.Postgrest.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Supabase.Postgrest.Interfaces.IPostgrestTable`1.Embed(Supabase.Postgrest.Common.RelatedRows)</Target>
+    <Left>lib/netstandard2.1/Supabase.Postgrest.dll</Left>
+    <Right>lib/netstandard2.1/Supabase.Postgrest.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
 </Suppressions>

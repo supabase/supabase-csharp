@@ -80,6 +80,12 @@ internal sealed class FunctionCall<TModel> : IPostgrestFunctionCall<TModel> wher
         return this;
     }
 
+    public IPostgrestFunctionCall<TModel> Embed(RelatedRows relatedRows)
+    {
+        this.pending.Embeds.Add(relatedRows ?? throw new ArgumentNullException(nameof(relatedRows)));
+        return this;
+    }
+
     public IPostgrestFunctionCall<TModel> Select(Expression<Func<TModel, object[]>> predicate) =>
         this.Select(string.Join(",", ModelColumns.Selected(predicate)));
 

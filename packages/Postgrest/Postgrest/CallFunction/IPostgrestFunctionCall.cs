@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Supabase.Postgrest.Common;
 using Supabase.Postgrest.Interfaces;
 using Supabase.Postgrest.Models;
 using Supabase.Postgrest.Responses;
@@ -80,6 +81,24 @@ public interface IPostgrestFunctionCall<TModel> where TModel : BaseModel, new()
     /// <param name="predicate">An array of the model properties to return.</param>
     /// <exception cref="ArgumentException">The predicate selects no column.</exception>
     IPostgrestFunctionCall<TModel> Select(Expression<Func<TModel, object[]>> predicate);
+
+    /// <summary>Nests related rows in the result, following a foreign key PostgREST discovers.</summary>
+    /// <param name="relatedRows">The related rows to embed.</param>
+    /// <exception cref="ArgumentNullException">The related rows are null.</exception>
+    /// <remarks>
+    /// The same relationship can also be written in the string given to <c>Select</c>, or declared with a
+    /// <c>[Reference]</c> attribute on the model; the three produce the same <c>select</c> parameter. Filters on
+    /// the nested rows are written with the relationship or alias as a prefix, for example <c>"messages.message"</c>.
+    /// </remarks>
+    /// <example>
+    /// <code><![CDATA[
+    /// var channels = await client.Table<Channel>()
+    ///     .Select("id,slug")
+    ///     .Embed(RelatedRows.Of("messages").Select("id", "message"))
+    ///     .Get();
+    /// ]]></code>
+    /// </example>
+    IPostgrestFunctionCall<TModel> Embed(RelatedRows relatedRows);
 
     /// <summary>Orders the rows by a column, with nulls first.</summary>
     /// <param name="column">The column to order by.</param>
