@@ -140,6 +140,21 @@ public static class Constants
         [MapTo("ilike(all)")]
         [ImplementedCapability("database.using_filters.ilike_all")]
         ILikeAll,
+        /// <summary>
+        /// Keeps the rows where the column IS DISTINCT FROM the value: a null-safe inequality, where a null column
+        /// differs from any value. It is sent as <c>isdistinct.value</c>; a <c>null</c> criterion is sent as
+        /// <c>not.is.null</c>, since PostgREST reads <c>isdistinct.null</c> as the text <c>null</c>.
+        /// </summary>
+        /// <example>
+        /// <code><![CDATA[
+        /// var users = await client.Table<User>()
+        ///     .Filter("favorite_name", Operator.IsDistinct, "Rex")
+        ///     .Get();
+        /// ]]></code>
+        /// </example>
+        [MapTo("isdistinct")]
+        [ImplementedCapability("database.using_filters.is_distinct")]
+        IsDistinct,
     }
 
     public enum Ordering
