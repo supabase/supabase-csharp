@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Realtime.Tests.Support;
+using Supabase.Realtime;
 using Supabase.Realtime.Broadcast;
 using Supabase.Realtime.Channel;
 using Supabase.Realtime.PostgresChanges;
@@ -50,5 +52,21 @@ public class SubscribeFrameApprovalTests : FrameApprovalFixture
             new BroadcastOptions(broadcastSelf: true, broadcastAck: true),
             PresenceOptions.WithPresence("client-1"));
         await this.Verify(this.Encode(JoinFrame("realtime:room:1", payload))).UseDirectory("Data");
+    }
+
+    [TestMethod]
+    public async Task JoinFrame_ShouldSendTheWaitTimeout_GivenWaitForPostgresChanges() =>
+        await this.Verify(this.Encode(WaitingJoinFrame(channel => channel.WaitForPostgresChanges(TimeSpan.FromSeconds(5))))).UseDirectory("Data");
+
+    [TestMethod]
+    public async Task JoinFrame_ShouldLeaveTheTimeoutToTheServer_GivenWaitForPostgresChanges() =>
+        await this.Verify(this.Encode(WaitingJoinFrame(channel => channel.WaitForPostgresChanges()))).UseDirectory("Data");
+
+    private static SocketRequest WaitingJoinFrame(Action<RealtimeChannel> wait)
+    {
+        var channel = Wire.Channel("realtime:public:todos");
+        channel.OnPostgresChange((_, _) => { }, PostgresChangesOptions.ListenType.Inserts, new PostgresChangesFilter { Table = "todos" });
+        wait(channel);
+        return JoinFrame(channel.Topic, (JoinPush) channel.GenerateJoinPush().Payload!);
     }
 }

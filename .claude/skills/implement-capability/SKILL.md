@@ -78,10 +78,10 @@ git worktree add ../wt/<key> -b feat/<key> origin/master
 
 Work only inside that worktree from here on. If the feature needs a service enabled on the local stack, change `supabase/config.toml` in the branch (CI starts the stack from it) and restart the local stack once.
 
-## 5. Drive — double-loop TDD
+## 5. Drive — test first
 
-1. **Outer loop: a failing E2E** (`[TestCategory("E2E")]`) proving the approved example works against the real stack. Self-isolating: unique names, guaranteed teardown. Reuse the package's E2E fixture. When the test needs state that another, unimplemented capability creates (a provider to delete, a client to update), seed it through the service's API from the test with a plain `HttpClient`, never through SDK code that does not exist yet.
-2. **Inner loop**, red → green → refactor, through the public surface only:
+1. **A failing E2E test** (`[TestCategory("E2E")]`) proving the approved example works against a local Supabase. Self-isolating: unique names, guaranteed teardown. Reuse the package's E2E fixture. When the test needs state that another, unimplemented capability creates (a provider to delete, a client to update), seed it through the service's API from the test with a plain `HttpClient`, never through SDK code that does not exist yet.
+2. **Unit and contract tests**, red → green → refactor, through the public surface only:
    - **Contract** (`[TestCategory("Contract")]`): the package's WireMock server pins method, path, headers, query and the mapping of every failure in the contract to its exception.
    - **Wire-shape approval** (`Contract`, the package's `RequestApprovalFixture` + Verify): snapshot the exact request body. Review the `.verified` file: the approved bytes must match the API spec.
    - **Unit** (`[TestCategory("Unit")]`): pure logic, checks before the wire.
@@ -89,7 +89,7 @@ Work only inside that worktree from here on. If the feature needs a service enab
 
 Test style: `Sut_ShouldConsequence_GivenScenario`; class named for the element under test, in the use-case folder that mirrors production (`Gotrue.Tests/CreateCustomProvider/`, CONVENTIONS §2); FluentAssertions fluent and inline; NSubstitute for collaborators; reason strings cite the spec; no magic numbers; no comments.
 
-Inner loop: `scripts/quality-gate/gate.sh packages/<Name> --fast`.
+Fast check: `scripts/quality-gate/gate.sh packages/<Name> --fast`.
 
 ## 6. Refine
 
@@ -105,7 +105,7 @@ Inner loop: `scripts/quality-gate/gate.sh packages/<Name> --fast`.
 
 All three, in this order; each must pass before the next:
 
-1. **Changed-line coverage — 100%.** `python3 -I .claude/skills/implement-capability/scripts/changed-lines-coverage.py packages/<Name>` exits 0. Each `UNCOVERED` line is either a missing test or dead code to delete.
+1. **Diff coverage — 100%.** `scripts/quality-gate/gate.sh packages/<Name> --unit` shows Diff coverage PASS. Each uncovered line is a missing test or dead code; `.gate/logs/2c-diff-coverage.log` lists them all.
 2. **Mutation — zero survivors on changed lines, and every changed line tested.** In the worktree, `--since` finds no changes, so name each changed production file:
    ```
    (cd packages/<Name>/<Name>.Tests && STRYKER_MUTATION=true dotnet stryker -m '**/<File>.cs' -m '**/<Other>.cs')

@@ -1,0 +1,22 @@
+{
+  "description": "The smoke test app installs this build's package, runs, and finds no trim warning.",
+  "mode": "--unit",
+  "exit": 0,
+  "verdict": "PARTIAL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "6",
+      "status": "PASS",
+      "detailContains": "1 package(s) installed from this build"
+    },
+    {
+      "id": "6b",
+      "status": "PASS",
+      "detailContains": "no trim warning in the packages"
+    }
+  ]
+}

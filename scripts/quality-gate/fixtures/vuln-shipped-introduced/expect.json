@@ -1,0 +1,23 @@
+{
+  "description": "Adding a vulnerable dependency to a shipped package fails.",
+  "mode": "",
+  "needsSupabase": true,
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS",
+      "detailContains": "0, at baseline"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "4",
+      "status": "FAIL",
+      "detailContains": "this change touches dependencies"
+    }
+  ]
+}

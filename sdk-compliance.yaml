@@ -730,6 +730,10 @@ features:
     status: implemented
     symbols:
       - PostgresChangesOptions.Filter
+  realtime.subscriptions.postgres_changes_wait:
+    status: implemented
+    symbols:
+      - RealtimeChannel.WaitForPostgresChanges
   realtime.subscriptions.private_channel:
     status: implemented
     symbols:
@@ -931,6 +935,21 @@ features:
     status: implemented
     symbols:
       - StorageBucketApi.PurgeProjectCacheAsync
+  storage.file_buckets.download_specific_version:
+    status: implemented
+    symbols:
+      - StorageFileApi.DownloadVersionAsync
+  storage.file_buckets.list_file_versions:
+    status: implemented
+    symbols:
+      - FileObject.ArchivedAt
+      - FileObject.IsDeleteMarker
+      - FileObject.IsVersioned
+      - FileObject.Version
+      - SearchOptions.DeleteMarkers
+      - SearchOptions.NoncurrentVersions
+      - SearchV2Options.DeleteMarkers
+      - SearchV2Options.NoncurrentVersions
   storage.file_buckets.bucket_versioning_status:
     status: implemented
     symbols:

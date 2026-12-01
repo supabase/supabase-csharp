@@ -1,191 +1,81 @@
 # Quality gate
 
-`gate.sh` is the project's "is this change done" check, as a single program. It runs
-the same gauntlet locally and in CI — build, tests, coverage, dependency scan, public
-API checks, E2E — collects a row per stage, and prints one verdict with a matching exit
-code. Nothing about the verdict is subjective: every stage is a command whose output is
-parsed into PASS / FAIL / SKIP.
-
-The guiding rule: **a check that could not run is never reported as passed.** A failed
-build, a down stack, a missing tool — these produce SKIP, not PASS, and SKIP makes the
-run INCOMPLETE rather than green.
+`gate.sh` decides whether a change is done. CI, contributors and agents run the same script.
+Each stage passes, fails or is skipped; a skipped blocking stage makes the run incomplete, never green.
 
 ## Running it
 
 ```sh
-./scripts/quality-gate/gate.sh packages          # full gate over the solution
-./scripts/quality-gate/gate.sh packages/Gotrue   # one package
-./scripts/quality-gate/gate.sh . --fast          # inner loop + public-API declaration (fast red/green cycle)
+./scripts/quality-gate/gate.sh packages            # every package
+./scripts/quality-gate/gate.sh packages/Gotrue     # one package
+./scripts/quality-gate/gate.sh packages --fast     # build, format, unit tests, public API
 ./scripts/quality-gate/gate.sh --help
 ```
 
-The argument is a package directory, a `.csproj`, or a directory holding several
-packages. A directory with more than one test project runs as a solution: one build,
-one scan, one API check, per-package test and coverage rows, one verdict. A single
-package keeps the fast per-package path. `--all` forces the solution run.
-
-Requirements: `dotnet`, `jq`, and `git`. For the E2E stage, a running Supabase stack
-(`supabase start`); without it, E2E and coverage SKIP and the run is INCOMPLETE.
+Requires `dotnet`, `jq`, `git`, the .NET 8 and .NET 10 runtimes, and a local Supabase (`supabase start`) for E2E tests.
 
 ## Stages
 
-| id | Stage                      | Kind   | What it checks                                                                                                                                        |
-|----|----------------------------|--------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1a | Build (analyzers)          | block  | `dotnet build -c Release --no-incremental`. Warning count per package must not exceed its baseline.                                                   |
-| 1b | Format + naming            | block¹ | `dotnet format --verify-no-changes` on **changed** files only (whitespace + IDE1006 naming).                                                          |
-| 2  | Inner loop / Tests         | block  | `--fast`: unit + contract (`TestCategory!=E2E`). Full: one unfiltered run — unit + contract + E2E together. A run that executed **zero** tests FAILs. |
-| 2b | Coverage (line)            | block  | Line coverage of the hermetic (unit+contract) run must not drop below baseline. Full-suite coverage is shown for info, not gated.                     |
-| 3  | Mutation (new survivors)   | block² | Reads a Stryker report and FAILs on a surviving mutant **on a changed line**. See [Mutation](#mutation-testing).                                      |
-| 4  | Dependency vulnerabilities | signal | `dotnet list package --vulnerable`. Reported, never blocks — a vuln may have no fix available.                                                        |
-| 5a | Public API declared        | block  | Committed `PublicAPI.*.txt` must match the compiled public surface. Runs in `--fast` too: it costs seconds.                                           |
-| 5  | Public API diff            | signal | Flags added/removed public members; a **removal** is a breaking change needing sign-off.                                                              |
-| 7  | E2E / acceptance           | block  | Runs as part of stage 2 in full mode (no separate row).                                                                                               |
+| id | Stage               | Blocks      | Fails when                                                                      |
+|----|---------------------|-------------|---------------------------------------------------------------------------------|
+| 1a | Build               | yes         | a package has more warnings of any code than its baseline                       |
+| 1b | Format              | yes         | a changed `.cs` file isn't `dotnet format`-clean                                |
+| 2  | Tests               | yes         | a test fails or is skipped, or a package runs no test; also on .NET 8           |
+| 2b | Coverage            | yes         | a package's unit-test line coverage drops more than 1 point below its baseline  |
+| 2c | Diff coverage       | yes         | a changed production line isn't covered by unit tests                           |
+| 3  | Mutation            | yes         | a mutant survives on a changed line (`--mutation` only)                         |
+| 4  | Vulnerabilities     | when caused | a shipped package has a known advisory and the change touches dependencies      |
+| 5a | Public API declared | yes         | `PublicAPI.*.txt` doesn't match the compiled public surface                     |
+| 5  | Public API diff     | yes         | a shipped member is removed without a change under `docs/migrations/`           |
+| 6  | Package smoke test  | yes         | `scripts/package-smoke-test` doesn't build or run against this build's packages |
+| 6b | Trim analysis       | no          | reports the packages' trim warnings from a trimmed publish of that app          |
+| 7  | E2E                 | yes         | an E2E test fails or is skipped (`--e2e`)                                       |
 
-¹ Blocking by default; `--bypass-format` demotes it to a signal (PR-time CI — see below).
-² Only runs in `--mutation` mode, which is off the default path.
+Unit tests are the `Unit` and `Contract` categories. Packing also validates each package against its last NuGet release.
 
-## Modes and flags
+## Options
 
-| Flag                   | Effect                                                                                                                                                    |
-|------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| *(none)*               | Full gate.                                                                                                                                                |
-| `--fast`               | Inner loop (build + format + unit/contract) and the Public API declared check. No coverage, E2E, scan or API diff. PARTIAL on success — not the full bar. |
-| `--mutation`           | Evaluate a Stryker report only. Does not build or run Stryker.                                                                                            |
-| `--bypass-format`      | Format reports as a signal, not a blocker, for this run.                                                                                                  |
-| `--overwrite-baseline` | Persist improvements (warnings down, coverage up) to `.gate-baseline.json`. Without it the gate is **read-only** and never edits the file.                |
-| `--all`                | Force the solution run for a directory that would resolve to one package.                                                                                 |
+| Option                 | Runs                                                                |
+|------------------------|---------------------------------------------------------------------|
+| *(none)*               | everything but mutation                                             |
+| `--fast`               | build, format, unit tests on .NET 10, public API declared           |
+| `--unit`               | everything but E2E, without a local Supabase                        |
+| `--e2e`                | an incremental build, then E2E                                      |
+| `--mutation`           | stage 3 only, from a Stryker report                                 |
+| `--bypass-format`      | stage 1b without failing                                            |
+| `--overwrite-baseline` | also saves lower warning counts and higher coverage to the baseline |
 
-## Verdicts and exit codes
+Exit codes: 0 pass, 1 fail, 2 incomplete, 3 usage or environment error. The report is `<dir>/.gate/report.json`, with logs in `<dir>/.gate/logs/`. A failed build lists its errors; in CI, a failed gate job keeps `.gate/` as an artifact.
 
-| Exit | Verdict    | Meaning                                                        |
-|------|------------|----------------------------------------------------------------|
-| 0    | PASS       | All blocking stages passed.                                    |
-| 0    | PARTIAL    | `--fast` succeeded (a subset of the gate).                     |
-| 1    | FAIL       | A blocking stage failed.                                       |
-| 2    | INCOMPLETE | A blocking stage could not run (SKIP) — couldn't check ≠ done. |
-| 3    | —          | Usage or environment error (missing `dotnet`/`jq`, bad path).  |
+## Configuration
 
-Signal stages (4, 5) never change the exit code; they surface information for the human
-merge decision. The full report is written to `<scope>/.gate/report.json`, with per-stage
-logs under `<scope>/.gate/logs/`.
+- `.gate-config.json` (repository root): `formatBaseRef`, `e2eHealthUrl`, `migrationsDir`, `smokeTestProject`.
+- `packages/<Name>/.gate-baseline.json`: warnings by code and line coverage. Only `--overwrite-baseline` writes it, after a merge to master. `compare-baselines.sh` fails a PR that loosens one.
 
-## Config
+An advisory without a fix is accepted with `<NuGetAuditSuppress Include="<advisory url>" />`.
+An intended API break is accepted with the `CompatibilitySuppressions.xml` from `dotnet build -p:ApiCompatGenerateSuppressionFile=true`.
 
-Two files, both committed:
+## CI
 
-- **`.gate-config.json`** (repo root) — repo-wide settings, found by walking up from the
-  package. Keys: `formatBaseRef` (what to diff against for changed-file scoping),
-  `e2eHealthUrl` (the stack probe target).
-- **`.gate-baseline.json`** (per package) — the package's measured baselines:
-  `warnings.byCode`, `coverage.hermeticLine`, and `testProject`. A baseline key
-  overrides the repo config. Created / updated only with `--overwrite-baseline`, which is
-  a post-merge maintainer step — PR and local runs read it but never write it.
+| Workflow             | Job                | Runs                                                             |
+|----------------------|--------------------|------------------------------------------------------------------|
+| `build-and-test.yml` | Gate (unit)        | `--unit`; on master, saves baselines and the packages to release |
+| `build-and-test.yml` | Gate (E2E)         | starts a local Supabase while building, then `--e2e`             |
+| `build-and-test.yml` | build-and-test     | passes when both parts pass; the check to require                |
+| `build-and-test.yml` | Quality gate tests | the four test suites below, when `scripts/quality-gate/` changes |
+| `mutation.yml`       | mutation           | Stryker on changed files, then `--mutation`                      |
+| `release.yml`        | publish            | pushes the packages the gate built for the released commit       |
 
-Baselines are ratchets, not targets: a change may not make a package worse (more
-warnings, less coverage) than `master` already is. They are allowed to be imperfect;
-they are not allowed to regress.
+`build-and-test.yml` also runs on the merge queue and on a schedule on master; a failed scheduled run opens an issue.
 
-## How CI uses it
-
-| Workflow                              | Invocation                              | Why                                                                                                                                                                          |
-|---------------------------------------|-----------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `build-and-test.yml` (PR)             | `gate.sh packages --bypass-format`      | A fork contributor can't always fix formatting from their branch; master is auto-formatted after merge anyway. No `--overwrite-baseline`, so a PR never rewrites a baseline. |
-| `build-and-test.yml` (push to master) | `gate.sh packages --overwrite-baseline` | Format is already clean post-merge; persist any baseline improvement so master's baselines stay current.                                                                     |
-| `mutation.yml` (PR)                   | `gate.sh packages --mutation`           | Separate job — see below.                                                                                                                                                    |
-
-## Mutation testing
-
-Mutation runs in its own workflow (`mutation.yml`), kept off `build-and-test` on purpose:
-`release.yml` waits only on `build-and-test`, so mutation never delays a release. Make it
-block merges via branch protection (mark the `mutation` check required) rather than by
-coupling it to the build.
-
-The split in responsibility:
-
-- The **workflow** runs `dotnet stryker --since:origin/master` on changed packages, with
-  `STRYKER_MUTATION=true`. That variable relaxes warnings-as-errors for the instrumented
-  build (`Directory.Build.targets`): Stryker's instrumentation trips nullable analysis,
-  and under warnings-as-errors those mutants are discarded as compile errors instead of
-  tested. Stryker's granularity is the **file** — a file with any change gets *all* its
-  mutants, not just the ones on changed lines.
-- Each package's `stryker-config.json` filters out `TestCategory=E2E` (needs the local
-  stack) and `TestCategory=Stress` (slow, probabilistic concurrency tests that would rerun
-  for every mutant without killing any). Both still run in the regular test stage.
-- `gate.sh --mutation` then **narrows** that to survivors whose line falls inside a
-  changed hunk, and FAILs on any new one. A pre-existing survivor on an untouched line of
-  a file you edited is that file's existing debt, not your change's regression, so it does
-  not block.
-
-A missing report is SKIP (couldn't check ≠ no survivors), which makes `--mutation` exit 2.
-So is a report whose mutants on changed lines all failed to compile: none of them was
-tested.
-
-Locally, from a regular checkout:
+## Testing the gate
 
 ```sh
-(cd packages/<Name>/<Name>.Tests && STRYKER_MUTATION=true dotnet stryker --since:origin/master)
-./scripts/quality-gate/gate.sh packages/<Name> --mutation
+./scripts/quality-gate/fixtures/run-fixtures.sh              # every fixture
+./scripts/quality-gate/fixtures/run-fixtures.sh clean        # named fixtures
+./scripts/quality-gate/fixtures-compare-baselines/run.sh
+./scripts/quality-gate/fixtures-identify-changes/run.sh
+./scripts/quality-gate/fixtures-mark-api/run.sh
 ```
 
-Inside a `git worktree`, `--since` finds no changed files (Stryker's git library does not
-resolve the worktree's `.git` file), so name the changed files instead:
-`dotnet stryker -m '**/<File>.cs' -m '**/<Other>.cs'`.
-
-## Testing the gate itself
-
-`fixtures/` is the test suite for the gate. Each fixture is a tiny package with one
-planted defect (or none) plus the exact verdict it must produce — asserting the *stage*,
-not just the exit code, so a fixture can't pass for the wrong reason.
-
-```sh
-./scripts/quality-gate/fixtures/run-fixtures.sh              # all fixtures
-./scripts/quality-gate/fixtures/run-fixtures.sh clean red-test   # named ones
-FIXTURE_KEEP=1 ./scripts/quality-gate/fixtures/run-fixtures.sh   # keep work dirs to inspect
-```
-
-Change the gate's behavior → add or update the fixture that pins it. A behavior with no
-fixture is untested.
-
-## Baselines only tighten
-
-The gate reads the baseline it is given, so a PR that loosens one would pass the gate it
-just weakened. `baseline-tightened.sh` runs on every PR against each changed
-`.gate-baseline.json` and fails when warnings rose, coverage fell, an identity field
-changed or the file was deleted. The gate itself only ever writes a stricter baseline, so
-a looser one can only come from a hand edit.
-
-```sh
-./scripts/quality-gate/fixtures-baseline-tightened/run.sh   # its cases
-## Which CI jobs a change needs
-
-`changed-areas.sh` classifies a diff, and each workflow skips the jobs it cannot affect:
-
-| Output   | True when the diff touches                                                | Gates                                                |
-|----------|---------------------------------------------------------------------------|------------------------------------------------------|
-| `code`   | anything but `sdk-compliance.yaml`, `CHANGELOG.md`, `.gate-baseline.json` | the full gate                                        |
-| `csharp` | a `.cs` file                                                              | mutation, annotation validation, format, matrix sync |
-
-The decision comes from the files alone, never from the PR's author, title, branch or
-commit message: those are chosen by whoever opens the PR, so skipping on them would let
-any change skip the gate.
-
-```sh
-./scripts/quality-gate/fixtures-changed-areas/run.sh   # its cases
-```
-
-## Layout
-
-```
-gate.sh                 entry: argument parsing, scope discovery, orchestration
-lib/common.sh           environment, jq/config readers, project discovery, run()
-lib/report.sh           the row store, renderer, report.json
-lib/warnings.sh         analyzer warnings + per-package baseline I/O
-lib/coverage.sh         line coverage + per-package baseline I/O
-lib/stages.sh           one definition of each stage, used for both scopes
-format-suggest.sh       prints the format diff for a changed file (dev helper)
-baseline-tightened.sh   fails when a baseline got looser
-fixtures/               the gate's own test suite
-fixtures-baseline-tightened/  cases for baseline-tightened.sh
-fixtures-changed-areas/ cases for changed-areas.sh
-changed-areas.sh        classifies a diff into the areas CI jobs care about
-```
+Each fixture is a small package with one defect and the verdict the gate must give. Fixtures run in parallel; `runsAfter` in `expect.json` orders one after another. A behavior change needs a fixture.

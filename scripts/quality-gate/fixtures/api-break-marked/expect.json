@@ -1,0 +1,26 @@
+{
+  "description": "A shipped member removed with a *REMOVED* entry, without a migration entry, fails the API diff.",
+  "mode": "",
+  "needsSupabase": true,
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "5a",
+      "status": "PASS"
+    },
+    {
+      "id": "5",
+      "status": "FAIL",
+      "detailContains": "describe it under docs/migrations/"
+    }
+  ]
+}
