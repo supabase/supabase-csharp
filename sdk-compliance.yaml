@@ -623,6 +623,11 @@ features:
     symbols:
       - Table.Embed
 
+  database.configuration.auto_retry:
+    status: implemented
+    symbols:
+      - ClientOptions.AutoRetry
+      - Table.Retry
   database.configuration.request_timeout:
     status: implemented
     symbols:
