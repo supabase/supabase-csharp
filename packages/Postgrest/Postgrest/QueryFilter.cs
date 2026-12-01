@@ -108,6 +108,7 @@ public class QueryFilter : IPostgrestQueryFilter
             case Operator.Overlap:
             case Operator.LikeAny:
             case Operator.LikeAll:
+            case Operator.ILikeAny:
                 if (criteria is IList or IDictionary)
                 {
                     this.Property = property;
