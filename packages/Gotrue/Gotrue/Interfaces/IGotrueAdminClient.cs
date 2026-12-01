@@ -141,9 +141,14 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     Task<MfaAdminListFactorsResponse?> ListFactors(MfaAdminListFactorsParams listFactorsParams);
 
     /// <summary>
-    /// Deletes a factor on a user. This will log the user out of all active sessions if the deleted factor was verified.
+    /// Deletes a factor on a user.
     /// </summary>
-    /// <param name="listFactorParams">A <see cref="MfaAdminListFactorsParams"/> object that contains the user id.</param>
+    /// <remarks>
+    /// Sessions that reached <c>aal2</c> by verifying the deleted factor are downgraded to <c>aal1</c>.
+    /// The user is not signed out and no sessions are revoked. Access tokens issued before the deletion
+    /// keep their <c>aal</c> claim until they expire.
+    /// </remarks>
+    /// <param name="deleteFactorParams">A <see cref="MfaAdminDeleteFactorParams"/> object that contains the user id and factor id.</param>
     /// <returns>A <see cref="MfaAdminDeleteFactorResponse"/> containing the deleted factor id.</returns>
     Task<MfaAdminDeleteFactorResponse?> DeleteFactor(MfaAdminDeleteFactorParams deleteFactorParams);
 
