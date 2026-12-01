@@ -470,6 +470,10 @@ features:
     status: implemented
     symbols:
       - Constants.Operator.Is
+  database.using_filters.is_distinct:
+    status: implemented
+    symbols:
+      - Constants.Operator.IsDistinct
   database.using_filters.like:
     status: implemented
     symbols:
@@ -537,6 +541,18 @@ features:
     status: implemented
     symbols:
       - Constants.Operator.NotRightOf
+  database.using_filters.raw:
+    status: implemented
+    symbols:
+      - Table.Filter
+  database.using_filters.regex:
+    status: implemented
+    symbols:
+      - Constants.Operator.RegexMatch
+  database.using_filters.regex_icase:
+    status: implemented
+    symbols:
+      - Constants.Operator.RegexIMatch
   database.using_filters.text_search:
     status: implemented
     note: "FTS family: fts/plfts/phfts/wfts."

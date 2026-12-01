@@ -9,6 +9,7 @@ Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.And(System.Collections.Generic.List<Supabase.Postgrest.Interfaces.IPostgrestQueryFilter!>! filters) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.Count(Supabase.Postgrest.Constants.CountType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.Embed(Supabase.Postgrest.Common.RelatedRows! relatedRows) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
+Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.Filter(string! columnName, string! op, string! criterion) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.Filter<TCriterion>(string! columnName, Supabase.Postgrest.Constants.Operator op, TCriterion? criterion) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.Filter<TCriterion>(System.Linq.Expressions.Expression<System.Func<TModel!, object!>!>! predicate, Supabase.Postgrest.Constants.Operator op, TCriterion? criterion) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.Get(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken), Supabase.Postgrest.Constants.CountType countType = Supabase.Postgrest.Constants.CountType.Estimated) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
@@ -46,13 +47,18 @@ Supabase.Postgrest.Common.RelatedRows.Spread() -> Supabase.Postgrest.Common.Rela
 Supabase.Postgrest.Common.RelatedRows.Through(string! hint) -> Supabase.Postgrest.Common.RelatedRows!
 Supabase.Postgrest.Constants.Operator.ILikeAny = 27 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Constants.Operator.ILikeAll = 28 -> Supabase.Postgrest.Constants.Operator
+Supabase.Postgrest.Constants.Operator.IsDistinct = 31 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Constants.Operator.LikeAll = 26 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Constants.Operator.LikeAny = 25 -> Supabase.Postgrest.Constants.Operator
+Supabase.Postgrest.Constants.Operator.RegexIMatch = 30 -> Supabase.Postgrest.Constants.Operator
+Supabase.Postgrest.Constants.Operator.RegexMatch = 29 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Interfaces.IPostgrestClient.CallFunction<TModel>(string! functionName, object? parameters = null) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Embed(Supabase.Postgrest.Common.RelatedRows! relatedRows) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
+Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Filter(string! columnName, string! op, string! criterion) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Retry(Supabase.Postgrest.RetryTransientFailures.AutoRetry autoRetry) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
 Supabase.Postgrest.RetryTransientFailures.AutoRetry
 Supabase.Postgrest.RetryTransientFailures.AutoRetry.Disabled = 1 -> Supabase.Postgrest.RetryTransientFailures.AutoRetry
 Supabase.Postgrest.RetryTransientFailures.AutoRetry.Enabled = 0 -> Supabase.Postgrest.RetryTransientFailures.AutoRetry
 Supabase.Postgrest.Table<TModel>.Embed(Supabase.Postgrest.Common.RelatedRows! relatedRows) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
+Supabase.Postgrest.Table<TModel>.Filter(string! columnName, string! op, string! criterion) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
 Supabase.Postgrest.Table<TModel>.Retry(Supabase.Postgrest.RetryTransientFailures.AutoRetry autoRetry) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!

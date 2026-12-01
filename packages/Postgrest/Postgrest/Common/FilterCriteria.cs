@@ -36,9 +36,9 @@ internal static class FilterCriteria
         op switch
         {
             Operator.Equals or Operator.Is => new QueryFilter(columnName, Operator.Is, QueryFilter.NullVal),
-            Operator.Not or Operator.NotEqual => new QueryFilter(columnName, Operator.Not,
+            Operator.Not or Operator.NotEqual or Operator.IsDistinct => new QueryFilter(columnName, Operator.Not,
                 new QueryFilter(columnName, Operator.Is, QueryFilter.NullVal)),
-            _ => throw new PostgrestException("NOT filters must use the `Equals`, `Is`, `Not` or `NotEqual` operators")
+            _ => throw new PostgrestException("NOT filters must use the `Equals`, `Is`, `IsDistinct`, `Not` or `NotEqual` operators")
             {
                 Reason = FailureHint.Reason.InvalidArgument
             }
