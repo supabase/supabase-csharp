@@ -1,0 +1,13 @@
+{
+  "description": "A warning in a test project that targets two frameworks counts once against the baseline.",
+  "mode": "--fast",
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "FAIL",
+      "detailContains": "warnings 0→1 (CS1030 0→1)"
+    }
+  ]
+}
