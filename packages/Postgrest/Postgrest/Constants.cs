@@ -93,6 +93,17 @@ public static class Constants
         [MapTo("ilike(any)")]
         [ImplementedCapability("database.using_filters.ilike_any")]
         ILikeAny,
+        /// <summary>
+        /// Keeps the rows where the column matches all of the patterns, case-insensitively. <c>%</c> is the wildcard.
+        /// The criterion is a <c>List&lt;string&gt;</c> of patterns; it is sent as <c>ilike(all).{...}</c>.
+        /// </summary>
+        /// <example>
+        /// <code><![CDATA[
+        /// var users = await client.Table<User>()
+        ///     .Filter("username", Operator.ILikeAll, new List<string> { "%SUPER%", "%BOT%" })
+        ///     .Get();
+        /// ]]></code>
+        /// </example>
         [MapTo("ilike(all)")]
         [ImplementedCapability("database.using_filters.ilike_all")]
         ILikeAll,
