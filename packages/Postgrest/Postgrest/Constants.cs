@@ -87,6 +87,9 @@ public static class Constants
         [MapTo("like(any)")]
         [ImplementedCapability("database.using_filters.like_any")]
         LikeAny,
+        [MapTo("like(all)")]
+        [ImplementedCapability("database.using_filters.like_all")]
+        LikeAll,
     }
 
     public enum Ordering
