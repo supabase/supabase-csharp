@@ -1,4 +1,5 @@
 #nullable enable
-Supabase.Postgrest.Constants.Operator.ILikeAll = 27 -> Supabase.Postgrest.Constants.Operator
+Supabase.Postgrest.Constants.Operator.ILikeAny = 27 -> Supabase.Postgrest.Constants.Operator
+Supabase.Postgrest.Constants.Operator.ILikeAll = 28 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Constants.Operator.LikeAll = 26 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Constants.Operator.LikeAny = 25 -> Supabase.Postgrest.Constants.Operator
