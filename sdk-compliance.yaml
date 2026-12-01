@@ -455,6 +455,10 @@ features:
     status: implemented
     symbols:
       - Constants.Operator.ILike
+  database.using_filters.ilike_any:
+    status: implemented
+    symbols:
+      - Constants.Operator.ILikeAny
   database.using_filters.in:
     status: implemented
     symbols:
@@ -467,6 +471,10 @@ features:
     status: implemented
     symbols:
       - Constants.Operator.Like
+  database.using_filters.like_all:
+    status: implemented
+    symbols:
+      - Constants.Operator.LikeAll
   database.using_filters.like_any:
     status: implemented
     symbols:
