@@ -59,6 +59,16 @@ public abstract class RequestApprovalFixture : VerifyBase
         this.server.LogEntries.Should().ContainSingle("the SDK should emit exactly one request")
             .Which.RequestMessage!.Headers![name][0];
 
+    /// <summary>The HTTP method of the single request the SDK emitted.</summary>
+    protected string EmittedRequestMethod =>
+        this.server.LogEntries.Should().ContainSingle("the SDK should emit exactly one request")
+            .Which.RequestMessage!.Method;
+
+    /// <summary>The escaped path of the single request the SDK emitted.</summary>
+    protected string EmittedRequestPath =>
+        new Uri(this.server.LogEntries.Should().ContainSingle("the SDK should emit exactly one request")
+            .Which.RequestMessage!.Url!).AbsolutePath;
+
     /// <summary>The <c>Prefer</c> header of each request the SDK emitted, in order.</summary>
     protected IEnumerable<string> EmittedPreferHeaders =>
         this.server.LogEntries.Select(entry => entry.RequestMessage!.Headers!["Prefer"][0]);

@@ -1,9 +1,7 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
-using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
@@ -14,7 +12,6 @@ using Supabase.Core.Extensions;
 using Supabase.Postgrest.Attributes;
 using Supabase.Postgrest.BulkWrite;
 using Supabase.Postgrest.Common;
-using Supabase.Postgrest.Exceptions;
 using Supabase.Postgrest.Explain;
 using Supabase.Postgrest.Extensions;
 using Supabase.Postgrest.GetGeoJson;
@@ -99,79 +96,16 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     public IPostgrestTable<TModel> Filter<TCriterion>(Expression<Func<TModel, object>> predicate, Operator op,
         TCriterion? criterion)
     {
-        var visitor = new SelectExpressionVisitor();
-        visitor.Visit(predicate);
+        var column = ModelColumns.Only(predicate);
 
-        if (visitor.Columns.Count == 0)
-            throw new ArgumentException("Expected predicate to return a reference to a Model column.");
-
-        if (visitor.Columns.Count > 1)
-            throw new ArgumentException("Only one column should be returned from the predicate.");
-
-        return this.Filter(visitor.Columns.First(), op, criterion);
+        return this.Filter(column, op, criterion);
     }
 
     /// <inheritdoc />
     public IPostgrestTable<TModel> Filter<TCriterion>(string columnName, Operator op, TCriterion? criterion)
     {
-        switch (criterion)
-        {
-            case null:
-                switch (op)
-                {
-                    case Operator.Equals:
-                    case Operator.Is:
-                        this.pending.Filters.Add(new QueryFilter(columnName, Operator.Is, QueryFilter.NullVal));
-                        break;
-                    case Operator.Not:
-                    case Operator.NotEqual:
-                        this.pending.Filters.Add(new QueryFilter(columnName, Operator.Not,
-                            new QueryFilter(columnName, Operator.Is, QueryFilter.NullVal)));
-                        break;
-                    default:
-                        throw new PostgrestException(
-                                "NOT filters must use the `Equals`, `Is`, `Not` or `NotEqual` operators")
-                        { Reason = FailureHint.Reason.InvalidArgument };
-                }
-
-                return this;
-            case string stringCriterion:
-                this.pending.Filters.Add(new QueryFilter(columnName, op, stringCriterion));
-                return this;
-            case int intCriterion:
-                this.pending.Filters.Add(new QueryFilter(columnName, op, intCriterion));
-                return this;
-            case long longCriterion:
-                this.pending.Filters.Add(new QueryFilter(columnName, op, longCriterion));
-                return this;
-            case float floatCriterion:
-                this.pending.Filters.Add(new QueryFilter(columnName, op, floatCriterion));
-                return this;
-            case IDictionary dictCriteria:
-                this.pending.Filters.Add(new QueryFilter(columnName, op, dictCriteria));
-                return this;
-            case IList listCriteria:
-                this.pending.Filters.Add(new QueryFilter(columnName, op, listCriteria));
-                return this;
-            case IntRange rangeCriteria:
-                this.pending.Filters.Add(new QueryFilter(columnName, op, rangeCriteria));
-                return this;
-            case FullTextSearchConfig fullTextSearchCriteria:
-                this.pending.Filters.Add(new QueryFilter(columnName, op, fullTextSearchCriteria));
-                return this;
-            case DateTime dtSearchCriteria:
-                this.pending.Filters.Add(new QueryFilter(columnName, op, dtSearchCriteria));
-                return this;
-            case DateTimeOffset dtoSearchCriteria:
-                this.pending.Filters.Add(new QueryFilter(columnName, op, dtoSearchCriteria));
-                return this;
-            default:
-                throw new PostgrestException(
-                    "Unknown criterion type, is it of type `string`, `int`, `long`, `float`, `List`, `DateTime`, `DateTimeOffset`, `Dictionary<string, object>`, `FullTextSearchConfig`, or `Range`?")
-                {
-                    Reason = FailureHint.Reason.InvalidArgument
-                };
-        }
+        this.pending.Filters.Add(FilterCriteria.For(columnName, op, criterion));
+        return this;
     }
 
     /// <inheritdoc />
@@ -190,16 +124,9 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     public IPostgrestTable<TModel> Not<TCriterion>(Expression<Func<TModel, object>> predicate, Operator op,
         TCriterion? criterion)
     {
-        var visitor = new SelectExpressionVisitor();
-        visitor.Visit(predicate);
+        var column = ModelColumns.Only(predicate);
 
-        if (visitor.Columns.Count == 0)
-            throw new ArgumentException("Expected predicate to return a reference to a Model column.");
-
-        if (visitor.Columns.Count > 1)
-            throw new ArgumentException("Only one column should be returned from the predicate.");
-
-        return this.Not(new QueryFilter(visitor.Columns.First(), op, criterion));
+        return this.Not(new QueryFilter(column, op, criterion));
     }
 
     /// <inheritdoc />
@@ -209,16 +136,9 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     public IPostgrestTable<TModel> Not<TCriterion>(Expression<Func<TModel, object>> predicate, Operator op,
         List<TCriterion> criteria)
     {
-        var visitor = new SelectExpressionVisitor();
-        visitor.Visit(predicate);
+        var column = ModelColumns.Only(predicate);
 
-        if (visitor.Columns.Count == 0)
-            throw new ArgumentException("Expected predicate to return a reference to a Model column.");
-
-        if (visitor.Columns.Count > 1)
-            throw new ArgumentException("Only one column should be returned from the predicate.");
-
-        return this.Not(new QueryFilter(visitor.Columns.First(), op, criteria.Cast<object>().ToList()));
+        return this.Not(new QueryFilter(column, op, criteria.Cast<object>().ToList()));
     }
 
     /// <inheritdoc />
@@ -228,16 +148,9 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     public IPostgrestTable<TModel> Not(Expression<Func<TModel, object>> predicate, Operator op,
         Dictionary<string, object> criteria)
     {
-        var visitor = new SelectExpressionVisitor();
-        visitor.Visit(predicate);
+        var column = ModelColumns.Only(predicate);
 
-        if (visitor.Columns.Count == 0)
-            throw new ArgumentException("Expected predicate to return a reference to a Model column.");
-
-        if (visitor.Columns.Count > 1)
-            throw new ArgumentException("Only one column should be returned from the predicate.");
-
-        return this.Not(new QueryFilter(visitor.Columns.First(), op, criteria));
+        return this.Not(new QueryFilter(column, op, criteria));
     }
 
 
@@ -260,22 +173,14 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     [ImplementedCapability("database.using_filters.match")]
     public IPostgrestTable<TModel> Match(TModel model)
     {
-        foreach (var kvp in model.PrimaryKey)
-        {
-            this.pending.Filters.Add(new QueryFilter(kvp.Key.ColumnName, Operator.Equals, kvp.Value));
-        }
-
+        this.pending.Filters.AddRange(FilterCriteria.ForPrimaryKey(model));
         return this;
     }
 
     /// <inheritdoc />
     public IPostgrestTable<TModel> Match(Dictionary<string, string> query)
     {
-        foreach (var param in query)
-        {
-            this.pending.Filters.Add(new QueryFilter(param.Key, Operator.Equals, param.Value));
-        }
-
+        this.pending.Filters.AddRange(FilterCriteria.ForEntries(query));
         return this;
     }
 
@@ -284,16 +189,9 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     public IPostgrestTable<TModel> Order(Expression<Func<TModel, object>> predicate, Ordering ordering,
         NullPosition nullPosition = NullPosition.First)
     {
-        var visitor = new SelectExpressionVisitor();
-        visitor.Visit(predicate);
+        var column = ModelColumns.Only(predicate);
 
-        if (visitor.Columns.Count == 0)
-            throw new ArgumentException("Expected predicate to return a reference to a Model column.");
-
-        if (visitor.Columns.Count > 1)
-            throw new ArgumentException("Only one column should be returned from the predicate.");
-
-        return this.Order(visitor.Columns.First(), ordering, nullPosition);
+        return this.Order(column, ordering, nullPosition);
     }
 
 
@@ -338,36 +236,15 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     }
 
     /// <inheritdoc />
-    public IPostgrestTable<TModel> Select(Expression<Func<TModel, object[]>> predicate)
-    {
-        var visitor = new SelectExpressionVisitor();
-        visitor.Visit(predicate);
-
-        if (visitor.Columns.Count == 0)
-            throw new ArgumentException(
-                "Unable to find column(s) to select from the given predicate, did you return an array of Model Properties?");
-
-        return this.Select(string.Join(",", visitor.Columns));
-    }
+    public IPostgrestTable<TModel> Select(Expression<Func<TModel, object[]>> predicate) =>
+        this.Select(string.Join(",", ModelColumns.Selected(predicate)));
 
     /// <inheritdoc />
     [ImplementedCapability("database.using_filters.eq")]
     public IPostgrestTable<TModel> Where(Expression<Func<TModel, bool>> predicate)
     {
-        var visitor = new WhereExpressionVisitor();
-        visitor.Visit(predicate);
-
-        if (visitor.ConstantValue == true)
-            return this;
-
-        if (visitor.ConstantValue == false)
-            throw new ArgumentException(
-                "The supplied predicate always evaluates to false, so no row would ever match. Evaluate the condition outside of `Where` and build the query conditionally instead.");
-
-        if (visitor.Filter == null)
-            throw new ArgumentException(
-                "Unable to parse the supplied predicate, did you return a predicate where each left hand of the condition is a Model property?");
-        this.pending.Filters.Add(visitor.Filter);
+        if (ModelColumns.Condition(predicate) is { } filter)
+            this.pending.Filters.Add(filter);
 
         return this;
     }
@@ -393,15 +270,8 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     /// <inheritdoc />
     public IPostgrestTable<TModel> OnConflict(Expression<Func<TModel, object>> predicate)
     {
-        var visitor = new SelectExpressionVisitor();
-        visitor.Visit(predicate);
-
-        if (visitor.Columns.Count == 0)
-            throw new ArgumentException("Expected predicate to return a reference to a Model column.");
-
-        if (visitor.Columns.Count > 1)
-            throw new ArgumentException("Only one column should be returned from the predicate.");
-        this.OnConflict(visitor.Columns.First());
+        var column = ModelColumns.Only(predicate);
+        this.OnConflict(column);
 
         return this;
     }
@@ -620,11 +490,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         var request = this.Send(this.method, null, headers, cancellationToken);
         this.Clear();
 
-        var response = await request;
-        var countStr = response.ResponseMessage?.Content.Headers.GetValues("Content-Range").FirstOrDefault();
-
-        // Returns X-Y/COUNT [0-3/4]
-        return int.Parse(countStr?.Split('/')[1] ?? throw new InvalidOperationException());
+        return ContentRange.TotalOf(await request);
     }
 
 
@@ -639,16 +505,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         var request = this.Send<TModel>(this.method, null, null, cancellationToken);
         this.Clear();
 
-        var result = await request;
-
-        if (result.Models.Count > 1)
-            throw new PostgrestException($"The query matched {result.Models.Count} rows when at most one was expected.")
-            {
-                Response = result.ResponseMessage,
-                StatusCode = (int) HttpStatusCode.NotAcceptable
-            };
-
-        return result.Models.FirstOrDefault();
+        return SingleRow.AtMostOneOf(await request);
     }
 
     /// <inheritdoc />
@@ -659,18 +516,8 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         this.pending.Representation = this.pending.Representation.AsSingleObject();
         var request = this.Send<TModel>(this.method, null, null, cancellationToken);
         this.Clear();
-        return OnlyRowOf(await request.ConfigureAwait(false));
+        return SingleRow.ExactlyOneOf(await request.ConfigureAwait(false));
     }
-
-    private static TModel OnlyRowOf(ModeledResponse<TModel> response) =>
-        response.Models.Count == 1
-            ? response.Models[0]
-            : throw new PostgrestException($"The query matched {response.Models.Count} rows when exactly one was expected.")
-            {
-                Response = response.ResponseMessage,
-                StatusCode = (int) HttpStatusCode.NotAcceptable,
-                Reason = FailureHint.Reason.UnexpectedRowCount
-            };
 
     /// <inheritdoc />
     [ImplementedCapability("database.using_modifiers.format_csv")]

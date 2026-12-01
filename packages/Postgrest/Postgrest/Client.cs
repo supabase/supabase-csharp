@@ -5,6 +5,8 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Supabase.Core.Attributes;
 using Supabase.Core.Extensions;
+using Supabase.Postgrest.CallFunction;
+using Supabase.Postgrest.Common;
 using Supabase.Postgrest.Interfaces;
 using Supabase.Postgrest.Models;
 using Supabase.Postgrest.Responses;
@@ -104,6 +106,13 @@ public class Client : IPostgrestClient
 
 
     /// <inheritdoc />
+    [ImplementedCapability("database.query.rpc")]
+    public IPostgrestFunctionCall<TModel> CallFunction<TModel>(string functionName, object? parameters = null)
+        where TModel : BaseModel, new() =>
+        new FunctionCall<TModel>(FunctionName.Of(functionName), parameters, this.BaseUrl, this.httpClient,
+            SerializerSettings(this.Options), this.Options, this.GetHeaders);
+
+    /// <inheritdoc />
     public async Task<TModeledResponse?> Rpc<TModeledResponse>(string procedureName, object? parameters = null)
     {
         var response = await this.Invoke(procedureName, parameters, PostgrestCall.ToTypedFunction(procedureName));
@@ -125,10 +134,7 @@ public class Client : IPostgrestClient
         var serializerSettings = SerializerSettings(this.Options);
 
         // Prepare parameters
-        Dictionary<string, object>? data = null;
-        if (parameters != null)
-            data = JsonSerializer.Deserialize<Dictionary<string, object>>(
-                JsonSerializer.Serialize(parameters, serializerSettings), PostgrestSerializerOptions.Passthrough);
+        var data = FunctionArguments.From(parameters, serializerSettings);
 
         // Prepare headers
         var headers = Helpers.PrepareRequestHeaders(HttpMethod.Post,
