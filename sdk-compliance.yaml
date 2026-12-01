@@ -381,10 +381,9 @@ features:
       - Client.From
       - Client.Table
   database.query.rpc:
-    status: partially_implemented
-    note: "Invocation works (typed + untyped) but Rpc is terminal — no post-filtering/transform chaining on the result like JS rpc()."
+    status: implemented
     symbols:
-      - Client.Rpc
+      - Client.CallFunction
   database.query.schema_selection:
     status: partially_implemented
     note: "Schema is set once at construction (ClientOptions.Schema); no per-query schema switch like JS client.schema(name)."
