@@ -470,6 +470,10 @@ features:
     status: implemented
     symbols:
       - Constants.Operator.Is
+  database.using_filters.is_distinct:
+    status: implemented
+    symbols:
+      - Constants.Operator.IsDistinct
   database.using_filters.like:
     status: implemented
     symbols:
