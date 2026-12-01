@@ -20,6 +20,7 @@ using Supabase.Postgrest.LimitAffectedRows;
 using Supabase.Postgrest.Linq;
 using Supabase.Postgrest.Models;
 using Supabase.Postgrest.Responses;
+using Supabase.Postgrest.RetryTransientFailures;
 using static Supabase.Postgrest.Constants;
 
 namespace Supabase.Postgrest;
@@ -61,6 +62,8 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     private AffectedRowsLimit? affectedRowsLimit;
 
     private bool dryRun;
+
+    private AutoRetry? requestedRetry;
 
     #endregion
 
@@ -337,6 +340,15 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     public IPostgrestTable<TModel> DryRun()
     {
         this.dryRun = true;
+        return this;
+    }
+
+
+    /// <inheritdoc />
+    [ImplementedCapability("database.configuration.auto_retry")]
+    public IPostgrestTable<TModel> Retry(AutoRetry autoRetry)
+    {
+        this.requestedRetry = autoRetry;
         return this;
     }
 
@@ -676,6 +688,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         this.onConflict = null;
         this.affectedRowsLimit = null;
         this.dryRun = false;
+        this.requestedRetry = null;
     }
 
 
@@ -729,7 +742,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
             $"Data:\n\t{JsonSerializer.Serialize(preparedData, PostgrestSerializerOptions.Passthrough)}");
 
         var call = PostgrestCall.OnTable(PostgrestInstrumentation.ResolveOperation(method, isInsert, isUpdate, isUpsert), this.TableName);
-        return Helpers.MakeRequestAsync(this.options, this.httpClient, method, call, url, this.serializerSettings, preparedData, requestHeaders,
+        return Helpers.MakeRequestAsync(this.options, this.httpClient, method, call, this.requestedRetry, url, this.serializerSettings, preparedData, requestHeaders,
             cancellationToken);
     }
 
@@ -761,7 +774,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
             $"Data:\n\t{JsonSerializer.Serialize(preparedData, PostgrestSerializerOptions.Passthrough)}");
 
         var call = PostgrestCall.OnTable(PostgrestInstrumentation.ResolveOperation(method, isInsert, isUpdate, isUpsert), this.TableName);
-        return Helpers.MakeRequestAsync<TU>(this.options, this.httpClient, method, call, url, this.serializerSettings, preparedData, requestHeaders, this.GetHeaders, cancellationToken);
+        return Helpers.MakeRequestAsync<TU>(this.options, this.httpClient, method, call, this.requestedRetry, url, this.serializerSettings, preparedData, requestHeaders, this.GetHeaders, cancellationToken);
     }
 
     private void RequestRollbackOnDryRun(Dictionary<string, string> headers)

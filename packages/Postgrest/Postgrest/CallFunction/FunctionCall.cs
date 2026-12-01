@@ -171,14 +171,14 @@ internal sealed class FunctionCall<TModel> : IPostgrestFunctionCall<TModel> wher
         CancellationToken cancellationToken)
     {
         var request = this.Prepare(headers);
-        return Helpers.MakeRequestAsync<TModel>(this.options, this.httpClient, HttpMethod.Post, request.Call,
+        return Helpers.MakeRequestAsync<TModel>(this.options, this.httpClient, HttpMethod.Post, request.Call, null,
             request.Url, this.serializerSettings, request.Data, request.Headers, this.getHeaders, cancellationToken);
     }
 
     private Task<BaseResponse> Send(Dictionary<string, string>? headers, CancellationToken cancellationToken)
     {
         var request = this.Prepare(headers);
-        return Helpers.MakeRequestAsync(this.options, this.httpClient, HttpMethod.Post, request.Call, request.Url,
+        return Helpers.MakeRequestAsync(this.options, this.httpClient, HttpMethod.Post, request.Call, null, request.Url,
             this.serializerSettings, request.Data, request.Headers, cancellationToken);
     }
 

@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using Core.Tests.Support;
 using FluentAssertions;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -119,6 +120,99 @@ public class RetryExecutorTests
         clock.Advance(TimeSpan.FromHours(1) - TimeSpan.FromTicks(1));
         handler.CallCount.Should().Be(1, "the retry waits the full backoff on the supplied clock");
     }
+
+    [TestMethod]
+    public async Task SendAsync_ShouldCountEachRetryInAHeader_GivenARuleThatCountsRetries()
+    {
+        var sent = new List<string?>();
+        var handler = new StubHandler(request =>
+        {
+            sent.Add(request.Headers.TryGetValues("X-Retry-Count", out var values) ? string.Join(",", values) : null);
+            return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+        });
+        using var client = new HttpClient(handler);
+        await SendWith(client, CountingRule);
+        sent.Should().Equal([null, "1", "2"], "the n-th retry carries X-Retry-Count: n and the first attempt none");
+    }
+
+    [TestMethod]
+    public async Task SendAsync_ShouldNotCountRetries_GivenACallersPolicy()
+    {
+        var sent = new List<bool>();
+        var handler = new StubHandler(request =>
+        {
+            sent.Add(request.Headers.Contains("X-Retry-Count"));
+            return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+        });
+        using var client = new HttpClient(handler);
+        await RetryExecutor.SendAsync(client, Get, Fast);
+        sent.Should().OnlyContain(counted => !counted, "only a rule that counts retries adds the header");
+    }
+
+    [TestMethod]
+    public async Task SendAsync_ShouldRetryATimedOutAttempt_GivenARuleThatRetriesThem()
+    {
+        var attempts = 0;
+        var handler = new StubHandler(_ => ++attempts == 1 ? throw new TaskCanceledException("HttpClient.Timeout elapsed") : new HttpResponseMessage(HttpStatusCode.OK));
+        using var client = new HttpClient(handler);
+        (await SendWith(client, CountingRule)).StatusCode.Should().Be(HttpStatusCode.OK, "an attempt the HTTP client timed out is transient");
+    }
+
+    [TestMethod]
+    public async Task SendAsync_ShouldRethrowTheTimeout_GivenTimedOutAttemptsExhaustTheRule()
+    {
+        var handler = new StubHandler(_ => throw new TaskCanceledException("HttpClient.Timeout elapsed"));
+        using var client = new HttpClient(handler);
+        var act = () => SendWith(client, CountingRule);
+        await act.Should().ThrowAsync<TaskCanceledException>();
+        handler.CallCount.Should().Be(CountingRule.MaxRetries + 1);
+    }
+
+    [TestMethod]
+    public async Task SendAsync_ShouldNotRetryATimedOutAttempt_GivenACallersPolicy()
+    {
+        var handler = new StubHandler(_ => throw new TaskCanceledException("HttpClient.Timeout elapsed"));
+        using var client = new HttpClient(handler);
+        var act = () => RetryExecutor.SendAsync(client, Get, Fast);
+        await act.Should().ThrowAsync<TaskCanceledException>();
+        handler.CallCount.Should().Be(1, "a caller's policy retries transport failures only, as before");
+    }
+
+    [TestMethod]
+    public async Task SendAsync_ShouldNotRetry_GivenTheCallerCancelledTheAttempt()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var handler = new StubHandler(_ =>
+        {
+            cancellation.Cancel();
+            throw new TaskCanceledException();
+        });
+        using var client = new HttpClient(handler);
+        var act = () => RetryExecutor.SendAsync(client, Get, CountingRule, TracePropagation.Enabled, null, new FakeTimeProvider(), HttpCompletionOption.ResponseContentRead, cancellation.Token);
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        handler.CallCount.Should().Be(1, "a cancellation is surfaced at once, never retried");
+    }
+
+    [TestMethod]
+    public void SendAsync_ShouldCompleteARetry_GivenTheAttemptCompletedOnTheCallersBlockedContext()
+    {
+        var responses = new Queue<HttpStatusCode>([HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK]);
+        using var client = new HttpClient(new StubHandler(_ => new HttpResponseMessage(responses.Dequeue())));
+        var rule = CountingRule with { BaseDelay = TimeSpan.FromMilliseconds(1), MaxDelay = TimeSpan.FromMilliseconds(1) };
+        BlockingCaller.Completes(() => SendWith(client, rule))
+            .Should().BeTrue("the backoff never resumes on the caller's synchronization context, even when the attempt completed on it");
+    }
+
+    private static readonly RetryRule CountingRule = new()
+    {
+        MaxRetries = 2,
+        RetryableStatusCodes = new HashSet<int> { 503 },
+        CountsRetries = true,
+        RetriesTimedOutAttempts = true
+    };
+
+    private static Task<HttpResponseMessage> SendWith(HttpClient client, RetryRule rule) =>
+        RetryExecutor.SendAsync(client, Get, rule, TracePropagation.Enabled, null, TimeProvider.System, HttpCompletionOption.ResponseContentRead, CancellationToken.None);
 
     private static RetryOptions OneRetryAfter(TimeSpan backoff) => new() { MaxRetries = 1, BaseDelay = backoff, MaxDelay = backoff, UseJitter = false };
 

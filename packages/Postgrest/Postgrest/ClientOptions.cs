@@ -7,6 +7,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Attributes;
 using Supabase.Core.Http;
+using Supabase.Postgrest.Interfaces;
+using Supabase.Postgrest.RetryTransientFailures;
 #pragma warning disable CS1591
 namespace Supabase.Postgrest;
 
@@ -42,8 +44,32 @@ public class ClientOptions
 
     public Dictionary<string, string> QueryParams { get; set; } = new Dictionary<string, string>();
 
-    /// <summary>Retry policy applied to each request. Default (<see cref="RetryOptions.MaxRetries"/> 0) sends once, unretried.</summary>
-    public RetryOptions Retry { get; set; } = new RetryOptions();
+    /// <summary>
+    /// Whether reads that fail transiently are sent again. Defaults to <see cref="RetryTransientFailures.AutoRetry.Enabled"/>:
+    /// a <c>GET</c> or <c>HEAD</c> that fails with a network error, a timed-out attempt, or status 503 or 520 gets up to three
+    /// retries, each carrying <c>X-Retry-Count</c>. Writes are never sent twice. <see cref="IPostgrestTable{TModel}.Retry"/>
+    /// overrides it for one request.
+    /// </summary>
+    /// <example>
+    /// <code><![CDATA[
+    /// var client = new Client(restUrl, new ClientOptions { AutoRetry = AutoRetry.Disabled });
+    /// ]]></code>
+    /// </example>
+    [ImplementedCapability("database.configuration.auto_retry")]
+    public AutoRetry AutoRetry { get; set; } = AutoRetry.Enabled;
+
+    /// <summary>
+    /// Retry policy applied to each request, writes included. Default (<see cref="RetryOptions.MaxRetries"/> 0) leaves retries
+    /// to <see cref="AutoRetry"/>; a policy that allows a retry replaces that rule unless retries are disabled.
+    /// </summary>
+    [Obsolete("Retries follow a fixed rule that never sends a write twice. Favor AutoRetry instead. This member will be removed in v9.")]
+    public RetryOptions Retry
+    {
+        get => this.LegacyRetry;
+        set => this.LegacyRetry = value;
+    }
+
+    internal RetryOptions LegacyRetry { get; set; } = new RetryOptions();
 
     /// <summary>
     /// Whether the SDK adds trace context (<c>traceparent</c>, <c>tracestate</c>, <c>baggage</c>) to each

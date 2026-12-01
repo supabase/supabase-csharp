@@ -10,6 +10,7 @@ using Supabase.Postgrest.Explain;
 using Supabase.Postgrest.GetGeoJson;
 using Supabase.Postgrest.Models;
 using Supabase.Postgrest.Responses;
+using Supabase.Postgrest.RetryTransientFailures;
 
 namespace Supabase.Postgrest.Interfaces;
 
@@ -634,6 +635,23 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// ]]></code>
     /// </example>
     IPostgrestTable<TModel> DryRun();
+
+    /// <summary>
+    /// Overrides <see cref="ClientOptions.AutoRetry"/> for the next request, in either direction.
+    /// <see cref="AutoRetry.Enabled"/> retries a read that fails transiently, even on a client that disabled retries.
+    /// <see cref="AutoRetry.Disabled"/> sends the request once, whatever the client's retry settings.
+    /// </summary>
+    /// <remarks>
+    /// Only a <c>GET</c> or <c>HEAD</c>, such as <see cref="Get"/>, <see cref="Single"/> or <see cref="Count"/>, is ever retried:
+    /// a write is sent once even when retries are enabled. Applies only to the next request, whatever its terminal.
+    /// </remarks>
+    /// <param name="autoRetry">Whether the next request is retried after a transient failure.</param>
+    /// <example>
+    /// <code><![CDATA[
+    /// var movies = await client.Table<Movie>().Retry(AutoRetry.Disabled).Get();
+    /// ]]></code>
+    /// </example>
+    IPostgrestTable<TModel> Retry(AutoRetry autoRetry);
 
     /// <summary>
     /// Leaves null values out of the returned rows. Needs PostgREST 11.2 or later.

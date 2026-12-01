@@ -5,6 +5,7 @@ using FluentAssertions.Execution;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.Core.Http;
+using Supabase.Postgrest.RetryTransientFailures;
 using static Supabase.Gotrue.Constants;
 using static Supabase.StatelessClient;
 
@@ -74,6 +75,12 @@ public class StatelessClientTests
     }
 
     [TestMethod]
+    public void GetRestOptions_ShouldForwardPostgrestAutoRetry_GivenRetriesDisabled() =>
+        GetRestOptions("my-key", new Supabase.SupabaseOptions { PostgrestAutoRetry = AutoRetry.Disabled })
+            .AutoRetry.Should().Be(AutoRetry.Disabled, "the retry switch must reach the Postgrest client");
+
+    [TestMethod]
+    [Obsolete("Pins the obsolete SupabaseOptions.PostgrestRetry until it is removed in v9.")]
     public void GetRestOptions_ShouldForwardPostgrestRetry_GivenCustomRetryOptions()
     {
         var retry = new RetryOptions { MaxRetries = 2, BaseDelay = TimeSpan.FromMilliseconds(5) };

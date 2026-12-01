@@ -6,8 +6,8 @@ using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase;
-using Supabase.Core.Http;
 using Supabase.Extensions.DependencyInjection;
+using Supabase.Postgrest.RetryTransientFailures;
 
 namespace DependencyInjection.Tests;
 
@@ -83,18 +83,17 @@ public class SupabaseServiceCollectionExtensionsTests
     public void AddSupabase_ShouldApplyConfigureOptions_ButOverwriteAnyHttpClientItSets()
     {
         var callerSuppliedClient = new HttpClient();
-        var retry = new RetryOptions { MaxRetries = 4 };
         var services = new ServiceCollection();
         services.AddSupabase(SupabaseUrl, SupabaseKey, options =>
         {
-            options.PostgrestRetry = retry;
+            options.PostgrestAutoRetry = AutoRetry.Disabled;
             options.HttpClient = callerSuppliedClient;
         });
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
         var client = scope.ServiceProvider.GetRequiredService<Client>();
 
-        client.Postgrest.Options.Retry.Should().BeSameAs(retry, "plain configuration must reach the sub-clients unchanged");
+        client.Postgrest.Options.AutoRetry.Should().Be(AutoRetry.Disabled, "plain configuration must reach the sub-clients unchanged");
         client.Postgrest.Options.HttpClient.Should().NotBeSameAs(callerSuppliedClient,
             "AddSupabase must supply the factory-pooled client even if configureOptions set one directly — that overwrite is documented on the method");
     }
