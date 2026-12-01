@@ -929,6 +929,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
 
                 break;
             case Operator.LikeAny:
+            case Operator.LikeAll:
             case Operator.ILikeAny:
                 if (filter is { Criteria: IList patterns, Property: not null })
                 {
