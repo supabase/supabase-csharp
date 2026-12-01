@@ -326,7 +326,6 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
         new SupabaseTable<TModel>(this.Postgrest, this.Realtime);
 
     /// <inheritdoc />
-    [PartialCapability("database.query.rpc", "Invocation works (typed + untyped) but Rpc is terminal — no post-filtering/transform chaining on the result like JS rpc().")]
     public Task<BaseResponse> Rpc(string procedureName, object? parameters) => this.postgrest.Rpc(procedureName, parameters);
 
     /// <inheritdoc />

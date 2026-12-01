@@ -125,4 +125,33 @@ public class PendingQueryUrlTests
         table.Clear();
         Parameter(table, "order").Should().BeNull();
     }
+
+    [TestMethod]
+    public void Filter_ShouldFilterOnTheModelColumn_GivenAnExpression() =>
+        Parameter(this.client.Table<User>().Filter(user => user.Username!, Operator.Equals, "supabot"), "username")
+            .Should().Be("eq.supabot");
+
+    [TestMethod]
+    public void Not_ShouldNegateOnTheModelColumn_GivenAnExpression() =>
+        Parameter(this.client.Table<User>().Not(user => user.Username!, Operator.Equals, "supabot"), "username")
+            .Should().Be("not.eq.supabot");
+
+    [TestMethod]
+    public void Not_ShouldNegateAListOnTheModelColumn_GivenAnExpression() =>
+        Parameter(this.client.Table<User>().Not(user => user.Username!, Operator.In, new List<string> { "a", "b" }),
+            "username").Should().Be("not.in.(\"a\",\"b\")");
+
+    [TestMethod]
+    public void Not_ShouldNegateADictionaryOnTheModelColumn_GivenAnExpression() =>
+        Parameter(this.client.Table<User>().Not(user => user.Data!, Operator.Contains,
+            new Dictionary<string, object> { { "bar", 1 } }), "data").Should().Be("not.cs.{\"bar\":1}");
+
+    [TestMethod]
+    public void OnConflict_ShouldNameTheModelColumn_GivenAnExpression() =>
+        Parameter(this.client.Table<User>().OnConflict(user => user.Username!), "on_conflict").Should().Be("username");
+
+    [TestMethod]
+    public void Order_ShouldOrderOnTheModelColumn_GivenAnExpression() =>
+        Parameter(this.client.Table<User>().Order(user => user.Username!, Ordering.Ascending), "order")
+            .Should().Be("username.asc.nullsfirst");
 }
