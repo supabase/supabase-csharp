@@ -109,6 +109,14 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     }
 
     /// <inheritdoc />
+    [ImplementedCapability("database.using_filters.raw")]
+    public IPostgrestTable<TModel> Filter(string columnName, string op, string criterion)
+    {
+        this.pending.AddRawFilter(columnName, op, criterion);
+        return this;
+    }
+
+    /// <inheritdoc />
     [ImplementedCapability("database.using_filters.not")]
     [ImplementedCapability("database.using_filters.not_in", "Composed via the Not(column, Operator.In, list) overload.")]
     public IPostgrestTable<TModel> Not(IPostgrestQueryFilter filter)
