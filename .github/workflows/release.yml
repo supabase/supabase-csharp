@@ -8,6 +8,7 @@ on:
 
 jobs:
   release-please:
+    name: Prepare release
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -35,7 +36,7 @@ jobs:
   publish:
     needs: release-please
     if: ${{ github.repository_owner == 'supabase' && (needs.release-please.outputs.releases_created == 'true'|| github.event_name == 'workflow_dispatch') }}
-    name: publish the tested packages
+    name: Publish tested packages
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -52,7 +53,7 @@ jobs:
         uses: lewagon/wait-on-check-action@v1.9.1
         with:
           ref: ${{ github.sha }}
-          check-name: build-and-test
+          check-name: Waiting for the test suite to finish
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           wait-interval: 10
 
@@ -95,7 +96,7 @@ jobs:
   mark-api-shipped:
     needs: [release-please, publish]
     if: ${{ github.repository_owner == 'supabase' && (needs.release-please.outputs.releases_created == 'true'|| github.event_name == 'workflow_dispatch') }}
-    name: mark public API shipped
+    name: Mark public API shipped
     runs-on: ubuntu-latest
     permissions:
       contents: write

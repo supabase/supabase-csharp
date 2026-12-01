@@ -11,6 +11,7 @@ concurrency:
 
 jobs:
   changes:
+    name: Identify changes
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -26,6 +27,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
 
   mutation:
+    name: Mutation testing
     needs: changes
     if: needs.changes.outputs.csharp == 'true'
     runs-on: ubuntu-latest
