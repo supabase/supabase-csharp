@@ -1161,6 +1161,19 @@ public class Api : IGotrueApi<User, Session>
     }
 
     /// <summary>
+    /// Generates a new Session given only a user's refresh token.
+    /// </summary>
+    public Task<Session?> RefreshAccessToken(string refreshToken)
+    {
+        var data = new Dictionary<string, string>
+        {
+            { "refresh_token", refreshToken }
+        };
+
+        return this.MakeRequestAsync<Session>(HttpMethod.Post, $"{this.Url}/token?grant_type=refresh_token", data, this.Headers);
+    }
+
+    /// <summary>
     /// Resends a confirmation code to a user's email or phone.
     /// </summary>
     /// <param name="resendParameters"></param>

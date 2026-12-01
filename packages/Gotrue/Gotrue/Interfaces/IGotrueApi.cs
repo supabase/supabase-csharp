@@ -41,6 +41,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     Task<BaseResponse> InviteUserByEmail(string email, string jwt, InviteUserByEmailOptions? options = null);
     Task<UserList<TUser>?> ListUsers(string jwt, string? filter = null, string? sortBy = null, SortOrder sortOrder = SortOrder.Descending, int? page = null, int? perPage = null);
     Task<TSession?> RefreshAccessToken(string accessToken, string refreshToken);
+    Task<TSession?> RefreshAccessToken(string refreshToken);
     Task<BaseResponse> ResetPasswordForEmail(string email);
     Task<ResetPasswordForEmailState> ResetPasswordForEmail(ResetPasswordForEmailOptions options);
     Task<BaseResponse> SendMagicLinkEmail(string email, SignInOptions? options = null);
