@@ -335,6 +335,10 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
     public async Task<Session?> RefreshToken(string accessToken, string refreshToken, StatelessClientOptions options) =>
         await this.GetApi(options).RefreshAccessToken(accessToken, refreshToken);
 
+    /// <inheritdoc />
+    public async Task<Session?> RefreshToken(string refreshToken, StatelessClientOptions options) =>
+        await this.GetApi(options).RefreshAccessToken(refreshToken).ConfigureAwait(false);
+
     /// <summary>
     ///     Class representation options available to the <see cref="Client" />.
     /// </summary>
