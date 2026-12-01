@@ -54,6 +54,11 @@ public abstract class RequestApprovalFixture : VerifyBase
         HttpUtility.ParseQueryString(new Uri(this.server.LogEntries.Should().ContainSingle("the SDK should emit exactly one request")
             .Which.RequestMessage!.Url!).Query);
 
+    /// <summary>The value of a header on the single request the SDK emitted.</summary>
+    protected string EmittedRequestHeader(string name) =>
+        this.server.LogEntries.Should().ContainSingle("the SDK should emit exactly one request")
+            .Which.RequestMessage!.Headers![name][0];
+
     /// <summary>The <c>Prefer</c> header of each request the SDK emitted, in order.</summary>
     protected IEnumerable<string> EmittedPreferHeaders =>
         this.server.LogEntries.Select(entry => entry.RequestMessage!.Headers!["Prefer"][0]);

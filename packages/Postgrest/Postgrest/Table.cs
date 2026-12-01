@@ -5,9 +5,7 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Net;
 using System.Net.Http;
-using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
@@ -54,28 +52,14 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
 
     #region Pending Query State
 
-    private string? columnQuery;
-
-    private readonly List<IPostgrestQueryFilter> filters = new();
-    private readonly List<QueryOrderer> orderers = new();
+    private readonly PendingQuery pending = new();
     private readonly List<string> columns = new();
 
     private readonly Dictionary<object, object?> setData = new();
 
     private readonly List<ReferenceAttribute> references = new();
 
-    private int rangeFrom = int.MinValue;
-    private int rangeTo = int.MinValue;
-
-    private int limit = int.MinValue;
-    private string? limitForeignKey;
-
-    private int offset = int.MinValue;
-    private string? offsetForeignKey;
-
     private string? onConflict;
-
-    private RowRepresentation representation = RowRepresentation.Default;
 
     private AffectedRowsLimit? affectedRowsLimit;
 
@@ -137,11 +121,11 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
                 {
                     case Operator.Equals:
                     case Operator.Is:
-                        this.filters.Add(new QueryFilter(columnName, Operator.Is, QueryFilter.NullVal));
+                        this.pending.Filters.Add(new QueryFilter(columnName, Operator.Is, QueryFilter.NullVal));
                         break;
                     case Operator.Not:
                     case Operator.NotEqual:
-                        this.filters.Add(new QueryFilter(columnName, Operator.Not,
+                        this.pending.Filters.Add(new QueryFilter(columnName, Operator.Not,
                             new QueryFilter(columnName, Operator.Is, QueryFilter.NullVal)));
                         break;
                     default:
@@ -152,34 +136,34 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
 
                 return this;
             case string stringCriterion:
-                this.filters.Add(new QueryFilter(columnName, op, stringCriterion));
+                this.pending.Filters.Add(new QueryFilter(columnName, op, stringCriterion));
                 return this;
             case int intCriterion:
-                this.filters.Add(new QueryFilter(columnName, op, intCriterion));
+                this.pending.Filters.Add(new QueryFilter(columnName, op, intCriterion));
                 return this;
             case long longCriterion:
-                this.filters.Add(new QueryFilter(columnName, op, longCriterion));
+                this.pending.Filters.Add(new QueryFilter(columnName, op, longCriterion));
                 return this;
             case float floatCriterion:
-                this.filters.Add(new QueryFilter(columnName, op, floatCriterion));
+                this.pending.Filters.Add(new QueryFilter(columnName, op, floatCriterion));
                 return this;
             case IDictionary dictCriteria:
-                this.filters.Add(new QueryFilter(columnName, op, dictCriteria));
+                this.pending.Filters.Add(new QueryFilter(columnName, op, dictCriteria));
                 return this;
             case IList listCriteria:
-                this.filters.Add(new QueryFilter(columnName, op, listCriteria));
+                this.pending.Filters.Add(new QueryFilter(columnName, op, listCriteria));
                 return this;
             case IntRange rangeCriteria:
-                this.filters.Add(new QueryFilter(columnName, op, rangeCriteria));
+                this.pending.Filters.Add(new QueryFilter(columnName, op, rangeCriteria));
                 return this;
             case FullTextSearchConfig fullTextSearchCriteria:
-                this.filters.Add(new QueryFilter(columnName, op, fullTextSearchCriteria));
+                this.pending.Filters.Add(new QueryFilter(columnName, op, fullTextSearchCriteria));
                 return this;
             case DateTime dtSearchCriteria:
-                this.filters.Add(new QueryFilter(columnName, op, dtSearchCriteria));
+                this.pending.Filters.Add(new QueryFilter(columnName, op, dtSearchCriteria));
                 return this;
             case DateTimeOffset dtoSearchCriteria:
-                this.filters.Add(new QueryFilter(columnName, op, dtoSearchCriteria));
+                this.pending.Filters.Add(new QueryFilter(columnName, op, dtoSearchCriteria));
                 return this;
             default:
                 throw new PostgrestException(
@@ -195,7 +179,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     [ImplementedCapability("database.using_filters.not_in", "Composed via the Not(column, Operator.In, list) overload.")]
     public IPostgrestTable<TModel> Not(IPostgrestQueryFilter filter)
     {
-        this.filters.Add(new QueryFilter(Operator.Not, filter));
+        this.pending.Filters.Add(new QueryFilter(Operator.Not, filter));
         return this;
     }
 
@@ -260,7 +244,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     /// <inheritdoc />
     public IPostgrestTable<TModel> And(List<IPostgrestQueryFilter> filters)
     {
-        this.filters.Add(new QueryFilter(Operator.And, filters));
+        this.pending.Filters.Add(new QueryFilter(Operator.And, filters));
         return this;
     }
 
@@ -268,7 +252,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     [ImplementedCapability("database.using_filters.or")]
     public IPostgrestTable<TModel> Or(List<IPostgrestQueryFilter> filters)
     {
-        this.filters.Add(new QueryFilter(Operator.Or, filters));
+        this.pending.Filters.Add(new QueryFilter(Operator.Or, filters));
         return this;
     }
 
@@ -278,7 +262,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     {
         foreach (var kvp in model.PrimaryKey)
         {
-            this.filters.Add(new QueryFilter(kvp.Key.ColumnName, Operator.Equals, kvp.Value));
+            this.pending.Filters.Add(new QueryFilter(kvp.Key.ColumnName, Operator.Equals, kvp.Value));
         }
 
         return this;
@@ -289,7 +273,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     {
         foreach (var param in query)
         {
-            this.filters.Add(new QueryFilter(param.Key, Operator.Equals, param.Value));
+            this.pending.Filters.Add(new QueryFilter(param.Key, Operator.Equals, param.Value));
         }
 
         return this;
@@ -316,7 +300,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     /// <inheritdoc />
     public IPostgrestTable<TModel> Order(string column, Ordering ordering, NullPosition nullPosition = NullPosition.First)
     {
-        this.orderers.Add(new QueryOrderer(null, column, ordering, nullPosition));
+        this.pending.Orderers.Add(new QueryOrderer(null, column, ordering, nullPosition));
         return this;
     }
 
@@ -324,7 +308,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     public IPostgrestTable<TModel> Order(string foreignTable, string column, Ordering ordering,
         NullPosition nullPosition = NullPosition.First)
     {
-        this.orderers.Add(new QueryOrderer(foreignTable, column, ordering, nullPosition));
+        this.pending.Orderers.Add(new QueryOrderer(foreignTable, column, ordering, nullPosition));
         return this;
     }
 
@@ -332,15 +316,14 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     [ImplementedCapability("database.using_modifiers.range")]
     public IPostgrestTable<TModel> Range(int from)
     {
-        this.rangeFrom = from;
+        this.pending.Window = this.pending.Window.RangeStartingAt(from);
         return this;
     }
 
     /// <inheritdoc />
     public IPostgrestTable<TModel> Range(int from, int to)
     {
-        this.rangeFrom = from;
-        this.rangeTo = to;
+        this.pending.Window = this.pending.Window.RangeBetween(from, to);
         return this;
     }
 
@@ -350,7 +333,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     public IPostgrestTable<TModel> Select(string columnQuery)
     {
         this.method = HttpMethod.Get;
-        this.columnQuery = columnQuery;
+        this.pending.ColumnQuery = columnQuery;
         return this;
     }
 
@@ -384,7 +367,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         if (visitor.Filter == null)
             throw new ArgumentException(
                 "Unable to parse the supplied predicate, did you return a predicate where each left hand of the condition is a Model property?");
-        this.filters.Add(visitor.Filter);
+        this.pending.Filters.Add(visitor.Filter);
 
         return this;
     }
@@ -394,8 +377,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     [ImplementedCapability("database.using_modifiers.limit")]
     public IPostgrestTable<TModel> Limit(int limit, string? foreignTableName = null)
     {
-        this.limit = limit;
-        this.limitForeignKey = foreignTableName;
+        this.pending.Window = this.pending.Window.LimitedTo(limit, foreignTableName);
         return this;
     }
 
@@ -451,8 +433,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     [ImplementedCapability("database.using_modifiers.limit")]
     public IPostgrestTable<TModel> Offset(int offset, string? foreignTableName = null)
     {
-        this.offset = offset;
-        this.offsetForeignKey = foreignTableName;
+        this.pending.Window = this.pending.Window.StartingAfter(offset, foreignTableName);
         return this;
     }
 
@@ -479,7 +460,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     [ImplementedCapability("database.using_modifiers.strip_nulls")]
     public IPostgrestTable<TModel> StripNulls()
     {
-        this.representation = this.representation.WithNullsStripped();
+        this.pending.Representation = this.pending.Representation.WithNullsStripped();
         return this;
     }
 
@@ -675,7 +656,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     public async Task<TModel> SingleOrThrowAsync(CancellationToken cancellationToken = default)
     {
         this.method = HttpMethod.Get;
-        this.representation = this.representation.AsSingleObject();
+        this.pending.Representation = this.pending.Representation.AsSingleObject();
         var request = this.Send<TModel>(this.method, null, null, cancellationToken);
         this.Clear();
         return OnlyRowOf(await request.ConfigureAwait(false));
@@ -696,7 +677,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     public async Task<string> GetCsvAsync(CancellationToken cancellationToken = default)
     {
         this.method = HttpMethod.Get;
-        this.representation = this.representation.AsCsv();
+        this.pending.Representation = this.pending.Representation.AsCsv();
         var request = this.Send(this.method, null, null, cancellationToken);
         this.Clear();
         return (await request.ConfigureAwait(false)).Content!;
@@ -707,7 +688,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     public async Task<GeoJsonFeatureCollection<TModel>> GetGeoJsonAsync(CancellationToken cancellationToken = default)
     {
         this.method = HttpMethod.Get;
-        this.representation = this.representation.AsGeoJson();
+        this.pending.Representation = this.pending.Representation.AsGeoJson();
         var request = this.Send(this.method, null, null, cancellationToken);
         this.Clear();
         var collection = Helpers.DeserializeBody<GeoJsonFeatureCollection<TModel>>(await request.ConfigureAwait(false), this.serializerSettings)!;
@@ -764,35 +745,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         if (this.columns.Count > 0)
             query["columns"] = string.Join(",", this.columns);
 
-        foreach (var parsedFilter in this.filters.Select(this.PrepareFilter))
-            query.Add(parsedFilter.Key, parsedFilter.Value);
-
-        if (this.orderers.Count > 0)
-        {
-            var order = new StringBuilder();
-
-            foreach (var orderer in this.orderers)
-            {
-                var nullPosAttr = orderer.NullPosition.GetAttribute<MapToAttribute>();
-                var orderingAttr = orderer.Ordering.GetAttribute<MapToAttribute>();
-
-                if (nullPosAttr == null || orderingAttr == null) continue;
-
-                if (order.Length > 0)
-                    order.Append(",");
-
-                var selector = !string.IsNullOrEmpty(orderer.ForeignTable)
-                    ? orderer.ForeignTable + "(" + orderer.Column + ")"
-                    : orderer.Column;
-
-                order.Append($"{selector}.{orderingAttr.Mapping}.{nullPosAttr.Mapping}");
-            }
-
-            query.Add("order", order.ToString());
-        }
-
-        if (!string.IsNullOrEmpty(this.columnQuery))
-            query["select"] = Regex.Replace(this.columnQuery!, @"\s", "");
+        this.pending.WriteConstraintsTo(query);
 
         if (this.references.Count > 0)
         {
@@ -826,17 +779,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         if (!string.IsNullOrEmpty(this.onConflict))
             query["on_conflict"] = this.onConflict;
 
-        if (this.limit != int.MinValue)
-        {
-            var key = this.limitForeignKey != null ? $"{this.limitForeignKey}.limit" : "limit";
-            query[key] = this.limit.ToString();
-        }
-
-        if (this.offset != int.MinValue)
-        {
-            var key = this.offsetForeignKey != null ? $"{this.offsetForeignKey}.offset" : "offset";
-            query[key] = this.offset.ToString();
-        }
+        this.pending.Window.WriteTo(query);
 
         builder.Query = query.ToString();
         return builder.Uri.ToString();
@@ -875,170 +818,15 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         return JsonSerializer.Deserialize<Dictionary<string, object>>(serialized, PostgrestSerializerOptions.Passthrough);
     }
 
-    /// <summary>
-    /// Transforms the defined filters into the expected Postgrest format.
-    ///
-    /// See: http://postgrest.org/en/v7.0.0/api.html#operators
-    /// </summary>
-    /// <param name="filter"></param>
-    /// <returns></returns>
-    internal KeyValuePair<string, string> PrepareFilter(IPostgrestQueryFilter filter)
-    {
-        var asAttribute = filter.Op.GetAttribute<MapToAttribute>();
-        var strBuilder = new StringBuilder();
-
-        if (asAttribute == null)
-            return new KeyValuePair<string, string>();
-
-        switch (filter.Op)
-        {
-            case Operator.Or:
-            case Operator.And:
-                if (filter.Criteria is List<IPostgrestQueryFilter> subFilters)
-                {
-                    foreach (var subFilter in subFilters)
-                    {
-                        if (subFilter == null)
-                            throw new ArgumentException(
-                                $"Expected all filters supplied to a `{filter.Op}` filter to be non-null.");
-
-                        var preppedFilter = this.PrepareFilter(subFilter);
-
-                        // PostgREST wants `or(a,b)`, not `or.(a,b)` - only column filters take the dot (issue #336).
-                        var separator = IsLogicalGroup(subFilter) ? "" : ".";
-                        strBuilder.Append($"{preppedFilter.Key}{separator}{preppedFilter.Value},");
-                    }
-
-                    return new KeyValuePair<string, string>(asAttribute.Mapping,
-                        $"({strBuilder.ToString().Trim(',')})");
-                }
-
-                break;
-            case Operator.Not:
-                if (filter.Criteria is QueryFilter notFilter)
-                    return NegatePreparedFilter(notFilter, this.PrepareFilter(notFilter));
-
-                break;
-            case Operator.Like:
-            case Operator.ILike:
-                if (filter is { Criteria: string likeCriteria, Property: not null })
-                {
-                    return new KeyValuePair<string, string>(filter.Property,
-                        $"{asAttribute.Mapping}.{likeCriteria.Replace("%", "*")}");
-                }
-
-                break;
-            case Operator.LikeAny:
-            case Operator.LikeAll:
-            case Operator.ILikeAny:
-            case Operator.ILikeAll:
-                if (filter is { Criteria: IList patterns, Property: not null })
-                {
-                    return new KeyValuePair<string, string>(filter.Property,
-                        $"{asAttribute.Mapping}.{new PatternList(patterns).Render()}");
-                }
-
-                break;
-            case Operator.In:
-                if (filter is { Criteria: IList inCriteria, Property: not null })
-                {
-                    foreach (var item in inCriteria)
-                        strBuilder.Append($"\"{item}\",");
-
-                    return new KeyValuePair<string, string>(filter.Property,
-                        $"{asAttribute.Mapping}.({strBuilder.ToString().Trim(',')})");
-                }
-
-                if (filter is { Criteria: IDictionary inDictCriteria, Property: not null })
-                {
-                    return new KeyValuePair<string, string>(filter.Property,
-                        $"{asAttribute.Mapping}.{JsonSerializer.Serialize(inDictCriteria, inDictCriteria.GetType(), PostgrestSerializerOptions.Passthrough)}");
-                }
-
-                break;
-            case Operator.Contains:
-            case Operator.ContainedIn:
-            case Operator.Overlap:
-                switch (filter.Criteria)
-                {
-                    case IList listCriteria when filter.Property != null:
-                        {
-                            foreach (var item in listCriteria)
-                                strBuilder.Append($"{item},");
-
-                            return new KeyValuePair<string, string>(filter.Property,
-                                $"{asAttribute.Mapping}.{{{strBuilder.ToString().Trim(',')}}}");
-                        }
-                    case IDictionary dictCriteria when filter.Property != null:
-                        return new KeyValuePair<string, string>(filter.Property,
-                            $"{asAttribute.Mapping}.{JsonSerializer.Serialize(dictCriteria, dictCriteria.GetType(), PostgrestSerializerOptions.Passthrough)}");
-                    case IntRange rangeCriteria when filter.Property != null:
-                        return new KeyValuePair<string, string>(filter.Property,
-                            $"{asAttribute.Mapping}.{rangeCriteria.ToPostgresString()}");
-                }
-
-                break;
-            case Operator.StrictlyLeft:
-            case Operator.StrictlyRight:
-            case Operator.NotRightOf:
-            case Operator.NotLeftOf:
-            case Operator.Adjacent:
-                if (filter is { Criteria: IntRange rangeCriterion, Property: not null })
-                {
-                    return new KeyValuePair<string, string>(filter.Property,
-                        $"{asAttribute.Mapping}.{rangeCriterion.ToPostgresString()}");
-                }
-
-                break;
-            case Operator.FTS:
-            case Operator.PHFTS:
-            case Operator.PLFTS:
-            case Operator.WFTS:
-                if (filter is { Criteria: FullTextSearchConfig searchConfig, Property: not null })
-                {
-                    return new KeyValuePair<string, string>(filter.Property,
-                        $"{asAttribute.Mapping}({searchConfig.Config}).{searchConfig.QueryText}");
-                }
-
-                break;
-            default:
-                return new KeyValuePair<string, string>(filter.Property ?? "",
-                    $"{asAttribute.Mapping}.{filter.Criteria}");
-        }
-
-        return new KeyValuePair<string, string>();
-    }
-
-    /// <summary>
-    /// Applies a `not.` negation to an already-prepared filter. A negated logical group is expressed as
-    /// `not.and=(...)` / `not.or=(...)`, with the `not.` prefixing the key; a negated column filter keeps
-    /// the `not.` on the value (`not.eq.foo`).
-    /// </summary>
-    private static KeyValuePair<string, string> NegatePreparedFilter(QueryFilter inner, KeyValuePair<string, string> prepared) =>
-        inner.Op is Operator.And or Operator.Or
-            ? new KeyValuePair<string, string>($"not.{prepared.Key}", prepared.Value)
-            : new KeyValuePair<string, string>(prepared.Key, $"not.{prepared.Value}");
-
-    private static bool IsLogicalGroup(IPostgrestQueryFilter filter) =>
-        filter.Op is Operator.And or Operator.Or ||
-        (filter.Op is Operator.Not && filter.Criteria is QueryFilter { Op: Operator.And or Operator.Or });
+    internal KeyValuePair<string, string> PrepareFilter(IPostgrestQueryFilter filter) => FilterParameter.From(filter);
 
     /// <inheritdoc />
     public void Clear()
     {
-        this.columnQuery = null;
-        this.filters.Clear();
-        this.orderers.Clear();
+        this.pending.Clear();
         this.columns.Clear();
         this.setData.Clear();
-        this.rangeFrom = int.MinValue;
-        this.rangeTo = int.MinValue;
-        this.limit = int.MinValue;
-        this.limitForeignKey = null;
-        this.offset = int.MinValue;
-        this.offsetForeignKey = null;
         this.onConflict = null;
-        this.representation = RowRepresentation.Default;
         this.affectedRowsLimit = null;
         this.dryRun = false;
     }
@@ -1070,7 +858,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         CancellationToken cancellationToken = default, bool isInsert = false,
         bool isUpdate = false, bool isUpsert = false)
     {
-        var requestHeaders = Helpers.PrepareRequestHeaders(method, headers, this.options, this.rangeFrom, this.rangeTo);
+        var requestHeaders = Helpers.PrepareRequestHeaders(method, headers, this.options, this.pending.Window.RangeFrom ?? int.MinValue, this.pending.Window.RangeTo ?? int.MinValue);
 
         if (this.GetHeaders != null)
         {
@@ -1080,7 +868,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         this.affectedRowsLimit?.ApplyTo(method, requestHeaders);
         this.RequestRollbackOnDryRun(requestHeaders);
 
-        this.representation.ApplyTo(requestHeaders);
+        this.pending.Representation.ApplyTo(requestHeaders);
 
         var url = this.GenerateUrl();
         var preparedData = this.PrepareRequestData(data, isInsert, isUpdate, isUpsert);
@@ -1103,7 +891,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         bool isInsert = false,
         bool isUpdate = false, bool isUpsert = false) where TU : BaseModel, new()
     {
-        var requestHeaders = Helpers.PrepareRequestHeaders(method, headers, this.options, this.rangeFrom, this.rangeTo);
+        var requestHeaders = Helpers.PrepareRequestHeaders(method, headers, this.options, this.pending.Window.RangeFrom ?? int.MinValue, this.pending.Window.RangeTo ?? int.MinValue);
 
         if (this.GetHeaders != null)
             requestHeaders = this.GetHeaders().MergeLeft(requestHeaders);
@@ -1111,7 +899,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         this.affectedRowsLimit?.ApplyTo(method, requestHeaders);
         this.RequestRollbackOnDryRun(requestHeaders);
 
-        this.representation.ApplyTo(requestHeaders);
+        this.pending.Representation.ApplyTo(requestHeaders);
 
         var preparedData = this.PrepareRequestData(data, isInsert, isUpdate, isUpsert);
         this.SpecifyColumnsOfBulkRows(preparedData);
