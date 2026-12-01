@@ -99,6 +99,7 @@ public class QueryFilter : IPostgrestQueryFilter
             case Operator.Like:
             case Operator.ILike:
             case Operator.RegexMatch:
+            case Operator.RegexIMatch:
                 this.Property = property;
                 this.Op = op;
                 this.Criteria = criteria;

@@ -154,6 +154,20 @@ public static class Constants
         [MapTo("match")]
         [ImplementedCapability("database.using_filters.regex")]
         RegexMatch,
+        /// <summary>
+        /// Keeps the rows where the column matches a POSIX regular expression, case-insensitively (the <c>~*</c> operator).
+        /// The criterion is the pattern, sent as is; it is sent as <c>imatch.pattern</c>.
+        /// </summary>
+        /// <example>
+        /// <code><![CDATA[
+        /// var users = await client.Table<User>()
+        ///     .Filter("username", Operator.RegexIMatch, "^KIWI")
+        ///     .Get();
+        /// ]]></code>
+        /// </example>
+        [MapTo("imatch")]
+        [ImplementedCapability("database.using_filters.regex_icase")]
+        RegexIMatch,
     }
 
     public enum Ordering
