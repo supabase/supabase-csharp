@@ -10,6 +10,7 @@ concurrency:
 
 jobs:
   changes:
+    name: Identify changes
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -25,6 +26,7 @@ jobs:
           BASE: ${{ github.event.before }}
 
   format-master:
+    name: Format changed files
     needs: changes
     if: needs.changes.outputs.csharp == 'true'
     runs-on: ubuntu-latest

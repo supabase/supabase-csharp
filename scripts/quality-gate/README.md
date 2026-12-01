@@ -57,14 +57,14 @@ An intended API break is accepted with the `CompatibilitySuppressions.xml` from 
 
 ## CI
 
-| Workflow             | Job                | Runs                                                             |
-|----------------------|--------------------|------------------------------------------------------------------|
-| `build-and-test.yml` | Gate (unit)        | `--unit`; on master, saves baselines and the packages to release |
-| `build-and-test.yml` | Gate (E2E)         | starts a local Supabase while building, then `--e2e`             |
-| `build-and-test.yml` | build-and-test     | passes when both parts pass; the check to require                |
-| `build-and-test.yml` | Quality gate tests | the four test suites below, when `scripts/quality-gate/` changes |
-| `mutation.yml`       | mutation           | Stryker on changed files, then `--mutation`                      |
-| `release.yml`        | publish            | pushes the packages the gate built for the released commit       |
+| Workflow             | Job                                  | Runs                                                             |
+|----------------------|--------------------------------------|------------------------------------------------------------------|
+| `build-and-test.yml` | Gate (unit)                          | `--unit`; on master, saves baselines and the packages to release |
+| `build-and-test.yml` | Gate (E2E)                           | starts a local Supabase while building, then `--e2e`             |
+| `build-and-test.yml` | Waiting for the test suite to finish | passes when both parts pass; the check to require                |
+| `build-and-test.yml` | Quality gate tests                   | the four test suites below, when `scripts/quality-gate/` changes |
+| `mutation.yml`       | Mutation testing                     | Stryker on changed files, then `--mutation`                      |
+| `release.yml`        | Publish tested packages              | pushes the packages the gate built for the released commit       |
 
 `build-and-test.yml` also runs on the merge queue and on a schedule on master; a failed scheduled run opens an issue.
 
