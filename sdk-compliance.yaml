@@ -467,6 +467,10 @@ features:
     status: implemented
     symbols:
       - Constants.Operator.Like
+  database.using_filters.like_any:
+    status: implemented
+    symbols:
+      - Constants.Operator.LikeAny
   database.using_filters.lt:
     status: implemented
     symbols:
