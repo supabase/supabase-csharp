@@ -931,6 +931,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
             case Operator.LikeAny:
             case Operator.LikeAll:
             case Operator.ILikeAny:
+            case Operator.ILikeAll:
                 if (filter is { Criteria: IList patterns, Property: not null })
                 {
                     return new KeyValuePair<string, string>(filter.Property,
