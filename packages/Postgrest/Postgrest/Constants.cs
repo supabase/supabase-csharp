@@ -84,6 +84,9 @@ public static class Constants
         [MapTo("not")]
         [ImplementedCapability("database.using_filters.not")]
         Not,
+        [MapTo("like(any)")]
+        [ImplementedCapability("database.using_filters.like_any")]
+        LikeAny,
     }
 
     public enum Ordering
