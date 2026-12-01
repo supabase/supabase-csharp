@@ -329,6 +329,16 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return response;
     }
 
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.file_info_specific_version")]
+    public Task<FileObjectV2?> GetVersionInfoAsync(string path, string versionId, CancellationToken cancellationToken = default)
+    {
+        if (versionId is null)
+            throw new ArgumentNullException(nameof(versionId));
+        var url = $"{this.Url}/object/info/{this.EscapeForRequestUrl(path, nameof(path))}?versionId={Uri.EscapeDataString(versionId)}";
+        return Helpers.MakeRequestAsync<FileObjectV2>(this.requestClient, this.Options, HttpMethod.Get, url, null, this.Headers, cancellationToken);
+    }
+
     /// <summary>
     /// Uploads a file to an existing bucket.
     /// </summary>

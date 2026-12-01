@@ -77,6 +77,16 @@ public interface IStorageFileApi<TFileObject>
     /// <summary>Lists the objects under a prefix, one page at a time.</summary>
     Task<SearchV2Result?> ListV2Async(SearchV2Options? options = null, CancellationToken cancellationToken = default);
     Task<FileObjectV2?> Info(string path);
+    /// <summary>
+    /// Retrieves the details of a specific version of a file, current or not.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// var current = await storage.From("avatars").Info("folder/avatar.png");
+    /// var info = await storage.From("avatars").GetVersionInfoAsync("folder/avatar.png", current!.Version);
+    /// </code>
+    /// </example>
+    Task<FileObjectV2?> GetVersionInfoAsync(string path, string versionId, CancellationToken cancellationToken = default);
     Task<bool> Move(string fromPath, string toPath, DestinationOptions? options = null);
     Task<bool> Copy(string fromPath, string toPath, DestinationOptions? options = null);
     Task<TFileObject?> Remove(string path);
