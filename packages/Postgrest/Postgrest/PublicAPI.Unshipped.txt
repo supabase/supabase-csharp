@@ -45,6 +45,7 @@ Supabase.Postgrest.Common.RelatedRows.Spread() -> Supabase.Postgrest.Common.Rela
 Supabase.Postgrest.Common.RelatedRows.Through(string! hint) -> Supabase.Postgrest.Common.RelatedRows!
 Supabase.Postgrest.Constants.Operator.ILikeAny = 27 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Constants.Operator.ILikeAll = 28 -> Supabase.Postgrest.Constants.Operator
+Supabase.Postgrest.Constants.Operator.IsDistinct = 31 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Constants.Operator.LikeAll = 26 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Constants.Operator.LikeAny = 25 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Constants.Operator.RegexIMatch = 30 -> Supabase.Postgrest.Constants.Operator
