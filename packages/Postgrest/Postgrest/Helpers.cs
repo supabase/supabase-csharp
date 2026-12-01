@@ -27,7 +27,7 @@ namespace Supabase.Postgrest;
 
 internal static class Helpers
 {
-    private static readonly HttpClient Client = new HttpClient();
+    private static readonly FallbackHttpClient Client = new();
 
     // One client per proxy object. It is freed when the proxy is.
     private static readonly ConditionalWeakTable<IWebProxy, HttpClient> ProxyClients = new();
@@ -154,7 +154,7 @@ internal static class Helpers
 
         try
         {
-            using var response = await RetryExecutor.SendAsync(httpClient ?? Client, CreateRequest, RequestRetry.For(clientOptions, requestedRetry), clientOptions.TracePropagation, clientOptions.Logger, clientOptions.TimeProvider, HttpCompletionOption.ResponseContentRead, linkedCts.Token).ConfigureAwait(false);
+            using var response = await RetryExecutor.SendAsync(Client.Or(httpClient), CreateRequest, RequestRetry.For(clientOptions, requestedRetry), clientOptions.TracePropagation, clientOptions.Logger, clientOptions.TimeProvider, HttpCompletionOption.ResponseContentRead, linkedCts.Token).ConfigureAwait(false);
             statusCode = (int) response.StatusCode;
             activity.SetHttpResponseTags(statusCode.Value);
 
