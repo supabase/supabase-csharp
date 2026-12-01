@@ -5,10 +5,10 @@ using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using Core.Tests.Support;
 using FluentAssertions;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Core.Tests.Support;
 using Supabase.Core.Http;
 
 namespace Core.Tests.Http;
