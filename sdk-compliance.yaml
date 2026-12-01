@@ -603,10 +603,9 @@ features:
     symbols:
       - Table.Get
   database.using_modifiers.relationship_embed:
-    status: partially_implemented
-    note: "Embeds expressible via PostgREST string syntax in Select(); no typed relationship builder (LINQ embed mapping is weak)."
+    status: implemented
     symbols:
-      - Table.Select
+      - Table.Embed
 
   database.configuration.request_timeout:
     status: implemented
