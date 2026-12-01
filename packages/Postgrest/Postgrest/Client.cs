@@ -145,7 +145,7 @@ public class Client : IPostgrestClient
 
         // Send request
         var request =
-            Helpers.MakeRequestAsync(this.Options, this.httpClient, HttpMethod.Post, call, canonicalUri, serializerSettings, data, headers);
+            Helpers.MakeRequestAsync(this.Options, this.httpClient, HttpMethod.Post, call, null, canonicalUri, serializerSettings, data, headers);
         return request;
     }
 }

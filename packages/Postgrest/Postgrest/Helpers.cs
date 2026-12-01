@@ -18,6 +18,7 @@ using Supabase.Core.Http;
 using Supabase.Postgrest.Exceptions;
 using Supabase.Postgrest.Models;
 using Supabase.Postgrest.Responses;
+using Supabase.Postgrest.RetryTransientFailures;
 
 [assembly: InternalsVisibleTo("Postgrest.Tests")]
 
@@ -70,11 +71,12 @@ internal static class Helpers
     /// <param name="getHeaders"></param>
     /// <param name="cancellationToken"></param>
     /// <param name="call">What the request is about (operation and table or function), recorded on telemetry.</param>
+    /// <param name="requestedRetry">The request's own retry override, or null to follow the client's settings.</param>
     /// <returns></returns>
-    public static async Task<ModeledResponse<T>> MakeRequestAsync<T>(ClientOptions clientOptions, HttpClient? httpClient, HttpMethod method, PostgrestCall call, string url, JsonSerializerOptions serializerSettings, object? data,
+    public static async Task<ModeledResponse<T>> MakeRequestAsync<T>(ClientOptions clientOptions, HttpClient? httpClient, HttpMethod method, PostgrestCall call, AutoRetry? requestedRetry, string url, JsonSerializerOptions serializerSettings, object? data,
         Dictionary<string, string> headers, Func<Dictionary<string, string>>? getHeaders = null, CancellationToken cancellationToken = default) where T : BaseModel, new()
     {
-        var baseResponse = await MakeRequestAsync(clientOptions, httpClient, method, call, url, serializerSettings, data, headers, cancellationToken).ConfigureAwait(false);
+        var baseResponse = await MakeRequestAsync(clientOptions, httpClient, method, call, requestedRetry, url, serializerSettings, data, headers, cancellationToken).ConfigureAwait(false);
         return new ModeledResponse<T>(baseResponse, serializerSettings, getHeaders);
     }
 
@@ -90,8 +92,9 @@ internal static class Helpers
     /// <param name="serializerSettings"></param>
     /// <param name="cancellationToken"></param>
     /// <param name="call">What the request is about (operation and table or function), recorded on telemetry.</param>
+    /// <param name="requestedRetry">The request's own retry override, or null to follow the client's settings.</param>
     /// <returns></returns>
-    public static async Task<BaseResponse> MakeRequestAsync(ClientOptions clientOptions, HttpClient? httpClient, HttpMethod method, PostgrestCall call, string url, JsonSerializerOptions serializerSettings, object? data,
+    public static async Task<BaseResponse> MakeRequestAsync(ClientOptions clientOptions, HttpClient? httpClient, HttpMethod method, PostgrestCall call, AutoRetry? requestedRetry, string url, JsonSerializerOptions serializerSettings, object? data,
         Dictionary<string, string> headers, CancellationToken cancellationToken = default)
     {
         var builder = new UriBuilder(url);
@@ -151,7 +154,7 @@ internal static class Helpers
 
         try
         {
-            using var response = await RetryExecutor.SendAsync(httpClient ?? Client, CreateRequest, clientOptions.Retry, clientOptions.TracePropagation, clientOptions.Logger, clientOptions.TimeProvider, linkedCts.Token).ConfigureAwait(false);
+            using var response = await RetryExecutor.SendAsync(httpClient ?? Client, CreateRequest, RequestRetry.For(clientOptions, requestedRetry), clientOptions.TracePropagation, clientOptions.Logger, clientOptions.TimeProvider, HttpCompletionOption.ResponseContentRead, linkedCts.Token).ConfigureAwait(false);
             statusCode = (int) response.StatusCode;
             activity.SetHttpResponseTags(statusCode.Value);
 

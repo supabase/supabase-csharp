@@ -200,10 +200,10 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
         }
 
         this.auth = thirdPartyAccessToken is null ? this.SupabaseAuth(authUrl) : null;
-        this.postgrest = new Postgrest.Client(restUrl, new Postgrest.ClientOptions
+        var postgrestOptions = new Postgrest.ClientOptions
         {
             Schema = schema,
-            Retry = this.options.PostgrestRetry,
+            AutoRetry = this.options.PostgrestAutoRetry,
             TracePropagation = this.options.TracePropagation,
             Logger = this.options.LoggerFor(Supabase.Postgrest.PostgrestDiagnostics.SourceName),
             TimeProvider = this.options.TimeProvider,
@@ -211,7 +211,9 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
             HttpClient = this.options.HttpClient,
             Proxy = this.options.Proxy,
             RetrieveAccessToken = thirdPartyAccessToken
-        });
+        };
+        this.options.ApplyPostgrestRetry(postgrestOptions);
+        this.postgrest = new Postgrest.Client(restUrl, postgrestOptions);
         this.postgrest.GetHeaders = () => this.GetAuthHeaders();
 
         // Init Realtime

@@ -1,1 +1,3 @@
 #nullable enable
+Supabase.SupabaseOptions.PostgrestAutoRetry.get -> Supabase.Postgrest.RetryTransientFailures.AutoRetry
+Supabase.SupabaseOptions.PostgrestAutoRetry.set -> void
