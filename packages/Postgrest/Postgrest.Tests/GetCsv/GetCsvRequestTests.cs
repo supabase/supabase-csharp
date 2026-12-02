@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Postgrest.Tests.Models;
-using Postgrest.Tests.Support;
 using Supabase.Postgrest;
 using Supabase.Postgrest.Exceptions;
 using Supabase.TestSupport;

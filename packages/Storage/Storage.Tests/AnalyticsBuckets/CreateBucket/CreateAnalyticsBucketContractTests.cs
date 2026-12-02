@@ -6,7 +6,6 @@ using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.Storage;
-using Storage.Tests.Support;
 using Supabase.Storage.Exceptions;
 using Supabase.TestSupport;
 using WireMock.RequestBuilders;

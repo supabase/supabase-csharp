@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Storage.Tests.Support;
 using Supabase.Storage;
 using Supabase.Storage.AnalyticsBuckets.Iceberg;
 using Supabase.Storage.AnalyticsBuckets.Iceberg.Common;

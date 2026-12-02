@@ -7,7 +7,6 @@ using FluentAssertions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using Postgrest.Tests.Models;
-using Postgrest.Tests.Support;
 using Supabase.Postgrest;
 using Supabase.TestSupport;
 using WireMock;
