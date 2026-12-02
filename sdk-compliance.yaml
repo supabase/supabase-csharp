@@ -385,10 +385,9 @@ features:
     symbols:
       - Client.CallFunction
   database.query.schema_selection:
-    status: partially_implemented
-    note: "Schema is set once at construction (ClientOptions.Schema); no per-query schema switch like JS client.schema(name)."
+    status: implemented
     symbols:
-      - ClientOptions.Schema
+      - Client.WithSchema
   database.query.select:
     status: implemented
     symbols:
