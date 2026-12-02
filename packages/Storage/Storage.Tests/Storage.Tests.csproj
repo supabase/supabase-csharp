@@ -26,7 +26,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Storage\Storage.csproj"/>
+        <ProjectReference Include="..\Storage\Storage.csproj" />
+        <ProjectReference Include="..\..\TestSupport\TestSupport\TestSupport.csproj" />
     </ItemGroup>
 
     <ItemGroup>

@@ -29,6 +29,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Postgrest\Postgrest.csproj" />
+		<ProjectReference Include="..\..\TestSupport\TestSupport\TestSupport.csproj" />
 	</ItemGroup>
 
 </Project>

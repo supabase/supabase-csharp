@@ -12,6 +12,7 @@ using Supabase.Postgrest;
 using Supabase.Postgrest.Exceptions;
 using Supabase.Postgrest.Interfaces;
 using Supabase.Postgrest.RetryTransientFailures;
+using TestSupport;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;

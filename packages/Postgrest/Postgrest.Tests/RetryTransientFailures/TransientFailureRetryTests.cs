@@ -11,6 +11,7 @@ using Postgrest.Tests.Models;
 using Postgrest.Tests.Support;
 using Supabase.Postgrest;
 using Supabase.Postgrest.Exceptions;
+using TestSupport;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;
