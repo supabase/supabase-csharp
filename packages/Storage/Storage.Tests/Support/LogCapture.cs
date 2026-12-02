@@ -6,7 +6,10 @@ using NSubstitute.Core;
 
 namespace Storage.Tests.Support;
 
-/// <summary>An <see cref="ILogger"/> substitute that keeps every record written to it as its level, event name and rendered message.</summary>
+/// <summary>
+/// An <see cref="ILogger"/> substitute that keeps every record written to it as its level, event name and rendered message.
+/// Safe to read while the code under test still writes to it, from any thread.
+/// </summary>
 internal sealed class LogCapture
 {
     internal sealed record Record(LogLevel Level, string EventName, string Message);
@@ -19,7 +22,7 @@ internal sealed class LogCapture
         this.Logger.IsEnabled(Arg.Any<LogLevel>()).Returns(call => call.Arg<LogLevel>() >= minimumLevel);
         this.Logger.When(logger => logger.Log(Arg.Any<LogLevel>(), Arg.Any<EventId>(), Arg.Any<Arg.AnyType>(), Arg.Any<Exception?>(),
                 Arg.Any<Func<Arg.AnyType, Exception?, string>>()))
-            .Do(call => this.records.Add(Render(call)));
+            .Do(call => this.Add(Render(call)));
     }
 
     private static Record Render(CallInfo call)
@@ -29,9 +32,22 @@ internal sealed class LogCapture
         return new Record(call.Arg<LogLevel>(), call.Arg<EventId>().Name ?? string.Empty, (string) formatter.DynamicInvoke(arguments[2], arguments[3])!);
     }
 
+    private void Add(Record record)
+    {
+        lock (this.records)
+            this.records.Add(record);
+    }
+
     internal ILogger Logger { get; }
 
-    internal IReadOnlyList<Record> Records => this.records;
+    internal IReadOnlyList<Record> Records
+    {
+        get
+        {
+            lock (this.records)
+                return this.records.ToArray();
+        }
+    }
 
     internal static ILogger Throwing()
     {
