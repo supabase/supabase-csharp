@@ -239,7 +239,7 @@ internal static class Helpers
 
         if (!string.IsNullOrEmpty(options.Schema))
         {
-            headers.Add(method == HttpMethod.Get ? "Accept-Profile" : "Content-Profile", options.Schema);
+            headers.Add(ProfileHeaderFor(method), options.Schema);
         }
 
         if (rangeFrom != int.MinValue)
@@ -252,4 +252,7 @@ internal static class Helpers
 
         return headers;
     }
+
+    private static string ProfileHeaderFor(HttpMethod method) =>
+        method == HttpMethod.Get || method == HttpMethod.Head ? "Accept-Profile" : "Content-Profile";
 }
