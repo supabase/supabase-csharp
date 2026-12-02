@@ -14,6 +14,7 @@ using Supabase.Gotrue;
 using Supabase.Gotrue.Common;
 using Supabase.Gotrue.Exceptions;
 using Supabase.Gotrue.UpdateOAuthClient;
+using Supabase.TestSupport;
 using WireMock.Matchers;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;

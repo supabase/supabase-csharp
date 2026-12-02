@@ -9,6 +9,7 @@ using Storage.Tests.Support;
 using Supabase.Storage;
 using Supabase.Storage.Exceptions;
 using Supabase.Storage.FileBuckets.Common;
+using Supabase.TestSupport;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;

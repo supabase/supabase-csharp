@@ -8,6 +8,7 @@ using Storage.Tests.Support;
 using Supabase.Storage;
 using Supabase.Storage.AnalyticsBuckets.Iceberg.Common;
 using Supabase.Storage.Exceptions;
+using Supabase.TestSupport;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;

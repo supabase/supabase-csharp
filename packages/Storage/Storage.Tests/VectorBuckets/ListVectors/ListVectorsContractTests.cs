@@ -12,6 +12,7 @@ using Supabase.Storage.Exceptions;
 using Supabase.Storage.VectorBuckets;
 using Supabase.Storage.VectorBuckets.Common;
 using Supabase.Storage.VectorBuckets.ListVectors;
+using Supabase.TestSupport;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;

@@ -11,6 +11,7 @@ using Supabase.Storage;
 using Supabase.Storage.AnalyticsBuckets.Common;
 using Supabase.Storage.AnalyticsBuckets.ListBuckets;
 using Supabase.Storage.Exceptions;
+using Supabase.TestSupport;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;

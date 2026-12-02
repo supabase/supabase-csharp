@@ -9,6 +9,7 @@ using NSubstitute;
 using Postgrest.Tests.Models;
 using Postgrest.Tests.Support;
 using Supabase.Postgrest;
+using Supabase.TestSupport;
 using WireMock;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
