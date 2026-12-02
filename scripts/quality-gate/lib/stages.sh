@@ -77,7 +77,7 @@ stage_format() {
   fi
 
   : > "$log"
-  local i p pdir inc rf rc pkg_matched pkg_fail any=0
+  local i p pdir inc rf rc pkg_matched pkg_fail any=0 inspected=()
   for i in "${!PKG_DIR[@]}"; do
     pkg_matched=0; pkg_fail=0
     for p in "${PKG_PROJ[$i]}" "${PKG_TEST[$i]}"; do
@@ -85,7 +85,7 @@ stage_format() {
       inc=()
       for rf in "${files[@]}"; do [[ "$rf" == "$pdir/"* ]] && inc+=("$rf"); done
       [[ ${#inc[@]} -eq 0 ]] && continue
-      pkg_matched=$(( pkg_matched + ${#inc[@]} )); any=1
+      pkg_matched=$(( pkg_matched + ${#inc[@]} )); any=1; inspected+=("${inc[@]}")
       echo "== $p (${#inc[@]} file(s)) ==" >> "$log"
       set +e
       ( cd "$root" && dotnet format "$p" --verify-no-changes --severity warn --include "${inc[@]}" ) >>"$log" 2>&1
@@ -102,11 +102,75 @@ stage_format() {
     fi
   done
 
+  local others=() unowned=() owner proj
+  for rf in "${files[@]}"; do
+    printf '%s\n' ${inspected[@]+"${inspected[@]}"} | grep -qxF "$rf" || others+=("$rf")
+  done
+  local owned=""
+  for rf in ${others[@]+"${others[@]}"}; do
+    owner="$(owning_project "$root" "$rf")"
+    if [[ -n "$owner" ]]; then owned+="$owner"$'\t'"$rf"$'\n'; else unowned+=("$rf"); fi
+  done
+  while IFS= read -r proj; do
+    [[ -n "$proj" ]] || continue
+    inc=()
+    while IFS=$'\t' read -r owner rf; do [[ "$owner" == "$proj" ]] && inc+=("$rf"); done <<<"$owned"
+    any=1
+    format_shared_project "$root" "$proj" "$kind" "$log" "${inc[@]}"
+  done < <(printf '%s' "$owned" | cut -f1 | sort -u)
+
   if [[ $any -eq 0 ]]; then
     add 1b "Format" "$kind" "" FAIL \
       "matched 0 of ${#files[@]} changed .cs file(s) — none fall under a gated project; nothing was inspected" "$log"
+  elif [[ ${#unowned[@]} -gt 0 ]]; then
+    add 1b "Format" "$kind" "" FAIL \
+      "${#unowned[@]} changed .cs file(s) belong to no project, so nothing inspected them; first: ${unowned[0]}" "$log"
   fi
   return 0
+}
+
+owning_project() {
+  local root="$1" dir rel proj
+  dir="$(dirname "$root/$2")"
+  while [[ "$dir" == "$root" || "$dir" == "$root/"* ]]; do
+    rel="${dir#"$root"}/"
+    if ! is_outside_owning_projects "$rel"; then
+      proj="$(find "$dir" -maxdepth 1 -name '*.csproj' 2>/dev/null | sort | head -n1)"
+      [[ -n "$proj" ]] && { echo "${proj#"$root"/}"; return; }
+    fi
+    [[ "$dir" == "$root" ]] && return
+    dir="$(dirname "$dir")"
+  done
+}
+
+is_outside_owning_projects() {
+  case "$1" in
+    */bin/*|*/obj/*|/scripts/quality-gate/fixtures/*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+format_shared_project() {
+  local root="$1" proj="$2" kind="$3" log="$4" name rc scope="" fix; shift 4
+  name="$(basename "$proj" .csproj)"
+  fix="(cd $root && dotnet format $proj --include <files>)"
+  echo "== $proj ($# file(s)) ==" >> "$log"
+  set +e
+  ( cd "$root" && dotnet format "$proj" --verify-no-changes --severity warn --include "$@" ) >>"$log" 2>&1
+  rc=$?
+  if [[ $rc -ne 0 && $rc -ne 2 ]]; then
+    scope=" (whitespace only: $proj doesn't restore in place)"
+    fix="(cd $root && dotnet format whitespace . --folder --include <files>)"
+    echo "== $proj doesn't restore in place; checking whitespace only ==" >> "$log"
+    ( cd "$root" && dotnet format whitespace . --folder --verify-no-changes --include "$@" ) >>"$log" 2>&1
+    rc=$?
+  fi
+  set -e
+  case $rc in
+    0) add 1b "Format" "$kind" "$name" PASS "$# changed file(s) clean$scope" "$log" ;;
+    2) add 1b "Format" "$kind" "$name" FAIL "$# changed file(s) with violations$scope — fix: $fix" "$log" ;;
+    *) add 1b "Format" "$kind" "$name" FAIL "$# changed file(s) could not be inspected (exit $rc) — see log" "$log" ;;
+  esac
 }
 
 stage_fast_tests() {

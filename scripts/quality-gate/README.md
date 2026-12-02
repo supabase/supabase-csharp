@@ -19,7 +19,7 @@ Requires `dotnet`, `jq`, `git`, the .NET 8 and .NET 10 runtimes, and a local Sup
 | id | Stage               | Blocks      | Fails when                                                                      |
 |----|---------------------|-------------|---------------------------------------------------------------------------------|
 | 1a | Build               | yes         | a package has more warnings of any code than its baseline                       |
-| 1b | Format              | yes         | a changed `.cs` file isn't `dotnet format`-clean                                |
+| 1b | Format              | yes         | a changed `.cs` file isn't `dotnet format`-clean under the project that owns it, or no project owns it |
 | 2  | Tests               | yes         | a test fails or is skipped, or a package runs no test; also on .NET 8           |
 | 2b | Coverage            | yes         | a package's unit-test line coverage drops more than 1 point below its baseline  |
 | 2c | Diff coverage       | yes         | a changed production line isn't covered by unit tests                           |
@@ -78,4 +78,4 @@ An intended API break is accepted with the `CompatibilitySuppressions.xml` from 
 ./scripts/quality-gate/fixtures-mark-api/run.sh
 ```
 
-Each fixture is a small package with one defect and the verdict the gate must give. Fixtures run in parallel; `runsAfter` in `expect.json` orders one after another, and `target` gates a subdirectory of the fixture instead of its root. A behavior change needs a fixture.
+Each fixture is a small package with one defect and the verdict the gate must give. Fixtures run in parallel; `runsAfter` in `expect.json` orders one after another, `target` gates a subdirectory of the fixture instead of its root, and a stage's `package` picks one of several rows with the same id. A behavior change needs a fixture.
