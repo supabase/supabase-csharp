@@ -627,6 +627,10 @@ features:
     symbols:
       - ClientOptions.AutoRetry
       - Table.Retry
+  database.configuration.access_token:
+    status: implemented
+    symbols:
+      - Client.WithAccessToken
   database.configuration.request_timeout:
     status: implemented
     symbols:
