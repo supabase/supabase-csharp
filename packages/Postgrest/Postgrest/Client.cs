@@ -109,8 +109,13 @@ public class Client : IPostgrestClient
 
     /// <inheritdoc />
     [ImplementedCapability("database.configuration.access_token")]
-    public IPostgrestClient WithAccessToken(string accessToken) =>
-        this.WithAccessToken(FixedToken(accessToken ?? throw new ArgumentNullException(nameof(accessToken))));
+    public IPostgrestClient WithAccessToken(string accessToken)
+    {
+        var options = this.Options.Copy();
+        options.FixedAccessToken = accessToken ?? throw new ArgumentNullException(nameof(accessToken));
+        options.RetrieveAccessToken = null;
+        return this.Derive(options);
+    }
 
     /// <inheritdoc />
     [ImplementedCapability("database.configuration.access_token")]
@@ -118,11 +123,9 @@ public class Client : IPostgrestClient
     {
         var options = this.Options.Copy();
         options.RetrieveAccessToken = retrieveAccessToken ?? throw new ArgumentNullException(nameof(retrieveAccessToken));
+        options.FixedAccessToken = null;
         return this.Derive(options);
     }
-
-    private static Func<CancellationToken, Task<string?>> FixedToken(string accessToken) =>
-        _ => Task.FromResult<string?>(accessToken);
 
     private Client Derive(ClientOptions options) =>
         new(this.BaseUrl, options) { GetHeaders = this.GetHeaders };
