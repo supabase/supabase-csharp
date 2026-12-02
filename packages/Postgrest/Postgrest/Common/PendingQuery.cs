@@ -13,6 +13,7 @@ internal sealed class PendingQuery
     internal List<QueryOrderer> Orderers { get; } = new();
     internal List<RelatedRows> Embeds { get; } = new();
     internal string? ColumnQuery { get; set; }
+    internal string? ProjectedSelect { get; set; }
     internal RowWindow Window { get; set; } = RowWindow.Unbounded;
     internal RowRepresentation Representation { get; set; } = RowRepresentation.Default;
 
@@ -27,7 +28,9 @@ internal sealed class PendingQuery
         if (this.Orderers.Count > 0)
             query.Add("order", OrderParameter.From(this.Orderers));
 
-        if (!string.IsNullOrEmpty(this.ColumnQuery) || this.Embeds.Count > 0)
+        if (this.ProjectedSelect != null)
+            query["select"] = this.ProjectedSelect;
+        else if (!string.IsNullOrEmpty(this.ColumnQuery) || this.Embeds.Count > 0)
             query["select"] = this.Selection();
     }
 
@@ -43,6 +46,7 @@ internal sealed class PendingQuery
     internal void Clear()
     {
         this.ColumnQuery = null;
+        this.ProjectedSelect = null;
         this.Embeds.Clear();
         this.Filters.Clear();
         this.rawFilters.Clear();
