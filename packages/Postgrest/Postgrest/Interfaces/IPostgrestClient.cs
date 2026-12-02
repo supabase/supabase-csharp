@@ -100,6 +100,25 @@ public interface IPostgrestClient : IGettableHeaders
         where TModel : BaseModel, new();
 
     /// <summary>
+    /// Returns a client whose table queries and function calls target <paramref name="schema"/> instead of
+    /// <see cref="ClientOptions.Schema"/>. It keeps this client's URL, options and headers; this client is unchanged.
+    /// </summary>
+    /// <param name="schema">
+    /// The schema to target. It must be one of the schemas the API exposes; the request is otherwise rejected with
+    /// <see cref="Exceptions.FailureHint.Reason.InvalidSchema"/>.
+    /// </param>
+    /// <returns>A new client for <paramref name="schema"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="schema"/> is null.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var personal = client.WithSchema("personal");
+    /// var users = await personal.Table<User>().Get();
+    /// var status = await personal.Rpc<string>("get_status", new { name_param = "leroyjenkins" });
+    /// ]]></code>
+    /// </example>
+    IPostgrestClient WithSchema(string schema);
+
+    /// <summary>
     /// Returns a Table Query Builder instance for a defined model - representative of `USE $TABLE`
     /// </summary>
     /// <typeparam name="T">Custom Model derived from `BaseModel`</typeparam>
