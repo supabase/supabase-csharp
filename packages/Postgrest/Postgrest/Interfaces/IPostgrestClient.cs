@@ -124,7 +124,7 @@ public interface IPostgrestClient : IGettableHeaders
     /// under that user's Row Level Security policies. The <c>apikey</c> and every other header keep travelling. It keeps
     /// this client's URL, schema and options; this client is unchanged.
     /// </summary>
-    /// <param name="accessToken">An access token the project accepts, sent as given.</param>
+    /// <param name="accessToken">An access token the project accepts, sent as given. It is never renewed.</param>
     /// <returns>A new client acting as the token's user.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="accessToken"/> is null.</exception>
     /// <example>
@@ -145,6 +145,12 @@ public interface IPostgrestClient : IGettableHeaders
     /// Authorization this client would send without it, such as the signed-in session's token or the API key. When it
     /// throws, the request fails with that exception and is not sent.
     /// </param>
+    /// <remarks>
+    /// When PostgREST rejects the token with <c>401</c>, the callback is awaited again and the request, a write included, is
+    /// sent again at once with the new token. Each renewal spends one of the request's retries (see
+    /// <see cref="ClientOptions.AutoRetry"/>), at most three, so none happens when retries are disabled. When the callback
+    /// supplies no token on renewal, or the retries are spent, the request fails with the last <c>401</c>.
+    /// </remarks>
     /// <returns>A new client acting as the user whose token the callback supplies.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="retrieveAccessToken"/> is null.</exception>
     /// <example>

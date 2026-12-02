@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Runtime.CompilerServices;
@@ -17,6 +16,7 @@ using Supabase.Core.Extensions;
 using Supabase.Core.Http;
 using Supabase.Postgrest.Exceptions;
 using Supabase.Postgrest.Models;
+using Supabase.Postgrest.RenewAccessToken;
 using Supabase.Postgrest.Responses;
 using Supabase.Postgrest.RetryTransientFailures;
 
@@ -124,7 +124,7 @@ internal static class Helpers
             }
         }
 
-        var authorizedHeaders = await AuthorizeAsync(clientOptions, headers, cancellationToken).ConfigureAwait(false);
+        var authorization = await RequestAuthorization.RetrieveAsync(clientOptions, headers, cancellationToken).ConfigureAwait(false);
 
         HttpRequestMessage CreateRequest()
         {
@@ -135,7 +135,7 @@ internal static class Helpers
                 requestMessage.Content = new StringContent(body, Encoding.UTF8, "application/json");
             }
 
-            foreach (var kvp in authorizedHeaders)
+            foreach (var kvp in authorization.Headers)
             {
                 requestMessage.Headers.TryAddWithoutValidation(kvp.Key, kvp.Value);
             }
@@ -154,7 +154,7 @@ internal static class Helpers
 
         try
         {
-            using var response = await RetryExecutor.SendAsync(Client.Or(httpClient), CreateRequest, RequestRetry.For(clientOptions, requestedRetry), clientOptions.TracePropagation, clientOptions.Logger, clientOptions.TimeProvider, HttpCompletionOption.ResponseContentRead, linkedCts.Token).ConfigureAwait(false);
+            using var response = await RetryExecutor.SendAsync(Client.Or(httpClient), CreateRequest, RequestRetry.For(clientOptions, requestedRetry), authorization.Renewal, clientOptions.TracePropagation, clientOptions.Logger, clientOptions.TimeProvider, HttpCompletionOption.ResponseContentRead, linkedCts.Token).ConfigureAwait(false);
             statusCode = (int) response.StatusCode;
             activity.SetHttpResponseTags(statusCode.Value);
 
@@ -191,24 +191,6 @@ internal static class Helpers
         {
             PostgrestInstrumentation.RecordRequest(method, builder.Uri, call, statusCode, errorType, startTimestamp);
         }
-    }
-
-    private static async Task<Dictionary<string, string>> AuthorizeAsync(ClientOptions clientOptions, Dictionary<string, string> headers, CancellationToken cancellationToken)
-    {
-        var accessToken = clientOptions.RetrieveAccessToken is null
-            ? null
-            : await clientOptions.RetrieveAccessToken(cancellationToken).ConfigureAwait(false);
-
-        return accessToken is null ? headers : WithBearer(headers, accessToken);
-    }
-
-    private static Dictionary<string, string> WithBearer(Dictionary<string, string> headers, string accessToken)
-    {
-        var authorized = headers
-            .Where(header => !string.Equals(header.Key, "Authorization", StringComparison.OrdinalIgnoreCase))
-            .ToDictionary(header => header.Key, header => header.Value);
-        authorized["Authorization"] = $"Bearer {accessToken}";
-        return authorized;
     }
 
     /// <summary>

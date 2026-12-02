@@ -89,6 +89,20 @@ public class WithAccessTokenRequestTests
         this.server.LogEntries.Should().BeEmpty("a failing callback fails the request instead of sending it with a lower-privilege role");
     }
 
+    [TestMethod]
+    public async Task Get_ShouldSendTheRetrievedToken_GivenAFixedTokenWasAttachedFirst()
+    {
+        await this.client.WithAccessToken("first-token").WithAccessToken(_ => Task.FromResult<string?>(UserToken)).Table<Todo>().Get();
+        this.SingleHeader("Authorization").Should().Be(UserBearer, "the token attached last is the one the client sends");
+    }
+
+    [TestMethod]
+    public async Task Get_ShouldSendTheFixedToken_GivenACallbackWasAttachedFirst()
+    {
+        await this.client.WithAccessToken(_ => Task.FromResult<string?>("first-token")).WithAccessToken(UserToken).Table<Todo>().Get();
+        this.SingleHeader("Authorization").Should().Be(UserBearer, "the token attached last is the one the client sends");
+    }
+
     private string SingleHeader(string name) =>
         this.server.LogEntries.Single().RequestMessage!.Headers![name].Single();
 }
