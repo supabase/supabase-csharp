@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Http;
 
-namespace Supabase.Postgrest.RenewAccessToken;
+namespace Supabase.Postgrest.Common;
 
 /// <summary>
 /// The headers that authorize one request: the client's own, or with <c>Authorization: Bearer</c> replaced by the access

@@ -674,8 +674,10 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// <see cref="AutoRetry.Disabled"/> sends the request once, whatever the client's retry settings.
     /// </summary>
     /// <remarks>
-    /// Only a <c>GET</c> or <c>HEAD</c>, such as <see cref="Get"/>, <see cref="Single"/> or <see cref="Count"/>, is ever retried:
-    /// a write is sent once even when retries are enabled. Applies only to the next request, whatever its terminal.
+    /// Only a <c>GET</c> or <c>HEAD</c>, such as <see cref="Get"/>, <see cref="Single"/> or <see cref="Count"/>, is retried after a
+    /// transient failure: a write is not, even when retries are enabled. Renewing a rejected access token
+    /// (<see cref="ClientOptions.RetrieveAccessToken"/>) can send a write again, which is safe because PostgREST rejects the token
+    /// before it runs the query; <see cref="AutoRetry.Disabled"/> turns that off too. Applies only to the next request, whatever its terminal.
     /// </remarks>
     /// <param name="autoRetry">Whether the next request is retried after a transient failure.</param>
     /// <example>

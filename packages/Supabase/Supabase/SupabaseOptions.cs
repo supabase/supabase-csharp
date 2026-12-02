@@ -113,7 +113,7 @@ public class SupabaseOptions
     /// Retry policy passed to the Postgrest client, writes included. Default (no retries) leaves retries to
     /// <see cref="PostgrestAutoRetry"/>.
     /// </summary>
-    [Obsolete("Retries follow a fixed rule that never sends a write twice. Favor PostgrestAutoRetry instead. This member will be removed in v9.")]
+    [Obsolete("Retries follow a fixed rule that never retries a write after a transient failure. Favor PostgrestAutoRetry instead. This member will be removed in v9.")]
     public Supabase.Core.Http.RetryOptions PostgrestRetry
     {
         get => this.postgrestRetry;
