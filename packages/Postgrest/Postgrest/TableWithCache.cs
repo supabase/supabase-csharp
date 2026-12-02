@@ -35,7 +35,7 @@ public class TableWithCache<T> : Table<T>, IPostgrestTableWithCache<T> where T :
         var action = new Func<Task<ModeledResponse<T>>>(() => base.Get(cancellationToken));
 
         var cacheModel = new CacheBackedRequest<T>(this, this.CacheProvider, action);
-        await cacheModel.TryLoadFromCache();
+        await cacheModel.TryLoadFromCache().ConfigureAwait(false);
 
         _ = cacheModel.InvokeAsync();
 

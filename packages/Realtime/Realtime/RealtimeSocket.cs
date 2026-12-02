@@ -685,7 +685,7 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
     /// </summary>
     private async void DisposeConnection()
     {
-        await this.connection.Stop(WebSocketCloseStatus.NormalClosure, string.Empty);
+        await this.connection.Stop(WebSocketCloseStatus.NormalClosure, string.Empty).ConfigureAwait(false);
         this.connection.Dispose();
     }
 

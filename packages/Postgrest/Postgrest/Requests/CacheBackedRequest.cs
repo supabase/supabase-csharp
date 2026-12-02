@@ -124,7 +124,7 @@ namespace Supabase.Postgrest.Requests
         {
             try
             {
-                var cachedModel = await _cacheProvider.GetItem<CachedModel<TModel>?>(CacheKey);
+                var cachedModel = await _cacheProvider.GetItem<CachedModel<TModel>?>(CacheKey).ConfigureAwait(false);
 
                 if (cachedModel == null) return;
 
@@ -160,8 +160,8 @@ namespace Supabase.Postgrest.Requests
         /// </summary>
         private async Task LoadRemoteAsync()
         {
-            var result = await _remoteRequestAction.Invoke();
-            await Cache(result);
+            var result = await _remoteRequestAction.Invoke().ConfigureAwait(false);
+            await Cache(result).ConfigureAwait(false);
 
             RemoteModelsPopulated?.Invoke(this);
         }
@@ -179,7 +179,7 @@ namespace Supabase.Postgrest.Requests
                 CachedAt = cacheTime
             };
 
-            await _cacheProvider.SetItem(CacheKey, modelToBeCached);
+            await _cacheProvider.SetItem(CacheKey, modelToBeCached).ConfigureAwait(false);
 
             Response = response;
             CacheTime = cacheTime;

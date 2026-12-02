@@ -59,11 +59,11 @@ public class SupabaseTable<TModel> : Table<TModel>, ISupabaseTable<TModel, Realt
         }
 
         if (this.realtimeClient.Socket == null || !this.realtimeClient.Socket.IsConnected)
-            await this.realtimeClient.ConnectAsync();
+            await this.realtimeClient.ConnectAsync().ConfigureAwait(false);
 
         this.channel.AddPostgresChangeHandler(listenType, handler);
 
-        await this.channel.Subscribe();
+        await this.channel.Subscribe().ConfigureAwait(false);
         return this.channel;
     }
 }

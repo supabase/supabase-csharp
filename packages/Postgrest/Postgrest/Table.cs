@@ -517,7 +517,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         var request = this.Send(this.method, null, headers, cancellationToken);
         this.Clear();
 
-        return ContentRange.TotalOf(await request);
+        return ContentRange.TotalOf(await request.ConfigureAwait(false));
     }
 
 
@@ -532,7 +532,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         var request = this.Send<TModel>(this.method, null, null, cancellationToken);
         this.Clear();
 
-        return SingleRow.AtMostOneOf(await request);
+        return SingleRow.AtMostOneOf(await request.ConfigureAwait(false));
     }
 
     /// <inheritdoc />

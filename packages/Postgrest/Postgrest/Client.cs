@@ -115,7 +115,7 @@ public class Client : IPostgrestClient
     /// <inheritdoc />
     public async Task<TModeledResponse?> Rpc<TModeledResponse>(string procedureName, object? parameters = null)
     {
-        var response = await this.Invoke(procedureName, parameters, PostgrestCall.ToTypedFunction(procedureName));
+        var response = await this.Invoke(procedureName, parameters, PostgrestCall.ToTypedFunction(procedureName)).ConfigureAwait(false);
 
         return string.IsNullOrEmpty(response.Content) ? default : Helpers.DeserializeBody<TModeledResponse>(response, SerializerSettings(this.Options));
     }
