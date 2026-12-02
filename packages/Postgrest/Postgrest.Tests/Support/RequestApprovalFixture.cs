@@ -34,7 +34,7 @@ public abstract class RequestApprovalFixture : VerifyBase
         this.server = WireMockServer.Start();
         this.server.Given(Request.Create().UsingAnyMethod())
             .RespondWith(Response.Create().WithStatusCode(200)
-                .WithHeader("Content-Type", "application/json").WithBody("[]"));
+                .WithHeader("Content-Type", "application/json").WithHeader("Content-Range", "*/0").WithBody("[]"));
         this.Client = new Client(this.server.Url!, new ClientOptions());
     }
 

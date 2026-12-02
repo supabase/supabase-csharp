@@ -5,6 +5,8 @@ override Supabase.Postgrest.Common.RelatedRows.ToString() -> string!
 static Supabase.Postgrest.Common.RelatedRows.Of(string! relationship) -> Supabase.Postgrest.Common.RelatedRows!
 static Supabase.Postgrest.Common.RelatedRows.operator !=(Supabase.Postgrest.Common.RelatedRows? left, Supabase.Postgrest.Common.RelatedRows? right) -> bool
 static Supabase.Postgrest.Common.RelatedRows.operator ==(Supabase.Postgrest.Common.RelatedRows? left, Supabase.Postgrest.Common.RelatedRows? right) -> bool
+Supabase.Postgrest.Attributes.TableAttribute.Schema.get -> string?
+Supabase.Postgrest.Attributes.TableAttribute.Schema.init -> void
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.And(System.Collections.Generic.List<Supabase.Postgrest.Interfaces.IPostgrestQueryFilter!>! filters) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.Count(Supabase.Postgrest.Constants.CountType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!

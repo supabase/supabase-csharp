@@ -104,6 +104,25 @@ public class ClientOptions
     /// <summary>A proxy to route requests through. Only used when <see cref="HttpClient"/> is not supplied.</summary>
     public IWebProxy? Proxy { get; set; }
 
+    internal bool IsSchemaScoped { get; private set; }
+
+    internal ClientOptions ScopedTo(string schema)
+    {
+        var scoped = this.Targeting(schema);
+        scoped.IsSchemaScoped = true;
+        return scoped;
+    }
+
+    internal ClientOptions ForTableIn(string? tableSchema) =>
+        this.IsSchemaScoped || string.IsNullOrEmpty(tableSchema) ? this : this.Targeting(tableSchema!);
+
+    private ClientOptions Targeting(string schema)
+    {
+        var copy = this.Copy();
+        copy.Schema = schema;
+        return copy;
+    }
+
     internal ClientOptions Copy()
     {
         var copy = (ClientOptions) this.MemberwiseClone();

@@ -102,7 +102,8 @@ public interface IPostgrestClient : IGettableHeaders
 
     /// <summary>
     /// Returns a client whose table queries and function calls target <paramref name="schema"/> instead of
-    /// <see cref="ClientOptions.Schema"/>. It keeps this client's URL, options and headers; this client is unchanged.
+    /// <see cref="ClientOptions.Schema"/>, including tables whose <see cref="Attributes.TableAttribute.Schema"/> names a
+    /// schema of their own. It keeps this client's URL, options and headers; this client is unchanged.
     /// </summary>
     /// <param name="schema">
     /// The schema to target. It must be one of the schemas the API exposes; the request is otherwise rejected with

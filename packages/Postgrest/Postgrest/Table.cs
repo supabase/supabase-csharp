@@ -77,7 +77,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     public Table(string baseUrl, JsonSerializerOptions serializerSettings, ClientOptions? options = null)
     {
         this.BaseUrl = baseUrl;
-        this.options = options ?? new ClientOptions();
+        this.options = (options ?? new ClientOptions()).ForTableIn(FindTableSchema());
         this.serializerSettings = serializerSettings;
         this.httpClient = Helpers.ResolveHttpClient(this.options);
 
@@ -801,6 +801,9 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         if (this.columns.Count == 0)
             this.columns.AddRange(BulkColumns.UnionOf(preparedData));
     }
+
+    private static string? FindTableSchema() =>
+        (Attribute.GetCustomAttribute(typeof(TModel), typeof(TableAttribute)) as TableAttribute)?.Schema;
 
     private static string FindTableName(object? obj = null)
     {
