@@ -1,9 +1,19 @@
 #nullable enable
+Supabase.Storage.FileBuckets.DownloadStream.FileDownload
+Supabase.Storage.FileBuckets.DownloadStream.FileDownload.Content.get -> System.IO.Stream!
+Supabase.Storage.FileBuckets.DownloadStream.FileDownload.ContentHeaders.get -> System.Net.Http.Headers.HttpContentHeaders!
+Supabase.Storage.FileBuckets.DownloadStream.FileDownload.Dispose() -> void
+Supabase.Storage.FileBuckets.DownloadStream.FileDownload.Headers.get -> System.Net.Http.Headers.HttpResponseHeaders!
+Supabase.Storage.FileBuckets.DownloadStream.FileDownload.ReadAsBytesAsync(long? maxBytes = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+Supabase.Storage.FileBuckets.DownloadStream.FileDownload.SaveAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Supabase.Storage.FileBuckets.DownloadStream.FileDownload.StatusCode.get -> System.Net.HttpStatusCode
 Supabase.Storage.FileObjectV2.ArchivedAt.get -> System.DateTimeOffset?
 Supabase.Storage.FileObjectV2.ArchivedAt.set -> void
 Supabase.Storage.FileObjectV2.IsDeleteMarker.get -> bool?
 Supabase.Storage.FileObjectV2.IsDeleteMarker.set -> void
 Supabase.Storage.FileObjectV2.IsVersioned.get -> bool?
 Supabase.Storage.FileObjectV2.IsVersioned.set -> void
+Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.DownloadStreamAsync(string! supabasePath, Supabase.Storage.TransformOptions? transformOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.FileBuckets.DownloadStream.FileDownload!>!
 Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.GetVersionInfoAsync(string! path, string! versionId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.FileObjectV2?>!
+Supabase.Storage.StorageFileApi.DownloadStreamAsync(string! supabasePath, Supabase.Storage.TransformOptions? transformOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.FileBuckets.DownloadStream.FileDownload!>!
 Supabase.Storage.StorageFileApi.GetVersionInfoAsync(string! path, string! versionId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.FileObjectV2?>!

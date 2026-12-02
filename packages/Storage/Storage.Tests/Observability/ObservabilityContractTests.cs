@@ -147,6 +147,22 @@ public class ObservabilityContractTests
     }
 
     [TestMethod]
+    public async Task DownloadStream_ShouldRecordTheTransferWithoutASize()
+    {
+        this.server.Given(Request.Create().WithPath($"/storage/v1/object/{Bucket}/file.txt").UsingGet())
+            .RespondWith(Response.Create().WithStatusCode(200).WithBody("payload"));
+        using var download = await this.client.From(Bucket).DownloadStreamAsync("file.txt");
+        using (new AssertionScope())
+        {
+            this.SingleSpan($"GET /storage/v1/object/{Bucket}/file.txt")
+                .GetTagItem("storage.transfer.direction").Should().Be("download");
+            this.measurements.Should().ContainSingle(m => m.Name == "supabase.storage.transfer.duration");
+            this.measurements.Should().NotContain(m => m.Name == "supabase.storage.transfer.size",
+                "the size is unknown when the call returns");
+        }
+    }
+
+    [TestMethod]
     public async Task Upload_ShouldTagTheSpanAndRecordTheTransferSize()
     {
         var payload = Encoding.UTF8.GetBytes("some-bytes-to-upload");
