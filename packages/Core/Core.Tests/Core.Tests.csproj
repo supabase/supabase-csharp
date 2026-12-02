@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Core\Core.csproj" />
+    <ProjectReference Include="..\..\TestSupport\TestSupport\TestSupport.csproj" />
   </ItemGroup>
 
 </Project>

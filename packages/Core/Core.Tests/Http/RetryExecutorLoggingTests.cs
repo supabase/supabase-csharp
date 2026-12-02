@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using Supabase.Core.Http;
+using Supabase.TestSupport;
 
 namespace Core.Tests.Http;
 
