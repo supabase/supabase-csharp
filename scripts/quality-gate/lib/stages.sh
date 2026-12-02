@@ -232,7 +232,7 @@ stage_package_smoke_test() {
   root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null || echo "$SCOPE_DIR")"
   work="$(mktemp -d "${TMPDIR:-/tmp}/gate-smoke-test.XXXXXX")"
   mkdir -p "$work/feed" && cp -R "$root/$app/." "$work/app"
-  find "$SCOPE_DIR" -path '*/bin/Release/*' -name '*.nupkg' -newer "$SCOPE_LOGS/.build-started" -exec cp {} "$work/feed" \;
+  copy_packages_this_build_produced "$root" "$work/feed"
   packages="$(find "$work/feed" -name '*.nupkg' | wc -l | tr -d ' ')"
   if [[ "$packages" -eq 0 ]]; then
     add 6 "Package smoke test" blocking "" FAIL "the build produced no package to consume" ""; rm -rf "$work"; return
@@ -247,6 +247,11 @@ stage_package_smoke_test() {
     add 6b "Trim analysis" non-blocking "" SKIP "not run — the smoke test app doesn't build" ""
   fi
   rm -rf "$work"
+}
+
+copy_packages_this_build_produced() {
+  find "$1" -path '*/bin/Release/*' -name '*.nupkg' -newer "$SCOPE_LOGS/.build-started" \
+    -not -path '*/scripts/quality-gate/fixtures/*' -exec cp {} "$2" \;
 }
 
 trim_analysis() {

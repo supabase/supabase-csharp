@@ -27,7 +27,7 @@ Requires `dotnet`, `jq`, `git`, the .NET 8 and .NET 10 runtimes, and a local Sup
 | 4  | Vulnerabilities     | when caused | a shipped package has a known advisory and the change touches dependencies      |
 | 5a | Public API declared | yes         | `PublicAPI.*.txt` doesn't match the compiled public surface                     |
 | 5  | Public API diff     | yes         | a shipped member is removed without a change under `docs/migrations/`           |
-| 6  | Package smoke test  | yes         | `scripts/package-smoke-test` doesn't build or run against this build's packages |
+| 6  | Package smoke test  | yes         | `scripts/package-smoke-test` doesn't build or run against the packages this build produced anywhere in the repository |
 | 6b | Trim analysis       | no          | reports the packages' trim warnings from a trimmed publish of that app          |
 | 7  | E2E                 | yes         | an E2E test fails or is skipped (`--e2e`)                                       |
 
@@ -78,4 +78,4 @@ An intended API break is accepted with the `CompatibilitySuppressions.xml` from 
 ./scripts/quality-gate/fixtures-mark-api/run.sh
 ```
 
-Each fixture is a small package with one defect and the verdict the gate must give. Fixtures run in parallel; `runsAfter` in `expect.json` orders one after another. A behavior change needs a fixture.
+Each fixture is a small package with one defect and the verdict the gate must give. Fixtures run in parallel; `runsAfter` in `expect.json` orders one after another, and `target` gates a subdirectory of the fixture instead of its root. A behavior change needs a fixture.
