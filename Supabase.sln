@@ -248,9 +248,9 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CapabilityMatrix", "package
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CapabilityMatrix.Tests", "packages\CapabilityMatrix\CapabilityMatrix.Tests\CapabilityMatrix.Tests.csproj", "{0C590BBB-BFBF-4D2C-A1EF-CDD3136FE19C}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "TestSupport", "TestSupport", "{DC1A6D86-1F62-E8A4-BCBB-BCF1DD9AD458}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Supabase.TestSupport", "Supabase.TestSupport", "{DC1A6D86-1F62-E8A4-BCBB-BCF1DD9AD458}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TestSupport", "packages\TestSupport\TestSupport\TestSupport.csproj", "{445D2B0A-4C52-434E-B6BC-99BA27EAB38B}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Supabase.TestSupport", "packages\Supabase.TestSupport\Supabase.TestSupport\Supabase.TestSupport.csproj", "{445D2B0A-4C52-434E-B6BC-99BA27EAB38B}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

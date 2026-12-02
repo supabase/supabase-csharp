@@ -30,7 +30,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Gotrue\Gotrue.csproj" />
-    <ProjectReference Include="..\..\TestSupport\TestSupport\TestSupport.csproj" />
+    <ProjectReference Include="..\..\Supabase.TestSupport\Supabase.TestSupport\Supabase.TestSupport.csproj" />
   </ItemGroup>
 
   <ItemGroup>
