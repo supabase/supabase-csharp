@@ -11,9 +11,9 @@ using WireMock.Server;
 namespace Postgrest.Tests.Errors;
 
 /// <summary>
-///     The <see cref="FailureHint.Reason" /> a <see cref="PostgrestException" /> carries for a 404 answer names the
-///     kind of database object that could not be found, read from the Postgres SQLSTATE or the PostgREST schema
-///     cache error code.
+///     The <see cref="FailureHint.Reason" /> a <see cref="PostgrestException" /> carries for an answer that names a
+///     database object that could not be found, read from the Postgres SQLSTATE or the PostgREST schema cache error
+///     code.
 /// </summary>
 [TestClass]
 [TestCategory("Contract")]
@@ -79,7 +79,27 @@ public class FailureReasonTests
             .Should().Be(FailureHint.Reason.Unknown, "a 404 that names no missing table or function says nothing about either");
     }
 
-    private void RespondWith404(string body) =>
+    [TestMethod]
+    public async Task Get_ShouldThrowUndefinedRelationship_GivenTheSchemaCacheHasNoSuchRelationship()
+    {
+        this.RespondWith(400, """{"code":"PGRST200","details":"Searched for a foreign key relationship between 'todos' and 'nope' in the schema 'public', but no matches were found.","hint":null,"message":"Could not find a relationship between 'todos' and 'nope' in the schema cache"}""");
+        var act = () => this.client.Table<Todo>().Get();
+        (await act.Should().ThrowAsync<PostgrestException>()).Which.Reason
+            .Should().Be(FailureHint.Reason.UndefinedRelationship, "PostgREST reports an embed without a relationship in the schema of the request as PGRST200");
+    }
+
+    [TestMethod]
+    public async Task Get_ShouldThrowUnknown_GivenAnotherBadRequestAnswer()
+    {
+        this.RespondWith(400, """{"code":"PGRST100","details":"unexpected end of input","hint":null,"message":"\"failed to parse select parameter\""}""");
+        var act = () => this.client.Table<Todo>().Get();
+        (await act.Should().ThrowAsync<PostgrestException>()).Which.Reason
+            .Should().Be(FailureHint.Reason.Unknown, "a 400 that names no relationship says nothing about one");
+    }
+
+    private void RespondWith404(string body) => this.RespondWith(404, body);
+
+    private void RespondWith(int status, string body) =>
         this.server.Given(Request.Create().WithPath("/todos").UsingAnyMethod())
-            .RespondWith(Response.Create().WithStatusCode(404).WithHeader("Content-Type", "application/json").WithBody(body));
+            .RespondWith(Response.Create().WithStatusCode(status).WithHeader("Content-Type", "application/json").WithBody(body));
 }

@@ -159,4 +159,13 @@ public class EmbedTests
             .Select("username").Embed(RelatedRows.Of("messages").Select("id")).Get()).Content);
         rows.Should().NotBeEmpty().And.OnlyContain(row => row.GetProperty("messages").ValueKind == JsonValueKind.Array);
     }
+
+    [TestMethod]
+    public async Task Embed_ShouldThrowUndefinedRelationship_GivenARelatedTableInAnotherSchema()
+    {
+        var act = () => LocalStack.Client().WithSchema("personal").Table<User>().Select("username")
+            .Embed(RelatedRows.Of("messages")).Get();
+        (await act.Should().ThrowAsync<PostgrestException>()).Which.Reason.Should()
+            .Be(FailureHint.Reason.UndefinedRelationship, "PostgREST resolves an embed within the schema of the request only");
+    }
 }
