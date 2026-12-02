@@ -31,5 +31,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Functions\Functions.csproj" />
+    <ProjectReference Include="..\..\TestSupport\TestSupport\TestSupport.csproj" />
   </ItemGroup>
 </Project>

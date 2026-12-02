@@ -1,10 +1,10 @@
 using System;
-using Core.Tests.Support;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.Core.Logging;
+using Supabase.TestSupport;
 
 namespace Core.Tests.Http;
 
