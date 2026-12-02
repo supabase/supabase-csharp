@@ -645,7 +645,7 @@ failed_run_detail() {
 }
 
 stage_coverage() {
-  local i cov cov_e2e log detail
+  local i cov cov_e2e log detail measured="{}"
   for i in "${!PKG_DIR[@]}"; do
     _use_pkg "$i"
     log="$LOGS/2-unit-tests.log"
@@ -659,12 +659,15 @@ stage_coverage() {
       continue
     fi
     detail="${COV_PCT}% of lines covered by unit tests (${COV_COVERED}/${COV_VALID})"
+    measured="$(jq -c --arg package "${PKG_NAME[$i]}" --argjson line "$COV_PCT" --argjson covered "$COV_COVERED" --argjson valid "$COV_VALID" \
+      '.[$package] = {line: $line, covered: $covered, valid: $valid}' <<<"$measured")"
     cov_e2e="$(find "$LOGS/coverage-e2e" -name 'coverage.cobertura.xml' 2>/dev/null | head -n1 || true)"
     if [[ -s "$cov_e2e" ]] && parse_merged_coverage "$cov" "$cov_e2e"; then
       detail="$detail · with E2E: ${COV_PCT}% (${COV_COVERED}/${COV_VALID})"
     fi
     add 2b "Coverage" non-blocking "${PKG_NAME[$i]}" PASS "$detail" "$log"
   done
+  jq . <<<"$measured" > "$SCOPE_OUT/coverage.json"
 }
 
 stage_diff_coverage() {

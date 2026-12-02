@@ -94,6 +94,11 @@ run_fixture() {
     done
   fi
 
+  while IFS=$'\t' read -r package want; do
+    [[ -n "$package" ]] || continue
+    assert "coverage.json $package" "$want" "$(jq -r --arg p "$package" '.[$p].line | if . == null then "MISSING" else . + 0 end' "$target/.gate/coverage.json" 2>/dev/null || echo MISSING)"
+  done < <(jq -r '.coverageFile // {} | to_entries[] | "\(.key)\t\(.value + 0)"' "$exp")
+
   want_write="$(jq -r '.baselineWrite // "unset"' "$exp")"
   if [[ "$want_write" != "unset" ]]; then
     bl_after="$(cat "$bl" 2>/dev/null || echo __ABSENT__)"

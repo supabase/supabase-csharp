@@ -4,6 +4,9 @@
   "needsSupabase": true,
   "exit": 1,
   "verdict": "FAIL",
+  "coverageFile": {
+    "coverage-e2e-merged": 50
+  },
   "stages": [
     {
       "id": "1a",
