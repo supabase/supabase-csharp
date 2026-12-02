@@ -14,9 +14,9 @@ using Supabase.Core.ClientIdentification;
 using Supabase.Core.Diagnostics;
 using Supabase.Core.Extensions;
 using Supabase.Core.Http;
+using Supabase.Postgrest.Common;
 using Supabase.Postgrest.Exceptions;
 using Supabase.Postgrest.Models;
-using Supabase.Postgrest.RenewAccessToken;
 using Supabase.Postgrest.Responses;
 using Supabase.Postgrest.RetryTransientFailures;
 

@@ -52,7 +52,9 @@ public class ClientOptions
     /// <summary>
     /// Whether reads that fail transiently are sent again. Defaults to <see cref="RetryTransientFailures.AutoRetry.Enabled"/>:
     /// a <c>GET</c> or <c>HEAD</c> that fails with a network error, a timed-out attempt, or status 503 or 520 gets up to three
-    /// retries, each carrying <c>X-Retry-Count</c>. Writes are never sent twice. <see cref="IPostgrestTable{TModel}.Retry"/>
+    /// retries, each carrying <c>X-Retry-Count</c>. A transient failure never sends a write again; renewing a rejected access
+    /// token can, which is safe because PostgREST rejects the token before it runs the query (see <see cref="RetrieveAccessToken"/>).
+    /// <see cref="RetryTransientFailures.AutoRetry.Disabled"/> turns off both. <see cref="IPostgrestTable{TModel}.Retry"/>
     /// overrides it for one request.
     /// </summary>
     /// <example>
@@ -67,7 +69,7 @@ public class ClientOptions
     /// Retry policy applied to each request, writes included. Default (<see cref="RetryOptions.MaxRetries"/> 0) leaves retries
     /// to <see cref="AutoRetry"/>; a policy that allows a retry replaces that rule unless retries are disabled.
     /// </summary>
-    [Obsolete("Retries follow a fixed rule that never sends a write twice. Favor AutoRetry instead. This member will be removed in v9.")]
+    [Obsolete("Retries follow a fixed rule that never retries a write after a transient failure. Favor AutoRetry instead. This member will be removed in v9.")]
     public RetryOptions Retry
     {
         get => this.LegacyRetry;
