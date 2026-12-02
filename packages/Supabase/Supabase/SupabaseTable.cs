@@ -21,24 +21,33 @@ public class SupabaseTable<TModel> : Table<TModel>, ISupabaseTable<TModel, Realt
     private RealtimeChannel? channel;
     private readonly IPostgrestClient postgrestClient;
     private readonly IRealtimeClient<RealtimeSocket, RealtimeChannel> realtimeClient;
-    private readonly string schema;
+    private readonly string? listeningSchema;
 
     /// <summary>
-    /// A Supabase wrapper for a Postgrest table.
+    /// A Supabase wrapper for a Postgrest table, whose changes are listened to in the schema its requests target
+    /// (<see cref="Table{TModel}.Schema"/>).
     /// </summary>
-    /// <param name="postgrestClient"></param>
-    /// <param name="realtimeClient"></param>
-    /// <param name="schema"></param>
+    /// <param name="postgrestClient">The client the table's requests go through.</param>
+    /// <param name="realtimeClient">The client the table's changes are listened to through.</param>
     public SupabaseTable(IPostgrestClient postgrestClient,
-        IRealtimeClient<RealtimeSocket, RealtimeChannel> realtimeClient, string schema = "public") : base(
+        IRealtimeClient<RealtimeSocket, RealtimeChannel> realtimeClient) : base(
         postgrestClient.BaseUrl, Postgrest.Client.SerializerSettings(postgrestClient.Options),
         postgrestClient.Options)
     {
         this.postgrestClient = postgrestClient;
         this.realtimeClient = realtimeClient;
-        this.schema = schema;
         this.GetHeaders = postgrestClient.GetHeaders;
     }
+
+    /// <summary>
+    /// A Supabase wrapper for a Postgrest table, whose changes are listened to in <paramref name="schema"/>.
+    /// </summary>
+    /// <param name="postgrestClient">The client the table's requests go through.</param>
+    /// <param name="realtimeClient">The client the table's changes are listened to through.</param>
+    /// <param name="schema">The schema to listen to the table's changes in.</param>
+    public SupabaseTable(IPostgrestClient postgrestClient,
+        IRealtimeClient<RealtimeSocket, RealtimeChannel> realtimeClient, string schema = "public")
+        : this(postgrestClient, realtimeClient) => this.listeningSchema = schema;
 
     /// <inheritdoc />
     [ImplementedCapability("realtime.subscriptions.postgres_changes", "Model-typed path via SupabaseTable.On (blessed) plus the low-level Channel().Register(PostgresChangesOptions).")]
@@ -55,7 +64,7 @@ public class SupabaseTable<TModel> : Table<TModel>, ISupabaseTable<TModel, Realt
                 parameters.Add("user_token", header.Split(' ')[1]);
             }
 
-            this.channel = this.realtimeClient.Channel("realtime", this.schema, this.TableName, parameters: parameters);
+            this.channel = this.realtimeClient.Channel("realtime", this.listeningSchema ?? this.Schema, this.TableName, parameters: parameters);
         }
 
         if (this.realtimeClient.Socket == null || !this.realtimeClient.Socket.IsConnected)

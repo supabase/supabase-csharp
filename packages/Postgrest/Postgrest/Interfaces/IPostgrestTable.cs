@@ -32,6 +32,13 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     string TableName { get; }
 
     /// <summary>
+    /// The schema every request on this table targets: the schema of a client returned by
+    /// <see cref="IPostgrestClient.WithSchema"/>, otherwise <see cref="Attributes.TableAttribute.Schema"/> when the
+    /// model names one, otherwise <see cref="ClientOptions.Schema"/>.
+    /// </summary>
+    string Schema { get; }
+
+    /// <summary>
     /// Generates the encoded URL with defined query parameters that will be sent to the Postgrest API.
     /// </summary>
     string GenerateUrl();

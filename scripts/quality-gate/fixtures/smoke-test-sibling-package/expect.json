@@ -1,0 +1,18 @@
+{
+  "description": "A package scoped below the repository root installs the sibling package it references from this build, not from nuget.org.",
+  "mode": "--unit",
+  "target": "packages/App",
+  "exit": 0,
+  "verdict": "PARTIAL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "6",
+      "status": "PASS",
+      "detailContains": "2 package(s) installed from this build"
+    }
+  ]
+}

@@ -40,7 +40,8 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     /// <inheritdoc />
     public string TableName { get; }
 
-    internal string Schema => this.options.Schema;
+    /// <inheritdoc />
+    public string Schema => this.options.Schema;
 
     /// <inheritdoc />
     public Func<Dictionary<string, string>>? GetHeaders { get; set; }
@@ -689,9 +690,6 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
 
         foreach (var param in this.options.QueryParams)
             query.Add(param.Key, param.Value);
-
-        if (this.options.Headers.TryGetValue("apikey", out var header))
-            query.Add("apikey", header);
 
         if (this.columns.Count > 0)
             query["columns"] = string.Join(",", this.columns);
