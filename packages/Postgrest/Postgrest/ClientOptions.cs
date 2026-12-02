@@ -39,6 +39,12 @@ public class ClientOptions
     /// Supplies the access token sent as <c>Authorization: Bearer</c>, replacing any Authorization header.
     /// Awaited before every request; a null token leaves the headers unchanged.
     /// </summary>
+    /// <remarks>
+    /// When PostgREST rejects a token it supplied with <c>401</c>, it is awaited again and the request, a write included, is sent
+    /// again at once with the new token. Each renewal spends one of the request's retries (see <see cref="AutoRetry"/>), at most
+    /// three, so none happens when retries are disabled. When it supplies no token on renewal, or the retries are spent, the
+    /// request fails with the last <c>401</c>; when it throws, the request fails with that exception.
+    /// </remarks>
     public Func<CancellationToken, Task<string?>>? RetrieveAccessToken { get; set; }
 
     public Dictionary<string, string> QueryParams { get; set; } = new Dictionary<string, string>();
@@ -103,6 +109,8 @@ public class ClientOptions
 
     /// <summary>A proxy to route requests through. Only used when <see cref="HttpClient"/> is not supplied.</summary>
     public IWebProxy? Proxy { get; set; }
+
+    internal string? FixedAccessToken { get; set; }
 
     internal bool IsSchemaScoped { get; private set; }
 

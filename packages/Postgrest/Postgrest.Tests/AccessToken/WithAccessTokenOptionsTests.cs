@@ -34,6 +34,11 @@ public class WithAccessTokenOptionsTests
     }
 
     [TestMethod]
+    public void WithAccessToken_ShouldDropTheCallback_GivenAFixedToken() =>
+        new Client(BaseUrl).WithAccessToken(_ => Task.FromResult<string?>("parent-token")).WithAccessToken("user-token").Options.RetrieveAccessToken
+            .Should().BeNull("a client with a fixed token never asks a callback for one");
+
+    [TestMethod]
     public void WithAccessToken_ShouldKeepTheBaseUrl() =>
         new Client(BaseUrl).WithAccessToken("user-token").BaseUrl.Should().Be(BaseUrl);
 
