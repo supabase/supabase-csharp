@@ -645,28 +645,25 @@ failed_run_detail() {
 }
 
 stage_coverage() {
-  local i cov cov_e2e log detail v
+  local i cov cov_e2e log detail
   for i in "${!PKG_DIR[@]}"; do
     _use_pkg "$i"
     log="$LOGS/2-unit-tests.log"
     cov="$(find "$LOGS/coverage-unit" -name 'coverage.cobertura.xml' 2>/dev/null | head -n1 || true)"
     if [[ -z "$cov" || ! -s "$cov" ]]; then
-      add 2b "Coverage" blocking "${PKG_NAME[$i]}" SKIP "no coverage report produced — see log" "$log"
+      add 2b "Coverage" non-blocking "${PKG_NAME[$i]}" SKIP "no coverage report produced — see log" "$log"
       continue
     fi
     if ! parse_coverage "$cov"; then
-      add 2b "Coverage" blocking "${PKG_NAME[$i]}" SKIP "0 instrumentable lines — nothing to measure" "$log"
+      add 2b "Coverage" non-blocking "${PKG_NAME[$i]}" SKIP "0 instrumentable lines — nothing to measure" "$log"
       continue
     fi
-    v="$(coverage_verdict)"
-    if [[ "${OVERWRITE_BASELINE:-0}" -eq 1 ]]; then save_coverage_baseline; fi
-
-    detail="${v#*|||}"
+    detail="${COV_PCT}% of lines covered by unit tests (${COV_COVERED}/${COV_VALID})"
     cov_e2e="$(find "$LOGS/coverage-e2e" -name 'coverage.cobertura.xml' 2>/dev/null | head -n1 || true)"
     if [[ -s "$cov_e2e" ]] && parse_merged_coverage "$cov" "$cov_e2e"; then
-      detail="$detail · full incl. E2E: ${COV_PCT}% (${COV_COVERED}/${COV_VALID})"
+      detail="$detail · with E2E: ${COV_PCT}% (${COV_COVERED}/${COV_VALID})"
     fi
-    add 2b "Coverage" blocking "${PKG_NAME[$i]}" "${v%%|||*}" "$detail" "$log"
+    add 2b "Coverage" non-blocking "${PKG_NAME[$i]}" PASS "$detail" "$log"
   done
 }
 

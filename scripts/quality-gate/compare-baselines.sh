@@ -5,8 +5,8 @@ usage() {
   cat <<'EOF'
 Usage: compare-baselines.sh <before.json> <after.json>
 
-Fails when a package's .gate-baseline.json allows more warnings or less coverage than
-before, changes the package or project it names, or was deleted. A new baseline passes.
+Fails when a package's .gate-baseline.json allows more warnings than before, changes the
+package or project it names, or was deleted. A new baseline passes.
 EOF
 }
 
@@ -29,10 +29,7 @@ loosenings="$(jq -rn --slurpfile before "$BEFORE" --slurpfile after "$AFTER" '
         | "warnings.total rose: \($b.warnings.total) -> \($a.warnings.total)" ),
       ( ($a.warnings.byCode // {}) | to_entries[]
         | select(.value > ($b.warnings.byCode[.key] // 0))
-        | "warnings.byCode.\(.key) rose: \($b.warnings.byCode[.key] // 0) -> \(.value)" ),
-      ( select($b.coverage.line != null
-               and (($a.coverage.line // -1) < $b.coverage.line))
-        | "coverage.line fell: \($b.coverage.line) -> \($a.coverage.line)" )
+        | "warnings.byCode.\(.key) rose: \($b.warnings.byCode[.key] // 0) -> \(.value)" )
     ]
   | .[]
 ')"

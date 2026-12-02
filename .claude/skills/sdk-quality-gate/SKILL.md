@@ -46,13 +46,15 @@ Not acceptable:
 - changing a test's category so a filter skips it
 - deleting a red test, or marking it `[Ignore]`
 - retrying or quarantining a flaky E2E test
-- editing `.gate-baseline.json` to allow more warnings or less coverage
+- editing `.gate-baseline.json` to allow more warnings
 
 If a stage fails for a reason outside the change, stop and report it.
 
 ## Baselines
 
-`<package>/.gate-baseline.json` holds warnings by code and line coverage. A change can't add warnings or drop coverage more than 1 point. Only `--overwrite-baseline` writes the file; CI does that after a merge to master. Code that isn't worth testing gets `[ExcludeFromCodeCoverage]`, never a lower bar.
+`<package>/.gate-baseline.json` holds warnings by code. A change can't add warnings. A change that removes warnings lowers the baseline in the same PR: run the gate with `--overwrite-baseline` and commit the file.
+
+Every changed production line must be covered by unit tests (Diff coverage). A package's line coverage is reported, never required. Code that isn't worth testing gets `[ExcludeFromCodeCoverage]`.
 
 ## What the gate can't check
 

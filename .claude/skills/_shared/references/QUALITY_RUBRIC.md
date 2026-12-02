@@ -56,7 +56,8 @@ An E2E test against a real Supabase is too broad to pin logic; unit and contract
 `scripts/quality-gate/gate.sh` decides whether a change is done; `scripts/quality-gate/README.md` lists its stages. Contributors, agents and CI run the same script.
 
 - A stage that couldn't run is never a pass: the verdict is INCOMPLETE.
-- A change can't add warnings or lower coverage. Only the run after a merge to master writes the baselines.
+- A change can't add warnings. A change that removes warnings lowers its package's baseline with `--overwrite-baseline`.
+- Every changed production line is covered by unit tests.
 - `TreatWarningsAsErrors` is on for `Core` and `CapabilityMatrix`; other packages switch once they reach zero warnings. New code adds no warning.
 - Capability annotations are validated against the capability matrix on every PR.
 
@@ -66,6 +67,7 @@ An E2E test against a real Supabase is too broad to pin logic; unit and contract
 - CI runs the latest Supabase CLI and the latest `dotnet-stryker` on purpose: it hits what customers hit first. No pinning.
 - The target is zero warnings everywhere with `TreatWarningsAsErrors`, so a "no new warnings on changed lines" check isn't wanted.
 - Trim analysis reports the packages' trim warnings and never blocks.
+- A package's line coverage is reported, not required: every changed line must already be covered, and a committed coverage baseline meant a PR after every merge.
 - A merge queue is acceptable once the gate is fast; it was avoided because re-syncing around an 8-minute gate was costly.
 
 **Reading the mutation score.** Kill what is reachable through the public surface. Don't chase the number by casting to concrete types or asserting internals. A survivor on code that a later step overwrites is dead code: delete it. A survivor that only an E2E test can kill is a design smell: move the logic behind a seam a unit test can reach.

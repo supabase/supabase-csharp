@@ -20,7 +20,7 @@ Runs the quality gate on a package, or on every package under dir.
   --e2e                  an incremental build, then E2E tests
   --mutation             fail on surviving mutants on changed lines (reads a Stryker report)
   --bypass-format        report format violations without failing
-  --overwrite-baseline   save lower warning counts and higher coverage to .gate-baseline.json
+  --overwrite-baseline   save lower warning counts to .gate-baseline.json
   --all                  run as a solution even when dir holds one package
 
 Exit: 0 pass, 1 fail, 2 a blocking stage could not run, 3 usage or environment error.
@@ -130,11 +130,11 @@ else
 
     if [[ $BUILD_OK -eq 0 ]]; then
       if [[ "$MODE" == "standard" ]]; then add 7 "E2E tests" blocking "" SKIP "not run — build failed" ""; fi
-      add 2b "Coverage"  blocking "" SKIP "not run — build failed" ""
+      add 2b "Coverage"  non-blocking "" SKIP "not run — build failed" ""
       add 2c "Diff coverage" blocking "" SKIP "not run — build failed" ""
     elif [[ "$MODE" == "standard" && $SUPABASE_UP -eq 0 ]]; then
       add 7  "E2E tests" blocking "" SKIP "local Supabase not running ($SUPABASE_CHECK) — run: supabase start" "$SCOPE_LOGS/7-supabase.log"
-      add 2b "Coverage"  blocking "" SKIP "not measured — local Supabase not running" ""
+      add 2b "Coverage"  non-blocking "" SKIP "not measured — local Supabase not running" ""
       add 2c "Diff coverage" blocking "" SKIP "not measured — local Supabase not running" ""
     fi
   fi
