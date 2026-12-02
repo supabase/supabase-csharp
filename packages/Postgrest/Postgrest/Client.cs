@@ -100,12 +100,7 @@ public class Client : IPostgrestClient
 
     /// <inheritdoc />
     [ImplementedCapability("database.query.schema_selection")]
-    public IPostgrestClient WithSchema(string schema)
-    {
-        var options = this.Options.Copy();
-        options.Schema = schema ?? throw new ArgumentNullException(nameof(schema));
-        return this.Derive(options);
-    }
+    public IPostgrestClient WithSchema(string schema) => this.Derive(this.Options.ScopedTo(schema ?? throw new ArgumentNullException(nameof(schema))));
 
     /// <inheritdoc />
     [ImplementedCapability("database.configuration.access_token")]
