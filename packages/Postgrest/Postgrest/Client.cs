@@ -98,6 +98,18 @@ public class Client : IPostgrestClient
         };
 
     /// <inheritdoc />
+    [ImplementedCapability("database.query.schema_selection")]
+    public IPostgrestClient WithSchema(string schema)
+    {
+        var options = this.Options.Copy();
+        options.Schema = schema ?? throw new ArgumentNullException(nameof(schema));
+        return this.Derive(options);
+    }
+
+    private Client Derive(ClientOptions options) =>
+        new(this.BaseUrl, options) { GetHeaders = this.GetHeaders };
+
+    /// <inheritdoc />
     public T Attach<T>(T model) where T : BaseModel
     {
         model.AttachTo(this.BaseUrl, this.Options, this.GetHeaders);

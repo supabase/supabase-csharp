@@ -18,7 +18,6 @@ namespace Supabase.Postgrest;
 /// </summary>
 public class ClientOptions
 {
-    [PartialCapability("database.query.schema_selection", "Schema is set once at construction (ClientOptions.Schema); no per-query schema switch like JS client.schema(name).")]
     public string Schema { get; set; } = "public";
 
     public readonly DateTimeStyles DateTimeStyles = DateTimeStyles.AdjustToUniversal;
@@ -104,4 +103,12 @@ public class ClientOptions
 
     /// <summary>A proxy to route requests through. Only used when <see cref="HttpClient"/> is not supplied.</summary>
     public IWebProxy? Proxy { get; set; }
+
+    internal ClientOptions Copy()
+    {
+        var copy = (ClientOptions) this.MemberwiseClone();
+        copy.Headers = new Dictionary<string, string>(this.Headers, this.Headers.Comparer);
+        copy.QueryParams = new Dictionary<string, string>(this.QueryParams, this.QueryParams.Comparer);
+        return copy;
+    }
 }

@@ -81,7 +81,7 @@ public class ExplainRequestTests
     [TestMethod]
     public async Task ExplainAsync_ShouldNotReportMediaTypeNotAcceptable_GivenAnotherNotAcceptableAnswer()
     {
-        this.RespondWith(406, """{"code":"PGRST106","details":null,"hint":null,"message":"Invalid schema: private"}""");
+        this.RespondWith(406, """{"message":"Not Acceptable"}""");
         var act = () => this.client.Table<Todo>().ExplainAsync();
         (await act.Should().ThrowAsync<PostgrestException>()).Which.Reason
             .Should().Be(FailureHint.Reason.Unknown, "only PGRST107 says that the requested media type is not available");
