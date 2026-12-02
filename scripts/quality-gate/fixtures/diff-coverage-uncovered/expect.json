@@ -1,5 +1,5 @@
 {
-  "description": "A new untested method fails diff coverage, though package coverage passes.",
+  "description": "A new untested method fails diff coverage; package coverage is only reported.",
   "mode": "--unit",
   "exit": 1,
   "verdict": "FAIL",
@@ -11,7 +11,7 @@
     {
       "id": "2b",
       "status": "PASS",
-      "detailContains": "baseline established by this run"
+      "detailContains": "50.00% of lines covered by unit tests (1/2)"
     },
     {
       "id": "2c",

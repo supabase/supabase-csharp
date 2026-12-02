@@ -39,8 +39,7 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
 
     steps:
       - uses: actions/checkout@v7
@@ -55,9 +54,7 @@ jobs:
 
       - name: Quality gate (unit)
         run: |
-          if [[ "$EVENT" == "push" ]]; then
-            mode="--overwrite-baseline"
-          elif [[ "$EVENT" == "pull_request" && "$HEAD_REPOSITORY" != "$REPOSITORY" ]] || [[ "$EVENT" == "merge_group" ]]; then
+          if [[ "$EVENT" == "pull_request" && "$HEAD_REPOSITORY" != "$REPOSITORY" ]] || [[ "$EVENT" == "merge_group" ]]; then
             mode="--bypass-format"
           else
             mode=""
@@ -87,20 +84,6 @@ jobs:
             packages/**/bin/Release/*.snupkg
           if-no-files-found: error
           retention-days: 30
-
-      - name: Refresh baseline on master
-        if: always() && github.event_name == 'push'
-        uses: peter-evans/create-pull-request@v8
-        with:
-          token: ${{ secrets.PAT_AUTOMATION_STEPS }}
-          add-paths: packages/*/.gate-baseline.json
-          base: master
-          branch: automation/refresh-baseline
-          delete-branch: true
-          commit-message: "chore(quality-gate): refresh baseline after merge"
-          title: "chore(quality-gate): refresh baseline after merge"
-          body: |
-            Refreshes the quality-gate baseline after a merge to master.
 
   gate-e2e:
     name: Gate (E2E)

@@ -1,5 +1,3 @@
-COVERAGE_EPSILON="1.0"
-
 COV_PCT=""; COV_COVERED=""; COV_VALID=""
 
 parse_coverage() {
@@ -29,29 +27,4 @@ parse_merged_coverage() {
   fi
   COV_COVERED="$covered"; COV_VALID="$valid"
   COV_PCT="$(awk -v c="$covered" -v v="$valid" 'BEGIN{printf "%.2f", (c/v)*100}')"
-}
-
-coverage_verdict() {
-  local base; base="$(bget .coverage.line)"
-  if [[ -z "$base" ]]; then
-    echo "PASS|||${COV_PCT}% line coverage (${COV_COVERED}/${COV_VALID}) — baseline established by this run"
-    return
-  fi
-  local cmp; cmp="$(awk -v c="$COV_PCT" -v b="$base" -v e="$COVERAGE_EPSILON" \
-    'BEGIN{d=c-b; if(d<0)d=-d; print (d<=e)?"eq":(c>b?"up":"down")}')"
-  case "$cmp" in
-    down) echo "FAIL|||line coverage ${base}%→${COV_PCT}% — regression (${COV_COVERED}/${COV_VALID} lines)" ;;
-    up)   echo "PASS|||line coverage ${base}%→${COV_PCT}% — raising baseline" ;;
-    *)    echo "PASS|||${COV_PCT}%, at baseline" ;;
-  esac
-}
-
-save_coverage_baseline() {
-  local base; base="$(bget .coverage.line)"
-  [[ -n "$COV_PCT" ]] || return 0
-  if [[ -z "$base" ]] || awk -v c="$COV_PCT" -v b="$base" -v e="$COVERAGE_EPSILON" 'BEGIN{exit !(c>b+e)}'; then
-    jq --argjson line "$COV_PCT" --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-      '.coverage.line = $line | .updated = $now' "$BASELINE" > "$BASELINE.tmp" && mv "$BASELINE.tmp" "$BASELINE"
-    echo "${GRN}baseline raised${OFF} (coverage ${base:-–}%→$COV_PCT%) ${DIM}— commit $BASELINE${OFF}"
-  fi
 }

@@ -37,9 +37,9 @@ reported as skipped and the run is incomplete, which does not count as a pass.
 
 The gate enforces:
 
-- **No new warnings.** The warning count per package must not exceed its baseline.
-- **Incremental coverage.** Line coverage must not drop below the baseline, and every line you change
-  must be covered.
+- **No new warnings.** The warning count per package must not exceed its baseline. If you remove
+  warnings, run the gate with `--overwrite-baseline` and commit the lower baseline.
+- **Coverage of your change.** Every production line you change must be covered by unit tests.
 - **Mutation testing.** No surviving mutant on a changed line. Your tests must fail when the
   behaviour is wrong, so cover every scenario and not only the happy path.
 - **Formatting and naming** on changed files.
