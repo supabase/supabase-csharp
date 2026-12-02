@@ -172,6 +172,38 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     Task<ModeledResponse<TModel>> Get(CancellationToken cancellationToken = default, Constants.CountType countType = Constants.CountType.Estimated);
 
     /// <summary>
+    /// Executes the query and returns, for each row, the value the selection builds from it. Only the columns and
+    /// relations the selection reads are requested: a property marked <see cref="Attributes.ColumnAttribute"/> or
+    /// <see cref="Attributes.PrimaryKeyAttribute"/> is a column, and one marked
+    /// <see cref="Attributes.ReferenceAttribute"/> embeds the related rows, through its foreign key when it names
+    /// one. Selecting the row itself requests every column. The selection replaces any earlier
+    /// <c>Select</c> or <c>Embed</c>; the filters, ordering and paging apply as for <c>Get</c>. A related row the
+    /// server leaves empty reads as <c>null</c>, or as the default of a value type.
+    /// </summary>
+    /// <param name="selection">
+    /// Builds the result from a row: anonymous types, constructors, object and array initializers, conversions and
+    /// constants, over columns and relations of the row. Method calls and operators are not supported.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <typeparam name="TResult">The type the selection builds.</typeparam>
+    /// <returns>One value per row, in the order the server returns the rows.</returns>
+    /// <exception cref="ArgumentNullException">The selection is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// The selection reads no column or relation, reads a member that is neither, or contains an expression other
+    /// than the ones listed above.
+    /// </exception>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the query.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var titles = await client.Table<Book>()
+    ///     .Where(book => book.PublishedOn != null)
+    ///     .GetAsync(book => new { book.Id, book.Title, Author = book.Author!.Name });
+    /// ]]></code>
+    /// </example>
+    Task<IReadOnlyList<TResult>> GetAsync<TResult>(Expression<Func<TModel, TResult>> selection,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Executes a BULK INSERT query using the defined query params on the current instance.
     /// Rows may carry different fields (for example when a column omits its null value): the request names the
     /// union of the fields in the `columns` query parameter, unless <see cref="Columns(string[])"/> was called.

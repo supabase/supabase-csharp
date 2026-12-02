@@ -62,10 +62,12 @@ Supabase.Postgrest.Interfaces.IPostgrestClient.WithAccessToken(System.Func<Syste
 Supabase.Postgrest.Interfaces.IPostgrestClient.WithSchema(string! schema) -> Supabase.Postgrest.Interfaces.IPostgrestClient!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Embed(Supabase.Postgrest.Common.RelatedRows! relatedRows) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Filter(string! columnName, string! op, string! criterion) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
+Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.GetAsync<TResult>(System.Linq.Expressions.Expression<System.Func<TModel!, TResult>!>! selection, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<TResult>!>!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Retry(Supabase.Postgrest.RetryTransientFailures.AutoRetry autoRetry) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
 Supabase.Postgrest.RetryTransientFailures.AutoRetry
 Supabase.Postgrest.RetryTransientFailures.AutoRetry.Disabled = 1 -> Supabase.Postgrest.RetryTransientFailures.AutoRetry
 Supabase.Postgrest.RetryTransientFailures.AutoRetry.Enabled = 0 -> Supabase.Postgrest.RetryTransientFailures.AutoRetry
 Supabase.Postgrest.Table<TModel>.Embed(Supabase.Postgrest.Common.RelatedRows! relatedRows) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
 Supabase.Postgrest.Table<TModel>.Filter(string! columnName, string! op, string! criterion) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
+Supabase.Postgrest.Table<TModel>.GetAsync<TResult>(System.Linq.Expressions.Expression<System.Func<TModel!, TResult>!>! selection, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<TResult>!>!
 Supabase.Postgrest.Table<TModel>.Retry(Supabase.Postgrest.RetryTransientFailures.AutoRetry autoRetry) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!

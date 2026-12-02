@@ -19,6 +19,7 @@ using Supabase.Postgrest.Interfaces;
 using Supabase.Postgrest.LimitAffectedRows;
 using Supabase.Postgrest.Linq;
 using Supabase.Postgrest.Models;
+using Supabase.Postgrest.ReadProjection;
 using Supabase.Postgrest.Responses;
 using Supabase.Postgrest.RetryTransientFailures;
 using static Supabase.Postgrest.Constants;
@@ -601,6 +602,18 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         return request;
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<TResult>> GetAsync<TResult>(Expression<Func<TModel, TResult>> selection,
+        CancellationToken cancellationToken = default)
+    {
+        var projection = Projection<TModel, TResult>.Of(selection);
+        this.method = HttpMethod.Get;
+        this.pending.ProjectedSelect = projection.Select;
+        var request = this.Send<TModel>(this.method, null, null, cancellationToken);
+        this.Clear();
+        return (await request.ConfigureAwait(false)).Models.Select(projection.ApplyTo).ToList();
+    }
+
     /// <summary>
     /// Generates the encoded URL with defined query parameters that will be sent to the Postgrest API.
     /// </summary>
@@ -621,7 +634,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
 
         this.pending.WriteConstraintsTo(query);
 
-        if (this.references.Count > 0)
+        if (this.references.Count > 0 && this.pending.ProjectedSelect is null)
         {
             query["select"] ??= "*";
 
