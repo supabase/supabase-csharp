@@ -78,13 +78,14 @@ run_fixture() {
     for ((i=0; i<n; i++)); do
       id="$(jq -r ".stages[$i].id" "$exp")"
       stage_name="$(jq -r ".stages[$i].name // empty" "$exp")"
+      stage_package="$(jq -c ".stages[$i].package // null" "$exp")"
       want="$(jq -r ".stages[$i].status" "$exp")"
-      got="$(jq -r --arg id "$id" --arg name "$stage_name" '(.stages[] | select(.id==$id and ($name == "" or .name==$name)) | .status) // "MISSING"' "$report")"
+      got="$(jq -r --arg id "$id" --arg name "$stage_name" --argjson package "$stage_package" '(.stages[] | select(.id==$id and ($name == "" or .name==$name) and ($package == null or .package==$package)) | .status) // "MISSING"' "$report")"
       assert "stage $id${stage_name:+ ($stage_name)}" "$want" "$got"
 
       needle="$(jq -r ".stages[$i].detailContains // empty" "$exp")"
       if [[ -n "$needle" ]]; then
-        detail="$(jq -r --arg id "$id" --arg name "$stage_name" '(.stages[] | select(.id==$id and ($name == "" or .name==$name)) | .detail) // ""' "$report")"
+        detail="$(jq -r --arg id "$id" --arg name "$stage_name" --argjson package "$stage_package" '(.stages[] | select(.id==$id and ($name == "" or .name==$name) and ($package == null or .package==$package)) | .detail) // ""' "$report")"
         case "$detail" in
           *"$needle"*) ;;
           *) miss+="      ${RED}✗${OFF} stage $id detail: expected to contain ${BLD}$needle${OFF}, got ${DIM}$detail${OFF}\n" ;;

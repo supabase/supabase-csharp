@@ -1,0 +1,19 @@
+{
+  "description": "A changed .cs file under the gate's fixture tree is never format-checked, even when a project beside it owns it.",
+  "mode": "--fast",
+  "exit": 0,
+  "verdict": "PARTIAL",
+  "stages": [
+    {
+      "id": "1b",
+      "package": "",
+      "status": "PASS",
+      "detailContains": "no changed .cs files in the gated scope"
+    },
+    {
+      "id": "1b",
+      "package": "Inner",
+      "status": "MISSING"
+    }
+  ]
+}
