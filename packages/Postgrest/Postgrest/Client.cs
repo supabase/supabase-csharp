@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Attributes;
 using Supabase.Core.Extensions;
@@ -105,6 +106,23 @@ public class Client : IPostgrestClient
         options.Schema = schema ?? throw new ArgumentNullException(nameof(schema));
         return this.Derive(options);
     }
+
+    /// <inheritdoc />
+    [ImplementedCapability("database.configuration.access_token")]
+    public IPostgrestClient WithAccessToken(string accessToken) =>
+        this.WithAccessToken(FixedToken(accessToken ?? throw new ArgumentNullException(nameof(accessToken))));
+
+    /// <inheritdoc />
+    [ImplementedCapability("database.configuration.access_token")]
+    public IPostgrestClient WithAccessToken(Func<CancellationToken, Task<string?>> retrieveAccessToken)
+    {
+        var options = this.Options.Copy();
+        options.RetrieveAccessToken = retrieveAccessToken ?? throw new ArgumentNullException(nameof(retrieveAccessToken));
+        return this.Derive(options);
+    }
+
+    private static Func<CancellationToken, Task<string?>> FixedToken(string accessToken) =>
+        _ => Task.FromResult<string?>(accessToken);
 
     private Client Derive(ClientOptions options) =>
         new(this.BaseUrl, options) { GetHeaders = this.GetHeaders };
