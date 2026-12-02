@@ -19,6 +19,7 @@ using Supabase.Postgrest.Exceptions;
 using Supabase.Postgrest.Models;
 using Supabase.Postgrest.Responses;
 using Supabase.Postgrest.RetryTransientFailures;
+using Supabase.Postgrest.WriteRowValues;
 
 [assembly: InternalsVisibleTo("Postgrest.Tests")]
 
@@ -114,7 +115,11 @@ internal static class Helpers
 
         string? body = null;
 
-        if (data != null && method != HttpMethod.Get)
+        if (data is RowValues rows)
+        {
+            body = rows.Json;
+        }
+        else if (data != null && method != HttpMethod.Get)
         {
             var stringContent = JsonSerializer.Serialize(data, serializerSettings);
 

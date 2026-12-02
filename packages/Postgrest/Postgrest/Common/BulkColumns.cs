@@ -1,14 +1,16 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Supabase.Postgrest.BulkWrite;
+namespace Supabase.Postgrest.Common;
 
 internal static class BulkColumns
 {
     internal static IReadOnlyList<string> UnionOf(object? requestBody) =>
-        RowsOf(requestBody)
-            .OfType<IDictionary<string, object?>>()
-            .SelectMany(row => row.Keys)
+        UnionOf(RowsOf(requestBody).OfType<IDictionary<string, object?>>().Select(row => row.Keys));
+
+    internal static IReadOnlyList<string> UnionOf(IEnumerable<IEnumerable<string>> columnsOfEachRow) =>
+        columnsOfEachRow
+            .SelectMany(columns => columns)
             .Distinct()
             .Select(Quote)
             .ToList();
