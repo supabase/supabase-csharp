@@ -2,6 +2,7 @@ using System;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Supabase.Postgrest.Caching;
 using Supabase.Postgrest.Interfaces;
 using Supabase.Postgrest.Models;
 using Supabase.Postgrest.Requests;
@@ -34,7 +35,7 @@ public class TableWithCache<T> : Table<T>, IPostgrestTableWithCache<T> where T :
     {
         var action = new Func<Task<ModeledResponse<T>>>(() => base.Get(cancellationToken));
 
-        var cacheModel = new CacheBackedRequest<T>(this, this.CacheProvider, action);
+        var cacheModel = new CacheBackedRequest<T>(this, new SchemaScopedCache(this.CacheProvider, this.Schema), action);
         await cacheModel.TryLoadFromCache();
 
         _ = cacheModel.InvokeAsync();
