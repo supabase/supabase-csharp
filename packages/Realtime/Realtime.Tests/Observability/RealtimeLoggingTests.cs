@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Realtime.Tests.Support;
 using Supabase.Realtime;
-using TestSupport;
+using Supabase.TestSupport;
 
 namespace Realtime.Tests.Observability;
 

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 using NSubstitute;
 using NSubstitute.Core;
 
-namespace TestSupport;
+namespace Supabase.TestSupport;
 
 /// <summary>
 /// An <see cref="ILogger"/> substitute that keeps every record written to it as its level, event name and rendered message.

@@ -2,8 +2,8 @@
 
   <PropertyGroup>
     <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
-    <AssemblyName>TestSupport</AssemblyName>
-    <RootNamespace>TestSupport</RootNamespace>
+    <AssemblyName>Supabase.TestSupport</AssemblyName>
+    <RootNamespace>Supabase.TestSupport</RootNamespace>
     <IsPackable>false</IsPackable>
     <IsTestProject>false</IsTestProject>
     <Nullable>enable</Nullable>

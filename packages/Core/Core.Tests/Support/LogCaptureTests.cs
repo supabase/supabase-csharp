@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using TestSupport;
+using Supabase.TestSupport;
 
 namespace Core.Tests.Support;
 
