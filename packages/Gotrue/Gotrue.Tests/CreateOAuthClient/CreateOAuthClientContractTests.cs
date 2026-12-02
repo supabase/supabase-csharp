@@ -13,6 +13,7 @@ using Supabase.Gotrue;
 using Supabase.Gotrue.Common;
 using Supabase.Gotrue.CreateOAuthClient;
 using Supabase.Gotrue.Exceptions;
+using Supabase.TestSupport;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 
