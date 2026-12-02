@@ -54,15 +54,16 @@ run_fixture() {
   [[ -d "$fx/overlay" ]] && cp -R "$fx/overlay/." "$work/"
 
   mode="$(jq -r '.mode // ""' "$exp")"
+  target="$work$(jq -r '.target // "" | if . == "" then "" else "/" + . end' "$exp")"
   run_log="$work/.run.log"
 
-  bl="$work/.gate-baseline.json"
+  bl="$target/.gate-baseline.json"
   bl_before="$(cat "$bl" 2>/dev/null || echo __ABSENT__)"
 
-  NO_COLOR=1 bash "$GATE" "$work" $mode >"$run_log" 2>&1
+  NO_COLOR=1 bash "$GATE" "$target" $mode >"$run_log" 2>&1
   rc=$?
 
-  report="$work/.gate/report.json"
+  report="$target/.gate/report.json"
   miss=""
 
   if [[ ! -f "$report" ]]; then
