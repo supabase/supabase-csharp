@@ -152,7 +152,7 @@ public static class StatelessClient
         var postgrestClient = new Postgrest.Client(restUrl, restOptions);
         var realtimeClient = new Realtime.Client(realtimeUrl, realtimeOptions);
 
-        return new SupabaseTable<T>(postgrestClient, realtimeClient, options.Schema);
+        return new SupabaseTable<T>(postgrestClient, realtimeClient);
     }
 
     /// <summary>
