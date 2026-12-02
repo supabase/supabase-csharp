@@ -3,6 +3,9 @@
   "mode": "--unit",
   "exit": 0,
   "verdict": "PARTIAL",
+  "coverageFile": {
+    "coverage-drop-reported": 50
+  },
   "stages": [
     {
       "id": "2",

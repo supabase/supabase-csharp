@@ -54,7 +54,7 @@ If a stage fails for a reason outside the change, stop and report it.
 
 `<package>/.gate-baseline.json` holds warnings by code. A change can't add warnings. A change that removes warnings lowers the baseline in the same PR: run the gate with `--overwrite-baseline` and commit the file.
 
-Every changed production line must be covered by unit tests (Diff coverage). A package's line coverage is reported, never required. Code that isn't worth testing gets `[ExcludeFromCodeCoverage]`.
+Every changed production line must be covered by unit tests (Diff coverage). In CI, a PR also fails when a package's line coverage falls more than 0.5 point below master's: a deleted or weakened test. Code that isn't worth testing gets `[ExcludeFromCodeCoverage]`.
 
 ## What the gate can't check
 
