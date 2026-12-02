@@ -40,7 +40,8 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     /// <inheritdoc />
     public string TableName { get; }
 
-    internal string Schema => this.options.Schema;
+    /// <inheritdoc />
+    public string Schema => this.options.Schema;
 
     /// <inheritdoc />
     public Func<Dictionary<string, string>>? GetHeaders { get; set; }
