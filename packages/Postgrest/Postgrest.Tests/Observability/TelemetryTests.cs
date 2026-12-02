@@ -12,6 +12,7 @@ using Supabase.Postgrest;
 using Supabase.Postgrest.Attributes;
 using Supabase.Postgrest.Exceptions;
 using Supabase.Postgrest.Models;
+using Supabase.Postgrest.WriteRowValues;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;
@@ -44,6 +45,8 @@ public class TelemetryTests
         [PrimaryKey("id", false)] public int Id { get; set; }
         [Column("name")] public string? Name { get; set; }
     }
+
+    private sealed record TodoChanges(IReadOnlyDictionary<string, object?> Values) : IPostgrestUpdate<Todo>;
 
     [TestInitialize]
     public void SetUp()
@@ -133,6 +136,16 @@ public class TelemetryTests
         span.GetTagItem("supabase.postgrest.operation").Should().Be("select");
         span.GetTagItem("supabase.postgrest.table").Should().Be("todos");
         span.GetTagItem("supabase.postgrest.function").Should().BeNull();
+    }
+
+    [TestMethod]
+    public async Task HttpSpan_ShouldTagTheUpdateOperation_GivenAnUpdateFromRowValues()
+    {
+        this.server.Given(Request.Create().WithPath("/todos").UsingPatch())
+            .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("[]"));
+        await this.client.Table<Todo>().Filter("id", Operator.Equals, 1).UpdateAsync(new TodoChanges(new Dictionary<string, object?> { ["name"] = "a" }));
+        this.activities.Single(span => span.OperationName == "PATCH /todos").GetTagItem("supabase.postgrest.operation")
+            .Should().Be("update");
     }
 
     [TestMethod]

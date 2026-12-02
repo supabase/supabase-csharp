@@ -11,6 +11,7 @@ using Supabase.Postgrest.GetGeoJson;
 using Supabase.Postgrest.Models;
 using Supabase.Postgrest.Responses;
 using Supabase.Postgrest.RetryTransientFailures;
+using Supabase.Postgrest.WriteRowValues;
 
 namespace Supabase.Postgrest.Interfaces;
 
@@ -710,6 +711,88 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// <param name="cancellationToken"></param>
     /// <returns>A typed response from the database.</returns>
     Task<ModeledResponse<TModel>> Update(TModel model, QueryOptions? options = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Inserts a row with only the columns <paramref name="values"/> sets: a column it leaves out takes its database
+    /// default, and a column set to <c>null</c> is written as SQL <c>NULL</c>. <see cref="QueryOptions.Upsert"/> is
+    /// ignored; use <c>UpsertAsync</c> to insert or update, and <c>InsertManyAsync</c> for several rows.
+    /// </summary>
+    /// <param name="values">The values of the row.</param>
+    /// <param name="options">The representation and count to return.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The inserted row, unless <see cref="QueryOptions.Returning"/> asks for none.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="values"/> or its values are null.</exception>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the row.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// await client.Table<Books>().InsertAsync(new BooksInsert(authorId: 2, title: "Dune") { PublishedOn = null });
+    /// ]]></code>
+    /// </example>
+    Task<ModeledResponse<TModel>> InsertAsync(IPostgrestInsert<TModel> values, QueryOptions? options = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Inserts several rows in one request. Each row sends only the columns it sets, and a column a row leaves out
+    /// takes its database default even when another row sets it. <see cref="QueryOptions.Upsert"/> and
+    /// <see cref="QueryOptions.MissingFields"/> are ignored.
+    /// </summary>
+    /// <param name="values">The values of each row.</param>
+    /// <param name="options">The representation and count to return.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The inserted rows, unless <see cref="QueryOptions.Returning"/> asks for none.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="values"/>, one of its rows or a row's values are null.</exception>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the rows.</exception>
+    Task<ModeledResponse<TModel>> InsertManyAsync(IReadOnlyCollection<IPostgrestInsert<TModel>> values,
+        QueryOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Inserts a row, or updates the row it conflicts with, with only the columns <paramref name="values"/> sets.
+    /// The conflict is resolved on the primary key, or on <see cref="QueryOptions.OnConflict"/> when it is set.
+    /// </summary>
+    /// <param name="values">The values of the row.</param>
+    /// <param name="options">The conflict target, duplicate resolution, representation and count.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The written row, unless <see cref="QueryOptions.Returning"/> asks for none.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="values"/> or its values are null.</exception>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the row.</exception>
+    Task<ModeledResponse<TModel>> UpsertAsync(IPostgrestInsert<TModel> values, QueryOptions? options = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Inserts several rows, or updates the rows they conflict with, in one request. A column a row leaves out
+    /// takes its database default even when another row sets it, and that holds for a row that already exists:
+    /// its stored value in that column is replaced by the default. Send rows that set different columns in
+    /// separate calls to keep stored values.
+    /// </summary>
+    /// <param name="values">The values of each row.</param>
+    /// <param name="options">The conflict target, duplicate resolution, representation and count.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The written rows, unless <see cref="QueryOptions.Returning"/> asks for none.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="values"/>, one of its rows or a row's values are null.</exception>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the rows.</exception>
+    Task<ModeledResponse<TModel>> UpsertManyAsync(IReadOnlyCollection<IPostgrestInsert<TModel>> values,
+        QueryOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Updates the rows the query filters with only the columns <paramref name="changes"/> sets: a column it leaves
+    /// out keeps its value, and a column set to <c>null</c> is written as SQL <c>NULL</c>. An update that sets no
+    /// column changes nothing; with <see cref="QueryOptions.ReturnType.Representation"/> PostgREST then answers with
+    /// no rows whether or not the filter matched, so the response cannot tell the two apart. Check that
+    /// <see cref="IPostgrestUpdate{TModel}.Values"/> is empty before calling when that matters.
+    /// </summary>
+    /// <param name="changes">The changes to make.</param>
+    /// <param name="options">The representation and count to return.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The updated rows, unless <see cref="QueryOptions.Returning"/> asks for none.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="changes"/> or its values are null.</exception>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the update.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// await client.Table<Books>().Where(book => book.Id == 7).UpdateAsync(new BooksUpdate { Title = "Renamed" });
+    /// ]]></code>
+    /// </example>
+    Task<ModeledResponse<TModel>> UpdateAsync(IPostgrestUpdate<TModel> changes, QueryOptions? options = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
