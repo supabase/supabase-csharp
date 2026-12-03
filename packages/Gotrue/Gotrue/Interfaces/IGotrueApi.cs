@@ -10,7 +10,9 @@ using Supabase.Gotrue.CreateCustomProvider;
 using Supabase.Gotrue.CreateOAuthClient;
 using Supabase.Gotrue.CreateSsoProvider;
 using Supabase.Gotrue.GenerateRecoveryCodes;
+using Supabase.Gotrue.GetAuthorizationDetails;
 using Supabase.Gotrue.GetRecoveryCodesStatus;
+using Supabase.Gotrue.ListGrants;
 using Supabase.Gotrue.ListSsoProviders;
 using Supabase.Gotrue.Mfa;
 using Supabase.Gotrue.Resend;
@@ -472,4 +474,41 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <exception cref="ArgumentException">No member of <paramref name="changes" /> is set.</exception>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<OAuthClient> UpdateOAuthClientAsync(string jwt, Guid clientId, OAuthClientChanges changes, CancellationToken cancellationToken = default);
+
+    /// <summary>Reads an OAuth authorization request, to ask its user to consent or to follow the redirect when consent was already granted.</summary>
+    /// <param name="jwt">The access token of the user the request is for.</param>
+    /// <param name="authorizationId">The id of the authorization request, from the redirect the OAuth server sent to the consent page.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request, or answered with no authorization.</exception>
+    /// <exception cref="ArgumentException"><paramref name="authorizationId" /> is <c>.</c> or <c>..</c>.</exception>
+    Task<OAuthAuthorizationResponse> GetAuthorizationDetailsAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default);
+
+    /// <summary>Approves an OAuth authorization request on behalf of a user.</summary>
+    /// <param name="jwt">The access token of the user the request is for.</param>
+    /// <param name="authorizationId">The id of the authorization request.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request, or answered with no redirect.</exception>
+    /// <exception cref="ArgumentException"><paramref name="authorizationId" /> is <c>.</c> or <c>..</c>.</exception>
+    Task<OAuthRedirect> ApproveAuthorizationAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default);
+
+    /// <summary>Denies an OAuth authorization request on behalf of a user.</summary>
+    /// <param name="jwt">The access token of the user the request is for.</param>
+    /// <param name="authorizationId">The id of the authorization request.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request, or answered with no redirect.</exception>
+    /// <exception cref="ArgumentException"><paramref name="authorizationId" /> is <c>.</c> or <c>..</c>.</exception>
+    Task<OAuthRedirect> DenyAuthorizationAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default);
+
+    /// <summary>Lists the OAuth clients a user authorized.</summary>
+    /// <param name="jwt">The access token of the user.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request, or answered with no grants.</exception>
+    Task<IReadOnlyList<OAuthGrant>> ListGrantsAsync(string jwt, CancellationToken cancellationToken = default);
+
+    /// <summary>Revokes the authorization a user gave an OAuth client.</summary>
+    /// <param name="jwt">The access token of the user.</param>
+    /// <param name="clientId">The id of the OAuth client to revoke.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task RevokeGrantAsync(string jwt, Guid clientId, CancellationToken cancellationToken = default);
 }
