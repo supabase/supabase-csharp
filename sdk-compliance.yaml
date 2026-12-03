@@ -888,6 +888,10 @@ features:
     status: implemented
     symbols:
       - StorageBucketApi.EmptyBucket
+  storage.file_buckets.file_exists:
+    status: implemented
+    symbols:
+      - StorageFileApi.ExistsAsync
   storage.file_buckets.file_info:
     status: implemented
     symbols:
