@@ -3,6 +3,7 @@
 using System.Threading.Tasks;
 using FluentAssertions;
 using Gotrue.Tests.Support;
+using Supabase.Gotrue.Exceptions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 #endregion
@@ -25,5 +26,16 @@ public class ApproveAuthorizationTests : OAuthServerFixture
         await this.Client.GetAuthorizationDetailsAsync(authorizationId);
         var redirect = await this.Client.ApproveAuthorizationAsync(authorizationId);
         redirect.RedirectUrl.ToString().Should().StartWith(RedirectUri).And.Contain("code=").And.Contain("state=state-approve");
+    }
+
+    [TestMethod]
+    public async Task ApproveAuthorizationAsync_ShouldThrowValidationFailed_GivenAuthorizationAlreadyDecided()
+    {
+        await this.SignUpNewUser();
+        var authorizationId = await this.StartAuthorization(await this.RegisterOAuthClient(), "state-approve-twice");
+        await this.Client.GetAuthorizationDetailsAsync(authorizationId);
+        await this.Client.ApproveAuthorizationAsync(authorizationId);
+        var deciding = () => this.Client.ApproveAuthorizationAsync(authorizationId);
+        (await deciding.Should().ThrowAsync<GotrueException>()).Which.ErrorCode.Should().Be("validation_failed", "an authorization cannot be decided twice");
     }
 }

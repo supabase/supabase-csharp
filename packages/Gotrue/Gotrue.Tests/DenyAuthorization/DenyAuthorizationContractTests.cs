@@ -89,4 +89,12 @@ public class DenyAuthorizationContractTests : OAuthServerContractFixture
         var deciding = () => this.Client.DenyAuthorizationAsync("authorization-id", cancellation.Token);
         await deciding.Should().ThrowAsync<OperationCanceledException>("the cancellation token reaches the HTTP call");
     }
+
+    [TestMethod]
+    public async Task DenyAuthorizationAsync_ShouldThrowServerRejection_GivenAuthorizationAlreadyDecided()
+    {
+        this.Answer(Request.Create().WithPath(Route).UsingPost(), HttpStatusCode.BadRequest, """{"code":400,"error_code":"validation_failed","msg":"authorization request is no longer pending"}""");
+        var deciding = () => this.Client.DenyAuthorizationAsync("authorization-id");
+        (await deciding.Should().ThrowAsync<GotrueException>()).Which.ErrorCode.Should().Be("validation_failed", "the auth server answers 400 once an authorization was approved or denied");
+    }
 }
