@@ -25,12 +25,12 @@ public class CacheBackedRequest<TModel> : INotifyPropertyChanged where TModel : 
     /// <summary>
     /// The Async action that represents the Remote Request
     /// </summary>
-    private readonly Func<Task<ModeledResponse<TModel>>> _remoteRequestAction;
+    private readonly Func<Task<ModeledResponse<TModel>>> remoteRequestAction;
 
     /// <summary>
     /// The Postgrest Table Instance
     /// </summary>
-    private readonly IPostgrestTableWithCache<TModel> _instance;
+    private readonly IPostgrestTableWithCache<TModel> instance;
 
     /// <summary>
     /// The Cache lookup key - a Base64 encoded reproducible URL for this request configuration.
@@ -40,30 +40,30 @@ public class CacheBackedRequest<TModel> : INotifyPropertyChanged where TModel : 
     /// <summary>
     /// The Caching provider.
     /// </summary>
-    private readonly IPostgrestCacheProvider _cacheProvider;
+    private readonly IPostgrestCacheProvider cacheProvider;
 
-    private List<TModel> _models = new List<TModel>();
-    private ModeledResponse<TModel>? _response;
-    private bool _wasCacheHit;
-    private DateTime? _cacheTime;
-    private bool _wasResponseCached;
+    private List<TModel> models = new List<TModel>();
+    private ModeledResponse<TModel>? response;
+    private bool wasCacheHit;
+    private DateTime? cacheTime;
+    private bool wasResponseCached;
 
     /// <summary>
     /// The Models returned either by Cache Hit or Remote Response
     /// </summary>
     public List<TModel> Models
     {
-        get => this._models;
-        set => this.SetField(ref this._models, value);
+        get => this.models;
+        set => this.SetField(ref this.models, value);
     }
 
     /// <summary>
-    /// The response (if applicable) from <see cref="_remoteRequestAction"/>
+    /// The response (if applicable) from <see cref="remoteRequestAction"/>
     /// </summary>
     public ModeledResponse<TModel>? Response
     {
-        get => this._response;
-        protected set => this.SetField(ref this._response, value);
+        get => this.response;
+        protected set => this.SetField(ref this.response, value);
     }
 
     /// <summary>
@@ -71,8 +71,8 @@ public class CacheBackedRequest<TModel> : INotifyPropertyChanged where TModel : 
     /// </summary>
     public bool WasCacheHit
     {
-        get => this._wasCacheHit;
-        protected set => this.SetField(ref this._wasCacheHit, value);
+        get => this.wasCacheHit;
+        protected set => this.SetField(ref this.wasCacheHit, value);
     }
 
     /// <summary>
@@ -80,8 +80,8 @@ public class CacheBackedRequest<TModel> : INotifyPropertyChanged where TModel : 
     /// </summary>
     public bool WasResponseCached
     {
-        get => this._wasResponseCached;
-        protected set => this.SetField(ref this._wasResponseCached, value);
+        get => this.wasResponseCached;
+        protected set => this.SetField(ref this.wasResponseCached, value);
     }
 
     /// <summary>
@@ -89,8 +89,8 @@ public class CacheBackedRequest<TModel> : INotifyPropertyChanged where TModel : 
     /// </summary>
     public DateTime? CacheTime
     {
-        get => this._cacheTime;
-        protected set => this.SetField(ref this._cacheTime, value);
+        get => this.cacheTime;
+        protected set => this.SetField(ref this.cacheTime, value);
     }
 
     /// <inheritdoc />
@@ -110,21 +110,21 @@ public class CacheBackedRequest<TModel> : INotifyPropertyChanged where TModel : 
     public CacheBackedRequest(IPostgrestTableWithCache<TModel> instance, IPostgrestCacheProvider cacheProvider,
         Func<Task<ModeledResponse<TModel>>> remoteRequestAction)
     {
-        this._instance = instance;
-        this._cacheProvider = cacheProvider;
-        this._remoteRequestAction = remoteRequestAction;
+        this.instance = instance;
+        this.cacheProvider = cacheProvider;
+        this.remoteRequestAction = remoteRequestAction;
 
-        this.CacheKey = Convert.ToBase64String(Encoding.UTF8.GetBytes(this._instance.GenerateUrl()));
+        this.CacheKey = Convert.ToBase64String(Encoding.UTF8.GetBytes(this.instance.GenerateUrl()));
     }
 
     /// <summary>
     /// Attempts to load a model from the cache. 
     /// </summary>
-    internal async Task TryLoadFromCache()
+    internal async Task TryLoadFromCacheAsync()
     {
         try
         {
-            var cachedModel = await this._cacheProvider.GetItem<CachedModel<TModel>?>(this.CacheKey).ConfigureAwait(false);
+            var cachedModel = await this.cacheProvider.GetItem<CachedModel<TModel>?>(this.CacheKey).ConfigureAwait(false);
 
             if (cachedModel == null) return;
 
@@ -156,18 +156,18 @@ public class CacheBackedRequest<TModel> : INotifyPropertyChanged where TModel : 
     }
 
     /// <summary>
-    /// Invokes the stored <see cref="_remoteRequestAction"/>
+    /// Invokes the stored <see cref="remoteRequestAction"/>
     /// </summary>
     private async Task LoadRemoteAsync()
     {
-        var result = await this._remoteRequestAction.Invoke().ConfigureAwait(false);
+        var result = await this.remoteRequestAction.Invoke().ConfigureAwait(false);
         await this.Cache(result).ConfigureAwait(false);
 
         RemoteModelsPopulated?.Invoke(this);
     }
 
     /// <summary>
-    /// Caches a modeled response using the <see cref="_cacheProvider"/>
+    /// Caches a modeled response using the <see cref="cacheProvider"/>
     /// </summary>
     /// <param name="response"></param>
     private async Task Cache(ModeledResponse<TModel> response)
@@ -179,7 +179,7 @@ public class CacheBackedRequest<TModel> : INotifyPropertyChanged where TModel : 
             CachedAt = cacheTime
         };
 
-        await this._cacheProvider.SetItem(this.CacheKey, modelToBeCached).ConfigureAwait(false);
+        await this.cacheProvider.SetItem(this.CacheKey, modelToBeCached).ConfigureAwait(false);
 
         this.Response = response;
         this.CacheTime = cacheTime;
