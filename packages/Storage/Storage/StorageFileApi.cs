@@ -709,10 +709,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         string? cacheNonce = null
     )
     {
-        var url =
-            transformOptions is { IsEmpty: false }
-                ? $"{this.Url}/render/image/authenticated/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}"
-                : $"{this.Url}/object/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}";
+        var url = this.DownloadUrl(supabasePath, transformOptions);
         return this.DownloadFile(url, localPath, transformOptions, onProgress, cancellationToken, cacheNonce);
     }
 
@@ -856,6 +853,18 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         );
 
         return response;
+    }
+
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.remove_specific_version")]
+    public async Task<FileObject?> RemoveVersionAsync(string path, string versionId, CancellationToken cancellationToken = default)
+    {
+        if (versionId is null)
+            throw new ArgumentNullException(nameof(versionId));
+        var prefix = new Dictionary<string, string> { { "path", path }, { "versionId", versionId } };
+        var data = new Dictionary<string, object> { { "prefixes", new[] { prefix } } };
+        var removed = await Helpers.MakeRequestAsync<List<FileObject>>(this.requestClient, this.Options, HttpMethod.Delete, $"{this.Url}/object/{this.BucketId}", data, this.Headers, cancellationToken);
+        return removed?.FirstOrDefault();
     }
 
     /// <summary>
@@ -1091,23 +1100,13 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         string? cacheNonce = null
     )
     {
-        var query = HttpUtility.ParseQueryString(string.Empty);
-        var builder = new UriBuilder(url);
         var progress = new Progress<float>();
-
-        if (transformOptions is { IsEmpty: false })
-            query.Add(transformOptions.ToQueryCollection());
-
-        if (cacheNonce != null)
-            query.Add("cacheNonce", cacheNonce);
-
-        builder.Query = query.ToString();
 
         if (onProgress != null)
             progress.ProgressChanged += onProgress;
 
         var stream = await this.downloadClient.DownloadDataAsync(
-            builder.Uri,
+            DownloadUri(url, transformOptions, cacheNonce),
             await Helpers.AuthorizeAsync(this.Options, this.Headers, cancellationToken).ConfigureAwait(false),
             progress,
             cancellationToken,
@@ -1134,9 +1133,31 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         string? versionId = null
     )
     {
+        var progress = new Progress<float>();
+
+        if (onProgress != null)
+            progress.ProgressChanged += onProgress;
+
+        var stream = await this.downloadClient.DownloadDataAsync(
+            DownloadUri(url, transformOptions, cacheNonce, versionId),
+            await Helpers.AuthorizeAsync(this.Options, this.Headers, cancellationToken).ConfigureAwait(false),
+            progress,
+            cancellationToken,
+            this.Options.TracePropagation
+        ).ConfigureAwait(false);
+
+        return stream.ToArray();
+    }
+
+    private string DownloadUrl(string supabasePath, TransformOptions? transformOptions) =>
+        transformOptions is { IsEmpty: false }
+            ? $"{this.Url}/render/image/authenticated/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}"
+            : $"{this.Url}/object/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}";
+
+    private static Uri DownloadUri(string url, TransformOptions? transformOptions, string? cacheNonce = null, string? versionId = null)
+    {
         var query = HttpUtility.ParseQueryString(string.Empty);
         var builder = new UriBuilder(url);
-        var progress = new Progress<float>();
 
         if (transformOptions is { IsEmpty: false })
             query.Add(transformOptions.ToQueryCollection());
@@ -1148,19 +1169,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             query.Add("versionId", versionId);
 
         builder.Query = query.ToString();
-
-        if (onProgress != null)
-            progress.ProgressChanged += onProgress;
-
-        var stream = await this.downloadClient.DownloadDataAsync(
-            builder.Uri,
-            await Helpers.AuthorizeAsync(this.Options, this.Headers, cancellationToken).ConfigureAwait(false),
-            progress,
-            cancellationToken,
-            this.Options.TracePropagation
-        ).ConfigureAwait(false);
-
-        return stream.ToArray();
+        return builder.Uri;
     }
 
     private string GetFinalPath(string path) => $"{this.BucketId}/{path}";
