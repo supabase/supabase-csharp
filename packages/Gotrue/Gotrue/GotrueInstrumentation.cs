@@ -66,6 +66,11 @@ internal static class GotrueInstrumentation
         internal const string GenerateRecoveryCodes = "gotrue.generate_recovery_codes";
         internal const string RegenerateRecoveryCodes = "gotrue.regenerate_recovery_codes";
         internal const string UnenrollRecoveryCodes = "gotrue.unenroll_recovery_codes";
+        internal const string GetAuthorizationDetails = "gotrue.get_authorization_details";
+        internal const string ApproveAuthorization = "gotrue.approve_authorization";
+        internal const string DenyAuthorization = "gotrue.deny_authorization";
+        internal const string ListGrants = "gotrue.list_grants";
+        internal const string RevokeGrant = "gotrue.revoke_grant";
         internal const string VerifyRecoveryCode = "gotrue.verify_recovery_code";
         internal const string SignInWithOtp = "gotrue.sign_in.otp";
         internal const string SignIn = "gotrue.sign_in";

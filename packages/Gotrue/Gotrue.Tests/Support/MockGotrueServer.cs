@@ -40,6 +40,12 @@ internal sealed class MockGotrueServer : IDisposable
         return new ReceivedRequest(entry.RequestMessage!);
     }
 
+    internal ReceivedRequest VerifyLastReceivedRequestTo(string path)
+    {
+        var entry = this.server.LogEntries.Last(entry => entry.RequestMessage!.Path == path);
+        return new ReceivedRequest(entry.RequestMessage!);
+    }
+
     internal ReceivedRequest VerifySingleReceivedRequestTo(string path)
     {
         var entry = this.server.LogEntries.Where(entry => entry.RequestMessage!.Path == path).Should().ContainSingle($"the SDK should emit exactly one request to {path}").Which;

@@ -69,6 +69,23 @@ public class StorageFileDownloadCancellationTests
             "the body copy must carry the token even when the server omits Content-Length and no progress handler is supplied");
     }
 
+    [TestMethod]
+    public async Task Download_ShouldReportProgressUpToOneHundred_GivenResponseWithContentLength()
+    {
+        var payload = new byte[] { 1, 2, 3, 4 };
+        var completed = new TaskCompletionSource<float>(TaskCreationOptions.RunContinuationsAsynchronously);
+        this.UseHandler(new StubHandler((_, _) =>
+            new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(payload) }));
+        EventHandler<float> onProgress = (_, percent) =>
+        {
+            if (percent >= 100f)
+                completed.TrySetResult(percent);
+        };
+        var bytes = await this.client.From(Bucket).Download("a.bin", transformOptions: null, onProgress: onProgress);
+        bytes.Should().Equal(payload);
+        (await completed.Task).Should().Be(100f, "the whole body was copied and the length was announced");
+    }
+
     private void UseHandler(HttpMessageHandler handler)
     {
         this.downloadClient = new HttpClient(handler);

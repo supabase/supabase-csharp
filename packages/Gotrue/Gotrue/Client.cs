@@ -15,8 +15,10 @@ using Supabase.Gotrue.Claims;
 using Supabase.Gotrue.Common;
 using Supabase.Gotrue.Exceptions;
 using Supabase.Gotrue.GenerateRecoveryCodes;
+using Supabase.Gotrue.GetAuthorizationDetails;
 using Supabase.Gotrue.GetRecoveryCodesStatus;
 using Supabase.Gotrue.Interfaces;
+using Supabase.Gotrue.ListGrants;
 using Supabase.Gotrue.Mfa;
 using Supabase.Gotrue.Resend;
 using Supabase.Gotrue.Responses;
@@ -66,7 +68,7 @@ public class Client : IGotrueClient<User, Session>
     /// <summary>
     ///     Orders persistence writes, so a destroy in flight cannot land after the save that replaced it.
     /// </summary>
-    private readonly SemaphoreSlim persistenceGate = new(1, 1);
+    private readonly SerialGate persistenceGate = new();
 
     /// <summary>
     ///     The running token refresh, shared by concurrent callers. A completed attempt is replaced, never reused.
@@ -252,8 +254,8 @@ public class Client : IGotrueClient<User, Session>
         this.ThrowWhenOffline();
         var session = type switch
         {
-            SignUpType.Email => await this.api.SignUpWithEmail(identifier, password, options),
-            SignUpType.Phone => await this.api.SignUpWithPhone(identifier, password, options),
+            SignUpType.Email => await this.api.SignUpWithEmail(identifier, password, options).ConfigureAwait(false),
+            SignUpType.Phone => await this.api.SignUpWithPhone(identifier, password, options).ConfigureAwait(false),
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
         };
         if (session?.User?.IsConfirmed == true || session?.User != null && this.Options.AllowUnconfirmedUserSessions)
@@ -296,7 +298,7 @@ public class Client : IGotrueClient<User, Session>
     {
         using var activity = GotrueInstrumentation.Source.StartActivity(GotrueInstrumentation.Spans.SendMagicLink);
         this.ThrowWhenOffline();
-        await this.api.SendMagicLinkEmail(email, options);
+        await this.api.SendMagicLinkEmail(email, options).ConfigureAwait(false);
         return true;
     }
 
@@ -308,7 +310,7 @@ public class Client : IGotrueClient<User, Session>
         using var activity = GotrueInstrumentation.Source.StartActivity(GotrueInstrumentation.Spans.SignInWithIdToken);
         activity?.SetTag(GotrueInstrumentation.Tags.Provider, provider.ToString());
         this.ThrowWhenOffline();
-        var result = await this.api.SignInWithIdToken(provider, idToken, accessToken, nonce, captchaToken);
+        var result = await this.api.SignInWithIdToken(provider, idToken, accessToken, nonce, captchaToken).ConfigureAwait(false);
         await this.UpdateSessionAsync(result).ConfigureAwait(false);
         await this.NotifyAuthStateChangeAsync(SignedIn).ConfigureAwait(false);
         return result;
@@ -321,7 +323,7 @@ public class Client : IGotrueClient<User, Session>
         using var activity = GotrueInstrumentation.Source.StartActivity(GotrueInstrumentation.Spans.SignInWithOtp);
         activity?.SetTag(GotrueInstrumentation.Tags.OtpChannel, GotrueInstrumentation.Channels.Email);
         this.ThrowWhenOffline();
-        return await this.api.SignInWithOtp(options.WithDefaultFlowType(this.Options.FlowType));
+        return await this.api.SignInWithOtp(options.WithDefaultFlowType(this.Options.FlowType)).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -330,7 +332,7 @@ public class Client : IGotrueClient<User, Session>
         using var activity = GotrueInstrumentation.Source.StartActivity(GotrueInstrumentation.Spans.SignInWithOtp);
         activity?.SetTag(GotrueInstrumentation.Tags.OtpChannel, GotrueInstrumentation.Channels.Phone);
         this.ThrowWhenOffline();
-        return await this.api.SignInWithOtp(options);
+        return await this.api.SignInWithOtp(options).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -377,7 +379,7 @@ public class Client : IGotrueClient<User, Session>
             case SignInType.Phone:
                 if (string.IsNullOrEmpty(password))
                 {
-                    await this.api.SendMobileOTP(identifierOrToken);
+                    await this.api.SendMobileOTP(identifierOrToken).ConfigureAwait(false);
                     return null;
                 }
                 newSession = await this.api.SignInWithPhone(identifierOrToken, password!, options).ConfigureAwait(false);
@@ -388,7 +390,7 @@ public class Client : IGotrueClient<User, Session>
                 {
                     throw new GotrueException("Not logged in.", NoSessionFound);
                 }
-                await this.RefreshToken(this.CurrentSession.AccessToken!, identifierOrToken);
+                await this.RefreshToken(this.CurrentSession.AccessToken!, identifierOrToken).ConfigureAwait(false);
                 return this.CurrentSession;
             default: throw new ArgumentOutOfRangeException(nameof(type), type, null);
         }
@@ -434,7 +436,7 @@ public class Client : IGotrueClient<User, Session>
     {
         using var activity = GotrueInstrumentation.Source.StartActivity(GotrueInstrumentation.Spans.SignInAnonymously);
         this.ThrowWhenOffline();
-        var newSession = await this.api.SignInAnonymously(options);
+        var newSession = await this.api.SignInAnonymously(options).ConfigureAwait(false);
         await this.UpdateSessionAsync(newSession).ConfigureAwait(false);
         await this.NotifyAuthStateChangeAsync(SignedIn).ConfigureAwait(false);
         return this.CurrentSession;
@@ -447,7 +449,7 @@ public class Client : IGotrueClient<User, Session>
         using var activity = GotrueInstrumentation.Source.StartActivity(GotrueInstrumentation.Spans.VerifyOtp);
         activity?.SetTag(GotrueInstrumentation.Tags.OtpChannel, GotrueInstrumentation.Channels.Phone);
         this.ThrowWhenOffline();
-        var session = await this.api.VerifyMobileOTP(phone, token, type);
+        var session = await this.api.VerifyMobileOTP(phone, token, type).ConfigureAwait(false);
         if (session?.AccessToken != null)
         {
             await this.UpdateSessionAsync(session).ConfigureAwait(false);
@@ -463,7 +465,7 @@ public class Client : IGotrueClient<User, Session>
         using var activity = GotrueInstrumentation.Source.StartActivity(GotrueInstrumentation.Spans.VerifyOtp);
         activity?.SetTag(GotrueInstrumentation.Tags.OtpChannel, GotrueInstrumentation.Channels.Email);
         this.ThrowWhenOffline();
-        var session = await this.api.VerifyEmailOTP(email, token, type);
+        var session = await this.api.VerifyEmailOTP(email, token, type).ConfigureAwait(false);
         if (session?.AccessToken != null)
         {
             await this.UpdateSessionAsync(session).ConfigureAwait(false);
@@ -479,7 +481,7 @@ public class Client : IGotrueClient<User, Session>
     {
         using var activity = GotrueInstrumentation.Source.StartActivity(GotrueInstrumentation.Spans.VerifyTokenHash);
         this.ThrowWhenOffline();
-        var session = await this.api.VerifyTokenHash(tokenHash, type);
+        var session = await this.api.VerifyTokenHash(tokenHash, type).ConfigureAwait(false);
         if (session?.AccessToken != null)
         {
             await this.UpdateSessionAsync(session).ConfigureAwait(false);
@@ -589,8 +591,8 @@ public class Client : IGotrueClient<User, Session>
         using var activity = GotrueInstrumentation.Source.StartActivity(GotrueInstrumentation.Spans.SignInWithPasskey);
         this.ThrowWhenOffline();
         var session = await this.api.SignInWithPasskeyAsync(challengeId, credential, cancellationToken).ConfigureAwait(false);
-        await this.UpdateSessionAsync(session).ConfigureAwait(false);
-        await this.NotifyAuthStateChangeAsync(SignedIn).ConfigureAwait(false);
+        await this.UpdateSessionAsync(session, cancellationToken).ConfigureAwait(false);
+        await this.NotifyAuthStateChangeAsync(SignedIn, cancellationToken).ConfigureAwait(false);
         return session;
     }
 
@@ -602,8 +604,8 @@ public class Client : IGotrueClient<User, Session>
         activity?.SetTag(GotrueInstrumentation.Tags.Web3Chain, credentials.Chain);
         this.ThrowWhenOffline();
         var session = await this.api.SignInWithWeb3Async(credentials, options, cancellationToken).ConfigureAwait(false);
-        await this.UpdateSessionAsync(session).ConfigureAwait(false);
-        await this.NotifyAuthStateChangeAsync(SignedIn).ConfigureAwait(false);
+        await this.UpdateSessionAsync(session, cancellationToken).ConfigureAwait(false);
+        await this.NotifyAuthStateChangeAsync(SignedIn, cancellationToken).ConfigureAwait(false);
         return session;
     }
 
@@ -675,7 +677,7 @@ public class Client : IGotrueClient<User, Session>
             throw new GotrueException("Not Logged in.");
         }
         this.ThrowWhenOffline();
-        var result = await this.api.UpdateUser(session.AccessToken!, attributes);
+        var result = await this.api.UpdateUser(session.AccessToken!, attributes).ConfigureAwait(false);
         // The session may have refreshed meanwhile, so the update lands on the current one if it is still this user's.
         var current = this.CurrentSession;
         if (current == null || current.User?.Id != result?.Id)
@@ -696,7 +698,7 @@ public class Client : IGotrueClient<User, Session>
             throw new GotrueException("Not Logged in.", NoSessionFound);
         }
         this.ThrowWhenOffline();
-        var response = await this.api.Reauthenticate(this.CurrentSession.AccessToken!);
+        var response = await this.api.Reauthenticate(this.CurrentSession.AccessToken!).ConfigureAwait(false);
         return response.ResponseMessage?.IsSuccessStatusCode ?? false;
     }
 
@@ -704,7 +706,7 @@ public class Client : IGotrueClient<User, Session>
     [ImplementedCapability("auth.sign_in.send_password_reset_email")]
     public async Task<bool> ResetPasswordForEmail(string email)
     {
-        var result = await this.api.ResetPasswordForEmail(email);
+        var result = await this.api.ResetPasswordForEmail(email).ConfigureAwait(false);
         result.ResponseMessage?.EnsureSuccessStatusCode();
         return true;
     }
@@ -712,7 +714,7 @@ public class Client : IGotrueClient<User, Session>
     /// <inheritdoc />
     public async Task<ResetPasswordForEmailState> ResetPasswordForEmail(ResetPasswordForEmailOptions options)
     {
-        var state = await this.api.ResetPasswordForEmail(options.WithDefaultFlowType(this.Options.FlowType));
+        var state = await this.api.ResetPasswordForEmail(options.WithDefaultFlowType(this.Options.FlowType)).ConfigureAwait(false);
         return state;
     }
 
@@ -725,13 +727,13 @@ public class Client : IGotrueClient<User, Session>
         {
             throw new GotrueException("Not Logged in.", NoSessionFound);
         }
-        await this.RefreshToken();
+        await this.RefreshToken().ConfigureAwait(false);
         var session = this.CurrentSession;
         if (session == null)
         {
             throw new GotrueException("Not Logged in.", NoSessionFound);
         }
-        session.User = await this.api.GetUser(session.AccessToken);
+        session.User = await this.api.GetUser(session.AccessToken).ConfigureAwait(false);
         return session;
     }
 
@@ -751,7 +753,7 @@ public class Client : IGotrueClient<User, Session>
         }
         if (payload.ValidTo < DateTime.UtcNow || forceAccessTokenRefresh)
         {
-            var result = await this.api.RefreshAccessToken(accessToken, refreshToken);
+            var result = await this.api.RefreshAccessToken(accessToken, refreshToken).ConfigureAwait(false);
             if (result == null || string.IsNullOrEmpty(result.AccessToken))
             {
                 throw new GotrueException("Could not generate a session given the provided parameters.", NoSessionFound);
@@ -774,7 +776,7 @@ public class Client : IGotrueClient<User, Session>
         this.SetCurrentSession(session);
         try
         {
-            session.User = await this.api.GetUser(accessToken);
+            session.User = await this.api.GetUser(accessToken).ConfigureAwait(false);
         }
         catch
         {
@@ -823,7 +825,7 @@ public class Client : IGotrueClient<User, Session>
         {
             throw new GotrueException("No token_type detected.", BadSessionUrl);
         }
-        var user = await this.api.GetUser(accessToken);
+        var user = await this.api.GetUser(accessToken).ConfigureAwait(false);
         var session = new Session
         {
             AccessToken = accessToken,
@@ -867,7 +869,7 @@ public class Client : IGotrueClient<User, Session>
         {
             try
             {
-                await this.RefreshToken();
+                await this.RefreshToken().ConfigureAwait(false);
                 return this.CurrentSession;
             }
             catch (GotrueException e) when (IsDefinitiveRefreshRejection(e))
@@ -936,7 +938,7 @@ public class Client : IGotrueClient<User, Session>
         }
         try
         {
-            var result = await this.api.RefreshAccessToken(accessToken, refreshToken);
+            var result = await this.api.RefreshAccessToken(accessToken, refreshToken).ConfigureAwait(false);
             if (result == null || string.IsNullOrEmpty(result.AccessToken))
             {
                 throw new GotrueException("Could not refresh token from provided session.", NoSessionFound);
@@ -962,6 +964,8 @@ public class Client : IGotrueClient<User, Session>
     {
         this.ThrowWhenOffline();
         Task attempt;
+        TaskCompletionSource<Task>? start = null;
+        string? accessToken = null, refreshToken = null;
         // Refresh tokens are single-use, and startup can race the auto-refresh timer here - so callers share the in-flight attempt.
         // The session is read and the attempt registered under one hold of the gate, so a sign-out cannot interleave.
         lock (this.refreshGate)
@@ -977,13 +981,20 @@ public class Client : IGotrueClient<User, Session>
             }
             else
             {
-                attempt = this.RefreshCurrentSession(session.AccessToken!, session.RefreshToken!);
+                // Registered here but started below, once the gate is released: app code must never run under it.
+                // Starting it after the lock rather than yielding inside it keeps the refresh off the thread pool,
+                // which single-threaded hosts (Unity WebGL) don't have.
+                start = new TaskCompletionSource<Task>();
+                attempt = start.Task.Unwrap();
+                accessToken = session.AccessToken;
+                refreshToken = session.RefreshToken;
                 this.refreshAttempt = new RefreshAttempt(session.RefreshToken!, attempt);
             }
         }
+        start?.SetResult(this.RefreshCurrentSession(accessToken!, refreshToken!));
         try
         {
-            await attempt;
+            await attempt.ConfigureAwait(false);
         }
         finally
         {
@@ -1000,12 +1011,10 @@ public class Client : IGotrueClient<User, Session>
 
     private async Task RefreshCurrentSession(string accessToken, string refreshToken)
     {
-        // The refresh gate is held while this method starts, and app code must never run under it.
-        await Task.Yield();
         using var activity = GotrueInstrumentation.Source.StartActivity(GotrueInstrumentation.Spans.RefreshToken);
         try
         {
-            var result = await this.api.RefreshAccessToken(accessToken, refreshToken);
+            var result = await this.api.RefreshAccessToken(accessToken, refreshToken).ConfigureAwait(false);
             if (result == null || string.IsNullOrEmpty(result.AccessToken))
             {
                 throw new GotrueException("Could not refresh token from provided session.", NoSessionFound);
@@ -1138,7 +1147,7 @@ public class Client : IGotrueClient<User, Session>
             throw new GotrueException("Not Logged in.", NoSessionFound);
         }
         this.ThrowWhenOffline();
-        return await this.api.Enroll(this.CurrentSession.AccessToken, mfaEnrollParams);
+        return await this.api.Enroll(this.CurrentSession.AccessToken, mfaEnrollParams).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -1150,7 +1159,7 @@ public class Client : IGotrueClient<User, Session>
             throw new GotrueException("Not Logged in.", NoSessionFound);
         }
         this.ThrowWhenOffline();
-        return await this.api.Challenge(this.CurrentSession.AccessToken, mfaChallengeParams);
+        return await this.api.Challenge(this.CurrentSession.AccessToken, mfaChallengeParams).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -1162,7 +1171,7 @@ public class Client : IGotrueClient<User, Session>
             throw new GotrueException("Not Logged in.", NoSessionFound);
         }
         this.ThrowWhenOffline();
-        var result = await this.api.Verify(this.CurrentSession.AccessToken, mfaVerifyParams);
+        var result = await this.api.Verify(this.CurrentSession.AccessToken, mfaVerifyParams).ConfigureAwait(false);
         if (result == null || string.IsNullOrEmpty(result.AccessToken))
         {
             throw new GotrueException("Could not verify MFA.", MfaChallengeUnverified);
@@ -1192,7 +1201,7 @@ public class Client : IGotrueClient<User, Session>
         var challengeResponse = await this.api.Challenge(this.CurrentSession.AccessToken, new MfaChallengeParams
         {
             FactorId = mfaChallengeAndVerifyParams.FactorId,
-        });
+        }).ConfigureAwait(false);
         if (challengeResponse == null)
         {
             return null;
@@ -1202,7 +1211,7 @@ public class Client : IGotrueClient<User, Session>
             FactorId = mfaChallengeAndVerifyParams.FactorId,
             Code = mfaChallengeAndVerifyParams.Code,
             ChallengeId = challengeResponse.Id,
-        });
+        }).ConfigureAwait(false);
         if (result == null || string.IsNullOrEmpty(result.AccessToken))
         {
             throw new GotrueException("Could not verify MFA.", MfaChallengeUnverified);
@@ -1229,7 +1238,7 @@ public class Client : IGotrueClient<User, Session>
             throw new GotrueException("Not Logged in.", NoSessionFound);
         }
         this.ThrowWhenOffline();
-        return await this.api.Unenroll(this.CurrentSession.AccessToken, mfaUnenrollParams);
+        return await this.api.Unenroll(this.CurrentSession.AccessToken, mfaUnenrollParams).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -1306,8 +1315,8 @@ public class Client : IGotrueClient<User, Session>
         var accessToken = this.RetrieveAccessTokenOrThrow();
         var verified = await this.api.VerifyRecoveryCodeAsync(accessToken, code, cancellationToken).ConfigureAwait(false);
         var session = RequireVerifiedSession(verified);
-        await this.UpdateSessionAsync(session).ConfigureAwait(false);
-        await this.NotifyAuthStateChangeAsync(MfaChallengeVerified).ConfigureAwait(false);
+        await this.UpdateSessionAsync(session, cancellationToken).ConfigureAwait(false);
+        await this.NotifyAuthStateChangeAsync(MfaChallengeVerified, cancellationToken).ConfigureAwait(false);
         return session;
     }
 
@@ -1352,6 +1361,31 @@ public class Client : IGotrueClient<User, Session>
         }
         return JwtVerification.BuildResponse(decoded);
     }
+
+    /// <inheritdoc />
+    [ImplementedCapability("auth.oauth_server.get_authorization_details")]
+    public Task<OAuthAuthorizationResponse> GetAuthorizationDetailsAsync(string authorizationId, CancellationToken cancellationToken = default) =>
+        this.AsSignedInUserAsync(GotrueInstrumentation.Spans.GetAuthorizationDetails, accessToken => this.api.GetAuthorizationDetailsAsync(accessToken, authorizationId, cancellationToken));
+
+    /// <inheritdoc />
+    [ImplementedCapability("auth.oauth_server.approve_authorization")]
+    public Task<OAuthRedirect> ApproveAuthorizationAsync(string authorizationId, CancellationToken cancellationToken = default) =>
+        this.AsSignedInUserAsync(GotrueInstrumentation.Spans.ApproveAuthorization, accessToken => this.api.ApproveAuthorizationAsync(accessToken, authorizationId, cancellationToken));
+
+    /// <inheritdoc />
+    [ImplementedCapability("auth.oauth_server.deny_authorization")]
+    public Task<OAuthRedirect> DenyAuthorizationAsync(string authorizationId, CancellationToken cancellationToken = default) =>
+        this.AsSignedInUserAsync(GotrueInstrumentation.Spans.DenyAuthorization, accessToken => this.api.DenyAuthorizationAsync(accessToken, authorizationId, cancellationToken));
+
+    /// <inheritdoc />
+    [ImplementedCapability("auth.oauth_server.list_grants")]
+    public Task<IReadOnlyList<OAuthGrant>> ListGrantsAsync(CancellationToken cancellationToken = default) =>
+        this.AsSignedInUserAsync(GotrueInstrumentation.Spans.ListGrants, accessToken => this.api.ListGrantsAsync(accessToken, cancellationToken));
+
+    /// <inheritdoc />
+    [ImplementedCapability("auth.oauth_server.revoke_grant")]
+    public Task RevokeGrantAsync(Guid clientId, CancellationToken cancellationToken = default) =>
+        this.AsSignedInUserAsync(GotrueInstrumentation.Spans.RevokeGrant, accessToken => this.api.RevokeGrantAsync(accessToken, clientId, cancellationToken));
 
     /// <summary>
     ///     Finds a matching public key, or returns null to use server verification.
