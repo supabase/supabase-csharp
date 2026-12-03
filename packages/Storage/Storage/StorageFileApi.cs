@@ -863,7 +863,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             throw new ArgumentNullException(nameof(versionId));
         var prefix = new Dictionary<string, string> { { "path", path }, { "versionId", versionId } };
         var data = new Dictionary<string, object> { { "prefixes", new[] { prefix } } };
-        var removed = await Helpers.MakeRequestAsync<List<FileObject>>(this.requestClient, this.Options, HttpMethod.Delete, $"{this.Url}/object/{this.BucketId}", data, this.Headers, cancellationToken);
+        var removed = await Helpers.MakeRequestAsync<List<FileObject>>(this.requestClient, this.Options, HttpMethod.Delete, $"{this.Url}/object/{this.BucketId}", data, this.Headers, cancellationToken).ConfigureAwait(false);
         return removed?.FirstOrDefault();
     }
 

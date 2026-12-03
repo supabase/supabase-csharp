@@ -282,7 +282,7 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
             await RestoreSessionAsync(this.auth).ConfigureAwait(false);
 
         if (this.options.AutoConnectRealtime)
-            await this.Realtime.ConnectAsync();
+            await this.Realtime.ConnectAsync().ConfigureAwait(false);
 
         return this;
     }

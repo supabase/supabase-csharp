@@ -589,8 +589,8 @@ public class Client : IGotrueClient<User, Session>
         using var activity = GotrueInstrumentation.Source.StartActivity(GotrueInstrumentation.Spans.SignInWithPasskey);
         this.ThrowWhenOffline();
         var session = await this.api.SignInWithPasskeyAsync(challengeId, credential, cancellationToken).ConfigureAwait(false);
-        await this.UpdateSessionAsync(session).ConfigureAwait(false);
-        await this.NotifyAuthStateChangeAsync(SignedIn).ConfigureAwait(false);
+        await this.UpdateSessionAsync(session, cancellationToken).ConfigureAwait(false);
+        await this.NotifyAuthStateChangeAsync(SignedIn, cancellationToken).ConfigureAwait(false);
         return session;
     }
 
@@ -602,8 +602,8 @@ public class Client : IGotrueClient<User, Session>
         activity?.SetTag(GotrueInstrumentation.Tags.Web3Chain, credentials.Chain);
         this.ThrowWhenOffline();
         var session = await this.api.SignInWithWeb3Async(credentials, options, cancellationToken).ConfigureAwait(false);
-        await this.UpdateSessionAsync(session).ConfigureAwait(false);
-        await this.NotifyAuthStateChangeAsync(SignedIn).ConfigureAwait(false);
+        await this.UpdateSessionAsync(session, cancellationToken).ConfigureAwait(false);
+        await this.NotifyAuthStateChangeAsync(SignedIn, cancellationToken).ConfigureAwait(false);
         return session;
     }
 
@@ -1313,8 +1313,8 @@ public class Client : IGotrueClient<User, Session>
         var accessToken = this.RetrieveAccessTokenOrThrow();
         var verified = await this.api.VerifyRecoveryCodeAsync(accessToken, code, cancellationToken).ConfigureAwait(false);
         var session = RequireVerifiedSession(verified);
-        await this.UpdateSessionAsync(session).ConfigureAwait(false);
-        await this.NotifyAuthStateChangeAsync(MfaChallengeVerified).ConfigureAwait(false);
+        await this.UpdateSessionAsync(session, cancellationToken).ConfigureAwait(false);
+        await this.NotifyAuthStateChangeAsync(MfaChallengeVerified, cancellationToken).ConfigureAwait(false);
         return session;
     }
 
