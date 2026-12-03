@@ -35,7 +35,7 @@ In a `git worktree`, `--since` finds no changes: name the files with `-m '**/<Fi
 
 ## Reporting
 
-Paste the gate's summary as printed. Never report a SKIP as a pass. Details are in `<dir>/.gate/report.json` and `<dir>/.gate/logs/`.
+Paste the gate's summary as printed. Never report a SKIP as a pass. A WARN is a non-blocking stage's finding: report it, it doesn't stop a PASS. Details are in `<dir>/.gate/report.json` and `<dir>/.gate/logs/`.
 For a public API change, say whether it's additive or a break; a break needs sign-off, `[Obsolete]` on the old member and an entry under `docs/migrations/`.
 
 ## On failure, fix the cause

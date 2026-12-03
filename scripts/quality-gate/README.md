@@ -1,7 +1,7 @@
 # Quality gate
 
 `gate.sh` decides whether a change is done. CI, contributors and agents run the same script.
-Each stage passes, fails or is skipped; a skipped blocking stage makes the run incomplete, never green.
+Each stage passes, fails or is skipped; a non-blocking stage warns where a blocking one fails. A skipped blocking stage makes the run incomplete, never green.
 
 ## Running it
 

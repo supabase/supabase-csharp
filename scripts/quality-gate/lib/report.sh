@@ -3,7 +3,7 @@ _LAST_PHASE=""
 
 _badge() { case "$1" in
   PASS) printf '%s' "${GRN}PASS${OFF}" ;; FAIL) printf '%s' "${RED}FAIL${OFF}" ;;
-  *)    printf '%s' "${YEL}SKIP${OFF}" ;; esac; }
+  WARN) printf '%s' "${YEL}WARN${OFF}" ;; *) printf '%s' "${YEL}SKIP${OFF}" ;; esac; }
 _label() { [[ "$2" == non-blocking ]] && printf '%s (non-blocking)' "$1" || printf '%s' "$1"; }
 
 emit_row() {
@@ -16,9 +16,11 @@ emit_row() {
 }
 
 add() {
+  local status="$5"
+  [[ "$3" == non-blocking && "$status" == FAIL ]] && status=WARN
   R_ID+=("$1"); R_NAME+=("$2"); R_KIND+=("$3"); R_PKG+=("$4")
-  R_STATUS+=("$5"); R_DETAIL+=("$6"); R_LOG+=("${7:-}")
-  emit_row "$2" "$3" "$4" "$5" "$6"
+  R_STATUS+=("$status"); R_DETAIL+=("$6"); R_LOG+=("${7:-}")
+  emit_row "$2" "$3" "$4" "$status" "$6"
 }
 
 statuses_of() { local i; for i in "${!R_ID[@]}"; do
