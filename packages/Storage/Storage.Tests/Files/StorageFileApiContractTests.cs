@@ -685,11 +685,11 @@ public class StorageFileApiContractTests
     }
 
     [TestMethod]
-    public async Task Upload_ShouldCloseTheLocalFile_GivenUnreachableServer()
+    public async Task Upload_ShouldCloseTheLocalFile_GivenTheUploadIsCancelled()
     {
         var localPath = Path.GetTempFileName();
-        var act = () => new Client($"http://127.0.0.1:{FreePort()}/storage/v1").From(Bucket).Upload(localPath, "a.bin");
-        await act.Should().ThrowAsync<HttpRequestException>();
+        var act = () => this.client.From(Bucket).Upload(localPath, "a.bin", cancellationToken: new CancellationToken(true));
+        await act.Should().ThrowAsync<OperationCanceledException>();
         FluentActions.Invoking(() => File.Open(localPath, FileMode.Open, FileAccess.Read, FileShare.None).Dispose())
             .Should().NotThrow("the caller must be able to move or delete the file after a failed upload");
         File.Delete(localPath);
