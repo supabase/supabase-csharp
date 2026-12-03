@@ -15,10 +15,29 @@ public interface IStorageFileApi<TFileObject>
         TransformOptions? transformOptions = null,
         DownloadOptions? options = null
     );
+    /// <summary>
+    /// Creates a signed download URL.
+    /// </summary>
+    Task<string> CreateSignedUrl(
+        string path,
+        int expiresIn,
+        TransformOptions? transformOptions,
+        DownloadOptions? options,
+        CancellationToken cancellationToken
+    );
     Task<List<CreateSignedUrlsResponse>?> CreateSignedUrls(
         List<string> paths,
         int expiresIn,
         DownloadOptions? options = null
+    );
+    /// <summary>
+    /// Creates signed download URLs.
+    /// </summary>
+    Task<List<CreateSignedUrlsResponse>?> CreateSignedUrls(
+        List<string> paths,
+        int expiresIn,
+        DownloadOptions? options,
+        CancellationToken cancellationToken
     );
     Task<byte[]> Download(string supabasePath, EventHandler<float>? onProgress = null, CancellationToken cancellationToken = default, string? cacheNonce = null);
     Task<byte[]> Download(
@@ -74,9 +93,17 @@ public interface IStorageFileApi<TFileObject>
         DownloadOptions? options = null
     );
     Task<List<TFileObject>?> List(string path = "", SearchOptions? options = null);
+    /// <summary>
+    /// Lists the files under a path.
+    /// </summary>
+    Task<List<TFileObject>?> List(string path, SearchOptions? options, CancellationToken cancellationToken);
     /// <summary>Lists the objects under a prefix, one page at a time.</summary>
     Task<SearchV2Result?> ListV2Async(SearchV2Options? options = null, CancellationToken cancellationToken = default);
     Task<FileObjectV2?> Info(string path);
+    /// <summary>
+    /// Retrieves the details of a file.
+    /// </summary>
+    Task<FileObjectV2?> Info(string path, CancellationToken cancellationToken);
     /// <summary>
     /// Retrieves the details of a specific version of a file, current or not.
     /// </summary>
@@ -88,9 +115,25 @@ public interface IStorageFileApi<TFileObject>
     /// </example>
     Task<FileObjectV2?> GetVersionInfoAsync(string path, string versionId, CancellationToken cancellationToken = default);
     Task<bool> Move(string fromPath, string toPath, DestinationOptions? options = null);
+    /// <summary>
+    /// Moves a file.
+    /// </summary>
+    Task<bool> Move(string fromPath, string toPath, DestinationOptions? options, CancellationToken cancellationToken);
     Task<bool> Copy(string fromPath, string toPath, DestinationOptions? options = null);
+    /// <summary>
+    /// Copies a file.
+    /// </summary>
+    Task<bool> Copy(string fromPath, string toPath, DestinationOptions? options, CancellationToken cancellationToken);
     Task<TFileObject?> Remove(string path);
+    /// <summary>
+    /// Deletes a file.
+    /// </summary>
+    Task<TFileObject?> Remove(string path, CancellationToken cancellationToken);
     Task<List<TFileObject>?> Remove(List<string> paths);
+    /// <summary>
+    /// Deletes files.
+    /// </summary>
+    Task<List<TFileObject>?> Remove(List<string> paths, CancellationToken cancellationToken);
     /// <summary>
     /// Deletes a specific version of a file; deleting the current one makes the previous version current.
     /// </summary>
@@ -107,11 +150,31 @@ public interface IStorageFileApi<TFileObject>
         FileOptions? options = null,
         EventHandler<float>? onProgress = null
     );
+    /// <summary>
+    /// Replaces an existing file.
+    /// </summary>
+    Task<string> Update(
+        byte[] data,
+        string supabasePath,
+        FileOptions? options,
+        EventHandler<float>? onProgress,
+        CancellationToken cancellationToken
+    );
     Task<string> Update(
         string localFilePath,
         string supabasePath,
         FileOptions? options = null,
         EventHandler<float>? onProgress = null
+    );
+    /// <summary>
+    /// Replaces an existing file.
+    /// </summary>
+    Task<string> Update(
+        string localFilePath,
+        string supabasePath,
+        FileOptions? options,
+        EventHandler<float>? onProgress,
+        CancellationToken cancellationToken
     );
     Task<string> Upload(
         byte[] data,
@@ -150,6 +213,17 @@ public interface IStorageFileApi<TFileObject>
         EventHandler<float>? onProgress = null,
         bool inferContentType = true
     );
+    /// <summary>
+    /// Uploads a file through a signed upload URL.
+    /// </summary>
+    Task<string> UploadToSignedUrl(
+        byte[] data,
+        UploadSignedUrl url,
+        FileOptions? options,
+        EventHandler<float>? onProgress,
+        bool inferContentType,
+        CancellationToken cancellationToken
+    );
     Task<string> UploadToSignedUrl(
         string localFilePath,
         UploadSignedUrl url,
@@ -157,7 +231,22 @@ public interface IStorageFileApi<TFileObject>
         EventHandler<float>? onProgress = null,
         bool inferContentType = true
     );
+    /// <summary>
+    /// Uploads a file through a signed upload URL.
+    /// </summary>
+    Task<string> UploadToSignedUrl(
+        string localFilePath,
+        UploadSignedUrl url,
+        FileOptions? options,
+        EventHandler<float>? onProgress,
+        bool inferContentType,
+        CancellationToken cancellationToken
+    );
     Task<UploadSignedUrl> CreateUploadSignedUrl(string supabasePath);
+    /// <summary>
+    /// Creates a signed upload URL.
+    /// </summary>
+    Task<UploadSignedUrl> CreateUploadSignedUrl(string supabasePath, CancellationToken cancellationToken);
 
     /// <summary>
     /// Purges the CDN cache for a single object. Requires a service-role key.

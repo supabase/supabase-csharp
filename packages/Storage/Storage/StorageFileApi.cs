@@ -177,11 +177,20 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="downloadOptions"></param>
     /// <returns></returns>
     [ImplementedCapability("storage.file_buckets.create_signed_url")]
-    public async Task<string> CreateSignedUrl(
+    public Task<string> CreateSignedUrl(
         string path,
         int expiresIn,
         TransformOptions? transformOptions = null,
         DownloadOptions? downloadOptions = null
+    ) => this.CreateSignedUrl(path, expiresIn, transformOptions, downloadOptions, CancellationToken.None);
+
+    /// <inheritdoc />
+    public async Task<string> CreateSignedUrl(
+        string path,
+        int expiresIn,
+        TransformOptions? transformOptions,
+        DownloadOptions? downloadOptions,
+        CancellationToken cancellationToken
     )
     {
         var body = new Dictionary<string, object?> { { "expiresIn", expiresIn } };
@@ -206,7 +215,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             HttpMethod.Post,
             url,
             body,
-            this.Headers
+            this.Headers,
+            cancellationToken
         ).ConfigureAwait(false);
 
         if (response == null || string.IsNullOrEmpty(response.SignedUrl))
@@ -227,10 +237,18 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="downloadOptions"></param>
     /// <returns></returns>
     [ImplementedCapability("storage.file_buckets.create_signed_urls")]
-    public async Task<List<CreateSignedUrlsResponse>?> CreateSignedUrls(
+    public Task<List<CreateSignedUrlsResponse>?> CreateSignedUrls(
         List<string> paths,
         int expiresIn,
         DownloadOptions? downloadOptions = null
+    ) => this.CreateSignedUrls(paths, expiresIn, downloadOptions, CancellationToken.None);
+
+    /// <inheritdoc />
+    public async Task<List<CreateSignedUrlsResponse>?> CreateSignedUrls(
+        List<string> paths,
+        int expiresIn,
+        DownloadOptions? downloadOptions,
+        CancellationToken cancellationToken
     )
     {
         var body = new Dictionary<string, object>
@@ -244,7 +262,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             HttpMethod.Post,
             $"{this.Url}/object/sign/{this.BucketId}",
             body,
-            this.Headers
+            this.Headers,
+            cancellationToken
         ).ConfigureAwait(false);
 
         var downloadQueryParams = downloadOptions?.ToQueryCollection().ToString();
@@ -272,7 +291,11 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="options"></param>
     /// <returns></returns>
     [ImplementedCapability("storage.file_buckets.list_files")]
-    public async Task<List<FileObject>?> List(string path = "", SearchOptions? options = null)
+    public Task<List<FileObject>?> List(string path = "", SearchOptions? options = null) => this.List(path, options, CancellationToken.None);
+
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.request_cancellation", "Every bucket and file request accepts a CancellationToken.")]
+    public async Task<List<FileObject>?> List(string path, SearchOptions? options, CancellationToken cancellationToken)
     {
         options ??= new SearchOptions();
 
@@ -288,7 +311,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             HttpMethod.Post,
             $"{this.Url}/object/list/{this.BucketId}",
             body,
-            this.Headers
+            this.Headers,
+            cancellationToken
         ).ConfigureAwait(false);
 
         return response;
@@ -317,7 +341,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     [ImplementedCapability("storage.file_buckets.file_info")]
     public Task<FileObjectV2?> Info(string path) => this.Info(path, CancellationToken.None);
 
-    private async Task<FileObjectV2?> Info(string path, CancellationToken cancellationToken)
+    /// <inheritdoc />
+    public async Task<FileObjectV2?> Info(string path, CancellationToken cancellationToken)
     {
         var response = await Helpers.MakeRequestAsync<FileObjectV2>(
             this.requestClient,
@@ -438,12 +463,22 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="inferContentType"></param>
     /// <returns></returns>
     [ImplementedCapability("storage.file_buckets.upload_with_signed_url")]
-    public async Task<string> UploadToSignedUrl(
+    public Task<string> UploadToSignedUrl(
         string localFilePath,
         UploadSignedUrl signedUrl,
         FileOptions? options = null,
         EventHandler<float>? onProgress = null,
         bool inferContentType = true
+    ) => this.UploadToSignedUrl(localFilePath, signedUrl, options, onProgress, inferContentType, CancellationToken.None);
+
+    /// <inheritdoc />
+    public async Task<string> UploadToSignedUrl(
+        string localFilePath,
+        UploadSignedUrl signedUrl,
+        FileOptions? options,
+        EventHandler<float>? onProgress,
+        bool inferContentType,
+        CancellationToken cancellationToken
     )
     {
         options ??= new FileOptions();
@@ -475,6 +510,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             localFilePath,
             headers.Get(),
             progress,
+            cancellationToken,
             tracePropagation: this.Options.TracePropagation
         ).ConfigureAwait(false);
 
@@ -490,12 +526,22 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="onProgress"></param>
     /// <param name="inferContentType"></param>
     /// <returns></returns>
-    public async Task<string> UploadToSignedUrl(
+    public Task<string> UploadToSignedUrl(
         byte[] data,
         UploadSignedUrl signedUrl,
         FileOptions? options = null,
         EventHandler<float>? onProgress = null,
         bool inferContentType = true
+    ) => this.UploadToSignedUrl(data, signedUrl, options, onProgress, inferContentType, CancellationToken.None);
+
+    /// <inheritdoc />
+    public async Task<string> UploadToSignedUrl(
+        byte[] data,
+        UploadSignedUrl signedUrl,
+        FileOptions? options,
+        EventHandler<float>? onProgress,
+        bool inferContentType,
+        CancellationToken cancellationToken
     )
     {
         options ??= new FileOptions();
@@ -527,6 +573,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             data,
             headers.Get(),
             progress,
+            cancellationToken,
             tracePropagation: this.Options.TracePropagation
         ).ConfigureAwait(false);
 
@@ -547,10 +594,19 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         string supabasePath,
         FileOptions? options = null,
         EventHandler<float>? onProgress = null
+    ) => this.Update(localFilePath, supabasePath, options, onProgress, CancellationToken.None);
+
+    /// <inheritdoc />
+    public Task<string> Update(
+        string localFilePath,
+        string supabasePath,
+        FileOptions? options,
+        EventHandler<float>? onProgress,
+        CancellationToken cancellationToken
     )
     {
         options ??= new FileOptions();
-        return this.UploadOrUpdate(localFilePath, supabasePath, options, onProgress);
+        return this.UploadOrUpdate(localFilePath, supabasePath, options, onProgress, cancellationToken);
     }
 
     /// <summary>
@@ -566,10 +622,19 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         string supabasePath,
         FileOptions? options = null,
         EventHandler<float>? onProgress = null
+    ) => this.Update(data, supabasePath, options, onProgress, CancellationToken.None);
+
+    /// <inheritdoc />
+    public Task<string> Update(
+        byte[] data,
+        string supabasePath,
+        FileOptions? options,
+        EventHandler<float>? onProgress,
+        CancellationToken cancellationToken
     )
     {
         options ??= new FileOptions();
-        return this.UploadOrUpdate(data, supabasePath, options, onProgress);
+        return this.UploadOrUpdate(data, supabasePath, options, onProgress, cancellationToken);
     }
 
     /// <summary>
@@ -631,10 +696,18 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <returns>Returns a boolean value indicating whether the operation was successful.</returns>
     [ImplementedCapability("storage.file_buckets.move")]
     [ImplementedCapability("storage.file_buckets.move_cross_bucket")]
-    public async Task<bool> Move(
+    public Task<bool> Move(
         string fromPath,
         string toPath,
         DestinationOptions? options = null
+    ) => this.Move(fromPath, toPath, options, CancellationToken.None);
+
+    /// <inheritdoc />
+    public async Task<bool> Move(
+        string fromPath,
+        string toPath,
+        DestinationOptions? options,
+        CancellationToken cancellationToken
     )
     {
         var body = new Dictionary<string, string?>
@@ -650,7 +723,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             HttpMethod.Post,
             $"{this.Url}/object/move",
             body,
-            this.Headers
+            this.Headers,
+            cancellationToken
         ).ConfigureAwait(false);
         return true;
     }
@@ -664,10 +738,18 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <returns>True if the copy operation was successful.</returns>
     [ImplementedCapability("storage.file_buckets.copy")]
     [ImplementedCapability("storage.file_buckets.copy_cross_bucket")]
-    public async Task<bool> Copy(
+    public Task<bool> Copy(
         string fromPath,
         string toPath,
         DestinationOptions? options = null
+    ) => this.Copy(fromPath, toPath, options, CancellationToken.None);
+
+    /// <inheritdoc />
+    public async Task<bool> Copy(
+        string fromPath,
+        string toPath,
+        DestinationOptions? options,
+        CancellationToken cancellationToken
     )
     {
         var body = new Dictionary<string, string?>
@@ -684,7 +766,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             HttpMethod.Post,
             $"{this.Url}/object/copy",
             body,
-            this.Headers
+            this.Headers,
+            cancellationToken
         ).ConfigureAwait(false);
         return true;
     }
@@ -832,9 +915,12 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="path">A path to delete, for example, `folder/image.png`.</param>
     /// <returns></returns>
     [ImplementedCapability("storage.file_buckets.remove")]
-    public async Task<FileObject?> Remove(string path)
+    public Task<FileObject?> Remove(string path) => this.Remove(path, CancellationToken.None);
+
+    /// <inheritdoc />
+    public async Task<FileObject?> Remove(string path, CancellationToken cancellationToken)
     {
-        var result = await this.Remove([path]).ConfigureAwait(false);
+        var result = await this.Remove([path], cancellationToken).ConfigureAwait(false);
         return result?.FirstOrDefault();
     }
 
@@ -843,7 +929,10 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// </summary>
     /// <param name="paths">An array of files to be deleted, including the path and file name. For example [`folder/image.png`].</param>
     /// <returns></returns>
-    public async Task<List<FileObject>?> Remove(List<string> paths)
+    public Task<List<FileObject>?> Remove(List<string> paths) => this.Remove(paths, CancellationToken.None);
+
+    /// <inheritdoc />
+    public async Task<List<FileObject>?> Remove(List<string> paths, CancellationToken cancellationToken)
     {
         var data = new Dictionary<string, object> { { "prefixes", paths } };
         var response = await Helpers.MakeRequestAsync<List<FileObject>>(
@@ -852,7 +941,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             HttpMethod.Delete,
             $"{this.Url}/object/{this.BucketId}",
             data,
-            this.Headers
+            this.Headers,
+            cancellationToken
         ).ConfigureAwait(false);
 
         return response;
@@ -876,7 +966,10 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="supabasePath">The file path, including the current file name. For example, `folder/image.png`.</param>
     /// <returns></returns>
     [ImplementedCapability("storage.file_buckets.create_signed_upload_url")]
-    public async Task<UploadSignedUrl> CreateUploadSignedUrl(string supabasePath)
+    public Task<UploadSignedUrl> CreateUploadSignedUrl(string supabasePath) => this.CreateUploadSignedUrl(supabasePath, CancellationToken.None);
+
+    /// <inheritdoc />
+    public async Task<UploadSignedUrl> CreateUploadSignedUrl(string supabasePath, CancellationToken cancellationToken)
     {
         var url = $"{this.Url}/object/upload/sign/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}";
         var response = await Helpers.MakeRequestAsync<CreatedUploadSignedUrlResponse>(
@@ -885,7 +978,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             HttpMethod.Post,
             url,
             null,
-            this.Headers
+            this.Headers,
+            cancellationToken
         ).ConfigureAwait(false);
 
         if (

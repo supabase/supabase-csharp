@@ -20,6 +20,36 @@ public interface IStorageBucketApi<TBucket> : IGettableHeaders
     Task<TBucket?> UpdateBucket(string id, BucketUpsertOptions? options = null);
 
     /// <summary>
+    /// Creates a bucket.
+    /// </summary>
+    Task<string> CreateBucket(string id, BucketUpsertOptions? options, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Deletes an empty bucket.
+    /// </summary>
+    Task<GenericResponse?> DeleteBucket(string id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes every object of a bucket.
+    /// </summary>
+    Task<GenericResponse?> EmptyBucket(string id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Retrieves a bucket, or null when it does not exist.
+    /// </summary>
+    Task<TBucket?> GetBucket(string id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Lists the buckets of the project.
+    /// </summary>
+    Task<List<TBucket>?> ListBuckets(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Updates a bucket.
+    /// </summary>
+    Task<TBucket?> UpdateBucket(string id, BucketUpsertOptions? options, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Purges the CDN cache for every object in a bucket. Requires a service-role key.
     /// </summary>
     /// <param name="id">The bucket whose cached objects should be purged.</param>
