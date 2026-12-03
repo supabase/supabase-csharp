@@ -30,13 +30,13 @@ public class OAuthAuthorizationResponseConverterTests
     public void Deserialize_ShouldThrowJsonException_GivenBodyThatIsNotAnObject()
     {
         var reading = () => JsonSerializer.Deserialize<OAuthAuthorizationResponse>("[]");
-        reading.Should().Throw<JsonException>("an authorization is an object, either details or a redirect");
+        reading.Should().Throw<JsonException>().WithMessage("The OAuth authorization response must be a JSON object.", "an authorization is an object, either details or a redirect");
     }
 
     [TestMethod]
     public void Serialize_ShouldThrowNotSupportedException_GivenResponse()
     {
         var writing = () => JsonSerializer.Serialize(new OAuthAuthorizationResponse());
-        writing.Should().Throw<NotSupportedException>("a response is only read from the auth server");
+        writing.Should().Throw<NotSupportedException>().WithMessage("An OAuth authorization response is only read from the auth server.*", "a response is only read from the auth server");
     }
 }
