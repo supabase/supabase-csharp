@@ -270,6 +270,9 @@ jobs:
       - name: Identify-changes tests
         run: ./scripts/quality-gate/fixtures-identify-changes/run.sh
 
+      - name: Unexpected-exit tests
+        run: ./scripts/quality-gate/fixtures-unexpected-exit/run.sh
+
       - name: Mark-API-shipped tests
         run: ./scripts/quality-gate/fixtures-mark-api/run.sh
 
