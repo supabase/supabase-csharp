@@ -15,6 +15,7 @@ using Supabase.Postgrest.Responses;
 namespace Supabase.Postgrest;
 
 /// <inheritdoc />
+[NotApplicableCapability("database.query.openapi_spec", "Not exposed: the OpenAPI description is aimed at tooling, not application code at run time. Type generation is covered by `supabase gen types`, and the document is one `GET /` request with `Accept: application/openapi+json`.")]
 public class Client : IPostgrestClient
 {
     /// <summary>
