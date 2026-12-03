@@ -858,6 +858,18 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return response;
     }
 
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.remove_specific_version")]
+    public async Task<FileObject?> RemoveVersionAsync(string path, string versionId, CancellationToken cancellationToken = default)
+    {
+        if (versionId is null)
+            throw new ArgumentNullException(nameof(versionId));
+        var prefix = new Dictionary<string, string> { { "path", path }, { "versionId", versionId } };
+        var data = new Dictionary<string, object> { { "prefixes", new[] { prefix } } };
+        var removed = await Helpers.MakeRequestAsync<List<FileObject>>(this.requestClient, this.Options, HttpMethod.Delete, $"{this.Url}/object/{this.BucketId}", data, this.Headers, cancellationToken);
+        return removed?.FirstOrDefault();
+    }
+
     /// <summary>
     /// Creates an upload signed URL. Use it to upload a file straight to the bucket without credentials
     /// </summary>
