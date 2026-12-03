@@ -6,22 +6,24 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging;
-using Supabase.Core;
 using Supabase.Core.Extensions;
 using Supabase.Core.Http;
-using Supabase.Gotrue.AuthorizationOAuth;
+using Supabase.Core;
+using Supabase.Gotrue.ApproveAuthorization;
 using Supabase.Gotrue.Claims;
 using Supabase.Gotrue.Common;
 using Supabase.Gotrue.CreateCustomProvider;
 using Supabase.Gotrue.CreateOAuthClient;
 using Supabase.Gotrue.CreateSsoProvider;
 using Supabase.Gotrue.CustomProviders;
+using Supabase.Gotrue.DenyAuthorization;
 using Supabase.Gotrue.Exceptions;
 using Supabase.Gotrue.GenerateRecoveryCodes;
+using Supabase.Gotrue.GetAuthorizationDetails;
 using Supabase.Gotrue.GetRecoveryCodesStatus;
 using Supabase.Gotrue.Interfaces;
 using Supabase.Gotrue.ListCustomProviders;
+using Supabase.Gotrue.ListGrants;
 using Supabase.Gotrue.ListOAuthClients;
 using Supabase.Gotrue.ListSsoProviders;
 using Supabase.Gotrue.Mfa;
@@ -75,7 +77,7 @@ public class Api : IGotrueApi<User, Session>
 
     internal TracePropagation TracePropagation { get; init; } = TracePropagation.Enabled;
 
-    internal ILogger? Logger { get; init; }
+    internal Microsoft.Extensions.Logging.ILogger? Logger { get; init; }
 
     internal TimeProvider TimeProvider { get; init; } = TimeProvider.System;
 
@@ -1214,84 +1216,38 @@ public class Api : IGotrueApi<User, Session>
     }
 
     /// <inheritdoc />
-    public async Task<OAuthAuthorizationResponse> GetAuthorizationDetails(
-        string jwt,
-        string authorizationId,
-        CancellationToken cancellationToken = default
-    )
+    public async Task<OAuthAuthorizationResponse> GetAuthorizationDetailsAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default)
     {
-        var response = await this
-            .MakeRequestAsync<OAuthAuthorizationResponse>(
-                HttpMethod.Get,
-                $"{this.Url}/oauth/authorizations/{authorizationId}",
-                null,
-                this.CreateAuthedRequestHeaders(jwt),
-                cancellationToken
-            )
-            .ConfigureAwait(false);
-        return response ?? throw new InvalidOperationException("The OAuth authorization response was empty or invalid.");
+        var response = await this.MakeRequestAsync<OAuthAuthorizationResponse>(HttpMethod.Get, $"{this.Url}/oauth/authorizations/{PathSegment.Escape(authorizationId)}", null, this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
+        return OAuthAuthorizationResponse.Require(response);
     }
 
     /// <inheritdoc />
-    public Task<OAuthRedirect> ApproveAuthorization(
-        string jwt,
-        string authorizationId,
-        AuthorizationOptions? options = null,
-        CancellationToken cancellationToken = default
-    ) =>
-        this.SubmitAuthorizationDecision(jwt, authorizationId, "approve", cancellationToken);
-
-    /// <inheritdoc />
-    public Task<OAuthRedirect> DenyAuthorization(
-        string jwt,
-        string authorizationId,
-        AuthorizationOptions? options = null,
-        CancellationToken cancellationToken = default
-    ) =>
-        this.SubmitAuthorizationDecision(jwt, authorizationId, "deny", cancellationToken);
-
-    private async Task<OAuthRedirect> SubmitAuthorizationDecision(string jwt, string authorizationId, string action, CancellationToken cancellationToken)
+    public async Task<OAuthRedirect> ApproveAuthorizationAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default)
     {
-        var response = await this
-            .MakeRequestAsync<OAuthRedirect>(
-                HttpMethod.Post,
-                $"{this.Url}/oauth/authorizations/{PathSegment.Escape(authorizationId)}/consent",
-                new Dictionary<string, string> { ["action"] = action },
-                this.CreateAuthedRequestHeaders(jwt),
-                cancellationToken
-            )
-            .ConfigureAwait(false);
-        return response ?? throw new InvalidOperationException("The OAuth consent response did not contain a redirect URL.");
+        var response = await this.MakeRequestAsync<OAuthRedirect>(HttpMethod.Post, this.AuthorizationConsentUrl(authorizationId), new ApproveAuthorizationBody(), this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
+        return OAuthRedirect.Require(response);
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<OAuthGrant>> ListGrants(string jwt, CancellationToken cancellationToken = default)
+    public async Task<OAuthRedirect> DenyAuthorizationAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default)
     {
-        var grants = await this
-            .MakeRequestAsync<List<OAuthGrant>>(
-                HttpMethod.Get,
-                $"{this.Url}/user/oauth/grants",
-                null,
-                this.CreateAuthedRequestHeaders(jwt),
-                cancellationToken
-            )
-            .ConfigureAwait(false);
-        return grants ?? new List<OAuthGrant>();
+        var response = await this.MakeRequestAsync<OAuthRedirect>(HttpMethod.Post, this.AuthorizationConsentUrl(authorizationId), new DenyAuthorizationBody(), this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
+        return OAuthRedirect.Require(response);
+    }
+
+    private string AuthorizationConsentUrl(string authorizationId) => $"{this.Url}/oauth/authorizations/{PathSegment.Escape(authorizationId)}/consent";
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<OAuthGrant>> ListGrantsAsync(string jwt, CancellationToken cancellationToken = default)
+    {
+        var grants = await this.MakeRequestAsync<IReadOnlyList<OAuthGrant>>(HttpMethod.Get, $"{this.Url}/user/oauth/grants", null, this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
+        return grants ?? throw new GotrueException("The auth server returned no OAuth grants.");
     }
 
     /// <inheritdoc />
-    public async Task RevokeGrant(string jwt, RevokeGrantOptions options, CancellationToken cancellationToken = default)
-    {
-        var query = new Dictionary<string, string> { ["client_id"] = options.ClientId };
-        var url = Helpers.AddQueryParams($"{this.Url}/user/oauth/grants", query).ToString();
-        await this.MakeRequestAsync(
-            HttpMethod.Delete,
-            url,
-            null,
-            this.CreateAuthedRequestHeaders(jwt),
-            cancellationToken
-        ).ConfigureAwait(false);
-    }
+    public Task RevokeGrantAsync(string jwt, Guid clientId, CancellationToken cancellationToken = default) =>
+        this.MakeRequestAsync(HttpMethod.Delete, $"{this.Url}/user/oauth/grants?client_id={clientId}", null, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
 
     /// <inheritdoc />
     public async Task<OAuthClientCredentials> CreateOAuthClientAsync(string jwt, NewOAuthClient client, OAuthClientOptions? options = null, CancellationToken cancellationToken = default)

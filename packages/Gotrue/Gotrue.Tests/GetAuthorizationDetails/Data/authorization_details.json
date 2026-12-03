@@ -2,7 +2,7 @@
   "authorization_id": "authorization-id",
   "redirect_uri": "https://app.example/callback",
   "client": {
-    "id": "client-id",
+    "id": "6ea7e0b6-ee41-4791-802c-ea0625ee8d6b",
     "name": "Example app",
     "uri": "https://app.example",
     "logo_uri": "https://app.example/logo.png"

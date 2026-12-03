@@ -11,13 +11,14 @@ using System.Web;
 using Supabase.Core.Attributes;
 using Supabase.Core.Diagnostics;
 using Supabase.Core.Logging;
-using Supabase.Gotrue.AuthorizationOAuth;
 using Supabase.Gotrue.Claims;
 using Supabase.Gotrue.Common;
 using Supabase.Gotrue.Exceptions;
 using Supabase.Gotrue.GenerateRecoveryCodes;
+using Supabase.Gotrue.GetAuthorizationDetails;
 using Supabase.Gotrue.GetRecoveryCodesStatus;
 using Supabase.Gotrue.Interfaces;
+using Supabase.Gotrue.ListGrants;
 using Supabase.Gotrue.Mfa;
 using Supabase.Gotrue.Resend;
 using Supabase.Gotrue.Responses;
@@ -1362,55 +1363,29 @@ public class Client : IGotrueClient<User, Session>
     }
 
     /// <inheritdoc />
-    [ImplementedCapability(("auth.oauth.get_authorization_details"))]
-    public Task<OAuthAuthorizationResponse> GetAuthorizationDetails(
-        string authorizationId,
-        CancellationToken cancellationToken = default
-    ) =>
-        this.AsSignedInUserAsync(
-            "auth.oauth.get_authorization_details",
-            accessToken => this.api.GetAuthorizationDetails(accessToken, authorizationId, cancellationToken)
-        );
+    [ImplementedCapability("auth.oauth_server.get_authorization_details")]
+    public Task<OAuthAuthorizationResponse> GetAuthorizationDetailsAsync(string authorizationId, CancellationToken cancellationToken = default) =>
+        this.AsSignedInUserAsync(GotrueInstrumentation.Spans.GetAuthorizationDetails, accessToken => this.api.GetAuthorizationDetailsAsync(accessToken, authorizationId, cancellationToken));
 
     /// <inheritdoc />
-    [ImplementedCapability(("auth.oauth.approve_authorization"))]
-    public Task<OAuthRedirect> ApproveAuthorization(
-        string authorizationId,
-        AuthorizationOptions? options = null,
-        CancellationToken cancellationToken = default
-    ) =>
-        this.AsSignedInUserAsync(
-            "auth.oauth.approve_authorization",
-            accessToken => this.api.ApproveAuthorization(accessToken, authorizationId, options, cancellationToken)
-        );
+    [ImplementedCapability("auth.oauth_server.approve_authorization")]
+    public Task<OAuthRedirect> ApproveAuthorizationAsync(string authorizationId, CancellationToken cancellationToken = default) =>
+        this.AsSignedInUserAsync(GotrueInstrumentation.Spans.ApproveAuthorization, accessToken => this.api.ApproveAuthorizationAsync(accessToken, authorizationId, cancellationToken));
 
     /// <inheritdoc />
-    [ImplementedCapability(("auth.oauth.deny_authorization"))]
-    public Task<OAuthRedirect> DenyAuthorization(
-        string authorizationId,
-        AuthorizationOptions? options = null,
-        CancellationToken cancellationToken = default
-    ) =>
-        this.AsSignedInUserAsync(
-            "auth.oauth.deny_authorization",
-            accessToken => this.api.DenyAuthorization(accessToken, authorizationId, options, cancellationToken)
-        );
+    [ImplementedCapability("auth.oauth_server.deny_authorization")]
+    public Task<OAuthRedirect> DenyAuthorizationAsync(string authorizationId, CancellationToken cancellationToken = default) =>
+        this.AsSignedInUserAsync(GotrueInstrumentation.Spans.DenyAuthorization, accessToken => this.api.DenyAuthorizationAsync(accessToken, authorizationId, cancellationToken));
 
     /// <inheritdoc />
-    [ImplementedCapability(("auth.oauth.list_grants"))]
-    public Task<IReadOnlyList<OAuthGrant>> ListGrants(CancellationToken cancellationToken = default) =>
-        this.AsSignedInUserAsync(
-            "auth.oauth.list_grants",
-            accessToken => this.api.ListGrants(accessToken, cancellationToken)
-        );
+    [ImplementedCapability("auth.oauth_server.list_grants")]
+    public Task<IReadOnlyList<OAuthGrant>> ListGrantsAsync(CancellationToken cancellationToken = default) =>
+        this.AsSignedInUserAsync(GotrueInstrumentation.Spans.ListGrants, accessToken => this.api.ListGrantsAsync(accessToken, cancellationToken));
 
     /// <inheritdoc />
-    [ImplementedCapability(("auth.oauth.revoke_grant"))]
-    public Task RevokeGrant(RevokeGrantOptions options, CancellationToken cancellationToken = default) =>
-        this.AsSignedInUserAsync(
-            "auth.oauth.revoke_grant",
-            accessToken => this.api.RevokeGrant(accessToken, options, cancellationToken)
-        );
+    [ImplementedCapability("auth.oauth_server.revoke_grant")]
+    public Task RevokeGrantAsync(Guid clientId, CancellationToken cancellationToken = default) =>
+        this.AsSignedInUserAsync(GotrueInstrumentation.Spans.RevokeGrant, accessToken => this.api.RevokeGrantAsync(accessToken, clientId, cancellationToken));
 
     /// <summary>
     ///     Finds a matching public key, or returns null to use server verification.
