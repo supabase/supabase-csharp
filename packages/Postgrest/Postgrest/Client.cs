@@ -15,6 +15,7 @@ using Supabase.Postgrest.Responses;
 namespace Supabase.Postgrest;
 
 /// <inheritdoc />
+[NotApplicableCapability("database.query.openapi_spec", "Deprecated: the capability is being removed from the matrix, so the SDK does not expose the PostgREST OpenAPI description.")]
 public class Client : IPostgrestClient
 {
     /// <summary>
