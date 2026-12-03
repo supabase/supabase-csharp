@@ -3,8 +3,8 @@
 using System.Threading.Tasks;
 using FluentAssertions;
 using Gotrue.Tests.Support;
-using Supabase.Gotrue.Exceptions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Supabase.Gotrue.Exceptions;
 
 #endregion
 
