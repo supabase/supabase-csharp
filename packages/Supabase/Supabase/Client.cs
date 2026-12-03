@@ -231,9 +231,7 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
         this.realtime.GetHeaders = () =>
         {
             var headers = this.GetAuthHeaders();
-            // A developer-set Authorization header is theirs to send; only the derived bearer is dropped.
-            if (!this.options.Headers.ContainsKey("Authorization"))
-                headers.Remove("Authorization");
+            headers.Remove("Authorization");
             return headers;
         };
         this.functions = new Functions.Client(functionsUrl, options: new Functions.ClientOptions
@@ -284,7 +282,7 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
             await RestoreSessionAsync(this.auth).ConfigureAwait(false);
 
         if (this.options.AutoConnectRealtime)
-            await this.Realtime.ConnectAsync().ConfigureAwait(false);
+            await this.Realtime.ConnectAsync();
 
         return this;
     }
