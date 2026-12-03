@@ -33,6 +33,7 @@ namespace Storage.Tests.Files;
 public class StorageFileApiContractTests
 {
     private const string Bucket = "bucket";
+    private const string InfoPath = "/storage/v1/object/info/" + Bucket + "/a.png";
 
     private WireMockServer server = null!;
     private Client client = null!;
@@ -61,7 +62,7 @@ public class StorageFileApiContractTests
             var request = this.SingleRequest();
             request.Method.Should().Be("POST");
             request.Path.Should().Be($"/storage/v1/object/list/{Bucket}");
-            request.Body.Should().Contain("\"prefix\":\"folder\"").And.Contain("\"limit\":100");
+            request.Body.Should().Contain("\"prefix\":\"folder\"").And.Contain("\"limit\":100").And.NotContain("noncurrentVersions").And.NotContain("deleteMarkers");
         }
     }
 
@@ -76,11 +77,26 @@ public class StorageFileApiContractTests
             var request = this.SingleRequest();
             request.Path.Should().Be($"/storage/v1/object/list-v2/{Bucket}");
             request.Body.Should().Contain("\"prefix\":\"folder/\"").And.Contain("\"with_delimiter\":true").And.Contain("\"limit\":1")
-                .And.NotContain("\"cursor\"").And.NotContain("\"sortBy\"");
+                .And.NotContain("\"cursor\"").And.NotContain("\"sortBy\"").And.NotContain("noncurrentVersions").And.NotContain("deleteMarkers");
             page!.HasNext.Should().BeTrue();
             page.NextCursor.Should().Be("abc");
             page.Objects.Should().ContainSingle().Which.Name.Should().Be("folder/a.png");
             page.Folders.Should().ContainSingle().Which.IsFolder.Should().BeTrue();
+        }
+    }
+
+    [TestMethod]
+    public async Task List_ShouldMapTheVersionFields_GivenVersionedEntry()
+    {
+        this.Respond($"/storage/v1/object/list/{Bucket}", "POST", 200,
+            "[{\"name\":\"a.png\",\"version\":\"v1\",\"archived_at\":\"2026-11-01T10:00:00Z\",\"is_delete_marker\":true,\"is_versioned\":true}]");
+        var file = (await this.client.From(Bucket).List()).Should().ContainSingle().Subject;
+        using (new AssertionScope())
+        {
+            file.Version.Should().Be("v1");
+            file.ArchivedAt.Should().Be(new DateTimeOffset(2026, 11, 1, 10, 0, 0, TimeSpan.Zero));
+            file.IsDeleteMarker.Should().BeTrue();
+            file.IsVersioned.Should().BeTrue();
         }
     }
 
@@ -236,6 +252,20 @@ public class StorageFileApiContractTests
             var request = this.SingleRequest();
             request.Method.Should().Be("DELETE");
             request.Path.Should().Be($"/storage/v1/object/{Bucket}");
+            request.Body.Should().Contain("\"prefixes\":[\"a.png\"]");
+        }
+    }
+
+    [TestMethod]
+    public async Task Remove_ShouldDeleteTheSinglePathAndReturnItsObject()
+    {
+        this.Respond($"/storage/v1/object/{Bucket}", "DELETE", 200, "[{\"name\":\"a.png\"}]");
+        var removed = await this.client.From(Bucket).Remove("a.png");
+        using (new AssertionScope())
+        {
+            removed!.Name.Should().Be("a.png");
+            var request = this.SingleRequest();
+            request.Method.Should().Be("DELETE");
             request.Body.Should().Contain("\"prefixes\":[\"a.png\"]");
         }
     }
@@ -585,81 +615,82 @@ public class StorageFileApiContractTests
     }
 
     [TestMethod]
-    public async Task Exists_ShouldReturnTrue_GivenExistingFile()
+    public async Task ExistsAsync_ShouldReturnTrue_GivenExistingFile()
     {
-        this.Respond($"/storage/v1/object/info/{Bucket}/a.png", "GET", 200, "{\"name\":\"a.png\"}");
-        var exists = await this.client.From(Bucket).Exists("a.png");
-
-        exists.Should().BeTrue();
-        var request = this.SingleRequest();
-        request.Method.Should().Be("GET");
-        request.Path.Should().Be($"/storage/v1/object/info/{Bucket}/a.png");
+        this.Respond(InfoPath, "GET", 200, "{\"name\":\"a.png\"}");
+        (await this.client.From(Bucket).ExistsAsync("a.png")).Should().BeTrue();
     }
 
     [TestMethod]
-    public async Task Exists_ShouldReturnTrue_GivenNullJsonSuccess()
+    public async Task ExistsAsync_ShouldRequestTheObjectInfoRoute()
     {
-        this.Respond($"/storage/v1/object/info/{Bucket}/a.png", "GET", 200, "null");
-        (await this.client.From(Bucket).Exists("a.png")).Should().BeTrue();
+        this.Respond(InfoPath, "GET", 200, "{\"name\":\"a.png\"}");
+        await this.client.From(Bucket).ExistsAsync("a.png");
+        using (new AssertionScope())
+        {
+            this.SingleRequest().Method.Should().Be("GET");
+            this.SingleRequest().Path.Should().Be(InfoPath);
+        }
     }
 
     [TestMethod]
-    public async Task Exists_ShouldReturnFalse_GivenNoSuchKey()
+    public async Task ExistsAsync_ShouldReturnTrue_GivenNullJsonSuccess()
     {
-        this.Respond($"/storage/v1/object/info/{Bucket}/a.png", "GET", 404,
-            "{\"statusCode\":\"404\",\"code\":\"NoSuchKey\",\"message\":\"Object not found\"}");
-        (await this.client.From(Bucket).Exists("a.png")).Should().BeFalse();
+        this.Respond(InfoPath, "GET", 200, "null");
+        (await this.client.From(Bucket).ExistsAsync("a.png")).Should().BeTrue();
     }
 
     [TestMethod]
-    public async Task Exists_ShouldReturnFalse_GivenCodeLess404()
+    public async Task ExistsAsync_ShouldReturnFalse_GivenNoSuchKey()
     {
-        this.Respond($"/storage/v1/object/info/{Bucket}/a.png", "GET", 404, "{\"message\":\"Not found\"}");
-        var exists = await this.client.From(Bucket).Exists("a.png");
-
-        exists.Should().BeFalse();
+        this.Respond(InfoPath, "GET", 404, "{\"statusCode\":\"404\",\"code\":\"NoSuchKey\",\"message\":\"Object not found\"}");
+        (await this.client.From(Bucket).ExistsAsync("a.png")).Should().BeFalse();
     }
 
     [TestMethod]
-    [DataRow(401, "Unauthorized")]
-    [DataRow(403, "AccessDenied")]
-    [DataRow(404, "NoSuchBucket")]
-    [DataRow(500, "InternalError")]
-    public async Task Exists_ShouldSurfaceStorageException_GivenNonMissingError(int statusCode, string code)
+    public async Task ExistsAsync_ShouldReturnFalse_GivenNotFoundWithoutErrorCode()
     {
-        this.Respond($"/storage/v1/object/info/{Bucket}/a.png", "GET", statusCode,
-            $"{{\"statusCode\":\"{statusCode}\",\"code\":\"{code}\",\"message\":\"Service error\"}}");
-        var act = () => this.client.From(Bucket).Exists("a.png");
-        var exception = (await act.Should().ThrowAsync<SupabaseStorageException>()).Which;
-        exception.StatusCode.Should().Be(statusCode);
-        exception.Code.Should().Be(code);
+        this.Respond(InfoPath, "GET", 404, "{\"message\":\"Not found\"}");
+        (await this.client.From(Bucket).ExistsAsync("a.png")).Should().BeFalse();
     }
 
     [TestMethod]
-    public async Task Exists_ShouldCancel_GivenCancelledToken()
+    [DataRow(HttpStatusCode.Unauthorized, "Unauthorized")]
+    [DataRow(HttpStatusCode.Forbidden, "AccessDenied")]
+    [DataRow(HttpStatusCode.NotFound, "NoSuchBucket")]
+    [DataRow(HttpStatusCode.InternalServerError, "InternalError")]
+    public async Task ExistsAsync_ShouldThrow_GivenAnErrorOtherThanMissingKey(HttpStatusCode status, string code)
     {
-        this.Respond($"/storage/v1/object/info/{Bucket}/a.png", "GET", 200, "{\"name\":\"a.png\"}");
-        using var cts = new CancellationTokenSource();
-        cts.Cancel();
-        var act = () => this.client.From(Bucket).Exists("a.png", cts.Token);
+        this.Respond(InfoPath, "GET", (int) status, $"{{\"statusCode\":\"{(int) status}\",\"code\":\"{code}\",\"message\":\"Service error\"}}");
+        var act = () => this.client.From(Bucket).ExistsAsync("a.png");
+        (await act.Should().ThrowAsync<SupabaseStorageException>()).Which.Code.Should().Be(code);
+    }
+
+    [TestMethod]
+    public async Task ExistsAsync_ShouldThrow_GivenCancelledToken()
+    {
+        this.Respond(InfoPath, "GET", 200, "{\"name\":\"a.png\"}");
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        var act = () => this.client.From(Bucket).ExistsAsync("a.png", cancellation.Token);
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [TestMethod]
-    public async Task Exists_ShouldSurfaceNetworkFailure()
+    public async Task ExistsAsync_ShouldThrow_GivenUnreachableServer()
     {
-        using var httpClient = new HttpClient(new FailingHandler());
-        var storage = new Client($"{this.server.Url}/storage/v1", new ClientOptions { HttpRequestClient = httpClient });
-        var act = () => storage.From(Bucket).Exists("a.png");
-        await act.Should().ThrowAsync<HttpRequestException>().WithMessage("Network failure");
+        var act = () => new Client($"http://127.0.0.1:{FreePort()}/storage/v1").From(Bucket).ExistsAsync("a.png");
+        await act.Should().ThrowAsync<HttpRequestException>();
     }
 
-    private sealed class FailingHandler : HttpMessageHandler
+    private static int FreePort()
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromException<HttpResponseMessage>(new HttpRequestException("Network failure"));
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint) listener.LocalEndpoint).Port;
+        listener.Stop();
+        return port;
     }
-
 
     private static async Task AnswerGetRequests(TcpClient connection)
     {

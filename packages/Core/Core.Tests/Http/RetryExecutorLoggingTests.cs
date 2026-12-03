@@ -5,13 +5,13 @@ using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using Core.Tests.Support;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using Supabase.Core.Http;
+using Supabase.TestSupport;
 
 namespace Core.Tests.Http;
 
@@ -93,6 +93,18 @@ public class RetryExecutorLoggingTests
             .Should().Equal(
                 "GET http://localhost/rest/v1/todos will be retried (attempt 1) after 503",
                 "GET http://localhost/rest/v1/todos will be retried (attempt 2) after 503");
+    }
+
+    [TestMethod]
+    public async Task SendAsync_ShouldLogTheRenewedSendAsARetry_GivenUnauthorized()
+    {
+        var capture = new LogCapture();
+        var responses = new Queue<HttpStatusCode>([HttpStatusCode.Unauthorized, HttpStatusCode.OK]);
+        using var client = new HttpClient(new StubHandler(_ => new HttpResponseMessage(responses.Dequeue())));
+        (await RetryExecutor.SendAsync(client, Get, RetryRule.Of(Fast), new CredentialRenewal(Fast.MaxRetries, _ => Task.FromResult(true)), TracePropagation.Disabled,
+            capture.Logger, TimeProvider.System, HttpCompletionOption.ResponseContentRead, CancellationToken.None)).Dispose();
+        capture.Records.Single(record => record.EventName == "RetryScheduled").Message
+            .Should().Be("GET http://localhost/rest/v1/todos will be retried (attempt 1) after 401 in 0 ms", "a renewed send is a retry, sent at once");
     }
 
     [TestMethod]

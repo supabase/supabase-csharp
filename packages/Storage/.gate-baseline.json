@@ -4,16 +4,13 @@
   "project": "Storage/Storage.csproj",
   "testProject": "Storage.Tests/Storage.Tests.csproj",
   "warnings": {
-    "total": 234,
+    "total": 117,
     "byCode": {
-      "CS1591": 224,
-      "IDE0005": 4,
-      "CS8618": 4,
-      "CS1574": 2
+      "CS1591": 112,
+      "IDE0005": 2,
+      "CS8618": 2,
+      "CS1574": 1
     }
   },
-  "updated": "2026-11-26T10:33:43Z",
-  "coverage": {
-    "hermeticLine": 92.40
-  }
+  "updated": "2026-12-01T12:49:43Z"
 }

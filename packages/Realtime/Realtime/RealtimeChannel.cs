@@ -169,6 +169,7 @@ public class RealtimeChannel : IRealtimeChannel
     private readonly object rejoinTimerGate = new();
     private bool isRejoinTimerRunning;
     private bool isRejoining;
+    private PostgresChangesWait? postgresChangesWait;
 
     private List<Binding> bindings = [];
 
@@ -478,6 +479,14 @@ public class RealtimeChannel : IRealtimeChannel
         this.BindPostgresChangesOptions(postgresChangesOptions);
     }
 
+    /// <inheritdoc />
+    [ImplementedCapability("realtime.subscriptions.postgres_changes_wait")]
+    public void WaitForPostgresChanges() => this.postgresChangesWait = PostgresChangesWait.ForServerDefault;
+
+    /// <inheritdoc />
+    [ImplementedCapability("realtime.subscriptions.postgres_changes_wait")]
+    public void WaitForPostgresChanges(TimeSpan timeout) => this.postgresChangesWait = PostgresChangesWait.For(timeout);
+
     /// <summary>
     /// Subscribes to the channel given supplied Options/params. Connects the client first when it has no socket.
     /// </summary>
@@ -745,8 +754,8 @@ public class RealtimeChannel : IRealtimeChannel
     /// <returns></returns>
     internal Push GenerateJoinPush() => new(this.Socket, this, ChannelEventJoin,
         payload: this.Options.IsPrivate
-            ? Channel.JoinPush.ForPrivateChannel(this.BroadcastOptions, this.PresenceOptions, this.PostgresChangesOptions, this.Options.RetrieveAccessToken())
-            : Channel.JoinPush.ForPublicChannel(this.BroadcastOptions, this.PresenceOptions, this.PostgresChangesOptions, this.Options.RetrieveAccessToken()));
+            ? Channel.JoinPush.ForPrivateChannel(this.BroadcastOptions, this.PresenceOptions, this.PostgresChangesOptions, this.Options.RetrieveAccessToken(), this.postgresChangesWait)
+            : Channel.JoinPush.ForPublicChannel(this.BroadcastOptions, this.PresenceOptions, this.PostgresChangesOptions, this.Options.RetrieveAccessToken(), this.postgresChangesWait));
 
     /// <summary>
     /// Generates an auth push.
@@ -827,8 +836,11 @@ public class RealtimeChannel : IRealtimeChannel
 
         this.JoinPush = this.GenerateJoinPush();
         this.JoinPush.AddMessageReceivedHandler(this.HandleJoinResponse);
-        this.JoinPush.Resend(timeoutMs);
+        this.JoinPush.Resend(this.JoinTimeout(timeoutMs));
     }
+
+    private int JoinTimeout(int timeoutMs) =>
+        this.postgresChangesWait != null && this.PostgresChangesOptions.Count > 0 ? this.postgresChangesWait.JoinTimeout(timeoutMs) : timeoutMs;
 
     /// <summary>
     /// Handles a received join response (received after sending on subscribe/reconnection)

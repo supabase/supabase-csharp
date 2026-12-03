@@ -10,6 +10,7 @@ using Supabase.Realtime;
 using Supabase.Realtime.Broadcast;
 using Supabase.Realtime.Channel;
 using Supabase.Realtime.Exceptions;
+using Supabase.TestSupport;
 using WireMock;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
@@ -40,7 +41,7 @@ public class HttpSendRequestTests
     }
 
     [TestCleanup]
-    public void TestCleanup() => this.server.Stop();
+    public void TestCleanup() => this.server.Dispose();
 
     [TestMethod]
     [DataRow("realtime:room:1")]

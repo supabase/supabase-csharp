@@ -34,7 +34,7 @@ public abstract class RequestApprovalFixture : VerifyBase
         this.server = WireMockServer.Start();
         this.server.Given(Request.Create().UsingAnyMethod())
             .RespondWith(Response.Create().WithStatusCode(200)
-                .WithHeader("Content-Type", "application/json").WithBody("[]"));
+                .WithHeader("Content-Type", "application/json").WithHeader("Content-Range", "*/0").WithBody("[]"));
         this.Client = new Client(this.server.Url!, new ClientOptions());
     }
 
@@ -53,6 +53,28 @@ public abstract class RequestApprovalFixture : VerifyBase
     protected NameValueCollection EmittedRequestQuery =>
         HttpUtility.ParseQueryString(new Uri(this.server.LogEntries.Should().ContainSingle("the SDK should emit exactly one request")
             .Which.RequestMessage!.Url!).Query);
+
+    /// <summary>The query string of the last request the SDK emitted, decoded.</summary>
+    protected NameValueCollection EmittedRequestQueryOfLast =>
+        HttpUtility.ParseQueryString(new Uri(this.server.LogEntries.Last().RequestMessage!.Url!).Query);
+
+    /// <summary>The number of requests the SDK emitted.</summary>
+    protected int EmittedRequestCount => this.server.LogEntries.Count();
+
+    /// <summary>The value of a header on the single request the SDK emitted.</summary>
+    protected string EmittedRequestHeader(string name) =>
+        this.server.LogEntries.Should().ContainSingle("the SDK should emit exactly one request")
+            .Which.RequestMessage!.Headers![name][0];
+
+    /// <summary>The HTTP method of the single request the SDK emitted.</summary>
+    protected string EmittedRequestMethod =>
+        this.server.LogEntries.Should().ContainSingle("the SDK should emit exactly one request")
+            .Which.RequestMessage!.Method;
+
+    /// <summary>The escaped path of the single request the SDK emitted.</summary>
+    protected string EmittedRequestPath =>
+        new Uri(this.server.LogEntries.Should().ContainSingle("the SDK should emit exactly one request")
+            .Which.RequestMessage!.Url!).AbsolutePath;
 
     /// <summary>The <c>Prefer</c> header of each request the SDK emitted, in order.</summary>
     protected IEnumerable<string> EmittedPreferHeaders =>

@@ -5,11 +5,15 @@ using System.Diagnostics.Metrics;
 using System.Linq;
 using System.Threading.Tasks;
 using FluentAssertions;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Postgrest.Tests.Support;
 using Supabase.Postgrest;
 using Supabase.Postgrest.Attributes;
 using Supabase.Postgrest.Exceptions;
 using Supabase.Postgrest.Models;
+using Supabase.Postgrest.WriteRowValues;
+using Supabase.TestSupport;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;
@@ -42,6 +46,8 @@ public class TelemetryTests
         [PrimaryKey("id", false)] public int Id { get; set; }
         [Column("name")] public string? Name { get; set; }
     }
+
+    private sealed record TodoChanges(IReadOnlyDictionary<string, object?> Values) : IPostgrestUpdate<Todo>;
 
     [TestInitialize]
     public void SetUp()
@@ -131,6 +137,16 @@ public class TelemetryTests
         span.GetTagItem("supabase.postgrest.operation").Should().Be("select");
         span.GetTagItem("supabase.postgrest.table").Should().Be("todos");
         span.GetTagItem("supabase.postgrest.function").Should().BeNull();
+    }
+
+    [TestMethod]
+    public async Task HttpSpan_ShouldTagTheUpdateOperation_GivenAnUpdateFromRowValues()
+    {
+        this.server.Given(Request.Create().WithPath("/todos").UsingPatch())
+            .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("[]"));
+        await this.client.Table<Todo>().Filter("id", Operator.Equals, 1).UpdateAsync(new TodoChanges(new Dictionary<string, object?> { ["name"] = "a" }));
+        this.activities.Single(span => span.OperationName == "PATCH /todos").GetTagItem("supabase.postgrest.operation")
+            .Should().Be("update");
     }
 
     [TestMethod]
@@ -285,6 +301,20 @@ public class TelemetryTests
     private void MockRpcOk() =>
         this.server.Given(Request.Create().WithPath("/rpc/get_scores").UsingPost())
             .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("[]"));
+
+    [TestMethod]
+    public async Task HttpSpan_ShouldCoverTheRetriesWithTheFinalStatus_GivenARetriedRead()
+    {
+        var clock = new FakeTimeProvider();
+        var logs = new LogCapture();
+        this.server.Given(Request.Create().WithPath("/todos").UsingGet()).InScenario("retry").WillSetStateTo("retried")
+            .RespondWith(Response.Create().WithStatusCode(503));
+        this.server.Given(Request.Create().WithPath("/todos").UsingGet()).InScenario("retry").WhenStateIs("retried")
+            .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("[]"));
+        var client = new Client(this.server.Url!, new ClientOptions { TimeProvider = clock, Logger = logs.Logger });
+        await new ScheduledRetries(clock, logs).RunUntilCompleted(client.Table<Todo>().Get());
+        this.SingleHttpSpan().GetTagItem("http.response.status_code").Should().Be(200, "one span covers the logical call, retries included");
+    }
 
     private Activity SingleHttpSpan() =>
         this.activities.Single(a => a.OperationName == "GET /todos");

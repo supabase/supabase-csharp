@@ -1,0 +1,33 @@
+{
+  "description": "--unit runs without a local Supabase and has no E2E row.",
+  "mode": "--unit",
+  "exit": 0,
+  "verdict": "PARTIAL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "1b",
+      "status": "PASS"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "2b",
+      "status": "PASS",
+      "detailContains": "100.00% of lines covered by unit tests"
+    },
+    {
+      "id": "5a",
+      "status": "PASS"
+    },
+    {
+      "id": "7",
+      "status": "MISSING"
+    }
+  ]
+}

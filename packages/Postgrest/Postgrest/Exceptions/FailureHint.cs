@@ -22,7 +22,9 @@ public static class FailureHint
         UriTooLong,
         MaxAffectedExceeded,
         UnexpectedRowCount,
-        MediaTypeNotAcceptable
+        MediaTypeNotAcceptable,
+        InvalidSchema,
+        UndefinedRelationship
     }
 
     public static Reason DetectReason(PostgrestException pgex)
@@ -41,8 +43,10 @@ public static class FailureHint
             409 when pgex.Content.Contains("23503") => ForeignKeyViolation,
             409 when pgex.Content.Contains("23505") => UniquenessViolation,
             400 when pgex.Content.Contains("PGRST124") => MaxAffectedExceeded,
+            400 when pgex.Content.Contains("PGRST200") => UndefinedRelationship,
             406 when pgex.Content.Contains("PGRST116") => UnexpectedRowCount,
             406 when pgex.Content.Contains("PGRST107") => MediaTypeNotAcceptable,
+            406 when pgex.Content.Contains("PGRST106") => InvalidSchema,
             414 => UriTooLong,
             500 => ServerError,
             _ => Unknown

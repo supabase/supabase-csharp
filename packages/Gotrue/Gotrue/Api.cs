@@ -252,7 +252,7 @@ public class Api : IGotrueApi<User, Session>
         if (!string.IsNullOrEmpty(options.CaptchaToken))
             body.Add("gotrue_meta_security", new Dictionary<string, string> { { "captcha_token", options.CaptchaToken! } });
 
-        await this.MakeRequestAsync(HttpMethod.Post, url, body, this.Headers);
+        await this.MakeRequestAsync(HttpMethod.Post, url, body, this.Headers).ConfigureAwait(false);
 
         return new PasswordlessSignInState { PKCEVerifier = verifier };
     }
@@ -289,7 +289,7 @@ public class Api : IGotrueApi<User, Session>
         if (!string.IsNullOrEmpty(options.CaptchaToken))
             body.Add("gotrue_meta_security", new Dictionary<string, string> { { "captcha_token", options.CaptchaToken! } });
 
-        await this.MakeRequestAsync(HttpMethod.Post, url, body, this.Headers);
+        await this.MakeRequestAsync(HttpMethod.Post, url, body, this.Headers).ConfigureAwait(false);
 
         return new PasswordlessSignInState();
     }
@@ -311,7 +311,7 @@ public class Api : IGotrueApi<User, Session>
         if (options != null && !string.IsNullOrEmpty(options.CaptchaToken))
             body.Add("gotrue_meta_security", new Dictionary<string, string> { { "captcha_token", options.CaptchaToken! } });
 
-        return await this.MakeRequestAsync<Session>(HttpMethod.Post, url, body, this.Headers);
+        return await this.MakeRequestAsync<Session>(HttpMethod.Post, url, body, this.Headers).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -614,7 +614,7 @@ public class Api : IGotrueApi<User, Session>
         if (!string.IsNullOrEmpty(options.CaptchaToken))
             body.Add("gotrue_meta_security", new Dictionary<string, string> { { "captcha_token", options.CaptchaToken! } });
 
-        await this.MakeRequestAsync(HttpMethod.Post, url, body, this.Headers);
+        await this.MakeRequestAsync(HttpMethod.Post, url, body, this.Headers).ConfigureAwait(false);
 
         return new ResetPasswordForEmailState { PKCEVerifier = verifier };
     }
@@ -911,7 +911,7 @@ public class Api : IGotrueApi<User, Session>
 
         // Need to skip the HTTP redirect to avoid "No API key found in request" error and match auth-js behavior
         var uri = Helpers.AddQueryParams(state.Uri.ToString(), new Dictionary<string, string> { { "skip_http_redirect", "true" } });
-        var response = await this.MakeRequestAsync(HttpMethod.Get, uri.ToString(), null, this.CreateAuthedRequestHeaders(token));
+        var response = await this.MakeRequestAsync(HttpMethod.Get, uri.ToString(), null, this.CreateAuthedRequestHeaders(token)).ConfigureAwait(false);
 
         var content = response.Content;
 
@@ -965,7 +965,7 @@ public class Api : IGotrueApi<User, Session>
     /// <inheritdoc />
     public async Task<bool> UnlinkIdentity(string token, UserIdentity userIdentity)
     {
-        var result = await this.MakeRequestAsync(HttpMethod.Delete, $"{this.Url}/user/identities/{PathSegment.Escape(userIdentity.IdentityId)}", null, this.CreateAuthedRequestHeaders(token));
+        var result = await this.MakeRequestAsync(HttpMethod.Delete, $"{this.Url}/user/identities/{PathSegment.Escape(userIdentity.IdentityId)}", null, this.CreateAuthedRequestHeaders(token)).ConfigureAwait(false);
         return result.ResponseMessage is { IsSuccessStatusCode: true };
     }
 
@@ -1158,6 +1158,19 @@ public class Api : IGotrueApi<User, Session>
         };
 
         return this.MakeRequestAsync<Session>(HttpMethod.Post, $"{this.Url}/token?grant_type=refresh_token", data, this.Headers.MergeLeft(headers));
+    }
+
+    /// <summary>
+    /// Generates a new Session given only a user's refresh token.
+    /// </summary>
+    public Task<Session?> RefreshAccessToken(string refreshToken)
+    {
+        var data = new Dictionary<string, string>
+        {
+            { "refresh_token", refreshToken }
+        };
+
+        return this.MakeRequestAsync<Session>(HttpMethod.Post, $"{this.Url}/token?grant_type=refresh_token", data, this.Headers);
     }
 
     /// <summary>

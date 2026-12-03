@@ -103,7 +103,8 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
     private readonly object heartbeatLock = new();
     private readonly Stopwatch heartbeatStopwatch = new();
 
-    private readonly List<Task> buffer = new();
+    private readonly List<Action> buffer = new();
+    private readonly object bufferLock = new();
     private bool isReconnecting;
     private bool isOpen;
     private bool disconnectRequested;
@@ -316,12 +317,40 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
         Debugger.Instance.Log(this,
             $"Socket Push [topic: {data.Topic}, event: {data.Event}, ref: {data.Ref}]:\n\t{JsonSerializer.Serialize(data.Payload, new JsonSerializerOptions { WriteIndented = true })}");
 
-        var task = new Task(() => this.Write(data));
+        void Send() => this.EncodeAndSend(data);
 
         if (this.connection.IsRunning)
-            task.Start();
+            Send();
         else
-            this.buffer.Add(task);
+            this.Buffer(Send);
+    }
+
+    private void Buffer(Action send)
+    {
+        lock (this.bufferLock)
+            this.buffer.Add(send);
+    }
+
+    private List<Action> TakeBuffered()
+    {
+        lock (this.bufferLock)
+        {
+            var pending = new List<Action>(this.buffer);
+            this.buffer.Clear();
+            return pending;
+        }
+    }
+
+    private void EncodeAndSend(SocketRequest data)
+    {
+        try
+        {
+            this.Write(data);
+        }
+        catch (Exception e)
+        {
+            Debugger.Instance.Log(this, $"Socket Push failed [topic: {data.Topic}, event: {data.Event}]", e);
+        }
     }
 
     private void Write(SocketRequest data)
@@ -656,7 +685,7 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
     /// </summary>
     private async void DisposeConnection()
     {
-        await this.connection.Stop(WebSocketCloseStatus.NormalClosure, string.Empty);
+        await this.connection.Stop(WebSocketCloseStatus.NormalClosure, string.Empty).ConfigureAwait(false);
         this.connection.Dispose();
     }
 
@@ -665,15 +694,16 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
     /// </summary>
     private void FlushBuffer()
     {
-        if (!this.connection.IsRunning || this.buffer.Count == 0) return;
+        if (!this.connection.IsRunning) return;
+
+        var pending = this.TakeBuffered();
+        if (pending.Count == 0) return;
 
         Debugger.Instance.Log(this,
-            $"Socket Flushing Buffer: Connection has been reestablished and socket is sending {this.buffer.Count} messages");
-        foreach (var item in this.buffer)
+            $"Socket Flushing Buffer: Connection has been reestablished and socket is sending {pending.Count} messages");
+        foreach (var send in pending)
         {
-            item.Start();
+            send();
         }
-
-        this.buffer.Clear();
     }
 }

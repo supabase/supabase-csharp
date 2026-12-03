@@ -5,44 +5,117 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
+  merge_group:
+    types: [checks_requested]
+  schedule:
+    - cron: "17 3 * * *"
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Skips what the diff cannot affect, decided from its files alone
-  # (scripts/quality-gate/changed-areas.sh). A skipped job reports as passing.
   changes:
+    name: Identify changes
     runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
       code: ${{ steps.areas.outputs.code }}
       csharp: ${{ steps.areas.outputs.csharp }}
+      gate: ${{ steps.areas.outputs.gate }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: areas
-        run: ./scripts/quality-gate/changed-areas.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+        run: ./scripts/quality-gate/identify-changes.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
 
-  build-and-test:
+  gate-unit:
+    name: Gate (unit)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     permissions:
-      contents: write        # push the baseline branch for the post-merge PR below
-      pull-requests: write   # open the post-merge baseline-refresh PR
+      contents: read
+      actions: read
 
     steps:
       - uses: actions/checkout@v7
         with:
-          # The gate's format stage diffs changed .cs files against origin/master,
-          # so it needs full history rather than a shallow clone.
           fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          dotnet-version: 8.0.x
+
+      - name: Quality gate (unit)
+        run: |
+          if [[ "$EVENT" == "pull_request" && "$HEAD_REPOSITORY" != "$REPOSITORY" ]] || [[ "$EVENT" == "merge_group" ]]; then
+            mode="--bypass-format"
+          else
+            mode=""
+          fi
+          ./scripts/quality-gate/gate.sh packages --unit $mode
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          REPOSITORY: ${{ github.repository }}
+
+      - name: Compare coverage with master
+        if: github.event_name == 'pull_request'
+        run: |
+          ./scripts/quality-gate/master-coverage.sh HEAD^1 "$RUNNER_TEMP/master-coverage.json"
+          if [[ -f "$RUNNER_TEMP/master-coverage.json" ]]; then
+            ./scripts/quality-gate/compare-coverage.sh "$RUNNER_TEMP/master-coverage.json" packages/.gate/coverage.json
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Keep the gate's logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate-unit-logs
+          path: packages/**/.gate/
+          include-hidden-files: true
+          retention-days: 14
+
+      - name: Keep the packages for release
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: |
+            packages/**/bin/Release/*.nupkg
+            packages/**/bin/Release/*.snupkg
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Keep the coverage for pull requests
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: packages/.gate/coverage.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+
+  gate-e2e:
+    name: Gate (E2E)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -54,60 +127,85 @@ jobs:
         with:
           version: latest
 
-      - name: Start Supabase
-        run: supabase start
-
-      # Runs the same quality gate as contributors and agents (scripts/quality-gate).
-      # Its exit code is the merge gate: build/analyzers, inner-loop tests,
-      # public-API sync and E2E/acceptance tests are all blocking — a non-zero exit
-      # fails the job. The public-API diff (breaking changes may be intentional) and
-      # the dependency-vulnerability scan (a vulnerable package may have no available
-      # fix, which shouldn't wedge every PR) are signals — surfaced but non-blocking.
-      #
-      # The flag depends on where the change comes from:
-      #   push           → --overwrite-baseline: the gate writes the improved baseline
-      #                    to the runner's tree; the next step commits it. Format
-      #                    stays blocking.
-      #   PR from a fork → --bypass-format: a fork contributor can't always fix a
-      #                    format violation themselves the way an agent can, and
-      #                    format-master.yml auto-formats master after merge regardless.
-      #   PR from a branch of this repository → no flag: format blocks, so the
-      #                    violation is fixed before merge instead of in a format PR
-      #                    after it.
-      # A PR run never passes --overwrite-baseline, so it never rewrites a baseline.
-      - name: Quality gate
+      - name: Start Supabase in the background
         run: |
-          if [[ "$EVENT" == "push" ]]; then
-            mode="--overwrite-baseline"
-          elif [[ "$HEAD_REPOSITORY" != "$REPOSITORY" ]]; then
-            mode="--bypass-format"
-          else
-            mode=""
-          fi
-          ./scripts/quality-gate/gate.sh packages $mode
-        env:
-          EVENT: ${{ github.event_name }}
-          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
-          REPOSITORY: ${{ github.repository }}
+          ( supabase start -x studio,postgres-meta,logflare,vector,imgproxy,supavisor \
+              && ./scripts/dev/enable-storage-test-features.sh
+            echo $? > "$RUNNER_TEMP/supabase.rc" ) > "$RUNNER_TEMP/supabase.log" 2>&1 &
 
-      - name: Refresh baseline on master
-        if: always() && github.event_name == 'push'
-        uses: peter-evans/create-pull-request@v8
+      - name: Build while Supabase starts
+        run: dotnet build Supabase.sln -c Release
+
+      - name: Wait for Supabase
+        timeout-minutes: 10
+        run: |
+          while [[ ! -f "$RUNNER_TEMP/supabase.rc" ]]; do sleep 2; done
+          cat "$RUNNER_TEMP/supabase.log"
+          exit "$(cat "$RUNNER_TEMP/supabase.rc")"
+
+      - name: Supabase versions
+        run: |
+          supabase --version
+          docker ps --format '{{.Image}}' | sort
+
+      - name: Quality gate (E2E)
+        run: ./scripts/quality-gate/gate.sh packages --e2e
+
+      - name: Keep the gate's logs
+        if: failure()
+        uses: actions/upload-artifact@v7
         with:
-          token: ${{ secrets.PAT_AUTOMATION_STEPS }}
-          add-paths: packages/*/.gate-baseline.json
-          base: master
-          branch: automation/refresh-baseline
-          delete-branch: true
-          commit-message: "chore(quality-gate): refresh baseline after merge"
-          title: "chore(quality-gate): refresh baseline after merge"
-          body: |
-            Refreshes the quality-gate baseline after a merge to master.
+          name: gate-e2e-logs
+          path: packages/**/.gate/
+          include-hidden-files: true
+          retention-days: 14
 
-  # The gate reads the baseline it is given, so a PR that loosens a
-  # .gate-baseline.json would pass the gate it just weakened.
-  baseline-tightened:
-    name: Baseline only tightens
+  build-and-test:
+    name: Waiting for the test suite to finish
+    needs: [changes, gate-unit, gate-e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Both gate parts passed
+        run: |
+          if [[ "$CHANGES" == "success" && "$CODE" != "true" ]]; then
+            echo "No change the gate can see: both parts skipped."
+            exit 0
+          fi
+          echo "unit: $UNIT, E2E: $E2E"
+          [[ "$UNIT" == "success" && "$E2E" == "success" ]]
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          UNIT: ${{ needs.gate-unit.result }}
+          E2E: ${{ needs.gate-e2e.result }}
+
+  scheduled-run-failure:
+    name: Create issue when scheduled run fails
+    needs: build-and-test
+    if: always() && github.event_name == 'schedule' && needs.build-and-test.result == 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        run: |
+          title="Scheduled run failing on master"
+          body="The scheduled run failed on $SHA: $RUN_URL"
+          number=$(gh issue list --repo "$REPO" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [[ -n "$number" ]]; then
+            gh issue comment "$number" --repo "$REPO" --body "$body"
+          else
+            gh issue create --repo "$REPO" --title "$title" --body "$body" --label bug
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+  compare-baselines:
+    name: Compare baselines
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -124,14 +222,60 @@ jobs:
             before="$RUNNER_TEMP/before.json"
             git show "$BASE:$file" > "$before" 2>/dev/null || rm -f "$before"
             echo "== $file"
-            ./scripts/quality-gate/baseline-tightened.sh "$before" "$file" || verdict=1
+            ./scripts/quality-gate/compare-baselines.sh "$before" "$file" || verdict=1
           done < <(git diff --name-only "$BASE"...HEAD -- 'packages/*/.gate-baseline.json')
           exit "$verdict"
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
 
-  # Validates the in-code capability annotations against the canonical matrix spec:
-  # catches a mistyped feature key or a feature reported with conflicting statuses.
+  quality-gate-tests:
+    name: Quality gate tests
+    needs: changes
+    if: needs.changes.outputs.gate == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          dotnet-version: 8.0.x
+
+      - name: Gate fixtures
+        run: ./scripts/quality-gate/fixtures/run-fixtures.sh
+        env:
+          FIXTURE_KEEP: "1"
+          FIXTURE_RUNROOT: ${{ runner.temp }}/gate-fixtures
+
+      - name: Keep the fixtures' logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate-fixtures
+          path: |
+            ${{ runner.temp }}/gate-fixtures/**/.run.log
+            ${{ runner.temp }}/gate-fixtures/**/.gate/
+          include-hidden-files: true
+          retention-days: 14
+
+      - name: Compare-baselines tests
+        run: ./scripts/quality-gate/fixtures-compare-baselines/run.sh
+
+      - name: Compare-coverage tests
+        run: ./scripts/quality-gate/fixtures-compare-coverage/run.sh
+
+      - name: Identify-changes tests
+        run: ./scripts/quality-gate/fixtures-identify-changes/run.sh
+
+      - name: Unexpected-exit tests
+        run: ./scripts/quality-gate/fixtures-unexpected-exit/run.sh
+
+      - name: Mark-API-shipped tests
+        run: ./scripts/quality-gate/fixtures-mark-api/run.sh
+
   capability-matrix:
     name: Validate capability annotations
     needs: changes
@@ -158,4 +302,3 @@ jobs:
         run: |
           dotnet run --project packages/CapabilityMatrix/CapabilityMatrix/CapabilityMatrix.csproj -- \
             validate --spec _sdk-spec/packages/capability-matrix/capabilities
-

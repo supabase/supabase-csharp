@@ -1,93 +1,81 @@
-﻿using System;
-using System.Diagnostics.Contracts;
+using System;
 using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Supabase.Storage.Interfaces;
 
-namespace Supabase.Storage.Extensions
+namespace Supabase.Storage.Extensions;
+
+internal class ProgressableStreamContent : HttpContent, IProgressableStreamContent
 {
-	internal class ProgressableStreamContent : HttpContent, IProgressableStreamContent
-	{
-		private const int defaultBufferSize = 4096;
+    private Stream content;
+    private int bufferSize;
 
-		private Stream content;
-		private int bufferSize;
+    public EventHandler<UploadState>? StateChanged;
+    public IProgress<float>? Progress { get; private set; }
 
-		public EventHandler<UploadState>? StateChanged;
-		public IProgress<float>? Progress { get; private set; }
+    public enum UploadState
+    {
+        PendingUpload,
+        InProgress,
+        PendingResponse,
+        Complete
+    }
 
-		public enum UploadState
-		{
-			PendingUpload,
-			InProgress,
-			PendingResponse,
-			Complete
-		}
+    public ProgressableStreamContent(Stream content, int bufferSize, IProgress<float>? progress = null)
+    {
+        if (content == null)
+        {
+            throw new ArgumentNullException(nameof(content));
+        }
 
-		public ProgressableStreamContent(Stream content) : this(content, defaultBufferSize) { }
+        if (bufferSize <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(bufferSize));
+        }
 
-		public ProgressableStreamContent(Stream content, int bufferSize, Progress<float>? progress = null)
-		{
-			if (content == null)
-			{
-				throw new ArgumentNullException("content");
-			}
+        if (progress == null)
+        {
+            progress = new Progress<float>();
+        }
 
-			if (bufferSize <= 0)
-			{
-				throw new ArgumentOutOfRangeException("bufferSize");
-			}
+        this.content = content;
+        this.bufferSize = bufferSize;
 
-			if (progress == null)
-			{
-				progress = new Progress<float>();
-			}
+        this.Progress = progress;
+    }
 
-			this.content = content;
-			this.bufferSize = bufferSize;
+    protected override async Task SerializeToStreamAsync(Stream stream, TransportContext context)
+    {
+        var buffer = new byte[this.bufferSize];
+        decimal size = this.content.Length;
+        decimal uploaded = 0;
 
-			Progress = progress;
-		}
+        this.StateChanged?.Invoke(this, UploadState.PendingUpload);
 
-		protected override Task SerializeToStreamAsync(Stream stream, TransportContext context)
-		{
-			Contract.Assert(stream != null);
+        using (this.content)
+        {
+            int length;
+            while ((length = await this.content.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false)) > 0)
+            {
+                uploaded += length;
+                this.Progress?.Report(PercentOf(uploaded, size));
 
-			return Task.Run(() =>
-			{
-				var buffer = new byte[bufferSize];
-				decimal size = content.Length;
-				decimal uploaded = 0;
+                await stream.WriteAsync(buffer, 0, length).ConfigureAwait(false);
 
-				StateChanged?.Invoke(this, UploadState.PendingUpload);
+                this.StateChanged?.Invoke(this, UploadState.InProgress);
+            }
+        }
 
-				using (content)
-				{
-					while (true)
-					{
-						var length = content.Read(buffer, 0, buffer.Length);
-						if (length <= 0) break;
+        this.StateChanged?.Invoke(this, UploadState.PendingResponse);
+    }
 
-						uploaded += length;
-						float currentProgress = (float)((uploaded / size) * 100);
-						Progress?.Report(currentProgress);
+    private static float PercentOf(decimal uploaded, decimal size) => (float) ((uploaded / size) * 100);
 
-						stream!.Write(buffer, 0, length);
-
-						StateChanged?.Invoke(this, UploadState.InProgress);
-					}
-				}
-
-				StateChanged?.Invoke(this, UploadState.PendingResponse);
-			});
-		}
-
-		protected override bool TryComputeLength(out long length)
-		{
-			length = content.Length;
-			return length > 0;
-		}
-	}
+    protected override bool TryComputeLength(out long length)
+    {
+        length = this.content.Length;
+        return length > 0;
+    }
 }

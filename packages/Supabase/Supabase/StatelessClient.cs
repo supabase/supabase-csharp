@@ -55,11 +55,11 @@ public static class StatelessClient
 
         var headers = GetAuthHeaders(supabaseKey, options).MergeLeft(options.Headers);
 
-        return new Postgrest.ClientOptions
+        var restOptions = new Postgrest.ClientOptions
         {
             Schema = options.Schema,
             Headers = headers,
-            Retry = options.PostgrestRetry,
+            AutoRetry = options.PostgrestAutoRetry,
             TracePropagation = options.TracePropagation,
             Logger = options.LoggerFor(Supabase.Postgrest.PostgrestDiagnostics.SourceName),
             TimeProvider = options.TimeProvider,
@@ -67,6 +67,8 @@ public static class StatelessClient
             HttpClient = options.HttpClient,
             Proxy = options.Proxy
         };
+        options.ApplyPostgrestRetry(restOptions);
+        return restOptions;
     }
 
     /// <summary>
@@ -150,7 +152,7 @@ public static class StatelessClient
         var postgrestClient = new Postgrest.Client(restUrl, restOptions);
         var realtimeClient = new Realtime.Client(realtimeUrl, realtimeOptions);
 
-        return new SupabaseTable<T>(postgrestClient, realtimeClient, options.Schema);
+        return new SupabaseTable<T>(postgrestClient, realtimeClient);
     }
 
     /// <summary>

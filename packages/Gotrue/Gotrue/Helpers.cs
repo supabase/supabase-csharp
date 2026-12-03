@@ -42,7 +42,7 @@ public static class Helpers
         Converters = { new Serialization.ObjectToInferredTypesConverter() },
     };
 
-    private static readonly HttpClient Client = new HttpClient();
+    private static readonly FallbackHttpClient Client = new();
 
     // One client per proxy, freed with it.
     private static readonly ConditionalWeakTable<IWebProxy, HttpClient> ProxyClients = new();
@@ -251,12 +251,12 @@ public static class Helpers
 
         try
         {
-            using var response = await RetryExecutor.SendAsync(httpClient ?? Client, () => BuildRequestMessage(method, uri, data, headers),
+            using var response = await RetryExecutor.SendAsync(Client.Or(httpClient), () => BuildRequestMessage(method, uri, data, headers),
                 retry ?? new RetryOptions(), tracePropagation, logger, timeProvider ?? TimeProvider.System, cancellationToken).ConfigureAwait(false);
             statusCode = (int) response.StatusCode;
             activity.SetHttpResponseTags(statusCode.Value);
 
-            var content = await response.Content.ReadAsStringAsync();
+            var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 errorType = statusCode.Value.ToString();

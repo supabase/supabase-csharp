@@ -1,107 +1,193 @@
-﻿using System;
+using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Interfaces;
+using Supabase.Postgrest.CallFunction;
 using Supabase.Postgrest.Models;
 using Supabase.Postgrest.Responses;
 
-namespace Supabase.Postgrest.Interfaces
+namespace Supabase.Postgrest.Interfaces;
+
+/// <summary>
+/// Client interface for Postgrest
+/// </summary>
+public interface IPostgrestClient : IGettableHeaders
 {
     /// <summary>
-    /// Client interface for Postgrest
+    /// API Base Url for subsequent calls.
     /// </summary>
-    public interface IPostgrestClient : IGettableHeaders
-    {
-        /// <summary>
-        /// API Base Url for subsequent calls.
-        /// </summary>
-        string BaseUrl { get; }
+    string BaseUrl { get; }
 
-        /// <summary>
-        /// The Options <see cref="Client"/> was initialized with.
-        /// </summary>
-        ClientOptions Options { get; }
+    /// <summary>
+    /// The Options <see cref="Client"/> was initialized with.
+    /// </summary>
+    ClientOptions Options { get; }
 
-        /// <summary>
-        /// Adds a handler that is called prior to a request being sent.
-        /// </summary>
-        /// <param name="handler"></param>
-        void AddRequestPreparedHandler(OnRequestPreparedEventHandler handler);
+    /// <summary>
+    /// Adds a handler that is called prior to a request being sent.
+    /// </summary>
+    /// <param name="handler"></param>
+    void AddRequestPreparedHandler(OnRequestPreparedEventHandler handler);
 
-        /// <summary>
-        /// Removes an <see cref="OnRequestPreparedEventHandler"/> handler.
-        /// </summary>
-        /// <param name="handler"></param>
-        void RemoveRequestPreparedHandler(OnRequestPreparedEventHandler handler);
+    /// <summary>
+    /// Removes an <see cref="OnRequestPreparedEventHandler"/> handler.
+    /// </summary>
+    /// <param name="handler"></param>
+    void RemoveRequestPreparedHandler(OnRequestPreparedEventHandler handler);
 
-        /// <summary>
-        /// Clears all <see cref="OnRequestPreparedEventHandler"/> handlers.
-        /// </summary>
-        void ClearRequestPreparedHandlers();
+    /// <summary>
+    /// Clears all <see cref="OnRequestPreparedEventHandler"/> handlers.
+    /// </summary>
+    void ClearRequestPreparedHandlers();
 
-        /// <summary>
-        /// Adds a debug handler
-        /// </summary>
-        /// <param name="handler"></param>
-        [Obsolete("The debug handler is replaced by OpenTelemetry-compatible diagnostics: subscribe to the ActivitySource and Meter named \"Supabase.Postgrest\". This member will be removed in a future major version.")]
-        void AddDebugHandler(IPostgrestDebugger.DebugEventHandler handler);
+    /// <summary>
+    /// Adds a debug handler
+    /// </summary>
+    /// <param name="handler"></param>
+    [Obsolete("The debug handler is replaced by OpenTelemetry-compatible diagnostics: subscribe to the ActivitySource and Meter named \"Supabase.Postgrest\". This member will be removed in a future major version.")]
+    void AddDebugHandler(IPostgrestDebugger.DebugEventHandler handler);
 
-        /// <summary>
-        /// Removes a debug handler
-        /// </summary>
-        /// /// <param name="handler"></param>
-        [Obsolete("The debug handler is replaced by OpenTelemetry-compatible diagnostics: subscribe to the ActivitySource and Meter named \"Supabase.Postgrest\". This member will be removed in a future major version.")]
-        void RemoveDebugHandler(IPostgrestDebugger.DebugEventHandler handler);
+    /// <summary>
+    /// Removes a debug handler
+    /// </summary>
+    /// /// <param name="handler"></param>
+    [Obsolete("The debug handler is replaced by OpenTelemetry-compatible diagnostics: subscribe to the ActivitySource and Meter named \"Supabase.Postgrest\". This member will be removed in a future major version.")]
+    void RemoveDebugHandler(IPostgrestDebugger.DebugEventHandler handler);
 
-        /// <summary>
-        /// Clears debug handlers
-        /// </summary>
-        [Obsolete("The debug handler is replaced by OpenTelemetry-compatible diagnostics: subscribe to the ActivitySource and Meter named \"Supabase.Postgrest\". This member will be removed in a future major version.")]
-        void ClearDebugHandlers();
+    /// <summary>
+    /// Clears debug handlers
+    /// </summary>
+    [Obsolete("The debug handler is replaced by OpenTelemetry-compatible diagnostics: subscribe to the ActivitySource and Meter named \"Supabase.Postgrest\". This member will be removed in a future major version.")]
+    void ClearDebugHandlers();
 
-        /// <summary>
-        /// Perform a stored procedure call.
-        /// </summary>
-        /// <param name="procedureName">The function name to call</param>
-        /// <param name="parameters">The parameters to pass to the function call</param>
-        /// <returns></returns>
-        Task<BaseResponse> Rpc(string procedureName, object? parameters);
+    /// <summary>
+    /// Perform a stored procedure call.
+    /// </summary>
+    /// <param name="procedureName">The function name to call</param>
+    /// <param name="parameters">The parameters to pass to the function call</param>
+    /// <returns></returns>
+    Task<BaseResponse> Rpc(string procedureName, object? parameters);
 
-        /// <summary>
-        /// Perform a stored procedure call.
-        /// </summary>
-        /// <param name="procedureName">The function name to call</param>
-        /// <param name="parameters">The parameters to pass to the function call</param>
-        /// <typeparam name="TModeledResponse">A type used for hydrating the HTTP response content (hydration through JSON.NET)</typeparam>
-        /// <returns>A hydrated model</returns>
-        Task<TModeledResponse?> Rpc<TModeledResponse>(string procedureName, object? parameters = null);
+    /// <summary>
+    /// Perform a stored procedure call.
+    /// </summary>
+    /// <param name="procedureName">The function name to call</param>
+    /// <param name="parameters">The parameters to pass to the function call</param>
+    /// <typeparam name="TModeledResponse">A type used for hydrating the HTTP response content (hydration through JSON.NET)</typeparam>
+    /// <returns>A hydrated model</returns>
+    Task<TModeledResponse?> Rpc<TModeledResponse>(string procedureName, object? parameters = null);
 
-        /// <summary>
-        /// Returns a Table Query Builder instance for a defined model - representative of `USE $TABLE`
-        /// </summary>
-        /// <typeparam name="T">Custom Model derived from `BaseModel`</typeparam>
-        /// <returns></returns>
-        IPostgrestTable<T> Table<T>() where T : BaseModel, new();
-        
-        /// <summary>
-        /// Returns a Table Query Builder instance with a Cache Provider for a defined model - representative of `USE #$TABLE`
-        /// </summary>
-        /// <param name="cacheProvider"></param>
-        /// <typeparam name="T"></typeparam>
-        /// <returns></returns>
-        IPostgrestTableWithCache<T> Table<T>(IPostgrestCacheProvider cacheProvider) where T : BaseModel, new();
+    /// <summary>
+    /// Starts a call to a database function that returns rows, on which filters and modifiers can be chained
+    /// before the request is sent.
+    /// </summary>
+    /// <param name="functionName">The name of the function.</param>
+    /// <param name="parameters">The arguments of the function, serialized as the JSON body of the request.</param>
+    /// <typeparam name="TModel">The model the returned rows are read into.</typeparam>
+    /// <exception cref="ArgumentException">The function name is null, empty, whitespace, <c>.</c> or <c>..</c>.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var users = await client.CallFunction<User>("list_users_by_status", new { wanted_status = "ONLINE" })
+    ///     .Filter("username", Operator.ILike, "s%")
+    ///     .Order("username", Ordering.Ascending)
+    ///     .Limit(10)
+    ///     .Get();
+    /// ]]></code>
+    /// </example>
+    /// <remarks>
+    /// <see cref="Rpc{TModeledResponse}"/> also reads a typed result, but cannot be filtered; both stay in v8.
+    /// </remarks>
+    IPostgrestFunctionCall<TModel> CallFunction<TModel>(string functionName, object? parameters = null)
+        where TModel : BaseModel, new();
 
-        /// <summary>
-        /// Attaches this client's context (<see cref="BaseModel.BaseUrl"/>, <see cref="BaseModel.RequestClientOptions"/>,
-        /// and its headers callback) to a model, so that <c>Update</c>/<c>Delete</c> can be called directly on the
-        /// model afterward.
-        ///
-        /// Intended for models that were deserialized by something other than this client's own <c>Table&lt;T&gt;</c>
-        /// responses (which already attach this context automatically) - for example, a model deserialized from a
-        /// Realtime event.
-        /// </summary>
-        /// <param name="model">The model to attach context to. Mutated in place and also returned for chaining.</param>
-        /// <typeparam name="T">Custom Model derived from `BaseModel`</typeparam>
-        /// <returns>The same model instance, for convenience.</returns>
-        T Attach<T>(T model) where T : BaseModel;
-    }
+    /// <summary>
+    /// Returns a client whose table queries and function calls target <paramref name="schema"/> instead of
+    /// <see cref="ClientOptions.Schema"/>, including tables whose <see cref="Attributes.TableAttribute.Schema"/> names a
+    /// schema of their own. It keeps this client's URL, options and headers; this client is unchanged.
+    /// </summary>
+    /// <param name="schema">
+    /// The schema to target. It must be one of the schemas the API exposes; the request is otherwise rejected with
+    /// <see cref="Exceptions.FailureHint.Reason.InvalidSchema"/>.
+    /// </param>
+    /// <returns>A new client for <paramref name="schema"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="schema"/> is null.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var personal = client.WithSchema("personal");
+    /// var users = await personal.Table<User>().Get();
+    /// var status = await personal.Rpc<string>("get_status", new { name_param = "leroyjenkins" });
+    /// ]]></code>
+    /// </example>
+    IPostgrestClient WithSchema(string schema);
+
+    /// <summary>
+    /// Returns a client whose requests carry <paramref name="accessToken"/> as <c>Authorization: Bearer</c>, so they run
+    /// under that user's Row Level Security policies. The <c>apikey</c> and every other header keep travelling. It keeps
+    /// this client's URL, schema and options; this client is unchanged.
+    /// </summary>
+    /// <param name="accessToken">An access token the project accepts, sent as given. It is never renewed.</param>
+    /// <returns>A new client acting as the token's user.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="accessToken"/> is null.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var asUser = client.WithAccessToken(session.AccessToken);
+    /// var notes = await asUser.Table<Note>().Get();
+    /// ]]></code>
+    /// </example>
+    IPostgrestClient WithAccessToken(string accessToken);
+
+    /// <summary>
+    /// Returns a client that awaits <paramref name="retrieveAccessToken"/> before every request and sends its token as
+    /// <c>Authorization: Bearer</c>, so requests run under that user's Row Level Security policies. The <c>apikey</c> and
+    /// every other header keep travelling. It keeps this client's URL, schema and options; this client is unchanged.
+    /// </summary>
+    /// <param name="retrieveAccessToken">
+    /// Supplies the token, given the request's cancellation token. When it returns null, the request carries the
+    /// Authorization this client would send without it, such as the signed-in session's token or the API key. When it
+    /// throws, the request fails with that exception and is not sent.
+    /// </param>
+    /// <remarks>
+    /// When PostgREST rejects the token with <c>401</c>, the callback is awaited again and the request, a write included, is
+    /// sent again at once with the new token. Each renewal spends one of the request's retries (see
+    /// <see cref="ClientOptions.AutoRetry"/>), at most three, so none happens when retries are disabled. When the callback
+    /// supplies no token on renewal, or the retries are spent, the request fails with the last <c>401</c>.
+    /// </remarks>
+    /// <returns>A new client acting as the user whose token the callback supplies.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="retrieveAccessToken"/> is null.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var asCaller = client.WithAccessToken(cancellationToken => tokens.CurrentAsync(cancellationToken));
+    /// var notes = await asCaller.Table<Note>().Get();
+    /// ]]></code>
+    /// </example>
+    IPostgrestClient WithAccessToken(Func<CancellationToken, Task<string?>> retrieveAccessToken);
+
+    /// <summary>
+    /// Returns a Table Query Builder instance for a defined model - representative of `USE $TABLE`
+    /// </summary>
+    /// <typeparam name="T">Custom Model derived from `BaseModel`</typeparam>
+    /// <returns></returns>
+    IPostgrestTable<T> Table<T>() where T : BaseModel, new();
+
+    /// <summary>
+    /// Returns a Table Query Builder instance with a Cache Provider for a defined model - representative of `USE #$TABLE`
+    /// </summary>
+    /// <param name="cacheProvider"></param>
+    /// <typeparam name="T"></typeparam>
+    /// <returns></returns>
+    IPostgrestTableWithCache<T> Table<T>(IPostgrestCacheProvider cacheProvider) where T : BaseModel, new();
+
+    /// <summary>
+    /// Attaches this client's context (<see cref="BaseModel.BaseUrl"/>, <see cref="BaseModel.RequestClientOptions"/>,
+    /// and its headers callback) to a model, so that <c>Update</c>/<c>Delete</c> can be called directly on the
+    /// model afterward.
+    ///
+    /// Intended for models that were deserialized by something other than this client's own <c>Table&lt;T&gt;</c>
+    /// responses (which already attach this context automatically) - for example, a model deserialized from a
+    /// Realtime event.
+    /// </summary>
+    /// <param name="model">The model to attach context to. Mutated in place and also returned for chaining.</param>
+    /// <typeparam name="T">Custom Model derived from `BaseModel`</typeparam>
+    /// <returns>The same model instance, for convenience.</returns>
+    T Attach<T>(T model) where T : BaseModel;
 }

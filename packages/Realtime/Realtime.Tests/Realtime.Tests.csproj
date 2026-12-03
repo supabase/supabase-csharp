@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<TargetFramework>net10.0</TargetFramework>
+		<TargetFrameworks>net8.0;net10.0</TargetFrameworks>
 		<IsPackable>false</IsPackable>
 		<AssemblyName>Realtime.Tests</AssemblyName>
 		<RootNamespace>Realtime.Tests</RootNamespace>
@@ -28,6 +28,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Realtime\Realtime.csproj" />
+		<ProjectReference Include="..\..\Supabase.TestSupport\Supabase.TestSupport\Supabase.TestSupport.csproj" />
 	</ItemGroup>
 
 

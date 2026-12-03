@@ -1,8 +1,8 @@
 using System.Threading.Tasks;
 using FluentAssertions;
-using Functions.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.Functions;
+using Supabase.TestSupport;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;

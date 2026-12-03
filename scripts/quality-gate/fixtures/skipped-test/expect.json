@@ -1,0 +1,17 @@
+{
+  "description": "An [Ignore]d unit test fails the tests stage.",
+  "mode": "--fast",
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "2",
+      "status": "FAIL",
+      "detailContains": "1 test(s) skipped — a skipped test proves nothing: fix or delete it; first: Add_ShouldHandleOverflow"
+    }
+  ]
+}

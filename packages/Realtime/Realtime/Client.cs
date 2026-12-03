@@ -176,7 +176,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
         try
         {
             await this.Socket.Connect().ConfigureAwait(false);
-            await tsc.Task;
+            await tsc.Task.ConfigureAwait(false);
         }
         catch (WebsocketException ex)
         {

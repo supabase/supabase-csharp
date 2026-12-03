@@ -1,7 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Globalization;
-using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,7 +13,7 @@ namespace Supabase.Core.Http;
 /// <summary>Sends a request, retrying with backoff per <see cref="RetryOptions"/>. Default options send once, un-retried.</summary>
 public static class RetryExecutor
 {
-    private static readonly ThreadLocal<Random> RandomProvider = new(() => new Random(Guid.NewGuid().GetHashCode()));
+    private const string RetryCountHeader = "X-Retry-Count";
 
     /// <summary>Sends via <paramref name="requestFactory"/>, called fresh per attempt since a sent <see cref="HttpRequestMessage"/> can't be reused.</summary>
     public static Task<HttpResponseMessage> SendAsync(HttpClient client, Func<HttpRequestMessage> requestFactory,
@@ -29,62 +29,99 @@ public static class RetryExecutor
         RetryOptions options, HttpCompletionOption completionOption, CancellationToken cancellationToken) =>
         SendAsync(client, requestFactory, options, TracePropagation.Enabled, null, TimeProvider.System, completionOption, cancellationToken);
 
+    internal static Task<HttpResponseMessage> SendAsync(HttpClient client, Func<HttpRequestMessage> requestFactory,
+        RetryOptions options, TracePropagation tracePropagation, ILogger? logger, TimeProvider timeProvider, HttpCompletionOption completionOption, CancellationToken cancellationToken) =>
+        SendAsync(client, requestFactory, RetryRule.Of(options), tracePropagation, logger, timeProvider, completionOption, cancellationToken);
+
+    internal static Task<HttpResponseMessage> SendAsync(HttpClient client, Func<HttpRequestMessage> requestFactory,
+        RetryRule rule, TracePropagation tracePropagation, ILogger? logger, TimeProvider timeProvider, HttpCompletionOption completionOption, CancellationToken cancellationToken) =>
+        SendAsync(client, requestFactory, rule, null, tracePropagation, logger, timeProvider, completionOption, cancellationToken);
+
     internal static async Task<HttpResponseMessage> SendAsync(HttpClient client, Func<HttpRequestMessage> requestFactory,
-        RetryOptions options, TracePropagation tracePropagation, ILogger? logger, TimeProvider timeProvider, HttpCompletionOption completionOption, CancellationToken cancellationToken)
+        RetryRule rule, CredentialRenewal? renewal, TracePropagation tracePropagation, ILogger? logger, TimeProvider timeProvider, HttpCompletionOption completionOption, CancellationToken cancellationToken)
     {
-        var attempt = 0;
+        var retries = 0;
         var traceId = ActivityTraceId.CreateRandom();
         while (true)
         {
-            var (response, exception, sent) = await Attempt(client, requestFactory, tracePropagation, traceId, logger, completionOption, cancellationToken).ConfigureAwait(false);
-            if (!ShouldRetry(response, exception, attempt, options))
-                return response ?? throw exception!;
+            var outcome = await Attempt(client, requestFactory, rule, retries, tracePropagation, traceId, logger, completionOption, cancellationToken).ConfigureAwait(false);
+            if (await RenewsCredential(outcome, rule, renewal, retries, cancellationToken).ConfigureAwait(false))
+            {
+                retries++;
+                logger.RetryScheduled(outcome.Sent.Method, outcome.Sent.Uri, retries, RetryReason(outcome), TimeSpan.Zero);
+                outcome.Response!.Dispose();
+                continue;
+            }
 
-            attempt++;
-            var delay = BackoffDelay(options, attempt);
-            logger.RetryScheduled(sent.Method, sent.Uri, attempt, RetryReason(response, exception), delay);
-            response?.Dispose();
-            await timeProvider.Delay(delay, cancellationToken).ConfigureAwait(false);
+            var delay = rule.DelayBeforeRetry(outcome.Sent.Method, outcome.Response, retries, timeProvider);
+            if (delay is null)
+                return outcome.Response ?? throw outcome.Exception!;
+
+            retries++;
+            var wait = timeProvider.Delay(delay.Value, cancellationToken);
+            logger.RetryScheduled(outcome.Sent.Method, outcome.Sent.Uri, retries, RetryReason(outcome), delay.Value);
+            outcome.Response?.Dispose();
+            await wait.ConfigureAwait(false);
         }
     }
 
-    private static async Task<(HttpResponseMessage? Response, HttpRequestException? Exception, SentRequest Sent)> Attempt(
-        HttpClient client, Func<HttpRequestMessage> requestFactory, TracePropagation tracePropagation, ActivityTraceId traceId,
-        ILogger? logger, HttpCompletionOption completionOption, CancellationToken cancellationToken)
+    private static async Task<AttemptOutcome> Attempt(HttpClient client, Func<HttpRequestMessage> requestFactory, RetryRule rule, int retries,
+        TracePropagation tracePropagation, ActivityTraceId traceId, ILogger? logger, HttpCompletionOption completionOption, CancellationToken cancellationToken)
     {
         using var request = requestFactory();
         TraceContext.Inject(request.Headers, tracePropagation, traceId);
+        CountRetry(request, rule, retries);
         var sent = new SentRequest(request.Method, request.RequestUri!);
         var startTimestamp = Stopwatch.GetTimestamp();
         try
         {
             var response = await client.SendAsync(request, completionOption, cancellationToken).ConfigureAwait(false);
             logger.RequestCompleted(sent.Method, sent.Uri, (int) response.StatusCode, ElapsedSince(startTimestamp));
-            return (response, null, sent);
+            return new AttemptOutcome(sent, response, null);
         }
-        catch (HttpRequestException e)
+        catch (Exception e) when (e is HttpRequestException || IsTimedOutAttempt(e, rule, cancellationToken))
         {
             logger.RequestFailed(sent.Method, sent.Uri, e, ElapsedSince(startTimestamp));
-            return (null, e, sent);
+            return new AttemptOutcome(sent, null, e);
         }
     }
+
+    private static async Task<bool> RenewsCredential(AttemptOutcome outcome, RetryRule rule, CredentialRenewal? renewal, int retries, CancellationToken cancellationToken)
+    {
+        if (renewal is null || !IsCredentialRejection(outcome) || retries >= RenewalLimit(rule, renewal))
+            return false;
+
+        try
+        {
+            return await renewal.RenewAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            outcome.Response!.Dispose();
+            throw;
+        }
+    }
+
+    private static bool IsCredentialRejection(AttemptOutcome outcome) => outcome.Response?.StatusCode == HttpStatusCode.Unauthorized;
+
+    private static int RenewalLimit(RetryRule rule, CredentialRenewal renewal) => Math.Min(renewal.MaxRenewals, rule.MaxRetries);
+
+    private static void CountRetry(HttpRequestMessage request, RetryRule rule, int retries)
+    {
+        if (rule.CountsRetries && retries > 0)
+            request.Headers.TryAddWithoutValidation(RetryCountHeader, retries.ToString(CultureInfo.InvariantCulture));
+    }
+
+    private static bool IsTimedOutAttempt(Exception exception, RetryRule rule, CancellationToken cancellationToken) =>
+        rule.RetriesTimedOutAttempts && exception is OperationCanceledException && !cancellationToken.IsCancellationRequested;
 
     private static TimeSpan ElapsedSince(long startTimestamp) =>
         TimeSpan.FromSeconds((Stopwatch.GetTimestamp() - startTimestamp) / (double) Stopwatch.Frequency);
 
-    private static string RetryReason(HttpResponseMessage? response, HttpRequestException? exception) =>
-        exception is null ? ((int) response!.StatusCode).ToString(CultureInfo.InvariantCulture) : exception.GetType().Name;
+    private static string RetryReason(AttemptOutcome outcome) =>
+        outcome.Exception is null ? ((int) outcome.Response!.StatusCode).ToString(CultureInfo.InvariantCulture) : outcome.Exception.GetType().Name;
 
     private sealed record SentRequest(HttpMethod Method, Uri Uri);
 
-    private static bool ShouldRetry(HttpResponseMessage? response, HttpRequestException? exception, int attempt, RetryOptions options) =>
-        attempt < options.MaxRetries && (exception != null || options.RetryableStatusCodes.Contains((int) response!.StatusCode));
-
-    private static TimeSpan BackoffDelay(RetryOptions options, int attempt)
-    {
-        var exponentialMs = options.BaseDelay.TotalMilliseconds * Math.Pow(2, attempt - 1);
-        var cappedMs = Math.Min(exponentialMs, options.MaxDelay.TotalMilliseconds);
-        var delayMs = options.UseJitter ? RandomProvider.Value!.NextDouble() * cappedMs : cappedMs;
-        return TimeSpan.FromMilliseconds(delayMs);
-    }
+    private sealed record AttemptOutcome(SentRequest Sent, HttpResponseMessage? Response, Exception? Exception);
 }

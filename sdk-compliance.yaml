@@ -381,15 +381,13 @@ features:
       - Client.From
       - Client.Table
   database.query.rpc:
-    status: partially_implemented
-    note: "Invocation works (typed + untyped) but Rpc is terminal — no post-filtering/transform chaining on the result like JS rpc()."
+    status: implemented
     symbols:
-      - Client.Rpc
+      - Client.CallFunction
   database.query.schema_selection:
-    status: partially_implemented
-    note: "Schema is set once at construction (ClientOptions.Schema); no per-query schema switch like JS client.schema(name)."
+    status: implemented
     symbols:
-      - ClientOptions.Schema
+      - Client.WithSchema
   database.query.select:
     status: implemented
     symbols:
@@ -455,6 +453,14 @@ features:
     status: implemented
     symbols:
       - Constants.Operator.ILike
+  database.using_filters.ilike_all:
+    status: implemented
+    symbols:
+      - Constants.Operator.ILikeAll
+  database.using_filters.ilike_any:
+    status: implemented
+    symbols:
+      - Constants.Operator.ILikeAny
   database.using_filters.in:
     status: implemented
     symbols:
@@ -463,10 +469,22 @@ features:
     status: implemented
     symbols:
       - Constants.Operator.Is
+  database.using_filters.is_distinct:
+    status: implemented
+    symbols:
+      - Constants.Operator.IsDistinct
   database.using_filters.like:
     status: implemented
     symbols:
       - Constants.Operator.Like
+  database.using_filters.like_all:
+    status: implemented
+    symbols:
+      - Constants.Operator.LikeAll
+  database.using_filters.like_any:
+    status: implemented
+    symbols:
+      - Constants.Operator.LikeAny
   database.using_filters.lt:
     status: implemented
     symbols:
@@ -522,6 +540,18 @@ features:
     status: implemented
     symbols:
       - Constants.Operator.NotRightOf
+  database.using_filters.raw:
+    status: implemented
+    symbols:
+      - Table.Filter
+  database.using_filters.regex:
+    status: implemented
+    symbols:
+      - Constants.Operator.RegexMatch
+  database.using_filters.regex_icase:
+    status: implemented
+    symbols:
+      - Constants.Operator.RegexIMatch
   database.using_filters.text_search:
     status: implemented
     note: "FTS family: fts/plfts/phfts/wfts."
@@ -588,11 +618,19 @@ features:
     symbols:
       - Table.Get
   database.using_modifiers.relationship_embed:
-    status: partially_implemented
-    note: "Embeds expressible via PostgREST string syntax in Select(); no typed relationship builder (LINQ embed mapping is weak)."
+    status: implemented
     symbols:
-      - Table.Select
+      - Table.Embed
 
+  database.configuration.auto_retry:
+    status: implemented
+    symbols:
+      - ClientOptions.AutoRetry
+      - Table.Retry
+  database.configuration.access_token:
+    status: implemented
+    symbols:
+      - Client.WithAccessToken
   database.configuration.request_timeout:
     status: implemented
     symbols:
@@ -730,6 +768,10 @@ features:
     status: implemented
     symbols:
       - PostgresChangesOptions.Filter
+  realtime.subscriptions.postgres_changes_wait:
+    status: implemented
+    symbols:
+      - RealtimeChannel.WaitForPostgresChanges
   realtime.subscriptions.private_channel:
     status: implemented
     symbols:
@@ -931,6 +973,32 @@ features:
     status: implemented
     symbols:
       - StorageBucketApi.PurgeProjectCacheAsync
+  storage.file_buckets.download_specific_version:
+    status: implemented
+    symbols:
+      - StorageFileApi.DownloadVersionAsync
+  storage.file_buckets.file_info_specific_version:
+    status: implemented
+    symbols:
+      - FileObjectV2.ArchivedAt
+      - FileObjectV2.IsDeleteMarker
+      - FileObjectV2.IsVersioned
+      - StorageFileApi.GetVersionInfoAsync
+  storage.file_buckets.remove_specific_version:
+    status: implemented
+    symbols:
+      - StorageFileApi.RemoveVersionAsync
+  storage.file_buckets.list_file_versions:
+    status: implemented
+    symbols:
+      - FileObject.ArchivedAt
+      - FileObject.IsDeleteMarker
+      - FileObject.IsVersioned
+      - FileObject.Version
+      - SearchOptions.DeleteMarkers
+      - SearchOptions.NoncurrentVersions
+      - SearchV2Options.DeleteMarkers
+      - SearchV2Options.NoncurrentVersions
   storage.file_buckets.bucket_versioning_status:
     status: implemented
     symbols:

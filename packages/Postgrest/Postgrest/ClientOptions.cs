@@ -7,6 +7,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Attributes;
 using Supabase.Core.Http;
+using Supabase.Postgrest.Interfaces;
+using Supabase.Postgrest.RetryTransientFailures;
 #pragma warning disable CS1591
 namespace Supabase.Postgrest;
 
@@ -16,7 +18,6 @@ namespace Supabase.Postgrest;
 /// </summary>
 public class ClientOptions
 {
-    [PartialCapability("database.query.schema_selection", "Schema is set once at construction (ClientOptions.Schema); no per-query schema switch like JS client.schema(name).")]
     public string Schema { get; set; } = "public";
 
     public readonly DateTimeStyles DateTimeStyles = DateTimeStyles.AdjustToUniversal;
@@ -38,12 +39,44 @@ public class ClientOptions
     /// Supplies the access token sent as <c>Authorization: Bearer</c>, replacing any Authorization header.
     /// Awaited before every request; a null token leaves the headers unchanged.
     /// </summary>
+    /// <remarks>
+    /// When PostgREST rejects a token it supplied with <c>401</c>, it is awaited again and the request, a write included, is sent
+    /// again at once with the new token. Each renewal spends one of the request's retries (see <see cref="AutoRetry"/>), at most
+    /// three, so none happens when retries are disabled. When it supplies no token on renewal, or the retries are spent, the
+    /// request fails with the last <c>401</c>; when it throws, the request fails with that exception.
+    /// </remarks>
     public Func<CancellationToken, Task<string?>>? RetrieveAccessToken { get; set; }
 
     public Dictionary<string, string> QueryParams { get; set; } = new Dictionary<string, string>();
 
-    /// <summary>Retry policy applied to each request. Default (<see cref="RetryOptions.MaxRetries"/> 0) sends once, unretried.</summary>
-    public RetryOptions Retry { get; set; } = new RetryOptions();
+    /// <summary>
+    /// Whether reads that fail transiently are sent again. Defaults to <see cref="RetryTransientFailures.AutoRetry.Enabled"/>:
+    /// a <c>GET</c> or <c>HEAD</c> that fails with a network error, a timed-out attempt, or status 503 or 520 gets up to three
+    /// retries, each carrying <c>X-Retry-Count</c>. A transient failure never sends a write again; renewing a rejected access
+    /// token can, which is safe because PostgREST rejects the token before it runs the query (see <see cref="RetrieveAccessToken"/>).
+    /// <see cref="RetryTransientFailures.AutoRetry.Disabled"/> turns off both. <see cref="IPostgrestTable{TModel}.Retry"/>
+    /// overrides it for one request.
+    /// </summary>
+    /// <example>
+    /// <code><![CDATA[
+    /// var client = new Client(restUrl, new ClientOptions { AutoRetry = AutoRetry.Disabled });
+    /// ]]></code>
+    /// </example>
+    [ImplementedCapability("database.configuration.auto_retry")]
+    public AutoRetry AutoRetry { get; set; } = AutoRetry.Enabled;
+
+    /// <summary>
+    /// Retry policy applied to each request, writes included. Default (<see cref="RetryOptions.MaxRetries"/> 0) leaves retries
+    /// to <see cref="AutoRetry"/>; a policy that allows a retry replaces that rule unless retries are disabled.
+    /// </summary>
+    [Obsolete("Retries follow a fixed rule that never retries a write after a transient failure. Favor AutoRetry instead. This member will be removed in v9.")]
+    public RetryOptions Retry
+    {
+        get => this.LegacyRetry;
+        set => this.LegacyRetry = value;
+    }
+
+    internal RetryOptions LegacyRetry { get; set; } = new RetryOptions();
 
     /// <summary>
     /// Whether the SDK adds trace context (<c>traceparent</c>, <c>tracestate</c>, <c>baggage</c>) to each
@@ -78,4 +111,33 @@ public class ClientOptions
 
     /// <summary>A proxy to route requests through. Only used when <see cref="HttpClient"/> is not supplied.</summary>
     public IWebProxy? Proxy { get; set; }
+
+    internal string? FixedAccessToken { get; set; }
+
+    internal bool IsSchemaScoped { get; private set; }
+
+    internal ClientOptions ScopedTo(string schema)
+    {
+        var scoped = this.Targeting(schema);
+        scoped.IsSchemaScoped = true;
+        return scoped;
+    }
+
+    internal ClientOptions ForTableIn(string? tableSchema) =>
+        this.IsSchemaScoped || string.IsNullOrEmpty(tableSchema) ? this : this.Targeting(tableSchema!);
+
+    private ClientOptions Targeting(string schema)
+    {
+        var copy = this.Copy();
+        copy.Schema = schema;
+        return copy;
+    }
+
+    internal ClientOptions Copy()
+    {
+        var copy = (ClientOptions) this.MemberwiseClone();
+        copy.Headers = new Dictionary<string, string>(this.Headers, this.Headers.Comparer);
+        copy.QueryParams = new Dictionary<string, string>(this.QueryParams, this.QueryParams.Comparer);
+        return copy;
+    }
 }

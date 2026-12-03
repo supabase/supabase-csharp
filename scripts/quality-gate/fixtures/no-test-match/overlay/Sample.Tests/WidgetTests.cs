@@ -6,7 +6,6 @@ namespace Sample.Tests;
 [TestClass]
 public class WidgetTests
 {
-    // Only an E2E-categorised test exists, so TestCategory!=E2E selects nothing.
     [TestMethod]
     [TestCategory("E2E")]
     public void Add_ShouldReturnSum()

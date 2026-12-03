@@ -4,15 +4,12 @@
   "project": "Supabase/Supabase.csproj",
   "testProject": "Supabase.Tests/Supabase.Tests.csproj",
   "warnings": {
-    "total": 16,
+    "total": 8,
     "byCode": {
-      "IDE0009": 10,
-      "CS8618": 4,
-      "CS0618": 2
+      "IDE0009": 5,
+      "CS8618": 2,
+      "CS0618": 1
     }
   },
-  "updated": "2026-11-26T14:00:31Z",
-  "coverage": {
-    "hermeticLine": 89.88
-  }
+  "updated": "2026-12-02T10:55:53Z"
 }

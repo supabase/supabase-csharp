@@ -200,10 +200,10 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
         }
 
         this.auth = thirdPartyAccessToken is null ? this.SupabaseAuth(authUrl) : null;
-        this.postgrest = new Postgrest.Client(restUrl, new Postgrest.ClientOptions
+        var postgrestOptions = new Postgrest.ClientOptions
         {
             Schema = schema,
-            Retry = this.options.PostgrestRetry,
+            AutoRetry = this.options.PostgrestAutoRetry,
             TracePropagation = this.options.TracePropagation,
             Logger = this.options.LoggerFor(Supabase.Postgrest.PostgrestDiagnostics.SourceName),
             TimeProvider = this.options.TimeProvider,
@@ -211,7 +211,9 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
             HttpClient = this.options.HttpClient,
             Proxy = this.options.Proxy,
             RetrieveAccessToken = thirdPartyAccessToken
-        });
+        };
+        this.options.ApplyPostgrestRetry(postgrestOptions);
+        this.postgrest = new Postgrest.Client(restUrl, postgrestOptions);
         this.postgrest.GetHeaders = () => this.GetAuthHeaders();
 
         // Init Realtime
@@ -226,12 +228,7 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
             RetrieveAccessToken = ThirdPartyAuthorization.RealtimeAccessToken(thirdPartyAccessToken, this.supabaseKey)
         };
         this.realtime = new Realtime.Client(realtimeUrl, realtimeOptions);
-        this.realtime.GetHeaders = () =>
-        {
-            var headers = this.GetAuthHeaders();
-            headers.Remove("Authorization");
-            return headers;
-        };
+        this.realtime.GetHeaders = this.GetRealtimeHeaders;
         this.functions = new Functions.Client(functionsUrl, options: new Functions.ClientOptions
         {
             HttpClient = this.options.HttpClient,
@@ -280,7 +277,7 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
             await RestoreSessionAsync(this.auth).ConfigureAwait(false);
 
         if (this.options.AutoConnectRealtime)
-            await this.Realtime.ConnectAsync();
+            await this.Realtime.ConnectAsync().ConfigureAwait(false);
 
         return this;
     }
@@ -326,11 +323,20 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
         new SupabaseTable<TModel>(this.Postgrest, this.Realtime);
 
     /// <inheritdoc />
-    [PartialCapability("database.query.rpc", "Invocation works (typed + untyped) but Rpc is terminal — no post-filtering/transform chaining on the result like JS rpc().")]
     public Task<BaseResponse> Rpc(string procedureName, object? parameters) => this.postgrest.Rpc(procedureName, parameters);
 
     /// <inheritdoc />
     public Task<TModeledResponse?> Rpc<TModeledResponse>(string procedureName, object? parameters) => this.postgrest.Rpc<TModeledResponse>(procedureName, parameters);
+
+    private Dictionary<string, string> GetRealtimeHeaders()
+    {
+        var headers = this.GetAuthHeaders();
+        if (!this.DeveloperSetAuthorization)
+            headers.Remove("Authorization");
+        return headers;
+    }
+
+    private bool DeveloperSetAuthorization => this.options.Headers.ContainsKey("Authorization");
 
     /// <summary>
     /// Produces a dictionary of Headers that will be supplied to child clients.

@@ -1,0 +1,20 @@
+is_global = true
+# Above .globalconfig (100) so the entries below win where both set a rule.
+global_level = 101
+
+# Analyzer severities for the shipped SDK packages only (applied from Directory.Build.props, under
+# the ShippedSdk condition). Tests, tooling and samples do not get this file.
+
+# ConfigureAwait(false) on every await. The SDK must never resume on the caller's SynchronizationContext:
+#  * a caller that blocks on a result (.Result/.Wait()) under a UI context deadlocks otherwise;
+#  * on Unity WebGL there is no thread pool. An await that captures Unity's context finishes later from
+#    Unity's queue with that context still current, and .NET then refuses to run the next
+#    ConfigureAwait(false) continuation inline, sending it to the pool, where it never runs. That is how
+#    SignInWithPassword froze on WebGL while SignUp worked (Gotrue Helpers.MakeRequestAsync<T>).
+dotnet_diagnostic.CA2007.severity = error
+
+# .globalconfig asks for CA1068 (CancellationToken parameter last), but the .NET analyzers never ran on these
+# netstandard projects until CA2007 needed them, so the rule was never enforced. Its 14 existing hits are all in
+# public signatures (IStorageFileApi, IPostgrestTable, Functions.Client), where moving the parameter is a
+# breaking change. Off here until a major version can reorder them.
+dotnet_diagnostic.CA1068.severity = none

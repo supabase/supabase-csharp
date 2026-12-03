@@ -35,11 +35,6 @@ public static class TestUtils
         return $"+1{inner}";
     }
 
-    /// <summary>
-    ///     Returns a random number within the limits specified via parameters.
-    /// </summary>
-    public static int RandomNumber(int minValue = 0, int maxValue = 1000) => Random.Next(minValue, maxValue);
-
     public static string GenerateServiceRoleToken(string jwtSecret)
     {
         var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret));

@@ -1,0 +1,17 @@
+{
+  "description": "A direct reference older than what another dependency needs fails the build and names the package.",
+  "mode": "--fast",
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "FAIL",
+      "detailContains": "1 error(s); first: Sample.Tests/Sample.Tests.csproj: NU1605 Detected package downgrade: System.IdentityModel.Tokens.Jwt"
+    },
+    {
+      "id": "2",
+      "status": "SKIP"
+    }
+  ]
+}

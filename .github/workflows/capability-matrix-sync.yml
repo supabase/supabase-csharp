@@ -1,11 +1,5 @@
 name: Sync capability matrix
 
-# Runs only on push to master. The in-code capability annotations are the source
-# of truth; sdk-compliance.yaml is a generated artifact the matrix site aggregates.
-#
-# Annotations live only in .cs files, so a push without one skips the sync
-# (scripts/quality-gate/changed-areas.sh). A change to the canonical spec in
-# supabase/sdk does not push here: dispatch this workflow to pick one up.
 on:
   push:
     branches: [master]
@@ -17,6 +11,7 @@ concurrency:
 
 jobs:
   changes:
+    name: Identify changes
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -27,11 +22,12 @@ jobs:
         with:
           fetch-depth: 0
       - id: areas
-        run: ./scripts/quality-gate/changed-areas.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+        run: ./scripts/quality-gate/identify-changes.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
         env:
           BASE: ${{ github.event.before }}
 
   sync:
+    name: Sync capability matrix
     needs: changes
     if: needs.changes.outputs.csharp == 'true'
     runs-on: ubuntu-latest

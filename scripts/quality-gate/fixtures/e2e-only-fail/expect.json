@@ -1,0 +1,27 @@
+{
+  "description": "--e2e fails on a failing E2E test, without running unit tests or coverage.",
+  "mode": "--e2e",
+  "needsSupabase": true,
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS",
+      "detailContains": "warnings are judged by --unit"
+    },
+    {
+      "id": "7",
+      "status": "FAIL",
+      "detailContains": "Failed"
+    },
+    {
+      "id": "2",
+      "status": "MISSING"
+    },
+    {
+      "id": "2b",
+      "status": "MISSING"
+    }
+  ]
+}
