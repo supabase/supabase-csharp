@@ -315,7 +315,9 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="path"></param>
     /// <returns></returns>
     [ImplementedCapability("storage.file_buckets.file_info")]
-    public async Task<FileObjectV2?> Info(string path)
+    public Task<FileObjectV2?> Info(string path) => this.Info(path, CancellationToken.None);
+
+    private async Task<FileObjectV2?> Info(string path, CancellationToken cancellationToken)
     {
         var response = await Helpers.MakeRequestAsync<FileObjectV2>(
             this.requestClient,
@@ -323,7 +325,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             HttpMethod.Get,
             $"{this.Url}/object/info/{this.EscapeForRequestUrl(path, nameof(path))}",
             null,
-            this.Headers
+            this.Headers,
+            cancellationToken
         ).ConfigureAwait(false);
 
         return response;
@@ -911,6 +914,22 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     {
         var url = options.ToPurgeUrl($"{this.Url}/cdn/{this.EscapeForRequestUrl(path, nameof(path))}");
         return Helpers.MakeRequestAsync<GenericResponse>(this.requestClient, this.Options, HttpMethod.Delete, url, null, this.Headers, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.file_exists")]
+    public async Task<bool> ExistsAsync(string path, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await this.Info(path, cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (SupabaseStorageException ex) when (
+            ex.Code == "NoSuchKey" || ((int?) ex.Response?.StatusCode == 404 && ex.Code == null))
+        {
+            return false;
+        }
     }
 
     private async Task<string> UploadOrUpdate(
