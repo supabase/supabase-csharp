@@ -32,7 +32,6 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --fast) MODE="fast"; shift ;;
     --mutation) MODE="mutation"; shift ;;
-    --full) shift ;;
     --bypass-format) BYPASS_FORMAT=1; shift ;;
     --overwrite-baseline) OVERWRITE_BASELINE=1; shift ;;
     --unit) MODE="unit"; shift ;;
