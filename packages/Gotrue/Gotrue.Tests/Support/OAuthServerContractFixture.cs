@@ -36,5 +36,5 @@ public abstract class OAuthServerContractFixture
     protected static string BearerOfSignedInUser => $"Bearer {SignedInClients.AccessToken}";
 
     internal void Answer(IRequestBuilder request, HttpStatusCode status, string body) =>
-        this.Server.Given(request).RespondWith(Response.Create().WithStatusCode((int)status).WithHeader("Content-Type", "application/json").WithBody(body));
+        this.Server.Given(request).RespondWith(Response.Create().WithStatusCode((int) status).WithHeader("Content-Type", "application/json").WithBody(body));
 }

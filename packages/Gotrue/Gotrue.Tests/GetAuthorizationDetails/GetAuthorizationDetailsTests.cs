@@ -36,7 +36,7 @@ public class GetAuthorizationDetailsTests : OAuthServerFixture
                 User = new { Id = session.User!.Id, Email = session.User.Email },
                 Scope = "openid email profile",
             },
-            Redirect = (object?)null,
+            Redirect = (object?) null,
         }, "a user who never consented to the client is asked to");
     }
 
@@ -47,7 +47,7 @@ public class GetAuthorizationDetailsTests : OAuthServerFixture
         var clientId = await this.RegisterOAuthClient();
         await this.ApproveNewAuthorization(clientId, "state-first");
         var authorization = await this.Client.GetAuthorizationDetailsAsync(await this.StartAuthorization(clientId, "state-again"));
-        authorization.Should().BeEquivalentTo(new { Details = (object?)null, Redirect = new { } }, "a user who already consented to the client is sent straight back");
+        authorization.Should().BeEquivalentTo(new { Details = (object?) null, Redirect = new { } }, "a user who already consented to the client is sent straight back");
         authorization.Redirect!.RedirectUrl.Query.Should().Contain("code=").And.Contain("state=state-again");
     }
 

@@ -27,7 +27,7 @@ public class ListGrantsTests : OAuthServerFixture
         var grants = await this.Client.ListGrantsAsync();
         grants.Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
-            Client = new { Id = clientId, Uri = (Uri?)null },
+            Client = new { Id = clientId, Uri = (Uri?) null },
             Scopes = new[] { "openid", "email", "profile" },
         }, "the grant carries the client and the scopes the user consented to");
     }

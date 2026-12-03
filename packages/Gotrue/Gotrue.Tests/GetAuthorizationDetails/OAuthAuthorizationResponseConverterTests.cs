@@ -19,12 +19,12 @@ public class OAuthAuthorizationResponseConverterTests
     [TestMethod]
     public void Deserialize_ShouldReadDetails_GivenBodyWithoutRedirectUrl() =>
         JsonSerializer.Deserialize<OAuthAuthorizationResponse>(OAuthAuthorizationResponses.Details)!.Should().BeEquivalentTo(
-            new { Details = new { AuthorizationId = "authorization-id" }, Redirect = (OAuthRedirect?)null });
+            new { Details = new { AuthorizationId = "authorization-id" }, Redirect = (OAuthRedirect?) null });
 
     [TestMethod]
     public void Deserialize_ShouldReadRedirect_GivenBodyWithRedirectUrl() =>
         JsonSerializer.Deserialize<OAuthAuthorizationResponse>(OAuthAuthorizationResponses.Redirect)!.Should().BeEquivalentTo(
-            new { Details = (OAuthAuthorizationDetails?)null, Redirect = new { RedirectUrl = new Uri("https://app.example/callback?code=auth-code&state=state") } });
+            new { Details = (OAuthAuthorizationDetails?) null, Redirect = new { RedirectUrl = new Uri("https://app.example/callback?code=auth-code&state=state") } });
 
     [TestMethod]
     public void Deserialize_ShouldThrowJsonException_GivenBodyThatIsNotAnObject()
