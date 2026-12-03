@@ -255,6 +255,14 @@ public class StorageAccessTokenTests
     public void Download_ShouldComplete_GivenLocalFileAndCallerBlockingAndTokenRetrievedAtOnce() =>
         this.CompletesWhileCallerBlocksDownloadingToFile(RetrievedAtOnce);
 
+    [TestMethod]
+    public void DownloadStreamAsync_ShouldComplete_GivenCallerBlockingAndTokenRetrievedLater() =>
+        this.CompletesWhileCallerBlocks(() => this.client.From(Bucket).DownloadStreamAsync("a.bin"), RetrievedLater);
+
+    [TestMethod]
+    public void DownloadStreamAsync_ShouldComplete_GivenCallerBlockingAndTokenRetrievedAtOnce() =>
+        this.CompletesWhileCallerBlocks(() => this.client.From(Bucket).DownloadStreamAsync("a.bin"), RetrievedAtOnce);
+
     private void CompletesWhileCallerBlocksDownloadingToFile(Func<Task<string?>> retrieval)
     {
         var localPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.bin");

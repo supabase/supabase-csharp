@@ -14,6 +14,7 @@ using Supabase.Core.Attributes;
 using Supabase.Storage.Common;
 using Supabase.Storage.Exceptions;
 using Supabase.Storage.Extensions;
+using Supabase.Storage.FileBuckets.DownloadStream;
 using Supabase.Storage.Interfaces;
 using Supabase.Storage.Responses;
 
@@ -779,6 +780,17 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             throw new ArgumentNullException(nameof(versionId));
         var url = $"{this.Url}/object/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}";
         return this.DownloadBytes(url, cancellationToken: cancellationToken, versionId: versionId);
+    }
+
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.download_as_stream")]
+    public async Task<FileDownload> DownloadStreamAsync(string supabasePath, TransformOptions? transformOptions = null, CancellationToken cancellationToken = default)
+    {
+        var uri = DownloadUri(this.DownloadUrl(supabasePath, transformOptions), transformOptions);
+        var headers = await Helpers.AuthorizeAsync(this.Options, this.Headers, cancellationToken).ConfigureAwait(false);
+        var response = await this.downloadClient.OpenDownloadAsync(uri, headers, cancellationToken, this.Options.TracePropagation).ConfigureAwait(false);
+        // Stryker disable once Boolean : an earlier await left the caller's context
+        return new FileDownload(response, await response.Content.ReadAsStreamAsync().ConfigureAwait(false));
     }
 
     /// <summary>
