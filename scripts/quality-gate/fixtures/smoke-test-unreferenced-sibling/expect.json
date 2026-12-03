@@ -1,0 +1,18 @@
+{
+  "description": "Gating one package still installs every package from this build, including one it doesn't reference.",
+  "mode": "--unit",
+  "target": "packages/App",
+  "exit": 0,
+  "verdict": "PARTIAL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "6",
+      "status": "PASS",
+      "detailContains": "2 package(s) installed from this build"
+    }
+  ]
+}

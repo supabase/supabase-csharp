@@ -11,6 +11,7 @@ using Supabase.Realtime;
 using Supabase.Realtime.Broadcast;
 using Supabase.Realtime.Exceptions;
 using Supabase.Realtime.Models;
+using Supabase.TestSupport;
 
 namespace Realtime.Tests.Broadcast;
 

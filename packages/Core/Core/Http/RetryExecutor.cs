@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Globalization;
+using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -32,14 +33,26 @@ public static class RetryExecutor
         RetryOptions options, TracePropagation tracePropagation, ILogger? logger, TimeProvider timeProvider, HttpCompletionOption completionOption, CancellationToken cancellationToken) =>
         SendAsync(client, requestFactory, RetryRule.Of(options), tracePropagation, logger, timeProvider, completionOption, cancellationToken);
 
+    internal static Task<HttpResponseMessage> SendAsync(HttpClient client, Func<HttpRequestMessage> requestFactory,
+        RetryRule rule, TracePropagation tracePropagation, ILogger? logger, TimeProvider timeProvider, HttpCompletionOption completionOption, CancellationToken cancellationToken) =>
+        SendAsync(client, requestFactory, rule, null, tracePropagation, logger, timeProvider, completionOption, cancellationToken);
+
     internal static async Task<HttpResponseMessage> SendAsync(HttpClient client, Func<HttpRequestMessage> requestFactory,
-        RetryRule rule, TracePropagation tracePropagation, ILogger? logger, TimeProvider timeProvider, HttpCompletionOption completionOption, CancellationToken cancellationToken)
+        RetryRule rule, CredentialRenewal? renewal, TracePropagation tracePropagation, ILogger? logger, TimeProvider timeProvider, HttpCompletionOption completionOption, CancellationToken cancellationToken)
     {
         var retries = 0;
         var traceId = ActivityTraceId.CreateRandom();
         while (true)
         {
             var outcome = await Attempt(client, requestFactory, rule, retries, tracePropagation, traceId, logger, completionOption, cancellationToken).ConfigureAwait(false);
+            if (await RenewsCredential(outcome, rule, renewal, retries, cancellationToken).ConfigureAwait(false))
+            {
+                retries++;
+                logger.RetryScheduled(outcome.Sent.Method, outcome.Sent.Uri, retries, RetryReason(outcome), TimeSpan.Zero);
+                outcome.Response!.Dispose();
+                continue;
+            }
+
             var delay = rule.DelayBeforeRetry(outcome.Sent.Method, outcome.Response, retries, timeProvider);
             if (delay is null)
                 return outcome.Response ?? throw outcome.Exception!;
@@ -72,6 +85,26 @@ public static class RetryExecutor
             return new AttemptOutcome(sent, null, e);
         }
     }
+
+    private static async Task<bool> RenewsCredential(AttemptOutcome outcome, RetryRule rule, CredentialRenewal? renewal, int retries, CancellationToken cancellationToken)
+    {
+        if (renewal is null || !IsCredentialRejection(outcome) || retries >= RenewalLimit(rule, renewal))
+            return false;
+
+        try
+        {
+            return await renewal.RenewAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            outcome.Response!.Dispose();
+            throw;
+        }
+    }
+
+    private static bool IsCredentialRejection(AttemptOutcome outcome) => outcome.Response?.StatusCode == HttpStatusCode.Unauthorized;
+
+    private static int RenewalLimit(RetryRule rule, CredentialRenewal renewal) => Math.Min(renewal.MaxRenewals, rule.MaxRetries);
 
     private static void CountRetry(HttpRequestMessage request, RetryRule rule, int retries)
     {

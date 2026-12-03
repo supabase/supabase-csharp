@@ -40,19 +40,8 @@ internal static class HttpClientProgress
     )
     {
         var destination = new MemoryStream();
-        var message = new HttpRequestMessage(HttpMethod.Get, uri);
-
-        if (headers != null)
-        {
-            foreach (var header in headers)
-            {
-                message.Headers.Add(header.Key, header.Value);
-            }
-        }
-
         using var activity = StorageInstrumentation.StartHttpActivity(HttpMethod.Get, uri, StorageInstrumentation.DirectionDownload);
-        message.Headers.AddClientInfo(typeof(Client));
-        TraceContext.Inject(message.Headers, tracePropagation);
+        var message = BuildDownloadRequest(uri, headers, tracePropagation);
         var startTimestamp = Stopwatch.GetTimestamp();
         int? statusCode = null;
         string? errorType = null;
@@ -125,6 +114,23 @@ internal static class HttpClientProgress
 
         float GetProgressPercentage(float totalBytes, float currentBytes) =>
             (totalBytes / currentBytes) * 100f;
+    }
+
+    private static HttpRequestMessage BuildDownloadRequest(Uri uri, Dictionary<string, string>? headers, TracePropagation tracePropagation)
+    {
+        var message = new HttpRequestMessage(HttpMethod.Get, uri);
+
+        if (headers != null)
+        {
+            foreach (var header in headers)
+            {
+                message.Headers.Add(header.Key, header.Value);
+            }
+        }
+
+        message.Headers.AddClientInfo(typeof(Client));
+        TraceContext.Inject(message.Headers, tracePropagation);
+        return message;
     }
 
     private static async Task CopyToAsync(

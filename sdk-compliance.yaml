@@ -385,10 +385,9 @@ features:
     symbols:
       - Client.CallFunction
   database.query.schema_selection:
-    status: partially_implemented
-    note: "Schema is set once at construction (ClientOptions.Schema); no per-query schema switch like JS client.schema(name)."
+    status: implemented
     symbols:
-      - ClientOptions.Schema
+      - Client.WithSchema
   database.query.select:
     status: implemented
     symbols:
@@ -628,6 +627,10 @@ features:
     symbols:
       - ClientOptions.AutoRetry
       - Table.Retry
+  database.configuration.access_token:
+    status: implemented
+    symbols:
+      - Client.WithAccessToken
   database.configuration.request_timeout:
     status: implemented
     symbols:
@@ -974,6 +977,17 @@ features:
     status: implemented
     symbols:
       - StorageFileApi.DownloadVersionAsync
+  storage.file_buckets.file_info_specific_version:
+    status: implemented
+    symbols:
+      - FileObjectV2.ArchivedAt
+      - FileObjectV2.IsDeleteMarker
+      - FileObjectV2.IsVersioned
+      - StorageFileApi.GetVersionInfoAsync
+  storage.file_buckets.remove_specific_version:
+    status: implemented
+    symbols:
+      - StorageFileApi.RemoveVersionAsync
   storage.file_buckets.list_file_versions:
     status: implemented
     symbols:

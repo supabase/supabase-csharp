@@ -1,1 +1,11 @@
 #nullable enable
+Supabase.Storage.FileObjectV2.ArchivedAt.get -> System.DateTimeOffset?
+Supabase.Storage.FileObjectV2.ArchivedAt.set -> void
+Supabase.Storage.FileObjectV2.IsDeleteMarker.get -> bool?
+Supabase.Storage.FileObjectV2.IsDeleteMarker.set -> void
+Supabase.Storage.FileObjectV2.IsVersioned.get -> bool?
+Supabase.Storage.FileObjectV2.IsVersioned.set -> void
+Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.GetVersionInfoAsync(string! path, string! versionId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.FileObjectV2?>!
+Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.RemoveVersionAsync(string! path, string! versionId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TFileObject?>!
+Supabase.Storage.StorageFileApi.GetVersionInfoAsync(string! path, string! versionId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.FileObjectV2?>!
+Supabase.Storage.StorageFileApi.RemoveVersionAsync(string! path, string! versionId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.FileObject?>!

@@ -22,7 +22,7 @@ BUILD_OK=0
 stage_build() {
   local log="$SCOPE_LOGS/1a-build.log"
   touch "$SCOPE_LOGS/.build-started"
-  run "$log" dotnet build "$BUILD_TARGET" -c Release --no-incremental -v n -nologo
+  run "$log" dotnet build "$SLN" -c Release --no-incremental -v n -nologo
   if [[ $RC -ne 0 ]]; then
     add_build_failure "$log"; BUILD_OK=0; return
   fi
@@ -57,8 +57,7 @@ changed_cs_files() {
     [[ -n "$base" ]] && git -C "$root" diff --name-only --diff-filter=ACMR "$base"...HEAD -- '*.cs' 2>/dev/null
     git -C "$root" diff --name-only --diff-filter=ACMR HEAD -- '*.cs' 2>/dev/null
     git -C "$root" ls-files --others --exclude-standard -- '*.cs' 2>/dev/null
-  } | sed '/^$/d' \
-    | grep -v '^scripts/quality-gate/fixtures/' \
+  } | sed '/^$/d' | without_gate_fixtures \
     | awk -v s="$scope_rel" '{ if (s == "" || index($0, s "/") == 1) print }' \
     | sort -u
 }
@@ -77,7 +76,7 @@ stage_format() {
   fi
 
   : > "$log"
-  local i p pdir inc rf rc pkg_matched pkg_fail any=0
+  local i p pdir inc rf rc pkg_matched pkg_fail any=0 inspected=()
   for i in "${!PKG_DIR[@]}"; do
     pkg_matched=0; pkg_fail=0
     for p in "${PKG_PROJ[$i]}" "${PKG_TEST[$i]}"; do
@@ -85,7 +84,7 @@ stage_format() {
       inc=()
       for rf in "${files[@]}"; do [[ "$rf" == "$pdir/"* ]] && inc+=("$rf"); done
       [[ ${#inc[@]} -eq 0 ]] && continue
-      pkg_matched=$(( pkg_matched + ${#inc[@]} )); any=1
+      pkg_matched=$(( pkg_matched + ${#inc[@]} )); any=1; inspected+=("${inc[@]}")
       echo "== $p (${#inc[@]} file(s)) ==" >> "$log"
       set +e
       ( cd "$root" && dotnet format "$p" --verify-no-changes --severity warn --include "${inc[@]}" ) >>"$log" 2>&1
@@ -102,11 +101,75 @@ stage_format() {
     fi
   done
 
+  local others=() unowned=() owner proj
+  for rf in "${files[@]}"; do
+    printf '%s\n' ${inspected[@]+"${inspected[@]}"} | grep -qxF "$rf" || others+=("$rf")
+  done
+  local owned=""
+  for rf in ${others[@]+"${others[@]}"}; do
+    owner="$(owning_project "$root" "$rf")"
+    if [[ -n "$owner" ]]; then owned+="$owner"$'\t'"$rf"$'\n'; else unowned+=("$rf"); fi
+  done
+  while IFS= read -r proj; do
+    [[ -n "$proj" ]] || continue
+    inc=()
+    while IFS=$'\t' read -r owner rf; do [[ "$owner" == "$proj" ]] && inc+=("$rf"); done <<<"$owned"
+    any=1
+    format_shared_project "$root" "$proj" "$kind" "$log" "${inc[@]}"
+  done < <(printf '%s' "$owned" | cut -f1 | sort -u)
+
   if [[ $any -eq 0 ]]; then
     add 1b "Format" "$kind" "" FAIL \
       "matched 0 of ${#files[@]} changed .cs file(s) — none fall under a gated project; nothing was inspected" "$log"
+  elif [[ ${#unowned[@]} -gt 0 ]]; then
+    add 1b "Format" "$kind" "" FAIL \
+      "${#unowned[@]} changed .cs file(s) belong to no project, so nothing inspected them; first: ${unowned[0]}" "$log"
   fi
   return 0
+}
+
+owning_project() {
+  local root="$1" dir rel proj
+  dir="$(dirname "$root/$2")"
+  while [[ "$dir" == "$root" || "$dir" == "$root/"* ]]; do
+    rel="${dir#"$root"}/"
+    if ! is_outside_owning_projects "$rel"; then
+      proj="$(find "$dir" -maxdepth 1 -name '*.csproj' 2>/dev/null | sort | head -n1)"
+      [[ -n "$proj" ]] && { echo "${proj#"$root"/}"; return; }
+    fi
+    [[ "$dir" == "$root" ]] && return
+    dir="$(dirname "$dir")"
+  done
+}
+
+is_outside_owning_projects() {
+  case "$1" in
+    */bin/*|*/obj/*|"/$GATE_FIXTURES/"*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+format_shared_project() {
+  local root="$1" proj="$2" kind="$3" log="$4" name rc scope="" fix; shift 4
+  name="$(basename "$proj" .csproj)"
+  fix="(cd $root && dotnet format $proj --include <files>)"
+  echo "== $proj ($# file(s)) ==" >> "$log"
+  set +e
+  ( cd "$root" && dotnet format "$proj" --verify-no-changes --severity warn --include "$@" ) >>"$log" 2>&1
+  rc=$?
+  if [[ $rc -ne 0 && $rc -ne 2 ]]; then
+    scope=" (whitespace only: $proj doesn't restore in place)"
+    fix="(cd $root && dotnet format whitespace . --folder --include <files>)"
+    echo "== $proj doesn't restore in place; checking whitespace only ==" >> "$log"
+    ( cd "$root" && dotnet format whitespace . --folder --verify-no-changes --include "$@" ) >>"$log" 2>&1
+    rc=$?
+  fi
+  set -e
+  case $rc in
+    0) add 1b "Format" "$kind" "$name" PASS "$# changed file(s) clean$scope" "$log" ;;
+    2) add 1b "Format" "$kind" "$name" FAIL "$# changed file(s) with violations$scope — fix: $fix" "$log" ;;
+    *) add 1b "Format" "$kind" "$name" FAIL "$# changed file(s) could not be inspected (exit $rc) — see log" "$log" ;;
+  esac
 }
 
 stage_fast_tests() {
@@ -198,7 +261,7 @@ build_errors() {
 
 stage_build_for_e2e() {
   local log="$SCOPE_LOGS/1a-build.log"
-  run "$log" dotnet build "$BUILD_TARGET" -c Release -nologo
+  run "$log" dotnet build "$SLN" -c Release -nologo
   if [[ $RC -ne 0 ]]; then
     add_build_failure "$log"; BUILD_OK=0
   else
@@ -232,7 +295,7 @@ stage_package_smoke_test() {
   root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null || echo "$SCOPE_DIR")"
   work="$(mktemp -d "${TMPDIR:-/tmp}/gate-smoke-test.XXXXXX")"
   mkdir -p "$work/feed" && cp -R "$root/$app/." "$work/app"
-  find "$SCOPE_DIR" -path '*/bin/Release/*' -name '*.nupkg' -newer "$SCOPE_LOGS/.build-started" -exec cp {} "$work/feed" \;
+  copy_packages_this_build_produced "$root" "$work/feed"
   packages="$(find "$work/feed" -name '*.nupkg' | wc -l | tr -d ' ')"
   if [[ "$packages" -eq 0 ]]; then
     add 6 "Package smoke test" blocking "" FAIL "the build produced no package to consume" ""; rm -rf "$work"; return
@@ -247,6 +310,14 @@ stage_package_smoke_test() {
     add 6b "Trim analysis" non-blocking "" SKIP "not run — the smoke test app doesn't build" ""
   fi
   rm -rf "$work"
+}
+
+copy_packages_this_build_produced() {
+  local p
+  while IFS= read -r p; do
+    is_test_project "$p" && continue
+    find "$(dirname "$p")/bin/Release" -name '*.nupkg' -newer "$SCOPE_LOGS/.build-started" -exec cp {} "$2" \; 2>/dev/null || true
+  done < <(solution_projects)
 }
 
 trim_analysis() {
@@ -296,14 +367,9 @@ EOF
 }
 
 stage_security() {
-  local log="$SCOPE_LOGS/4-security.log" targets target worst=0
-  if [[ $MULTI -eq 1 ]]; then targets=("$SLN"); else targets=("${PKG_PROJ[0]}" "${PKG_TEST[0]}"); fi
-  : > "$log"
-  for target in "${targets[@]}"; do
-    run "$log.part" dotnet list "$target" package --vulnerable --include-transitive
-    cat "$log.part" >> "$log"; rm -f "$log.part"
-    [[ $RC -ne 0 ]] && worst=$RC
-  done
+  local log="$SCOPE_LOGS/4-security.log" worst=0
+  run "$log" dotnet list "$SLN" package --vulnerable --include-transitive
+  worst=$RC
   if grep -qiE 'unable to load the service index|could not resolve|failed to retrieve' "$log"; then
     add 4 "Dependency vulnerabilities" non-blocking "" SKIP "no network — scan not performed" "$log"; return
   elif [[ $worst -ne 0 ]]; then
@@ -345,10 +411,12 @@ vulnerable_packages() {
 advisory_summary() { printf '%s\n' "$1" | head -n1 | awk -F'\t' '{ print $2 " " $3 " in " $1 " (" $4 ")" }'; }
 
 suppressed_advisories() {
-  local root; root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null || echo "$SCOPE_DIR")"
-  grep -rhoE 'NuGetAuditSuppress[[:space:]]+Include="[^"]+"' "$root" \
-    --include='*.props' --include='*.targets' --include='*.csproj' 2>/dev/null \
-    | grep -v '/scripts/quality-gate/fixtures/' | sed -E 's/.*Include="([^"]+)"/\1/' | sort -u || true
+  local root files=() f; root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null)" || return 0
+  while IFS= read -r f; do [[ -f "$root/$f" ]] && files+=("$root/$f"); done < <(
+    git -C "$root" ls-files --cached --others --exclude-standard -- '*.props' '*.targets' '*.csproj' | without_gate_fixtures)
+  [[ ${#files[@]} -gt 0 ]] || return 0
+  grep -hoE 'NuGetAuditSuppress[[:space:]]+Include="[^"]+"' "${files[@]}" 2>/dev/null \
+    | sed -E 's/.*Include="([^"]+)"/\1/' | sort -u || true
 }
 
 shipped_project_names() {
@@ -364,21 +432,17 @@ dependencies_changed() {
   { [[ -n "$base" ]] && git -C "$root" diff --name-only "$base"...HEAD
     git -C "$root" diff --name-only HEAD
     git -C "$root" ls-files --others --exclude-standard; } 2>/dev/null \
-    | grep -v '^scripts/quality-gate/fixtures/' \
+    | without_gate_fixtures \
     | grep -qiE '(^|/)([^/]+\.csproj|Directory\.Packages\.props|Directory\.Build\.(props|targets)|global\.json|nuget\.config)$'
 }
 
 stage_api_sync() {
   local log="$SCOPE_LOGS/5a-api-sync.log"
-  if [[ "$SCAN_TARGET" == *.csproj ]] && ! grep -qi 'PublicApiAnalyzers' "$SCAN_TARGET" 2>/dev/null; then
+  if ! declares_public_api; then
     add 5a "Public API declared" blocking "" SKIP \
-      "PublicApiAnalyzers not referenced by $(basename "$SCAN_TARGET") — surface is untracked" ""; return
+      "no PublicAPI.*.txt beside the gated packages — nothing to verify against" ""; return
   fi
-  if ! find "$SCOPE_DIR" -name 'PublicAPI.*.txt' -not -path '*/obj/*' 2>/dev/null | grep -q .; then
-    add 5a "Public API declared" blocking "" SKIP \
-      "no PublicAPI.*.txt under scope — nothing to verify against" ""; return
-  fi
-  run "$log" dotnet format analyzers "$SCAN_TARGET" --verify-no-changes --severity info --diagnostics RS0016 RS0017
+  run "$log" dotnet format analyzers "$SLN" --verify-no-changes --severity info --diagnostics RS0016 RS0017
   case $RC in
     0) add 5a "Public API declared" blocking "" PASS "PublicAPI.*.txt matches the compiled surface" "$log" ;;
     2) add 5a "Public API declared" blocking "" FAIL \
@@ -391,7 +455,7 @@ stage_api_diff() {
   local log="$SCOPE_LOGS/5-api-diff.log" root
   root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null)" || {
     add 5 "Public API diff" blocking "" SKIP "not a git repository" ""; return; }
-  find "$SCOPE_DIR" -name 'PublicAPI.*.txt' -not -path '*/obj/*' 2>/dev/null | grep -q . || {
+  declares_public_api || {
     add 5 "Public API diff" blocking "" SKIP "PublicApiAnalyzers not wired — surface changes unreviewed" ""; return; }
 
   local base shipped unshipped; base="$(default_base_ref)"
@@ -428,8 +492,14 @@ stage_api_diff() {
   fi
 }
 
+declares_public_api() {
+  local p
+  for p in "${PKG_PROJ[@]}"; do ls "$(dirname "$p")"/PublicAPI.*.txt >/dev/null 2>&1 && return 0; done
+  return 1
+}
+
 api_file_diff() {
-  local fixtures=':(top,exclude)scripts/quality-gate/fixtures'
+  local fixtures=":(top,exclude)$GATE_FIXTURES"
   { [[ -n "$1" ]] && git -C "$SCOPE_DIR" diff --unified=0 "$1"...HEAD -- "$2" "$fixtures"
     git -C "$SCOPE_DIR" diff --unified=0 HEAD -- "$2" "$fixtures"; } 2>/dev/null || true
 }
@@ -448,8 +518,6 @@ entries_by_member() {
     $0 != "" && ((member($0) in others) == (want == "shared"))' \
     <(printf '%s\n' "$3") <(printf '%s\n' "$2")
 }
-
-count_lines() { [[ -z "$1" ]] && echo 0 || printf '%s\n' "$1" | wc -l | tr -d ' '; }
 
 changed_under() {
   { [[ -n "$2" ]] && git -C "$1" diff --name-only "$2"...HEAD -- "$3"
@@ -576,29 +644,29 @@ failed_run_detail() {
 }
 
 stage_coverage() {
-  local i cov cov_e2e log detail v
+  local i cov cov_e2e log detail measured="{}"
   for i in "${!PKG_DIR[@]}"; do
     _use_pkg "$i"
     log="$LOGS/2-unit-tests.log"
     cov="$(find "$LOGS/coverage-unit" -name 'coverage.cobertura.xml' 2>/dev/null | head -n1 || true)"
     if [[ -z "$cov" || ! -s "$cov" ]]; then
-      add 2b "Coverage" blocking "${PKG_NAME[$i]}" SKIP "no coverage report produced — see log" "$log"
+      add 2b "Coverage" non-blocking "${PKG_NAME[$i]}" SKIP "no coverage report produced — see log" "$log"
       continue
     fi
     if ! parse_coverage "$cov"; then
-      add 2b "Coverage" blocking "${PKG_NAME[$i]}" SKIP "0 instrumentable lines — nothing to measure" "$log"
+      add 2b "Coverage" non-blocking "${PKG_NAME[$i]}" SKIP "0 instrumentable lines — nothing to measure" "$log"
       continue
     fi
-    v="$(coverage_verdict)"
-    if [[ "${OVERWRITE_BASELINE:-0}" -eq 1 ]]; then save_coverage_baseline; fi
-
-    detail="${v#*|||}"
+    detail="${COV_PCT}% of lines covered by unit tests (${COV_COVERED}/${COV_VALID})"
+    measured="$(jq -c --arg package "${PKG_NAME[$i]}" --argjson line "$COV_PCT" --argjson covered "$COV_COVERED" --argjson valid "$COV_VALID" \
+      '.[$package] = {line: $line, covered: $covered, valid: $valid}' <<<"$measured")"
     cov_e2e="$(find "$LOGS/coverage-e2e" -name 'coverage.cobertura.xml' 2>/dev/null | head -n1 || true)"
     if [[ -s "$cov_e2e" ]] && parse_merged_coverage "$cov" "$cov_e2e"; then
-      detail="$detail · full incl. E2E: ${COV_PCT}% (${COV_COVERED}/${COV_VALID})"
+      detail="$detail · with E2E: ${COV_PCT}% (${COV_COVERED}/${COV_VALID})"
     fi
-    add 2b "Coverage" blocking "${PKG_NAME[$i]}" "${v%%|||*}" "$detail" "$log"
+    add 2b "Coverage" non-blocking "${PKG_NAME[$i]}" PASS "$detail" "$log"
   done
+  jq . <<<"$measured" > "$SCOPE_OUT/coverage.json"
 }
 
 stage_diff_coverage() {

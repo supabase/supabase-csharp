@@ -10,6 +10,7 @@ using Supabase.Realtime.Broadcast;
 using Supabase.Realtime.Exceptions;
 using Supabase.Realtime.Models;
 using Supabase.Realtime.Socket;
+using Supabase.TestSupport;
 
 namespace Realtime.Tests.Socket;
 

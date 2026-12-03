@@ -28,6 +28,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Realtime\Realtime.csproj" />
+		<ProjectReference Include="..\..\Supabase.TestSupport\Supabase.TestSupport\Supabase.TestSupport.csproj" />
 	</ItemGroup>
 
 

@@ -1,0 +1,13 @@
+{
+  "description": "A changed .cs file that no project owns fails the format stage, since nothing inspected it.",
+  "mode": "--fast",
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "1b",
+      "status": "FAIL",
+      "detailContains": "nothing was inspected"
+    }
+  ]
+}

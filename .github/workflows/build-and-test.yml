@@ -39,8 +39,8 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
+      actions: read
 
     steps:
       - uses: actions/checkout@v7
@@ -55,9 +55,7 @@ jobs:
 
       - name: Quality gate (unit)
         run: |
-          if [[ "$EVENT" == "push" ]]; then
-            mode="--overwrite-baseline"
-          elif [[ "$EVENT" == "pull_request" && "$HEAD_REPOSITORY" != "$REPOSITORY" ]] || [[ "$EVENT" == "merge_group" ]]; then
+          if [[ "$EVENT" == "pull_request" && "$HEAD_REPOSITORY" != "$REPOSITORY" ]] || [[ "$EVENT" == "merge_group" ]]; then
             mode="--bypass-format"
           else
             mode=""
@@ -67,6 +65,16 @@ jobs:
           EVENT: ${{ github.event_name }}
           HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
           REPOSITORY: ${{ github.repository }}
+
+      - name: Compare coverage with master
+        if: github.event_name == 'pull_request'
+        run: |
+          ./scripts/quality-gate/master-coverage.sh HEAD^1 "$RUNNER_TEMP/master-coverage.json"
+          if [[ -f "$RUNNER_TEMP/master-coverage.json" ]]; then
+            ./scripts/quality-gate/compare-coverage.sh "$RUNNER_TEMP/master-coverage.json" packages/.gate/coverage.json
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Keep the gate's logs
         if: failure()
@@ -88,19 +96,15 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Refresh baseline on master
-        if: always() && github.event_name == 'push'
-        uses: peter-evans/create-pull-request@v8
+      - name: Keep the coverage for pull requests
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
         with:
-          token: ${{ secrets.PAT_AUTOMATION_STEPS }}
-          add-paths: packages/*/.gate-baseline.json
-          base: master
-          branch: automation/refresh-baseline
-          delete-branch: true
-          commit-message: "chore(quality-gate): refresh baseline after merge"
-          title: "chore(quality-gate): refresh baseline after merge"
-          body: |
-            Refreshes the quality-gate baseline after a merge to master.
+          name: coverage
+          path: packages/.gate/coverage.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
 
   gate-e2e:
     name: Gate (E2E)
@@ -260,8 +264,14 @@ jobs:
       - name: Compare-baselines tests
         run: ./scripts/quality-gate/fixtures-compare-baselines/run.sh
 
+      - name: Compare-coverage tests
+        run: ./scripts/quality-gate/fixtures-compare-coverage/run.sh
+
       - name: Identify-changes tests
         run: ./scripts/quality-gate/fixtures-identify-changes/run.sh
+
+      - name: Unexpected-exit tests
+        run: ./scripts/quality-gate/fixtures-unexpected-exit/run.sh
 
       - name: Mark-API-shipped tests
         run: ./scripts/quality-gate/fixtures-mark-api/run.sh

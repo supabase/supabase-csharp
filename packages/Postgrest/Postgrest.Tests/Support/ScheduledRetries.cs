@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Time.Testing;
+using Supabase.TestSupport;
 
 namespace Postgrest.Tests.Support;
 

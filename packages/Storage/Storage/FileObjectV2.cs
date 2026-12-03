@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
+using Supabase.Core.Attributes;
 
 namespace Supabase.Storage;
 
@@ -12,6 +13,21 @@ public class FileObjectV2
 
     [JsonPropertyName("version")]
     public string Version { get; set; }
+
+    /// <summary>When this version stopped being the current one, or null while it is current.</summary>
+    [ImplementedCapability("storage.file_buckets.file_info_specific_version")]
+    [JsonPropertyName("archived_at")]
+    public DateTimeOffset? ArchivedAt { get; set; }
+
+    /// <summary>Whether this version marks a deleted object rather than holding its contents.</summary>
+    [ImplementedCapability("storage.file_buckets.file_info_specific_version")]
+    [JsonPropertyName("is_delete_marker")]
+    public bool? IsDeleteMarker { get; set; }
+
+    /// <summary>Whether the object was written while the bucket kept versions.</summary>
+    [ImplementedCapability("storage.file_buckets.file_info_specific_version")]
+    [JsonPropertyName("is_versioned")]
+    public bool? IsVersioned { get; set; }
 
     [JsonPropertyName("name")]
     public string? Name { get; set; }

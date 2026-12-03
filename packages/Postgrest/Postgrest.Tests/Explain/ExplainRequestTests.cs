@@ -5,10 +5,10 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Postgrest.Tests.Models;
-using Postgrest.Tests.Support;
 using Supabase.Postgrest;
 using Supabase.Postgrest.Exceptions;
 using Supabase.Postgrest.Explain;
+using Supabase.TestSupport;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;
@@ -81,7 +81,7 @@ public class ExplainRequestTests
     [TestMethod]
     public async Task ExplainAsync_ShouldNotReportMediaTypeNotAcceptable_GivenAnotherNotAcceptableAnswer()
     {
-        this.RespondWith(406, """{"code":"PGRST106","details":null,"hint":null,"message":"Invalid schema: private"}""");
+        this.RespondWith(406, """{"message":"Not Acceptable"}""");
         var act = () => this.client.Table<Todo>().ExplainAsync();
         (await act.Should().ThrowAsync<PostgrestException>()).Which.Reason
             .Should().Be(FailureHint.Reason.Unknown, "only PGRST107 says that the requested media type is not available");

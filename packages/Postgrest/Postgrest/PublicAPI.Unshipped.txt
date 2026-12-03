@@ -5,6 +5,8 @@ override Supabase.Postgrest.Common.RelatedRows.ToString() -> string!
 static Supabase.Postgrest.Common.RelatedRows.Of(string! relationship) -> Supabase.Postgrest.Common.RelatedRows!
 static Supabase.Postgrest.Common.RelatedRows.operator !=(Supabase.Postgrest.Common.RelatedRows? left, Supabase.Postgrest.Common.RelatedRows? right) -> bool
 static Supabase.Postgrest.Common.RelatedRows.operator ==(Supabase.Postgrest.Common.RelatedRows? left, Supabase.Postgrest.Common.RelatedRows? right) -> bool
+Supabase.Postgrest.Attributes.TableAttribute.Schema.get -> string?
+Supabase.Postgrest.Attributes.TableAttribute.Schema.init -> void
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.And(System.Collections.Generic.List<Supabase.Postgrest.Interfaces.IPostgrestQueryFilter!>! filters) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.Count(Supabase.Postgrest.Constants.CountType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
@@ -34,6 +36,9 @@ Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.Single(System.Thr
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.SingleOrThrowAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TModel!>!
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.Where(System.Linq.Expressions.Expression<System.Func<TModel!, bool>!>! predicate) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
 Supabase.Postgrest.Client.CallFunction<TModel>(string! functionName, object? parameters = null) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
+Supabase.Postgrest.Client.WithAccessToken(string! accessToken) -> Supabase.Postgrest.Interfaces.IPostgrestClient!
+Supabase.Postgrest.Client.WithAccessToken(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<string?>!>! retrieveAccessToken) -> Supabase.Postgrest.Interfaces.IPostgrestClient!
+Supabase.Postgrest.Client.WithSchema(string! schema) -> Supabase.Postgrest.Interfaces.IPostgrestClient!
 Supabase.Postgrest.ClientOptions.AutoRetry.get -> Supabase.Postgrest.RetryTransientFailures.AutoRetry
 Supabase.Postgrest.ClientOptions.AutoRetry.set -> void
 Supabase.Postgrest.Common.RelatedRows
@@ -52,13 +57,36 @@ Supabase.Postgrest.Constants.Operator.LikeAll = 26 -> Supabase.Postgrest.Constan
 Supabase.Postgrest.Constants.Operator.LikeAny = 25 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Constants.Operator.RegexIMatch = 30 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Constants.Operator.RegexMatch = 29 -> Supabase.Postgrest.Constants.Operator
+Supabase.Postgrest.Exceptions.FailureHint.Reason.InvalidSchema = 12 -> Supabase.Postgrest.Exceptions.FailureHint.Reason
+Supabase.Postgrest.Exceptions.FailureHint.Reason.UndefinedRelationship = 13 -> Supabase.Postgrest.Exceptions.FailureHint.Reason
 Supabase.Postgrest.Interfaces.IPostgrestClient.CallFunction<TModel>(string! functionName, object? parameters = null) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
+Supabase.Postgrest.Interfaces.IPostgrestClient.WithAccessToken(string! accessToken) -> Supabase.Postgrest.Interfaces.IPostgrestClient!
+Supabase.Postgrest.Interfaces.IPostgrestClient.WithAccessToken(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<string?>!>! retrieveAccessToken) -> Supabase.Postgrest.Interfaces.IPostgrestClient!
+Supabase.Postgrest.Interfaces.IPostgrestClient.WithSchema(string! schema) -> Supabase.Postgrest.Interfaces.IPostgrestClient!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Embed(Supabase.Postgrest.Common.RelatedRows! relatedRows) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Filter(string! columnName, string! op, string! criterion) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
+Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.GetAsync<TResult>(System.Linq.Expressions.Expression<System.Func<TModel!, TResult>!>! selection, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<TResult>!>!
+Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.InsertAsync(Supabase.Postgrest.WriteRowValues.IPostgrestInsert<TModel!>! values, Supabase.Postgrest.QueryOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
+Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.InsertManyAsync(System.Collections.Generic.IReadOnlyCollection<Supabase.Postgrest.WriteRowValues.IPostgrestInsert<TModel!>!>! values, Supabase.Postgrest.QueryOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
 Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Retry(Supabase.Postgrest.RetryTransientFailures.AutoRetry autoRetry) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
+Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.Schema.get -> string!
+Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.UpdateAsync(Supabase.Postgrest.WriteRowValues.IPostgrestUpdate<TModel!>! changes, Supabase.Postgrest.QueryOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
+Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.UpsertAsync(Supabase.Postgrest.WriteRowValues.IPostgrestInsert<TModel!>! values, Supabase.Postgrest.QueryOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
+Supabase.Postgrest.Interfaces.IPostgrestTable<TModel>.UpsertManyAsync(System.Collections.Generic.IReadOnlyCollection<Supabase.Postgrest.WriteRowValues.IPostgrestInsert<TModel!>!>! values, Supabase.Postgrest.QueryOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
 Supabase.Postgrest.RetryTransientFailures.AutoRetry
 Supabase.Postgrest.RetryTransientFailures.AutoRetry.Disabled = 1 -> Supabase.Postgrest.RetryTransientFailures.AutoRetry
 Supabase.Postgrest.RetryTransientFailures.AutoRetry.Enabled = 0 -> Supabase.Postgrest.RetryTransientFailures.AutoRetry
 Supabase.Postgrest.Table<TModel>.Embed(Supabase.Postgrest.Common.RelatedRows! relatedRows) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
 Supabase.Postgrest.Table<TModel>.Filter(string! columnName, string! op, string! criterion) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
+Supabase.Postgrest.Table<TModel>.GetAsync<TResult>(System.Linq.Expressions.Expression<System.Func<TModel!, TResult>!>! selection, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<TResult>!>!
+Supabase.Postgrest.Table<TModel>.InsertAsync(Supabase.Postgrest.WriteRowValues.IPostgrestInsert<TModel!>! values, Supabase.Postgrest.QueryOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
+Supabase.Postgrest.Table<TModel>.InsertManyAsync(System.Collections.Generic.IReadOnlyCollection<Supabase.Postgrest.WriteRowValues.IPostgrestInsert<TModel!>!>! values, Supabase.Postgrest.QueryOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
 Supabase.Postgrest.Table<TModel>.Retry(Supabase.Postgrest.RetryTransientFailures.AutoRetry autoRetry) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
+Supabase.Postgrest.Table<TModel>.Schema.get -> string!
+Supabase.Postgrest.Table<TModel>.UpdateAsync(Supabase.Postgrest.WriteRowValues.IPostgrestUpdate<TModel!>! changes, Supabase.Postgrest.QueryOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
+Supabase.Postgrest.Table<TModel>.UpsertAsync(Supabase.Postgrest.WriteRowValues.IPostgrestInsert<TModel!>! values, Supabase.Postgrest.QueryOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
+Supabase.Postgrest.Table<TModel>.UpsertManyAsync(System.Collections.Generic.IReadOnlyCollection<Supabase.Postgrest.WriteRowValues.IPostgrestInsert<TModel!>!>! values, Supabase.Postgrest.QueryOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.ModeledResponse<TModel!>!>!
+Supabase.Postgrest.WriteRowValues.IPostgrestInsert<TModel>
+Supabase.Postgrest.WriteRowValues.IPostgrestInsert<TModel>.Values.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+Supabase.Postgrest.WriteRowValues.IPostgrestUpdate<TModel>
+Supabase.Postgrest.WriteRowValues.IPostgrestUpdate<TModel>.Values.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
