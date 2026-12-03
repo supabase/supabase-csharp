@@ -1,4 +1,3 @@
-using System;
 using System.Diagnostics;
 using System.Net.Http.Headers;
 
@@ -6,25 +5,37 @@ namespace Supabase.Core.Http;
 
 internal static class TraceContext
 {
-    internal static void Inject(HttpHeaders headers, TracePropagation propagation)
+    private const string TraceParentHeader = "traceparent";
+    private const string TraceStateHeader = "tracestate";
+
+    /// <summary>
+    /// Adds the W3C trace context to <paramref name="headers"/>: the current activity's when there is one, whatever
+    /// propagator the app configured, so every runtime sends the same headers; otherwise a new unsampled
+    /// <c>traceparent</c> so every request carries a trace id. A header the caller already set is kept.
+    /// </summary>
+    /// <param name="headers">The headers of the request being sent.</param>
+    /// <param name="propagation">Whether the SDK may add trace context.</param>
+    /// <param name="originatedTraceId">The trace id of the call when it spans several requests, so they share a trace.</param>
+    internal static void Inject(HttpHeaders headers, TracePropagation propagation, ActivityTraceId? originatedTraceId = null)
     {
-        var activity = Activity.Current;
-        if (propagation == TracePropagation.Disabled || activity is null)
+        if (propagation == TracePropagation.Disabled)
             return;
 
-        try
+        var activity = Activity.Current;
+        if (activity is not { IdFormat: ActivityIdFormat.W3C })
         {
-            DistributedContextPropagator.Current.Inject(activity, headers, AddUnlessPresent);
+            headers.AddUnsampledTraceParent(originatedTraceId ?? ActivityTraceId.CreateRandom());
+            return;
         }
-        catch (Exception)
-        {
-        }
+
+        headers.AddUnlessPresent(TraceParentHeader, activity.Id);
+        headers.AddUnlessPresent(TraceStateHeader, activity.TraceStateString);
+        headers.AddUnlessPresent(W3CBaggage.Header, W3CBaggage.Format(activity.Baggage));
     }
 
-    private static void AddUnlessPresent(object? carrier, string name, string value)
+    private static void AddUnlessPresent(this HttpHeaders headers, string name, string? value)
     {
-        var headers = (HttpHeaders) carrier!;
-        if (!headers.Contains(name))
+        if (!string.IsNullOrEmpty(value) && !headers.Contains(name))
             headers.TryAddWithoutValidation(name, value);
     }
 }

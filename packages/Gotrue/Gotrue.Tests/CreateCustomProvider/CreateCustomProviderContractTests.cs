@@ -14,6 +14,7 @@ using Supabase.Gotrue;
 using Supabase.Gotrue.Common;
 using Supabase.Gotrue.CreateCustomProvider;
 using Supabase.Gotrue.Exceptions;
+using Supabase.TestSupport;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 

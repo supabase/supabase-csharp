@@ -1,0 +1,25 @@
+{
+  "description": "A deleted test lowers coverage without failing the gate; the coverage row reports it.",
+  "mode": "--unit",
+  "exit": 0,
+  "verdict": "PARTIAL",
+  "coverageFile": {
+    "coverage-drop-reported": 50
+  },
+  "stages": [
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "2b",
+      "status": "PASS",
+      "detailContains": "50.00% of lines covered by unit tests (1/2)"
+    },
+    {
+      "id": "2c",
+      "status": "PASS",
+      "detailContains": "no changed production line"
+    }
+  ]
+}

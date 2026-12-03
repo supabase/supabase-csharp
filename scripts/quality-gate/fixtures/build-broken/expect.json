@@ -1,11 +1,26 @@
 {
-  "description": "Production code does not compile. Build must FAIL, and format + tests must SKIP causally (not PASS) because a failed build makes them impossible. This is the core invariant: a check that could not run must never read as passed.",
+  "description": "A compile error fails the build and skips every stage that needs it.",
   "mode": "--fast",
   "exit": 1,
   "verdict": "FAIL",
   "stages": [
-    { "id": "1a", "status": "FAIL" },
-    { "id": "1b", "status": "SKIP" },
-    { "id": "2",  "status": "SKIP" }
+    {
+      "id": "1a",
+      "status": "FAIL",
+      "detailContains": "3 error(s); first: Sample/Widget.cs(5,46): CS1002 ; expected"
+    },
+    {
+      "id": "1b",
+      "status": "SKIP"
+    },
+    {
+      "id": "2",
+      "status": "SKIP"
+    },
+    {
+      "id": "5a",
+      "status": "SKIP",
+      "detailContains": "build failed"
+    }
   ]
 }

@@ -25,7 +25,7 @@ internal sealed class MockGotrueServer : IDisposable
 
     internal string Url => this.server.Url!;
 
-    public void Dispose() => this.server.Stop();
+    public void Dispose() => this.server.Dispose();
 
     internal IRespondWithAProvider Given(IRequestBuilder requestBuilder) => this.server.Given(requestBuilder);
 
@@ -37,6 +37,12 @@ internal sealed class MockGotrueServer : IDisposable
     internal ReceivedRequest VerifySingleReceivedRequest()
     {
         var entry = this.server.LogEntries.Should().ContainSingle("the SDK should emit exactly one request").Which;
+        return new ReceivedRequest(entry.RequestMessage!);
+    }
+
+    internal ReceivedRequest VerifyLastReceivedRequestTo(string path)
+    {
+        var entry = this.server.LogEntries.Last(entry => entry.RequestMessage!.Path == path);
         return new ReceivedRequest(entry.RequestMessage!);
     }
 

@@ -1,0 +1,17 @@
+{
+  "description": "An untested method that was already there doesn't fail diff coverage.",
+  "mode": "--unit",
+  "exit": 0,
+  "verdict": "PARTIAL",
+  "stages": [
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "2c",
+      "status": "PASS",
+      "detailContains": "1 changed line(s), all covered"
+    }
+  ]
+}

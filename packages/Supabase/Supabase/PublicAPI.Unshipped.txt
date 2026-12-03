@@ -1,1 +1,4 @@
 #nullable enable
+Supabase.SupabaseOptions.PostgrestAutoRetry.get -> Supabase.Postgrest.RetryTransientFailures.AutoRetry
+Supabase.SupabaseOptions.PostgrestAutoRetry.set -> void
+Supabase.SupabaseTable<TModel>.SupabaseTable(Supabase.Postgrest.Interfaces.IPostgrestClient! postgrestClient, Supabase.Realtime.Interfaces.IRealtimeClient<Supabase.Realtime.RealtimeSocket!, Supabase.Realtime.RealtimeChannel!>! realtimeClient) -> void

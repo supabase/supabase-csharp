@@ -5,13 +5,13 @@ using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using Core.Tests.Support;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using Supabase.Core.Http;
+using Supabase.TestSupport;
 
 namespace Core.Tests.Http;
 
@@ -34,7 +34,7 @@ public class RetryExecutorLoggingTests
     private static async Task Send(HttpMessageHandler handler, ILogger? logger, RetryOptions? retry = null)
     {
         using var client = new HttpClient(handler);
-        (await RetryExecutor.SendAsync(client, Get, retry ?? new RetryOptions(), TracePropagation.Disabled, logger, CancellationToken.None)).Dispose();
+        (await RetryExecutor.SendAsync(client, Get, retry ?? new RetryOptions(), TracePropagation.Disabled, logger, TimeProvider.System, CancellationToken.None)).Dispose();
     }
 
     [TestMethod]
@@ -96,6 +96,18 @@ public class RetryExecutorLoggingTests
     }
 
     [TestMethod]
+    public async Task SendAsync_ShouldLogTheRenewedSendAsARetry_GivenUnauthorized()
+    {
+        var capture = new LogCapture();
+        var responses = new Queue<HttpStatusCode>([HttpStatusCode.Unauthorized, HttpStatusCode.OK]);
+        using var client = new HttpClient(new StubHandler(_ => new HttpResponseMessage(responses.Dequeue())));
+        (await RetryExecutor.SendAsync(client, Get, RetryRule.Of(Fast), new CredentialRenewal(Fast.MaxRetries, _ => Task.FromResult(true)), TracePropagation.Disabled,
+            capture.Logger, TimeProvider.System, HttpCompletionOption.ResponseContentRead, CancellationToken.None)).Dispose();
+        capture.Records.Single(record => record.EventName == "RetryScheduled").Message
+            .Should().Be("GET http://localhost/rest/v1/todos will be retried (attempt 1) after 401 in 0 ms", "a renewed send is a retry, sent at once");
+    }
+
+    [TestMethod]
     public async Task SendAsync_ShouldLogTheExceptionTypeAsTheRetryReason_GivenATransportFailure()
     {
         var capture = new LogCapture();
@@ -143,7 +155,7 @@ public class RetryExecutorLoggingTests
     {
         var responses = new Queue<HttpStatusCode>([HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK]);
         using var client = new HttpClient(new SlowHandler(() => responses.Dequeue()));
-        BlockingCaller.Completes(() => RetryExecutor.SendAsync(client, Get, Delayed, TracePropagation.Disabled, new LogCapture().Logger, CancellationToken.None))
+        BlockingCaller.Completes(() => RetryExecutor.SendAsync(client, Get, Delayed, TracePropagation.Disabled, new LogCapture().Logger, TimeProvider.System, CancellationToken.None))
             .Should().BeTrue("the SDK never resumes on the caller's synchronization context");
     }
 

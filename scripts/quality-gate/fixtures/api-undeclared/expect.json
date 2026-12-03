@@ -1,0 +1,25 @@
+{
+  "description": "A public type missing from PublicAPI.Unshipped.txt fails --fast.",
+  "mode": "--fast",
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "1b",
+      "status": "PASS"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "5a",
+      "status": "FAIL",
+      "detailContains": "undeclared"
+    }
+  ]
+}

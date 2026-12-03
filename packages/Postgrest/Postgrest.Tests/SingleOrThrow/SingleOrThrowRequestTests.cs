@@ -3,9 +3,9 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Postgrest.Tests.Models;
-using Postgrest.Tests.Support;
 using Supabase.Postgrest;
 using Supabase.Postgrest.Exceptions;
+using Supabase.TestSupport;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;
@@ -103,7 +103,7 @@ public class SingleOrThrowRequestTests
     {
         this.RespondWith(406, """{"code":"PGRST107","message":"None of these media types are available"}""");
         var act = () => this.client.Table<Todo>().SingleOrThrowAsync();
-        (await act.Should().ThrowAsync<PostgrestException>()).Which.Reason.Should().Be(FailureHint.Reason.Unknown);
+        (await act.Should().ThrowAsync<PostgrestException>()).Which.Reason.Should().Be(FailureHint.Reason.MediaTypeNotAcceptable);
     }
 
     [TestMethod]

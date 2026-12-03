@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
     <AssemblyName>Functions.Tests</AssemblyName>
     <RootNamespace>Functions.Tests</RootNamespace>
+    <TreatWarningsAsErrors>True</TreatWarningsAsErrors>
     <IsPackable>false</IsPackable>
     <Nullable>enable</Nullable>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
@@ -13,6 +14,7 @@
 
   <ItemGroup>
     <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="NSubstitute" />
     <PackageReference Include="Microsoft.IdentityModel.Tokens" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
@@ -29,5 +31,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Functions\Functions.csproj" />
+    <ProjectReference Include="..\..\Supabase.TestSupport\Supabase.TestSupport\Supabase.TestSupport.csproj" />
   </ItemGroup>
 </Project>

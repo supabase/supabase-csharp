@@ -1,0 +1,155 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Text;
+using System.Text.Json;
+using Supabase.Core.Attributes;
+using Supabase.Postgrest.Extensions;
+using Supabase.Postgrest.Interfaces;
+using static Supabase.Postgrest.Constants;
+
+namespace Supabase.Postgrest.Common;
+
+internal static class FilterParameter
+{
+    internal static KeyValuePair<string, string> From(IPostgrestQueryFilter filter)
+    {
+        var asAttribute = filter.Op.GetAttribute<MapToAttribute>();
+        var strBuilder = new StringBuilder();
+
+        if (asAttribute == null)
+            return new KeyValuePair<string, string>();
+
+        switch (filter.Op)
+        {
+            case Operator.Or:
+            case Operator.And:
+                if (filter.Criteria is List<IPostgrestQueryFilter> subFilters)
+                {
+                    foreach (var subFilter in subFilters)
+                    {
+                        if (subFilter == null)
+                            throw new ArgumentException(
+                                $"Expected all filters supplied to a `{filter.Op}` filter to be non-null.");
+
+                        var preppedFilter = From(subFilter);
+
+                        // PostgREST wants `or(a,b)`, not `or.(a,b)` - only column filters take the dot (issue #336).
+                        var separator = IsLogicalGroup(subFilter) ? "" : ".";
+                        strBuilder.Append($"{preppedFilter.Key}{separator}{preppedFilter.Value},");
+                    }
+
+                    return new KeyValuePair<string, string>(asAttribute.Mapping,
+                        $"({strBuilder.ToString().Trim(',')})");
+                }
+
+                break;
+            case Operator.Not:
+                if (filter.Criteria is QueryFilter notFilter)
+                    return NegatePreparedFilter(notFilter, From(notFilter));
+
+                break;
+            case Operator.Like:
+            case Operator.ILike:
+                if (filter is { Criteria: string likeCriteria, Property: not null })
+                {
+                    return new KeyValuePair<string, string>(filter.Property,
+                        $"{asAttribute.Mapping}.{likeCriteria.Replace("%", "*")}");
+                }
+
+                break;
+            case Operator.LikeAny:
+            case Operator.LikeAll:
+            case Operator.ILikeAny:
+            case Operator.ILikeAll:
+                if (filter is { Criteria: IList patterns, Property: not null })
+                {
+                    return new KeyValuePair<string, string>(filter.Property,
+                        $"{asAttribute.Mapping}.{new PatternList(patterns).Render()}");
+                }
+
+                break;
+            case Operator.In:
+                if (filter is { Criteria: IList inCriteria, Property: not null })
+                {
+                    foreach (var item in inCriteria)
+                        strBuilder.Append($"\"{item}\",");
+
+                    return new KeyValuePair<string, string>(filter.Property,
+                        $"{asAttribute.Mapping}.({strBuilder.ToString().Trim(',')})");
+                }
+
+                if (filter is { Criteria: IDictionary inDictCriteria, Property: not null })
+                {
+                    return new KeyValuePair<string, string>(filter.Property,
+                        $"{asAttribute.Mapping}.{JsonSerializer.Serialize(inDictCriteria, inDictCriteria.GetType(), PostgrestSerializerOptions.Passthrough)}");
+                }
+
+                break;
+            case Operator.Contains:
+            case Operator.ContainedIn:
+            case Operator.Overlap:
+                switch (filter.Criteria)
+                {
+                    case IList listCriteria when filter.Property != null:
+                        {
+                            foreach (var item in listCriteria)
+                                strBuilder.Append($"{item},");
+
+                            return new KeyValuePair<string, string>(filter.Property,
+                                $"{asAttribute.Mapping}.{{{strBuilder.ToString().Trim(',')}}}");
+                        }
+                    case IDictionary dictCriteria when filter.Property != null:
+                        return new KeyValuePair<string, string>(filter.Property,
+                            $"{asAttribute.Mapping}.{JsonSerializer.Serialize(dictCriteria, dictCriteria.GetType(), PostgrestSerializerOptions.Passthrough)}");
+                    case IntRange rangeCriteria when filter.Property != null:
+                        return new KeyValuePair<string, string>(filter.Property,
+                            $"{asAttribute.Mapping}.{rangeCriteria.ToPostgresString()}");
+                }
+
+                break;
+            case Operator.StrictlyLeft:
+            case Operator.StrictlyRight:
+            case Operator.NotRightOf:
+            case Operator.NotLeftOf:
+            case Operator.Adjacent:
+                if (filter is { Criteria: IntRange rangeCriterion, Property: not null })
+                {
+                    return new KeyValuePair<string, string>(filter.Property,
+                        $"{asAttribute.Mapping}.{rangeCriterion.ToPostgresString()}");
+                }
+
+                break;
+            case Operator.FTS:
+            case Operator.PHFTS:
+            case Operator.PLFTS:
+            case Operator.WFTS:
+                if (filter is { Criteria: FullTextSearchConfig searchConfig, Property: not null })
+                {
+                    return new KeyValuePair<string, string>(filter.Property,
+                        $"{asAttribute.Mapping}({searchConfig.Config}).{searchConfig.QueryText}");
+                }
+
+                break;
+            default:
+                return new KeyValuePair<string, string>(filter.Property ?? "",
+                    $"{asAttribute.Mapping}.{filter.Criteria}");
+        }
+
+        return new KeyValuePair<string, string>();
+    }
+
+    /// <summary>
+    /// Applies a `not.` negation to an already-prepared filter. A negated logical group is expressed as
+    /// `not.and=(...)` / `not.or=(...)`, with the `not.` prefixing the key; a negated column filter keeps
+    /// the `not.` on the value (`not.eq.foo`).
+    /// </summary>
+    private static KeyValuePair<string, string> NegatePreparedFilter(QueryFilter inner, KeyValuePair<string, string> prepared) =>
+        inner.Op is Operator.And or Operator.Or
+            ? new KeyValuePair<string, string>($"not.{prepared.Key}", prepared.Value)
+            : new KeyValuePair<string, string>(prepared.Key, $"not.{prepared.Value}");
+
+    private static bool IsLogicalGroup(IPostgrestQueryFilter filter) =>
+        filter.Op is Operator.And or Operator.Or ||
+        (filter.Op is Operator.Not && filter.Criteria is QueryFilter { Op: Operator.And or Operator.Or });
+}

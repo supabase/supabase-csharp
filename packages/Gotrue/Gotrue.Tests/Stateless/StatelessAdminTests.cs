@@ -54,10 +54,19 @@ public class StatelessAdminTests : StatelessFixture
     [TestMethod]
     public async Task ListUsers_ShouldMatchOnlyTheFilteredDomain_GivenEmailFilter()
     {
-        var unmatched = (await this.Client.ListUsers(ServiceRoleKey, Options, "@example.com"))!;
-        var matched = (await this.Client.ListUsers(ServiceRoleKey, Options, "@supabase.io"))!;
-        matched.Users.Should().NotBeEmpty();
-        unmatched.Users.Should().BeEmpty();
+        var domain = $"{RandomString(12).ToLowerInvariant()}.test";
+        var session = (await this.Client.SignUp($"{RandomString(12)}@{domain}", Password, Options))!;
+        try
+        {
+            var matched = (await this.Client.ListUsers(ServiceRoleKey, Options, $"@{domain}"))!;
+            var unmatched = (await this.Client.ListUsers(ServiceRoleKey, Options, $"@other-{domain}"))!;
+            matched.Users.Should().ContainSingle().Which.Id.Should().Be(session.User!.Id);
+            unmatched.Users.Should().BeEmpty();
+        }
+        finally
+        {
+            await this.Client.DeleteUser(session.User!.Id!, ServiceRoleKey, Options);
+        }
     }
 
     [TestMethod]

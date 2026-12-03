@@ -1,0 +1,1 @@
+﻿{"topic":"realtime:public:todos","event":"phx_join","payload":{"config":{"broadcast":{"self":false,"ack":false},"postgres_changes":[{"schema":"public","table":"todos","event":"INSERT"}],"postgres_changes_options":{"wait":true,"timeout":5000},"private":false}},"ref":"1","join_ref":"1"}

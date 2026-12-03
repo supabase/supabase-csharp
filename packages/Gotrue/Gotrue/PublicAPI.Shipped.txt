@@ -321,6 +321,8 @@ Supabase.Gotrue.ClientOptions.Proxy.get -> System.Net.IWebProxy?
 Supabase.Gotrue.ClientOptions.Proxy.set -> void
 Supabase.Gotrue.ClientOptions.Retry.get -> Supabase.Core.Http.RetryOptions!
 Supabase.Gotrue.ClientOptions.Retry.set -> void
+Supabase.Gotrue.ClientOptions.TimeProvider.get -> System.TimeProvider!
+Supabase.Gotrue.ClientOptions.TimeProvider.set -> void
 Supabase.Gotrue.ClientOptions.TracePropagation.get -> Supabase.Core.Http.TracePropagation
 Supabase.Gotrue.ClientOptions.TracePropagation.set -> void
 Supabase.Gotrue.ClientOptions.Url.get -> string!
@@ -1377,6 +1379,8 @@ Supabase.Gotrue.StatelessClient.StatelessClientOptions.Proxy.set -> void
 Supabase.Gotrue.StatelessClient.StatelessClientOptions.Retry.get -> Supabase.Core.Http.RetryOptions!
 Supabase.Gotrue.StatelessClient.StatelessClientOptions.Retry.set -> void
 Supabase.Gotrue.StatelessClient.StatelessClientOptions.StatelessClientOptions() -> void
+Supabase.Gotrue.StatelessClient.StatelessClientOptions.TimeProvider.get -> System.TimeProvider!
+Supabase.Gotrue.StatelessClient.StatelessClientOptions.TimeProvider.set -> void
 Supabase.Gotrue.StatelessClient.StatelessClientOptions.TracePropagation.get -> Supabase.Core.Http.TracePropagation
 Supabase.Gotrue.StatelessClient.StatelessClientOptions.TracePropagation.set -> void
 Supabase.Gotrue.StatelessClient.StatelessClientOptions.Url.get -> string!
@@ -1541,7 +1545,7 @@ const Supabase.Gotrue.Constants.AUDIENCE = "" -> string!
 const Supabase.Gotrue.Constants.EXPIRY_MARGIN = 60000 -> int
 const Supabase.Gotrue.Constants.GOTRUE_URL = "http://localhost:9999" -> string!
 const Supabase.Gotrue.Constants.STORAGE_KEY = "supabase.auth.token" -> string!
-const Supabase.Gotrue.GotrueDiagnostics.SourceName = "Supabase.Gotrue" -> string!
+const Supabase.Gotrue.GotrueDiagnostics.SourceName = "supabase.gotrue" -> string!
 override Supabase.Gotrue.Claims.GetClaimsOptions.Equals(object? obj) -> bool
 override Supabase.Gotrue.Claims.GetClaimsOptions.GetHashCode() -> int
 override Supabase.Gotrue.Claims.GetClaimsOptions.ToString() -> string!

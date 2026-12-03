@@ -10,6 +10,7 @@ using BirdMessenger;
 using BirdMessenger.Collections;
 using BirdMessenger.Events;
 using BirdMessenger.Infrastructure;
+using Supabase.Core.ClientIdentification;
 using Supabase.Core.Diagnostics;
 using Supabase.Core.Http;
 using Supabase.Storage.Exceptions;
@@ -28,6 +29,7 @@ internal static class HttpClientProgress
     /// </summary>
     private const int CopyBufferSize = 81920;
 
+
     public static async Task<MemoryStream> DownloadDataAsync(
         this HttpClient client,
         Uri uri,
@@ -38,18 +40,8 @@ internal static class HttpClientProgress
     )
     {
         var destination = new MemoryStream();
-        var message = new HttpRequestMessage(HttpMethod.Get, uri);
-
-        if (headers != null)
-        {
-            foreach (var header in headers)
-            {
-                message.Headers.Add(header.Key, header.Value);
-            }
-        }
-
         using var activity = StorageInstrumentation.StartHttpActivity(HttpMethod.Get, uri, StorageInstrumentation.DirectionDownload);
-        TraceContext.Inject(message.Headers, tracePropagation);
+        var message = BuildDownloadRequest(uri, headers, tracePropagation);
         var startTimestamp = Stopwatch.GetTimestamp();
         int? statusCode = null;
         string? errorType = null;
@@ -69,7 +61,7 @@ internal static class HttpClientProgress
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    var content = await response.Content.ReadAsStringAsync();
+                    var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                     var errorResponse = ErrorResponse.TryParse(content);
                     var resolvedStatus = errorResponse?.StatusCode ?? (int) response.StatusCode;
                     errorType = resolvedStatus.ToString();
@@ -86,11 +78,11 @@ internal static class HttpClientProgress
                 }
 
                 var contentLength = response.Content.Headers.ContentLength;
-                using (var download = await response.Content.ReadAsStreamAsync())
+                using (var download = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
                 {
                     if (progress is null || !contentLength.HasValue)
                     {
-                        await download.CopyToAsync(destination, CopyBufferSize, cancellationToken);
+                        await download.CopyToAsync(destination, CopyBufferSize, cancellationToken).ConfigureAwait(false);
                         return destination;
                     }
 
@@ -103,7 +95,7 @@ internal static class HttpClientProgress
                         CopyBufferSize,
                         progressWrapper,
                         cancellationToken
-                    );
+                    ).ConfigureAwait(false);
                 }
             }
 
@@ -122,6 +114,23 @@ internal static class HttpClientProgress
 
         float GetProgressPercentage(float totalBytes, float currentBytes) =>
             (totalBytes / currentBytes) * 100f;
+    }
+
+    private static HttpRequestMessage BuildDownloadRequest(Uri uri, Dictionary<string, string>? headers, TracePropagation tracePropagation)
+    {
+        var message = new HttpRequestMessage(HttpMethod.Get, uri);
+
+        if (headers != null)
+        {
+            foreach (var header in headers)
+            {
+                message.Headers.Add(header.Key, header.Value);
+            }
+        }
+
+        message.Headers.AddClientInfo(typeof(Client));
+        TraceContext.Inject(message.Headers, tracePropagation);
+        return message;
     }
 
     private static async Task CopyToAsync(
@@ -218,6 +227,7 @@ internal static class HttpClientProgress
 
         var bytes = stream.CanSeek ? stream.Length : (long?) null;
         using var activity = StorageInstrumentation.StartHttpActivity(HttpMethod.Post, uri, StorageInstrumentation.DirectionUpload);
+        request.Headers.AddClientInfo(typeof(Client));
         TraceContext.Inject(request.Headers, tracePropagation);
         var startTimestamp = Stopwatch.GetTimestamp();
         int? statusCode = null;
@@ -231,7 +241,7 @@ internal static class HttpClientProgress
 
             if (!response.IsSuccessStatusCode)
             {
-                var httpContent = await response.Content.ReadAsStringAsync();
+                var httpContent = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                 var errorResponse = ErrorResponse.TryParse(httpContent);
                 var resolvedStatus = errorResponse?.StatusCode ?? (int) response.StatusCode;
                 errorType = resolvedStatus.ToString();
@@ -343,6 +353,7 @@ internal static class HttpClientProgress
         // BirdMessenger, so this is one operation span for the whole transfer rather than a span
         // per underlying request.
         var bytes = fileStream.CanSeek ? fileStream.Length : (long?) null;
+        var traceId = ActivityTraceId.CreateRandom();
         using var activity = StorageInstrumentation.StartHttpActivity(HttpMethod.Post, uri, StorageInstrumentation.DirectionUpload);
         var startTimestamp = Stopwatch.GetTimestamp();
         int? statusCode = null;
@@ -374,7 +385,7 @@ internal static class HttpClientProgress
                     var responseCreate = await client.TusCreateAsync(
                         createOption,
                         cancellationToken
-                    );
+                    ).ConfigureAwait(false);
 
                     if (empty)
                     {
@@ -391,7 +402,7 @@ internal static class HttpClientProgress
                     statusCode = (int) error.OriginHttpResponse.StatusCode;
                     errorType = statusCode.Value.ToString();
                     activity.SetHttpResponseTags(statusCode.Value);
-                    throw await HandleResponseError(error);
+                    throw await HandleResponseError(error).ConfigureAwait(false);
                 }
             }
 
@@ -420,7 +431,7 @@ internal static class HttpClientProgress
                 OnPreSendRequestAsync = AddHeaders,
             };
 
-            var responsePatch = await client.TusPatchAsync(patchOption, cancellationToken);
+            var responsePatch = await client.TusPatchAsync(patchOption, cancellationToken).ConfigureAwait(false);
             if (failure != null && !(failure is TusException { OriginHttpResponse: not null }))
                 ExceptionDispatchInfo.Capture(failure).Throw();
             if (responsePatch.UploadedSize != fileStream.Length)
@@ -433,7 +444,7 @@ internal static class HttpClientProgress
                 return responsePatch.OriginResponseMessage;
 
             errorType = statusCode.Value.ToString();
-            throw await HandleResponseError(responsePatch.OriginResponseMessage);
+            throw await HandleResponseError(responsePatch.OriginResponseMessage).ConfigureAwait(false);
         }
         catch (Exception e) when (!(e is SupabaseStorageException))
         {
@@ -454,7 +465,8 @@ internal static class HttpClientProgress
         {
             foreach (var header in uploadHeaders)
                 preSend.HttpRequestMsg.Headers.Add(header.Key, header.Value);
-            TraceContext.Inject(preSend.HttpRequestMsg.Headers, tracePropagation);
+            preSend.HttpRequestMsg.Headers.AddClientInfo(typeof(Client));
+            TraceContext.Inject(preSend.HttpRequestMsg.Headers, tracePropagation, traceId);
 
             return Task.CompletedTask;
         }
@@ -478,7 +490,7 @@ internal static class HttpClientProgress
         HttpResponseMessage response
     )
     {
-        var httpContent = await response.Content.ReadAsStringAsync();
+        var httpContent = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
         var errorResponse = ErrorResponse.TryParse(httpContent);
         var error = new SupabaseStorageException(errorResponse?.Message ?? httpContent)
         {
@@ -496,7 +508,7 @@ internal static class HttpClientProgress
         TusException response
     )
     {
-        var httpContent = await response.OriginHttpResponse.Content.ReadAsStringAsync();
+        var httpContent = await response.OriginHttpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
         var errorResponse = ErrorResponse.TryParse(httpContent);
         var error = new SupabaseStorageException(httpContent)
         {

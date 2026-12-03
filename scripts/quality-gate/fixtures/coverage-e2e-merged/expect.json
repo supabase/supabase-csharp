@@ -1,0 +1,39 @@
+{
+  "description": "A method covered only by an E2E test is reported in coverage but fails diff coverage.",
+  "mode": "",
+  "needsSupabase": true,
+  "exit": 1,
+  "verdict": "FAIL",
+  "coverageFile": {
+    "coverage-e2e-merged": 50
+  },
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "1b",
+      "status": "PASS"
+    },
+    {
+      "id": "2",
+      "status": "PASS",
+      "detailContains": "2 passed (unit 1 + E2E 1)"
+    },
+    {
+      "id": "2b",
+      "status": "PASS",
+      "detailContains": "50.00% of lines covered by unit tests (1/2) · with E2E: 100.00% (2/2)"
+    },
+    {
+      "id": "2c",
+      "status": "FAIL",
+      "detailContains": "first: Sample/Widget.cs:7: public static int Subtract"
+    },
+    {
+      "id": "5a",
+      "status": "PASS"
+    }
+  ]
+}

@@ -14,6 +14,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
+using Supabase.Core.ClientIdentification;
 using Supabase.Core.Diagnostics;
 using Supabase.Core.Http;
 using Supabase.Gotrue.Exceptions;
@@ -41,7 +42,7 @@ public static class Helpers
         Converters = { new Serialization.ObjectToInferredTypesConverter() },
     };
 
-    private static readonly HttpClient Client = new HttpClient();
+    private static readonly FallbackHttpClient Client = new();
 
     // One client per proxy, freed with it.
     private static readonly ConditionalWeakTable<IWebProxy, HttpClient> ProxyClients = new();
@@ -203,13 +204,14 @@ public static class Helpers
     /// <param name="retry">Retry policy to apply. Defaults to no retries.</param>
     /// <param name="tracePropagation">Whether to add the current trace context to the request. Defaults to enabled.</param>
     /// <param name="logger">Receives the request diagnostics when not null.</param>
+    /// <param name="timeProvider">The clock the retry backoff waits on. Defaults to the system clock.</param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
     internal static async Task<T?> MakeRequestAsync<T>(HttpMethod method, string url, object? data = null, Dictionary<string, string>? headers = null,
-        HttpClient? httpClient = null, RetryOptions? retry = null, TracePropagation tracePropagation = TracePropagation.Enabled, Microsoft.Extensions.Logging.ILogger? logger = null, CancellationToken cancellationToken = default)
+        HttpClient? httpClient = null, RetryOptions? retry = null, TracePropagation tracePropagation = TracePropagation.Enabled, Microsoft.Extensions.Logging.ILogger? logger = null, TimeProvider? timeProvider = null, CancellationToken cancellationToken = default)
         where T : class
     {
-        var baseResponse = await MakeRequestAsync(method, url, data, headers, httpClient, retry, tracePropagation, logger, cancellationToken).ConfigureAwait(false);
+        var baseResponse = await MakeRequestAsync(method, url, data, headers, httpClient, retry, tracePropagation, logger, timeProvider, cancellationToken).ConfigureAwait(false);
         return baseResponse.Content != null ? DeserializeBody<T>(baseResponse) : default;
     }
 
@@ -234,10 +236,11 @@ public static class Helpers
     /// <param name="retry">Retry policy to apply. Defaults to no retries.</param>
     /// <param name="tracePropagation">Whether to add the current trace context to the request. Defaults to enabled.</param>
     /// <param name="logger">Receives the request diagnostics when not null.</param>
+    /// <param name="timeProvider">The clock the retry backoff waits on. Defaults to the system clock.</param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
     internal static async Task<BaseResponse> MakeRequestAsync(HttpMethod method, string url, object? data = null, Dictionary<string, string>? headers = null,
-        HttpClient? httpClient = null, RetryOptions? retry = null, TracePropagation tracePropagation = TracePropagation.Enabled, Microsoft.Extensions.Logging.ILogger? logger = null, CancellationToken cancellationToken = default)
+        HttpClient? httpClient = null, RetryOptions? retry = null, TracePropagation tracePropagation = TracePropagation.Enabled, Microsoft.Extensions.Logging.ILogger? logger = null, TimeProvider? timeProvider = null, CancellationToken cancellationToken = default)
     {
         var uri = BuildUri(url, method, data);
 
@@ -248,12 +251,12 @@ public static class Helpers
 
         try
         {
-            using var response = await RetryExecutor.SendAsync(httpClient ?? Client, () => BuildRequestMessage(method, uri, data, headers),
-                retry ?? new RetryOptions(), tracePropagation, logger, cancellationToken).ConfigureAwait(false);
+            using var response = await RetryExecutor.SendAsync(Client.Or(httpClient), () => BuildRequestMessage(method, uri, data, headers),
+                retry ?? new RetryOptions(), tracePropagation, logger, timeProvider ?? TimeProvider.System, cancellationToken).ConfigureAwait(false);
             statusCode = (int) response.StatusCode;
             activity.SetHttpResponseTags(statusCode.Value);
 
-            var content = await response.Content.ReadAsStringAsync();
+            var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 errorType = statusCode.Value.ToString();
@@ -313,6 +316,7 @@ public static class Helpers
             }
         }
 
+        request.Headers.AddClientInfo(typeof(Client));
         return request;
     }
 }

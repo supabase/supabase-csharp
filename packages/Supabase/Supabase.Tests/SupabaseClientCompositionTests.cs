@@ -365,6 +365,19 @@ public class SupabaseClientCompositionTests
     }
 
     [TestMethod]
+    public void SupabaseClient_ShouldKeepDeveloperAuthorizationOnRealtimeHandshake_GivenAuthorizationInOptions()
+    {
+        var options = new SupabaseOptions
+        {
+            AutoConnectRealtime = false,
+            Headers = { ["Authorization"] = "Bearer developer-token" }
+        };
+        new Supabase.Client("http://localhost", "sb_publishable_abc123", options).Realtime.GetHeaders!()
+            .Should().ContainKey("Authorization").WhoseValue.Should().Be("Bearer developer-token",
+                "an Authorization header the developer set explicitly is still sent");
+    }
+
+    [TestMethod]
     public void SupabaseClient_ShouldStillSendKeyAsBearerOnDatabasePath_GivenNewFormatKeyAndNoSession()
     {
         NewKeyClient("sb_publishable_abc123").Postgrest.GetHeaders!().Should().ContainKey("Authorization")

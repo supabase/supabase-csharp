@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using System.Web;
 using BirdMessenger.Collections;
 using Supabase.Core.Attributes;
+using Supabase.Storage.Common;
 using Supabase.Storage.Exceptions;
 using Supabase.Storage.Extensions;
 using Supabase.Storage.Interfaces;
@@ -155,11 +156,11 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         if (transformOptions is null or { IsEmpty: true })
         {
             var queryParamsString = queryParams.ToString();
-            return $"{this.Url}/object/public/{this.GetFinalPath(path)}?{queryParamsString}";
+            return $"{this.Url}/object/public/{this.EscapeForRequestUrl(path, nameof(path))}?{queryParamsString}";
         }
 
         queryParams.Add(transformOptions.ToQueryCollection());
-        var builder = new UriBuilder($"{this.Url}/render/image/public/{this.GetFinalPath(path)}")
+        var builder = new UriBuilder($"{this.Url}/render/image/public/{this.EscapeForRequestUrl(path, nameof(path))}")
         {
             Query = queryParams.ToString(),
         };
@@ -184,7 +185,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     )
     {
         var body = new Dictionary<string, object?> { { "expiresIn", expiresIn } };
-        var url = $"{this.Url}/object/sign/{this.GetFinalPath(path)}";
+        var url = $"{this.Url}/object/sign/{this.EscapeForRequestUrl(path, nameof(path))}";
 
         if (transformOptions is { IsEmpty: false })
         {
@@ -206,7 +207,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             url,
             body,
             this.Headers
-        );
+        ).ConfigureAwait(false);
 
         if (response == null || string.IsNullOrEmpty(response.SignedUrl))
             throw new SupabaseStorageException(
@@ -244,7 +245,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             $"{this.Url}/object/sign/{this.BucketId}",
             body,
             this.Headers
-        );
+        ).ConfigureAwait(false);
 
         var downloadQueryParams = downloadOptions?.ToQueryCollection().ToString();
         var downloadSeparator = string.IsNullOrEmpty(downloadQueryParams) ? "" : "&";
@@ -288,7 +289,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             $"{this.Url}/object/list/{this.BucketId}",
             body,
             this.Headers
-        );
+        ).ConfigureAwait(false);
 
         return response;
     }
@@ -314,18 +315,31 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="path"></param>
     /// <returns></returns>
     [ImplementedCapability("storage.file_buckets.file_info")]
-    public async Task<FileObjectV2?> Info(string path)
+    public Task<FileObjectV2?> Info(string path) => this.Info(path, CancellationToken.None);
+
+    private async Task<FileObjectV2?> Info(string path, CancellationToken cancellationToken)
     {
         var response = await Helpers.MakeRequestAsync<FileObjectV2>(
             this.requestClient,
             this.Options,
             HttpMethod.Get,
-            $"{this.Url}/object/info/{this.BucketId}/{path}",
+            $"{this.Url}/object/info/{this.EscapeForRequestUrl(path, nameof(path))}",
             null,
-            this.Headers
-        );
+            this.Headers,
+            cancellationToken
+        ).ConfigureAwait(false);
 
         return response;
+    }
+
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.file_info_specific_version")]
+    public Task<FileObjectV2?> GetVersionInfoAsync(string path, string versionId, CancellationToken cancellationToken = default)
+    {
+        if (versionId is null)
+            throw new ArgumentNullException(nameof(versionId));
+        var url = $"{this.Url}/object/info/{this.EscapeForRequestUrl(path, nameof(path))}?versionId={Uri.EscapeDataString(versionId)}";
+        return Helpers.MakeRequestAsync<FileObjectV2>(this.requestClient, this.Options, HttpMethod.Get, url, null, this.Headers, cancellationToken);
     }
 
     /// <summary>
@@ -637,7 +651,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             $"{this.Url}/object/move",
             body,
             this.Headers
-        );
+        ).ConfigureAwait(false);
         return true;
     }
 
@@ -671,7 +685,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             $"{this.Url}/object/copy",
             body,
             this.Headers
-        );
+        ).ConfigureAwait(false);
         return true;
     }
 
@@ -698,10 +712,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         string? cacheNonce = null
     )
     {
-        var url =
-            transformOptions is { IsEmpty: false }
-                ? $"{this.Url}/render/image/authenticated/{this.GetFinalPath(supabasePath)}"
-                : $"{this.Url}/object/{this.GetFinalPath(supabasePath)}";
+        var url = this.DownloadUrl(supabasePath, transformOptions);
         return this.DownloadFile(url, localPath, transformOptions, onProgress, cancellationToken, cacheNonce);
     }
 
@@ -743,7 +754,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         string? cacheNonce = null
     )
     {
-        var url = $"{this.Url}/object/{this.GetFinalPath(supabasePath)}";
+        var url = $"{this.Url}/object/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}";
         return this.DownloadBytes(url, transformOptions, onProgress, cancellationToken, cacheNonce);
     }
 
@@ -759,6 +770,16 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <returns></returns>
     public Task<byte[]> Download(string supabasePath, EventHandler<float>? onProgress = null, CancellationToken cancellationToken = default, string? cacheNonce = null) =>
         this.Download(supabasePath, transformOptions: null, onProgress: onProgress, cancellationToken, cacheNonce);
+
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.download_specific_version")]
+    public Task<byte[]> DownloadVersionAsync(string supabasePath, string versionId, CancellationToken cancellationToken = default)
+    {
+        if (versionId is null)
+            throw new ArgumentNullException(nameof(versionId));
+        var url = $"{this.Url}/object/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}";
+        return this.DownloadBytes(url, cancellationToken: cancellationToken, versionId: versionId);
+    }
 
     /// <summary>
     /// Downloads a public file to the filesystem. This method DOES NOT VERIFY that the file is actually public.
@@ -813,7 +834,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     [ImplementedCapability("storage.file_buckets.remove")]
     public async Task<FileObject?> Remove(string path)
     {
-        var result = await this.Remove([path]);
+        var result = await this.Remove([path]).ConfigureAwait(false);
         return result?.FirstOrDefault();
     }
 
@@ -832,9 +853,21 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             $"{this.Url}/object/{this.BucketId}",
             data,
             this.Headers
-        );
+        ).ConfigureAwait(false);
 
         return response;
+    }
+
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.remove_specific_version")]
+    public async Task<FileObject?> RemoveVersionAsync(string path, string versionId, CancellationToken cancellationToken = default)
+    {
+        if (versionId is null)
+            throw new ArgumentNullException(nameof(versionId));
+        var prefix = new Dictionary<string, string> { { "path", path }, { "versionId", versionId } };
+        var data = new Dictionary<string, object> { { "prefixes", new[] { prefix } } };
+        var removed = await Helpers.MakeRequestAsync<List<FileObject>>(this.requestClient, this.Options, HttpMethod.Delete, $"{this.Url}/object/{this.BucketId}", data, this.Headers, cancellationToken).ConfigureAwait(false);
+        return removed?.FirstOrDefault();
     }
 
     /// <summary>
@@ -845,9 +878,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     [ImplementedCapability("storage.file_buckets.create_signed_upload_url")]
     public async Task<UploadSignedUrl> CreateUploadSignedUrl(string supabasePath)
     {
-        var path = this.GetFinalPath(supabasePath);
-
-        var url = $"{this.Url}/object/upload/sign/{path}";
+        var url = $"{this.Url}/object/upload/sign/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}";
         var response = await Helpers.MakeRequestAsync<CreatedUploadSignedUrlResponse>(
             this.requestClient,
             this.Options,
@@ -855,7 +886,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             url,
             null,
             this.Headers
-        );
+        ).ConfigureAwait(false);
 
         if (
             response == null
@@ -881,8 +912,24 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         CancellationToken cancellationToken = default
     )
     {
-        var url = options.ToPurgeUrl($"{this.Url}/cdn/{Helpers.EncodePath(this.GetFinalPath(path))}");
+        var url = options.ToPurgeUrl($"{this.Url}/cdn/{this.EscapeForRequestUrl(path, nameof(path))}");
         return Helpers.MakeRequestAsync<GenericResponse>(this.requestClient, this.Options, HttpMethod.Delete, url, null, this.Headers, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.file_exists")]
+    public async Task<bool> ExistsAsync(string path, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await this.Info(path, cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (SupabaseStorageException ex) when (
+            ex.Code == "NoSuchKey" || ((int?) ex.Response?.StatusCode == 404 && ex.Code == null))
+        {
+            return false;
+        }
     }
 
     private async Task<string> UploadOrUpdate(
@@ -893,7 +940,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         CancellationToken cancellationToken = default
     )
     {
-        var uri = new Uri($"{this.Url}/object/{this.GetFinalPath(supabasePath)}");
+        var uri = new Uri($"{this.Url}/object/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}");
 
         var headers = new Header();
         headers.Add(await Helpers.AuthorizeAsync(this.Options, this.StorageHeader.Get(), cancellationToken).ConfigureAwait(false));
@@ -940,13 +987,14 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             ["bucketName"] = this.BucketId,
             ["objectName"] = fileName,
             ["contentType"] = options.ContentType,
+            ["cacheControl"] = options.CacheControl,
         };
 
         if (options.Upsert)
             headers.Add("x-upsert", options.Upsert.ToString().ToLower());
 
         if (options.Metadata != null)
-            headers.Add("x-metadata", ParseMetadata(options.Metadata));
+            metadata["metadata"] = JsonSerializer.Serialize(options.Metadata, Helpers.SerializerOptions);
 
         options.Headers?.ToList().ForEach(x => headers.Add(x.Key, x.Value));
 
@@ -988,6 +1036,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             ["bucketName"] = this.BucketId,
             ["objectName"] = fileName,
             ["contentType"] = options.ContentType,
+            ["cacheControl"] = options.CacheControl,
         };
 
         if (options.Upsert)
@@ -1033,7 +1082,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         CancellationToken cancellationToken = default
     )
     {
-        var uri = new Uri($"{this.Url}/object/{this.GetFinalPath(supabasePath)}");
+        var uri = new Uri($"{this.Url}/object/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}");
 
         var headers = new Header();
         headers.Add(await Helpers.AuthorizeAsync(this.Options, this.StorageHeader.Get(), cancellationToken).ConfigureAwait(false));
@@ -1070,23 +1119,13 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         string? cacheNonce = null
     )
     {
-        var query = HttpUtility.ParseQueryString(string.Empty);
-        var builder = new UriBuilder(url);
         var progress = new Progress<float>();
-
-        if (transformOptions is { IsEmpty: false })
-            query.Add(transformOptions.ToQueryCollection());
-
-        if (cacheNonce != null)
-            query.Add("cacheNonce", cacheNonce);
-
-        builder.Query = query.ToString();
 
         if (onProgress != null)
             progress.ProgressChanged += onProgress;
 
         var stream = await this.downloadClient.DownloadDataAsync(
-            builder.Uri,
+            DownloadUri(url, transformOptions, cacheNonce),
             await Helpers.AuthorizeAsync(this.Options, this.Headers, cancellationToken).ConfigureAwait(false),
             progress,
             cancellationToken,
@@ -1095,7 +1134,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
 
         using var fileStream = new FileStream(
             localPath,
-            FileMode.OpenOrCreate,
+            FileMode.Create,
             FileAccess.Write
         );
 
@@ -1109,26 +1148,17 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         TransformOptions? transformOptions = null,
         EventHandler<float>? onProgress = null,
         CancellationToken cancellationToken = default,
-        string? cacheNonce = null
+        string? cacheNonce = null,
+        string? versionId = null
     )
     {
-        var query = HttpUtility.ParseQueryString(string.Empty);
-        var builder = new UriBuilder(url);
         var progress = new Progress<float>();
-
-        if (transformOptions is { IsEmpty: false })
-            query.Add(transformOptions.ToQueryCollection());
-
-        if (cacheNonce != null)
-            query.Add("cacheNonce", cacheNonce);
-
-        builder.Query = query.ToString();
 
         if (onProgress != null)
             progress.ProgressChanged += onProgress;
 
         var stream = await this.downloadClient.DownloadDataAsync(
-            builder.Uri,
+            DownloadUri(url, transformOptions, cacheNonce, versionId),
             await Helpers.AuthorizeAsync(this.Options, this.Headers, cancellationToken).ConfigureAwait(false),
             progress,
             cancellationToken,
@@ -1138,6 +1168,31 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return stream.ToArray();
     }
 
+    private string DownloadUrl(string supabasePath, TransformOptions? transformOptions) =>
+        transformOptions is { IsEmpty: false }
+            ? $"{this.Url}/render/image/authenticated/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}"
+            : $"{this.Url}/object/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}";
+
+    private static Uri DownloadUri(string url, TransformOptions? transformOptions, string? cacheNonce = null, string? versionId = null)
+    {
+        var query = HttpUtility.ParseQueryString(string.Empty);
+        var builder = new UriBuilder(url);
+
+        if (transformOptions is { IsEmpty: false })
+            query.Add(transformOptions.ToQueryCollection());
+
+        if (cacheNonce != null)
+            query.Add("cacheNonce", cacheNonce);
+
+        if (versionId != null)
+            query.Add("versionId", versionId);
+
+        builder.Query = query.ToString();
+        return builder.Uri;
+    }
+
     private string GetFinalPath(string path) => $"{this.BucketId}/{path}";
+
+    private string EscapeForRequestUrl(string key, string paramName) => PathSegment.EscapeObjectPath(this.GetFinalPath(key), paramName);
 }
 

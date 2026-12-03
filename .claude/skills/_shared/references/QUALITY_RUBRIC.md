@@ -19,31 +19,31 @@ Done when:
 5. **Error model of v8** — operation failures throw the package's typed exception (`GotrueException`, `SupabaseStorageException`, `PostgrestException`, `FunctionsException`, `RealtimeException`) carrying the right reason/hint. No `Result` type on new surface until v9: two error contracts side by side would confuse callers (CONVENTIONS §9).
 6. **Async idiom** — new public I/O uses the `Async` suffix and takes a `CancellationToken` that is honored through the whole call path.
 7. **Declarative, comment-free** — orchestration reads as named intent, mechanics pushed into named private helpers (CONVENTIONS §5.5). No explanatory comments in code: a method that needs one is extracted and renamed.
-8. **Annotated** — the entry point carries `[ImplementedCapability("<key>")]` (or `[PartialCapability("<key>", "<what is missing>")]`). `sdk-compliance.yaml` is generated from these after merge and is never hand-edited.
+8. **Annotated** — the entry point carries `[ImplementedCapability("<key>")]` (or `[PartialCapability("<key>", "<what is missing>")]`). `sdk-compliance.yaml` is generated from these after merge and is never hand-edited. A capability that is browser-only or otherwise not applicable carries `[NotApplicableCapability(key, reason)]` on the public member a .NET caller uses instead (`session_url_detection` goes on `GetSessionFromUrl(Uri)`), never at assembly level and never as a generator exemption.
 9. **Additive** (§5). If parity truly needs a break, the additive version ships and the break is logged for v9.
 10. Intentional deviations from the reference are listed in the PR description.
 
-## 2. Test strategy — the double loop
+## 2. Test strategy
 
-**Double-loop TDD.** An E2E test against real infrastructure is too broad to pin logic; contract/unit tests against WireMock exercise nothing real. Both, together.
+An E2E test against a real Supabase is too broad to pin logic; unit and contract tests against WireMock exercise nothing real. Write both.
 
-- **Outer loop — E2E / acceptance** against the Supabase CLI stack (`supabase/config.toml` at the repo root). A feature starts with a failing E2E that proves the real behavior. It defines "done" from the outside.
-- **Inner loop — contract + unit, hermetic.** Contract tests (WireMock) pin the HTTP interaction; unit tests pin pure logic; wire-shape approval tests (Verify) pin the exact request bytes. No live services.
+- **E2E tests** run against a local Supabase (`supabase/config.toml` at the repository root). A feature starts with a failing E2E test that proves the real behavior.
+- **Unit and contract tests** run without any live service. Contract tests (WireMock) pin the HTTP interaction; unit tests pin pure logic; approval tests (Verify) pin the exact request bytes.
 
 | Tier | Marker | Against | Runs |
 |---|---|---|---|
-| **E2E / Acceptance** | `[TestCategory("E2E")]` | Supabase CLI stack | Locally with `supabase start`; on every PR in CI. Excluded from mutation. |
+| **E2E** | `[TestCategory("E2E")]` | Local Supabase | Locally with `supabase start`; on every PR in CI. Excluded from mutation. |
 | **Contract** | `[TestCategory("Contract")]` | The package's WireMock server (e.g. `MockGotrueServer`) | Every build. |
 | **Unit** | `[TestCategory("Unit")]` | Pure, no I/O | Every build. |
 
-- **E2E are the highest-value tests and must be deterministic.** Flakiness is a design defect, never masked with retries or quarantine. Every test isolates its own state (unique names/emails) and tears it down, so runs are independent and can share one stack concurrently.
+- **E2E are the highest-value tests and must be deterministic.** Flakiness is a design defect, never masked with retries or quarantine. Every test isolates its own state (unique names/emails) and tears it down, so runs are independent and can share one local Supabase.
 - **Every test class carries exactly one tier** — `Unit` included. `TestConventions` enforces this and the naming pattern at build time.
 - A package that owns no wire contract (the `Supabase` umbrella) legitimately has no Contract tier.
 
 ## 3. Test requirements (non-negotiable)
 
-- **Written first**, driven from a failing outer E2E down into the inner loop.
-- **Every new or changed production line is covered by the inner loop, and no mutant survives on it.** This is the contributor's bar, stricter than what the gate mechanizes (the gate ratchets package-level coverage and blocks new mutation survivors on changed lines). Exclusions are per-line `[ExcludeFromCodeCoverage]` with a reason visible in review — never a lowered bar.
+- **Written first**, starting from a failing E2E test, then unit and contract tests.
+- **Every new or changed production line is covered by unit tests, and no mutant survives on it.** The gate's diff coverage stage blocks an uncovered line; the mutation workflow reports survivors. Code not worth testing gets `[ExcludeFromCodeCoverage]`, visible in review, never a lower bar.
 - **Test behavior, not implementation.** Assert outcomes and side effects observed **through the public surface** — never internals, private state, or call counts that encode *how* it works.
 - **Honor the design feedback.** A test that is hard to write, or needs to reach into internals, signals an awkward API: fix the design, never expose the internal.
 - **No test-only code in production.** No setter, constructor parameter, or member that exists only so a test can reach it. The seam is a `protected virtual` overridden by a double in the test project.
@@ -51,35 +51,37 @@ Done when:
 - **Style & naming (CONVENTIONS §5.6):** `Sut_ShouldConsequence_GivenScenario`, FluentAssertions, fluent and inline, NSubstitute for collaborators, no hand-written fakes, no magic numbers in assertions.
 - **The whole suite is green** at the end — not just the new tests.
 
-## 4. Enforcement — the quality gate
+## 4. The quality gate
 
-`scripts/quality-gate/gate.sh` is the single "is it done" program. Contributors, agents and CI run the same command; its README is the authoritative stage list. Stages are **blocking** (fail the PR) or **signal** (surfaced for the maintainer, never failing).
+`scripts/quality-gate/gate.sh` decides whether a change is done; `scripts/quality-gate/README.md` lists its stages. Contributors, agents and CI run the same script.
 
-| Stage | Kind | What it enforces |
-|---|---|---|
-| Build + analyzers | **Block** | `dotnet build --no-incremental`; warning count per package may not exceed its committed baseline. Analyzers: .NET (`AnalysisLevel` latest) + PublicApiAnalyzers, configured by `.editorconfig` / `.globalconfig`. |
-| Format + naming | **Block** (signal on PR CI) | `dotnet format --verify-no-changes` on changed files. PR CI bypasses it because master is auto-formatted after merge; an agent's change must be format-clean anyway. |
-| Tests | **Block** | Unit + Contract + E2E in one unfiltered run when the stack is reachable; inner loop only with `--fast`. Zero tests executed is a failure. |
-| Line-coverage baseline | **Block** | Per-package `coverage.hermeticLine`, up-only, ~1% jitter band, no ceiling. |
-| Public API declared | **Block** | `PublicAPI.Shipped.txt` / `PublicAPI.Unshipped.txt` match the compiled surface. |
-| Mutation (new survivors) | **Block** (own workflow) | `mutation.yml` runs Stryker `--since:origin/master` on changed packages on every PR; `gate.sh --mutation` fails on any survivor on a changed line. Stryker runs hermetic tests only (`TestCategory!=E2E`). |
-| Public-API diff | Signal | Added/removed members. A removal is a break needing maintainer sign-off. |
-| Vulnerable dependencies | Signal | A vulnerability may have no fixed version; bump when one exists, track when none does. |
+- A stage that couldn't run is never a pass: the verdict is INCOMPLETE.
+- A change can't add warnings. A change that removes warnings lowers its package's baseline with `--overwrite-baseline`.
+- Every changed production line is covered by unit tests.
+- `TreatWarningsAsErrors` is on for `Core` and `CapabilityMatrix`; other packages switch once they reach zero warnings. New code adds no warning.
+- Capability annotations are validated against the capability matrix on every PR.
 
-- **Baselines are ratchets.** Warnings only go down, coverage only up. They are written only by the post-merge master run (`--overwrite-baseline`); PR and local runs are read-only.
-- **A check that could not run is never a pass.** SKIP makes the verdict INCOMPLETE.
-- **`TreatWarningsAsErrors`** is on for `Core` (and `CapabilityMatrix`); other packages flip once they reach zero warnings. New code introduces zero new warnings either way.
-- **The capability annotations are validated** against the canonical matrix on every PR (`build-and-test.yml` → `capability-matrix` job): a mistyped key fails.
+**Settled gate decisions** (don't re-propose):
+- Mutation is reported, not required: some mutants are hard to kill or fine to leave alive.
+- A codeowner approves their own PR; repository permissions are handled on the repository side. No required code-owner review and no gate-tampering protections.
+- CI runs the latest Supabase CLI and the latest `dotnet-stryker` on purpose: it hits what customers hit first. No pinning.
+- The target is zero warnings everywhere with `TreatWarningsAsErrors`, so a "no new warnings on changed lines" check isn't wanted.
+- Trim analysis reports the packages' trim warnings and never blocks.
+- A package's line coverage isn't kept in a committed baseline: that meant a PR after every merge. CI compares it with the coverage master saved for the PR's base commit, and fails a drop of more than 0.5 point.
+- A merge queue is acceptable once the gate is fast; it was avoided because re-syncing around an 8-minute gate was costly.
 
-**Reading the mutation score.** Kill what is reachable through the public surface. Don't chase the number by casting to concrete types or asserting internals. A survivor on code that a later step overwrites is dead code: delete it. A survivor that only an E2E test can kill is a design smell: reclaim it with a hermetic seam where the logic can be owned in-process.
+**Reading the mutation score.** Kill what is reachable through the public surface. Don't chase the number by casting to concrete types or asserting internals. A survivor on code that a later step overwrites is dead code: delete it. A survivor that only an E2E test can kill is a design smell: move the logic behind a seam a unit test can reach.
 
 **Property-based testing (FsCheck)** where it earns its place: pure logic, invariants, serialization round-trips. Not a substitute for example-based tests.
 
 ## 5. Breaking-change gate (non-negotiable)
 
 - The public API diff is **additive** in v8: no changed signatures, defaults, serialized shapes, or error contracts on existing members without maintainer sign-off.
-- Retiring surface uses `[Obsolete("… Favor <new> instead.")]` + a `MIGRATION_v9.md` entry.
+- Retiring surface uses `[Obsolete("… Favor <new> instead.")]` and an entry under `docs/migrations/`.
 - When unsure, state the affected consumer population and failure mode in the PR and default to the opt-in version.
+- **A migration entry needs a workaround to document.** It is warranted when the compiler error doesn't say what to do (a rename), or when behavior changes with no compile error. It is not warranted for purely additive changes, including a new optional trailing parameter, for interface member additions, or for bug fixes and new capabilities, which belong in `CHANGELOG.md`.
+- **Entries only in `PublicAPI.Unshipped.txt` can change freely.** Moving or renaming a type no release contains breaks nobody. The gate's public API diff reports them as REMOVED because it can't tell unshipped from shipped: check `git tag --contains <commit>` for the introducing commit, say in the PR that the removals are unshipped, and add no `[Obsolete]` or migration entry.
+- After `dotnet format analyzers --diagnostics RS0016 RS0017` on a change that touches an existing record, diff `PublicAPI.Unshipped.txt`: the fixer can delete the record's synthesized `Equals`, `GetHashCode`, `operator ==` and `<Clone>$` lines.
 
 ## 6. Code quality (non-negotiable)
 
@@ -99,8 +101,9 @@ Done when:
 
 ## 8. Before opening the PR
 
+- [ ] Package built with zero warnings and its whole test suite, E2E included, run locally before the push.
 - [ ] Full gate PASS locally, or `--fast` PARTIAL locally with the full gate green in CI.
-- [ ] Every changed production line covered by the inner loop; zero surviving mutants on changed lines.
+- [ ] Every changed production line covered by unit tests; no surviving mutant on changed lines.
 - [ ] Wire-shape approval snapshots reviewed — every payload diff is intended.
 - [ ] Tests assert behavior through the public surface; testability friction fixed in the design.
 - [ ] New code laid out by use case: each type in the folder of the use case that uses it, only shared types in the product's `Common/`, tests mirroring the tree (CONVENTIONS §2).
@@ -110,3 +113,4 @@ Done when:
 - [ ] Capability annotation present, key exact.
 - [ ] Parity deviations and new public surface listed in the PR description.
 - [ ] Commits follow `type(scope): description`. The scope names the affected product (`auth`, `storage`, `postgrest`, `realtime`, `functions`, `core`, `supabase`); omit it for cross-cutting changes; `!` before the colon marks a break.
+- [ ] The commit type matches what release-please does with it: only `feat`, `fix`, `perf` and `!` are releasable, and `perf` opens a patch release. CI and workflow changes are `ci(...)`, gate scripts are `ci(quality-gate)`, test-only changes are `tests(...)`, tooling is `chore`. Reserve `perf` for runtime speedups of the shipped library. To repair a merged PR, put `BEGIN_COMMIT_OVERRIDE ... END_COMMIT_OVERRIDE` in its body and let release-please rerun on the next master push; never `workflow_dispatch` `release.yml`, whose publish job runs on any dispatch.

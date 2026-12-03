@@ -1,0 +1,14 @@
+{
+  "description": "An E2E test that calls Assert.Inconclusive fails the E2E row.",
+  "mode": "--e2e",
+  "needsSupabase": true,
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "7",
+      "status": "FAIL",
+      "detailContains": "first: Roundtrip_ShouldSucceed"
+    }
+  ]
+}

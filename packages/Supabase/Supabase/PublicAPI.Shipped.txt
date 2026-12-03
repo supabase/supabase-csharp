@@ -88,6 +88,8 @@ Supabase.SupabaseOptions.StorageUrlFormat.set -> void
 Supabase.SupabaseOptions.SupabaseOptions() -> void
 Supabase.SupabaseOptions.ThirdPartyAccessToken.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<string?>!>?
 Supabase.SupabaseOptions.ThirdPartyAccessToken.set -> void
+Supabase.SupabaseOptions.TimeProvider.get -> System.TimeProvider!
+Supabase.SupabaseOptions.TimeProvider.set -> void
 Supabase.SupabaseOptions.TracePropagation.get -> Supabase.Core.Http.TracePropagation
 Supabase.SupabaseOptions.TracePropagation.set -> void
 Supabase.SupabaseOptions.WebSocketFactory.get -> Supabase.Realtime.Sockets.IWebSocketFactory?

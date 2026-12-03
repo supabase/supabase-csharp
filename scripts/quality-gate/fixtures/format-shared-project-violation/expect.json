@@ -1,0 +1,21 @@
+{
+  "description": "A format violation in a shared project that is neither a package nor a test project fails the format stage.",
+  "mode": "--fast",
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "1b",
+      "status": "FAIL",
+      "detailContains": "1 changed file(s) with violations"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    }
+  ]
+}

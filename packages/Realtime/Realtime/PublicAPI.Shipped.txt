@@ -23,6 +23,9 @@ Supabase.Realtime.Broadcast.BroadcastOptions.ReplayOptions.Limit.set -> void
 Supabase.Realtime.Broadcast.BroadcastOptions.ReplayOptions.ReplayOptions() -> void
 Supabase.Realtime.Broadcast.BroadcastOptions.ReplayOptions.Since.get -> long
 Supabase.Realtime.Broadcast.BroadcastOptions.ReplayOptions.Since.set -> void
+Supabase.Realtime.Broadcast.BroadcastPersistence
+Supabase.Realtime.Broadcast.BroadcastPersistence.<Clone>$() -> Supabase.Realtime.Broadcast.BroadcastPersistence!
+Supabase.Realtime.Broadcast.BroadcastPersistence.Equals(Supabase.Realtime.Broadcast.BroadcastPersistence? other) -> bool
 Supabase.Realtime.Channel.ChannelOptions
 Supabase.Realtime.Channel.ChannelOptions.ChannelOptions(Supabase.Realtime.ClientOptions! clientOptions, System.Func<string?>! retrieveAccessToken, System.Text.Json.JsonSerializerOptions! serializerSettings) -> void
 Supabase.Realtime.Channel.ChannelOptions.ClientOptions.get -> Supabase.Realtime.ClientOptions!
@@ -98,10 +101,14 @@ Supabase.Realtime.ClientOptions.PostgrestClient.get -> Supabase.Postgrest.Interf
 Supabase.Realtime.ClientOptions.PostgrestClient.set -> void
 Supabase.Realtime.ClientOptions.ProbeTimeout.get -> System.TimeSpan
 Supabase.Realtime.ClientOptions.ProbeTimeout.set -> void
+Supabase.Realtime.ClientOptions.ProtocolVersion.get -> Supabase.Realtime.ProtocolVersion
+Supabase.Realtime.ClientOptions.ProtocolVersion.set -> void
 Supabase.Realtime.ClientOptions.ReconnectAfterInterval.get -> System.Func<int, System.TimeSpan>!
 Supabase.Realtime.ClientOptions.ReconnectAfterInterval.set -> void
 Supabase.Realtime.ClientOptions.RetrieveAccessToken.get -> System.Func<System.Threading.Tasks.Task<string?>!>?
 Supabase.Realtime.ClientOptions.RetrieveAccessToken.set -> void
+Supabase.Realtime.ClientOptions.TimeProvider.get -> System.TimeProvider!
+Supabase.Realtime.ClientOptions.TimeProvider.set -> void
 Supabase.Realtime.ClientOptions.Timeout.get -> System.TimeSpan
 Supabase.Realtime.ClientOptions.Timeout.set -> void
 Supabase.Realtime.ClientOptions.Transport.get -> string!
@@ -158,6 +165,9 @@ Supabase.Realtime.Exceptions.FailureHint.Reason.ChannelJoinFailure = 3 -> Supaba
 Supabase.Realtime.Exceptions.FailureHint.Reason.ChannelNotOpen = 2 -> Supabase.Realtime.Exceptions.FailureHint.Reason
 Supabase.Realtime.Exceptions.FailureHint.Reason.ConnectionLost = 5 -> Supabase.Realtime.Exceptions.FailureHint.Reason
 Supabase.Realtime.Exceptions.FailureHint.Reason.ConnectionStale = 6 -> Supabase.Realtime.Exceptions.FailureHint.Reason
+Supabase.Realtime.Exceptions.FailureHint.Reason.PersistenceFailed = 9 -> Supabase.Realtime.Exceptions.FailureHint.Reason
+Supabase.Realtime.Exceptions.FailureHint.Reason.PersistenceInvalidTtl = 10 -> Supabase.Realtime.Exceptions.FailureHint.Reason
+Supabase.Realtime.Exceptions.FailureHint.Reason.PersistenceUnauthorized = 8 -> Supabase.Realtime.Exceptions.FailureHint.Reason
 Supabase.Realtime.Exceptions.FailureHint.Reason.PushTimeout = 1 -> Supabase.Realtime.Exceptions.FailureHint.Reason
 Supabase.Realtime.Exceptions.FailureHint.Reason.SocketError = 4 -> Supabase.Realtime.Exceptions.FailureHint.Reason
 Supabase.Realtime.Exceptions.FailureHint.Reason.StateInvalid = 7 -> Supabase.Realtime.Exceptions.FailureHint.Reason
@@ -173,6 +183,8 @@ Supabase.Realtime.Interfaces.IRealtimeBroadcast.BroadcastEventHandler
 Supabase.Realtime.Interfaces.IRealtimeBroadcast.ClearBroadcastEventHandlers() -> void
 Supabase.Realtime.Interfaces.IRealtimeBroadcast.RemoveBroadcastEventHandler(Supabase.Realtime.Interfaces.IRealtimeBroadcast.BroadcastEventHandler! broadcastEventHandler) -> void
 Supabase.Realtime.Interfaces.IRealtimeBroadcast.Send(string? broadcastEventName, object! payload, int timeoutMs = 10000) -> System.Threading.Tasks.Task<bool>!
+Supabase.Realtime.Interfaces.IRealtimeBroadcast.SendBinary(string! broadcastEventName, byte[]! payload, int timeoutMs = 10000) -> System.Threading.Tasks.Task!
+Supabase.Realtime.Interfaces.IRealtimeBroadcast.SendPersistedAsync(string! eventName, object! payload, Supabase.Realtime.Broadcast.BroadcastPersistence! persistence, int timeoutMs = 10000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Supabase.Realtime.Interfaces.IRealtimeChannel
 Supabase.Realtime.Interfaces.IRealtimeChannel.AddErrorHandler(Supabase.Realtime.Interfaces.IRealtimeChannel.ErrorEventHandler! handler) -> void
 Supabase.Realtime.Interfaces.IRealtimeChannel.AddMessageReceivedHandler(Supabase.Realtime.Interfaces.IRealtimeChannel.MessageReceivedHandler! messageReceivedHandler) -> void
@@ -187,6 +199,7 @@ Supabase.Realtime.Interfaces.IRealtimeChannel.ClearStateChangedHandlers() -> voi
 Supabase.Realtime.Interfaces.IRealtimeChannel.ErrorEventHandler
 Supabase.Realtime.Interfaces.IRealtimeChannel.HasJoinedOnce.get -> bool
 Supabase.Realtime.Interfaces.IRealtimeChannel.HttpSendAsync(string! eventName, object! payload, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Supabase.Realtime.Interfaces.IRealtimeChannel.HttpSendPersistedAsync(string! eventName, object! payload, Supabase.Realtime.Broadcast.BroadcastPersistence! persistence, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Supabase.Realtime.Interfaces.IRealtimeChannel.IsClosed.get -> bool
 Supabase.Realtime.Interfaces.IRealtimeChannel.IsErrored.get -> bool
 Supabase.Realtime.Interfaces.IRealtimeChannel.IsJoined.get -> bool
@@ -216,6 +229,8 @@ Supabase.Realtime.Interfaces.IRealtimeChannel.StateChangedHandler
 Supabase.Realtime.Interfaces.IRealtimeChannel.Subscribe(int timeoutMs = 10000) -> System.Threading.Tasks.Task<Supabase.Realtime.Interfaces.IRealtimeChannel!>!
 Supabase.Realtime.Interfaces.IRealtimeChannel.Topic.get -> string!
 Supabase.Realtime.Interfaces.IRealtimeChannel.Unsubscribe() -> Supabase.Realtime.Interfaces.IRealtimeChannel!
+Supabase.Realtime.Interfaces.IRealtimeChannel.WaitForPostgresChanges() -> void
+Supabase.Realtime.Interfaces.IRealtimeChannel.WaitForPostgresChanges(System.TimeSpan timeout) -> void
 Supabase.Realtime.Interfaces.IRealtimeClient<TSocket, TChannel>
 Supabase.Realtime.Interfaces.IRealtimeClient<TSocket, TChannel>.AddDebugHandler(Supabase.Realtime.Interfaces.IRealtimeDebugger.DebugEventHandler! handler) -> void
 Supabase.Realtime.Interfaces.IRealtimeClient<TSocket, TChannel>.AddHeartbeatHandler(Supabase.Realtime.Interfaces.IRealtimeClient<TSocket, TChannel>.HeartbeatEventHandler! handler) -> void
@@ -311,6 +326,7 @@ Supabase.Realtime.Interfaces.IRealtimeSocketResponse._event.get -> string?
 Supabase.Realtime.Interfaces.IRealtimeSocketResponse._event.set -> void
 Supabase.Realtime.Models.BaseBroadcast
 Supabase.Realtime.Models.BaseBroadcast.BaseBroadcast() -> void
+Supabase.Realtime.Models.BaseBroadcast.BinaryPayload.get -> byte[]?
 Supabase.Realtime.Models.BaseBroadcast.Event.get -> string?
 Supabase.Realtime.Models.BaseBroadcast.Event.set -> void
 Supabase.Realtime.Models.BaseBroadcast.Meta.get -> Supabase.Realtime.Models.BroadcastMeta?
@@ -404,6 +420,9 @@ Supabase.Realtime.Presence.Responses.PresenceStatePayload<TPresence>.PresenceSta
 Supabase.Realtime.Presence.Responses.PresenceStateSocketResponse<TPresence>
 Supabase.Realtime.Presence.Responses.PresenceStateSocketResponse<TPresence>.PresenceStateSocketResponse() -> void
 Supabase.Realtime.Presence.Responses.PresenceStateSocketResponse<TPresence>.PresenceStateSocketResponse(System.Text.Json.JsonSerializerOptions! serializerSettings) -> void
+Supabase.Realtime.ProtocolVersion
+Supabase.Realtime.ProtocolVersion.V1 = 0 -> Supabase.Realtime.ProtocolVersion
+Supabase.Realtime.ProtocolVersion.V2 = 1 -> Supabase.Realtime.ProtocolVersion
 Supabase.Realtime.RealtimeBroadcast<TBroadcastModel>
 Supabase.Realtime.RealtimeBroadcast<TBroadcastModel>.AddBroadcastEventHandler(Supabase.Realtime.Interfaces.IRealtimeBroadcast.BroadcastEventHandler! broadcastEventHandler) -> void
 Supabase.Realtime.RealtimeBroadcast<TBroadcastModel>.ClearBroadcastEventHandlers() -> void
@@ -411,6 +430,8 @@ Supabase.Realtime.RealtimeBroadcast<TBroadcastModel>.Current() -> TBroadcastMode
 Supabase.Realtime.RealtimeBroadcast<TBroadcastModel>.RealtimeBroadcast(Supabase.Realtime.RealtimeChannel! channel, Supabase.Realtime.Broadcast.BroadcastOptions! options, System.Text.Json.JsonSerializerOptions! serializerSettings) -> void
 Supabase.Realtime.RealtimeBroadcast<TBroadcastModel>.RemoveBroadcastEventHandler(Supabase.Realtime.Interfaces.IRealtimeBroadcast.BroadcastEventHandler! broadcastEventHandler) -> void
 Supabase.Realtime.RealtimeBroadcast<TBroadcastModel>.Send(string? broadcastEventName, object! payload, int timeoutMs = 10000) -> System.Threading.Tasks.Task<bool>!
+Supabase.Realtime.RealtimeBroadcast<TBroadcastModel>.SendBinary(string! broadcastEventName, byte[]! payload, int timeoutMs = 10000) -> System.Threading.Tasks.Task!
+Supabase.Realtime.RealtimeBroadcast<TBroadcastModel>.SendPersistedAsync(string! eventName, object! payload, Supabase.Realtime.Broadcast.BroadcastPersistence! persistence, int timeoutMs = 10000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Supabase.Realtime.RealtimeBroadcast<TBroadcastModel>.TriggerReceived(Supabase.Realtime.Socket.SocketResponse! response) -> void
 Supabase.Realtime.RealtimeChannel
 Supabase.Realtime.RealtimeChannel.AddErrorHandler(Supabase.Realtime.Interfaces.IRealtimeChannel.ErrorEventHandler! handler) -> void
@@ -426,6 +447,7 @@ Supabase.Realtime.RealtimeChannel.ClearPostgresChangeHandlers() -> void
 Supabase.Realtime.RealtimeChannel.ClearStateChangedHandlers() -> void
 Supabase.Realtime.RealtimeChannel.HasJoinedOnce.get -> bool
 Supabase.Realtime.RealtimeChannel.HttpSendAsync(string! eventName, object! payload, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Supabase.Realtime.RealtimeChannel.HttpSendPersistedAsync(string! eventName, object! payload, Supabase.Realtime.Broadcast.BroadcastPersistence! persistence, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Supabase.Realtime.RealtimeChannel.IsClosed.get -> bool
 Supabase.Realtime.RealtimeChannel.IsErrored.get -> bool
 Supabase.Realtime.RealtimeChannel.IsJoined.get -> bool
@@ -455,6 +477,8 @@ Supabase.Realtime.RealtimeChannel.State.get -> Supabase.Realtime.Constants.Chann
 Supabase.Realtime.RealtimeChannel.Subscribe(int timeoutMs = 10000) -> System.Threading.Tasks.Task<Supabase.Realtime.Interfaces.IRealtimeChannel!>!
 Supabase.Realtime.RealtimeChannel.Topic.get -> string!
 Supabase.Realtime.RealtimeChannel.Unsubscribe() -> Supabase.Realtime.Interfaces.IRealtimeChannel!
+Supabase.Realtime.RealtimeChannel.WaitForPostgresChanges() -> void
+Supabase.Realtime.RealtimeChannel.WaitForPostgresChanges(System.TimeSpan timeout) -> void
 Supabase.Realtime.RealtimePresence<TPresenceModel>
 Supabase.Realtime.RealtimePresence<TPresenceModel>.AddJoinHandler(System.Action<Supabase.Realtime.Presence.PresenceJoin<TPresenceModel!>!>! handler) -> void
 Supabase.Realtime.RealtimePresence<TPresenceModel>.AddLeaveHandler(System.Action<Supabase.Realtime.Presence.PresenceLeave<TPresenceModel!>!>! handler) -> void
@@ -606,6 +630,9 @@ const Supabase.Realtime.Constants.DefaultTimeout = 10000 -> int
 const Supabase.Realtime.Constants.PhoenixStatusError = "error" -> string!
 const Supabase.Realtime.Constants.PhoenixStatusOk = "ok" -> string!
 const Supabase.Realtime.Constants.TransportWebsocket = "websocket" -> string!
+override Supabase.Realtime.Broadcast.BroadcastPersistence.Equals(object? obj) -> bool
+override Supabase.Realtime.Broadcast.BroadcastPersistence.GetHashCode() -> int
+override Supabase.Realtime.Broadcast.BroadcastPersistence.ToString() -> string!
 override Supabase.Realtime.Converters.IntArrayConverter.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> System.Collections.Generic.List<int>?
 override Supabase.Realtime.Converters.IntArrayConverter.Write(System.Text.Json.Utf8JsonWriter! writer, System.Collections.Generic.List<int>! value, System.Text.Json.JsonSerializerOptions! options) -> void
 override Supabase.Realtime.Converters.StringArrayConverter.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> System.Collections.Generic.List<string!>?
@@ -614,6 +641,10 @@ override Supabase.Realtime.PostgresChanges.PostgresChangesOptions.Equals(object?
 override Supabase.Realtime.PostgresChanges.PostgresChangesOptions.GetHashCode() -> int
 readonly Supabase.Realtime.ClientOptions.DateTimeStyles -> System.Globalization.DateTimeStyles
 readonly Supabase.Realtime.ClientOptions.Headers -> System.Collections.Generic.Dictionary<string!, string!>!
+static Supabase.Realtime.Broadcast.BroadcastPersistence.For(System.TimeSpan ttl) -> Supabase.Realtime.Broadcast.BroadcastPersistence!
+static Supabase.Realtime.Broadcast.BroadcastPersistence.ForMaximumRetention.get -> Supabase.Realtime.Broadcast.BroadcastPersistence!
+static Supabase.Realtime.Broadcast.BroadcastPersistence.operator !=(Supabase.Realtime.Broadcast.BroadcastPersistence? left, Supabase.Realtime.Broadcast.BroadcastPersistence? right) -> bool
+static Supabase.Realtime.Broadcast.BroadcastPersistence.operator ==(Supabase.Realtime.Broadcast.BroadcastPersistence? left, Supabase.Realtime.Broadcast.BroadcastPersistence? right) -> bool
 static Supabase.Realtime.Channel.ChannelOptions.Private(Supabase.Realtime.ClientOptions! clientOptions, System.Func<string?>! retrieveAccessToken, System.Text.Json.JsonSerializerOptions! serializerSettings) -> Supabase.Realtime.Channel.ChannelOptions!
 static Supabase.Realtime.Channel.ChannelOptions.Public(Supabase.Realtime.ClientOptions! clientOptions, System.Func<string?>! retrieveAccessToken, System.Text.Json.JsonSerializerOptions! serializerSettings) -> Supabase.Realtime.Channel.ChannelOptions!
 static Supabase.Realtime.Constants.ChannelEventClose -> string!

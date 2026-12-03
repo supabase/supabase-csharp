@@ -2,9 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Attributes;
 using Supabase.Core.Extensions;
+using Supabase.Postgrest.CallFunction;
+using Supabase.Postgrest.Common;
 using Supabase.Postgrest.Interfaces;
 using Supabase.Postgrest.Models;
 using Supabase.Postgrest.Responses;
@@ -96,25 +99,60 @@ public class Client : IPostgrestClient
         };
 
     /// <inheritdoc />
+    [ImplementedCapability("database.query.schema_selection")]
+    public IPostgrestClient WithSchema(string schema) => this.Derive(this.Options.ScopedTo(schema ?? throw new ArgumentNullException(nameof(schema))));
+
+    /// <inheritdoc />
+    [ImplementedCapability("database.configuration.access_token")]
+    public IPostgrestClient WithAccessToken(string accessToken)
+    {
+        var options = this.Options.Copy();
+        options.FixedAccessToken = accessToken ?? throw new ArgumentNullException(nameof(accessToken));
+        options.RetrieveAccessToken = null;
+        return this.Derive(options);
+    }
+
+    /// <inheritdoc />
+    [ImplementedCapability("database.configuration.access_token")]
+    public IPostgrestClient WithAccessToken(Func<CancellationToken, Task<string?>> retrieveAccessToken)
+    {
+        var options = this.Options.Copy();
+        options.RetrieveAccessToken = retrieveAccessToken ?? throw new ArgumentNullException(nameof(retrieveAccessToken));
+        options.FixedAccessToken = null;
+        return this.Derive(options);
+    }
+
+    private Client Derive(ClientOptions options) =>
+        new(this.BaseUrl, options) { GetHeaders = this.GetHeaders };
+
+    /// <inheritdoc />
     public T Attach<T>(T model) where T : BaseModel
     {
-        model.BaseUrl = this.BaseUrl;
-        model.RequestClientOptions = this.Options;
-        model.GetHeaders = this.GetHeaders;
+        model.AttachTo(this.BaseUrl, this.Options, this.GetHeaders);
         return model;
     }
 
 
     /// <inheritdoc />
+    [ImplementedCapability("database.query.rpc")]
+    public IPostgrestFunctionCall<TModel> CallFunction<TModel>(string functionName, object? parameters = null)
+        where TModel : BaseModel, new() =>
+        new FunctionCall<TModel>(FunctionName.Of(functionName), parameters, this.BaseUrl, this.httpClient,
+            SerializerSettings(this.Options), this.Options, this.GetHeaders);
+
+    /// <inheritdoc />
     public async Task<TModeledResponse?> Rpc<TModeledResponse>(string procedureName, object? parameters = null)
     {
-        var response = await this.Rpc(procedureName, parameters);
+        var response = await this.Invoke(procedureName, parameters, PostgrestCall.ToTypedFunction(procedureName)).ConfigureAwait(false);
 
         return string.IsNullOrEmpty(response.Content) ? default : Helpers.DeserializeBody<TModeledResponse>(response, SerializerSettings(this.Options));
     }
 
     /// <inheritdoc />
-    public Task<BaseResponse> Rpc(string procedureName, object? parameters = null)
+    public Task<BaseResponse> Rpc(string procedureName, object? parameters = null) =>
+        this.Invoke(procedureName, parameters, PostgrestCall.ToFunction(procedureName));
+
+    private Task<BaseResponse> Invoke(string procedureName, object? parameters, PostgrestCall call)
     {
         // Build Uri
         var builder = new UriBuilder($"{this.BaseUrl}/rpc/{procedureName}");
@@ -124,10 +162,7 @@ public class Client : IPostgrestClient
         var serializerSettings = SerializerSettings(this.Options);
 
         // Prepare parameters
-        Dictionary<string, object>? data = null;
-        if (parameters != null)
-            data = JsonSerializer.Deserialize<Dictionary<string, object>>(
-                JsonSerializer.Serialize(parameters, serializerSettings), PostgrestSerializerOptions.Passthrough);
+        var data = FunctionArguments.From(parameters, serializerSettings);
 
         // Prepare headers
         var headers = Helpers.PrepareRequestHeaders(HttpMethod.Post,
@@ -138,7 +173,7 @@ public class Client : IPostgrestClient
 
         // Send request
         var request =
-            Helpers.MakeRequestAsync(this.Options, this.httpClient, HttpMethod.Post, canonicalUri, serializerSettings, data, headers, operation: "rpc");
+            Helpers.MakeRequestAsync(this.Options, this.httpClient, HttpMethod.Post, call, null, canonicalUri, serializerSettings, data, headers);
         return request;
     }
 }

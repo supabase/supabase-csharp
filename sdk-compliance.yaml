@@ -368,6 +368,10 @@ features:
     status: implemented
     symbols:
       - SupabaseOptions.LoggerFactory
+  client.observability.client_info:
+    status: implemented
+    no_public_symbols: true
+    note: "Automatic, no API to call: every request of every package carries the structured X-Client-Info header; an X-Client-Info set through the client's headers (SupabaseOptions.Headers, a package's ClientOptions.Headers or per-request headers) replaces the SDK's value."
 
   # ── Database (PostgREST) ───────────────────────────────────────────────────
 
@@ -377,15 +381,13 @@ features:
       - Client.From
       - Client.Table
   database.query.rpc:
-    status: partially_implemented
-    note: "Invocation works (typed + untyped) but Rpc is terminal — no post-filtering/transform chaining on the result like JS rpc()."
+    status: implemented
     symbols:
-      - Client.Rpc
+      - Client.CallFunction
   database.query.schema_selection:
-    status: partially_implemented
-    note: "Schema is set once at construction (ClientOptions.Schema); no per-query schema switch like JS client.schema(name)."
+    status: implemented
     symbols:
-      - ClientOptions.Schema
+      - Client.WithSchema
   database.query.select:
     status: implemented
     symbols:
@@ -451,6 +453,14 @@ features:
     status: implemented
     symbols:
       - Constants.Operator.ILike
+  database.using_filters.ilike_all:
+    status: implemented
+    symbols:
+      - Constants.Operator.ILikeAll
+  database.using_filters.ilike_any:
+    status: implemented
+    symbols:
+      - Constants.Operator.ILikeAny
   database.using_filters.in:
     status: implemented
     symbols:
@@ -459,10 +469,22 @@ features:
     status: implemented
     symbols:
       - Constants.Operator.Is
+  database.using_filters.is_distinct:
+    status: implemented
+    symbols:
+      - Constants.Operator.IsDistinct
   database.using_filters.like:
     status: implemented
     symbols:
       - Constants.Operator.Like
+  database.using_filters.like_all:
+    status: implemented
+    symbols:
+      - Constants.Operator.LikeAll
+  database.using_filters.like_any:
+    status: implemented
+    symbols:
+      - Constants.Operator.LikeAny
   database.using_filters.lt:
     status: implemented
     symbols:
@@ -518,6 +540,18 @@ features:
     status: implemented
     symbols:
       - Constants.Operator.NotRightOf
+  database.using_filters.raw:
+    status: implemented
+    symbols:
+      - Table.Filter
+  database.using_filters.regex:
+    status: implemented
+    symbols:
+      - Constants.Operator.RegexMatch
+  database.using_filters.regex_icase:
+    status: implemented
+    symbols:
+      - Constants.Operator.RegexIMatch
   database.using_filters.text_search:
     status: implemented
     note: "FTS family: fts/plfts/phfts/wfts."
@@ -532,6 +566,22 @@ features:
     note: "Mutations return the affected rows by default (QueryOptions.Returning = Representation)."
     symbols:
       - QueryOptions.Returning
+  database.using_modifiers.dry_run:
+    status: implemented
+    symbols:
+      - Table.DryRun
+  database.using_modifiers.explain:
+    status: implemented
+    symbols:
+      - Table.ExplainAsync
+  database.using_modifiers.format_csv:
+    status: implemented
+    symbols:
+      - Table.GetCsvAsync
+  database.using_modifiers.format_geojson:
+    status: implemented
+    symbols:
+      - Table.GetGeoJsonAsync
   database.using_modifiers.limit:
     status: implemented
     symbols:
@@ -568,11 +618,19 @@ features:
     symbols:
       - Table.Get
   database.using_modifiers.relationship_embed:
-    status: partially_implemented
-    note: "Embeds expressible via PostgREST string syntax in Select(); no typed relationship builder (LINQ embed mapping is weak)."
+    status: implemented
     symbols:
-      - Table.Select
+      - Table.Embed
 
+  database.configuration.auto_retry:
+    status: implemented
+    symbols:
+      - ClientOptions.AutoRetry
+      - Table.Retry
+  database.configuration.access_token:
+    status: implemented
+    symbols:
+      - Client.WithAccessToken
   database.configuration.request_timeout:
     status: implemented
     symbols:
@@ -669,6 +727,11 @@ features:
     symbols:
       - RealtimeChannel.Push
       - RealtimeChannel.Send
+  realtime.channel.broadcast_persist:
+    status: implemented
+    symbols:
+      - RealtimeBroadcast.SendPersistedAsync
+      - RealtimeChannel.HttpSendPersistedAsync
   realtime.channel.subscribe:
     status: implemented
     symbols:
@@ -705,6 +768,10 @@ features:
     status: implemented
     symbols:
       - PostgresChangesOptions.Filter
+  realtime.subscriptions.postgres_changes_wait:
+    status: implemented
+    symbols:
+      - RealtimeChannel.WaitForPostgresChanges
   realtime.subscriptions.private_channel:
     status: implemented
     symbols:
@@ -777,6 +844,10 @@ features:
     note: "NetworkChange.NetworkAddressChanged is the monitor; the option has no effect on a runtime that does not support it."
     symbols:
       - ClientOptions.MonitorsNetworkPath
+  realtime.configuration.binary_protocol:
+    status: implemented
+    symbols:
+      - ClientOptions.ProtocolVersion
 
   # ── Storage ────────────────────────────────────────────────────────────────
 
@@ -817,6 +888,10 @@ features:
     status: implemented
     symbols:
       - StorageBucketApi.EmptyBucket
+  storage.file_buckets.file_exists:
+    status: implemented
+    symbols:
+      - StorageFileApi.ExistsAsync
   storage.file_buckets.file_info:
     status: implemented
     symbols:
@@ -898,6 +973,181 @@ features:
     status: implemented
     symbols:
       - StorageBucketApi.PurgeBucketCache
+  storage.file_buckets.purge_project_cache:
+    status: implemented
+    symbols:
+      - StorageBucketApi.PurgeProjectCacheAsync
+  storage.file_buckets.download_specific_version:
+    status: implemented
+    symbols:
+      - StorageFileApi.DownloadVersionAsync
+  storage.file_buckets.file_info_specific_version:
+    status: implemented
+    symbols:
+      - FileObjectV2.ArchivedAt
+      - FileObjectV2.IsDeleteMarker
+      - FileObjectV2.IsVersioned
+      - StorageFileApi.GetVersionInfoAsync
+  storage.file_buckets.remove_specific_version:
+    status: implemented
+    symbols:
+      - StorageFileApi.RemoveVersionAsync
+  storage.file_buckets.list_file_versions:
+    status: implemented
+    symbols:
+      - FileObject.ArchivedAt
+      - FileObject.IsDeleteMarker
+      - FileObject.IsVersioned
+      - FileObject.Version
+      - SearchOptions.DeleteMarkers
+      - SearchOptions.NoncurrentVersions
+      - SearchV2Options.DeleteMarkers
+      - SearchV2Options.NoncurrentVersions
+  storage.file_buckets.bucket_versioning_status:
+    status: implemented
+    symbols:
+      - Bucket.VersioningStatus
+      - BucketUpsertOptions.VersioningStatus
+  storage.file_buckets.get_bucket_lifecycle:
+    status: implemented
+    symbols:
+      - StorageBucketApi.GetBucketLifecycleAsync
+  storage.file_buckets.update_bucket_lifecycle:
+    status: implemented
+    symbols:
+      - StorageBucketApi.UpdateBucketLifecycleAsync
+  storage.file_buckets.delete_bucket_lifecycle:
+    status: implemented
+    symbols:
+      - StorageBucketApi.DeleteBucketLifecycleAsync
+
+  storage.vector_buckets.access_vector_index:
+    status: implemented
+    symbols:
+      - IVectorBucket.Index
+  storage.vector_buckets.create_index:
+    status: implemented
+    symbols:
+      - IVectorBucket.CreateIndexAsync
+  storage.vector_buckets.delete_index:
+    status: implemented
+    symbols:
+      - IVectorBucket.DeleteIndexAsync
+  storage.vector_buckets.delete_vectors:
+    status: implemented
+    symbols:
+      - IVectorIndex.DeleteVectorsAsync
+  storage.vector_buckets.get_index:
+    status: implemented
+    symbols:
+      - IVectorBucket.GetIndexAsync
+  storage.vector_buckets.get_vectors:
+    status: implemented
+    symbols:
+      - IVectorIndex.GetVectorsAsync
+  storage.vector_buckets.list_indexes:
+    status: implemented
+    symbols:
+      - IVectorBucket.ListIndexesAsync
+  storage.vector_buckets.list_vectors:
+    status: implemented
+    symbols:
+      - IVectorIndex.ListVectorsAsync
+  storage.vector_buckets.put_vectors:
+    status: implemented
+    symbols:
+      - IVectorIndex.PutVectorsAsync
+  storage.vector_buckets.query_vectors:
+    status: implemented
+    symbols:
+      - IVectorIndex.QueryVectorsAsync
+  storage.vector_buckets.create_vector_bucket:
+    status: implemented
+    symbols:
+      - IStorageVectorBucketApi.CreateVectorBucketAsync
+  storage.vector_buckets.list_vector_buckets:
+    status: implemented
+    symbols:
+      - IStorageVectorBucketApi.ListVectorBucketsAsync
+  storage.vector_buckets.get_vector_bucket:
+    status: implemented
+    symbols:
+      - IStorageVectorBucketApi.GetVectorBucketAsync
+  storage.vector_buckets.delete_vector_bucket:
+    status: implemented
+    symbols:
+      - IStorageVectorBucketApi.DeleteVectorBucketAsync
+  storage.vector_buckets.parallel_scan:
+    status: implemented
+    symbols:
+      - IVectorIndex.ListVectorsAsync
+
+  storage.analytics.create_analytics_bucket:
+    status: implemented
+    symbols:
+      - IStorageAnalyticsApi.CreateBucketAsync
+  storage.analytics.list_analytics_buckets:
+    status: implemented
+    symbols:
+      - IStorageAnalyticsApi.ListBucketsAsync
+  storage.analytics.delete_analytics_bucket:
+    status: implemented
+    symbols:
+      - IStorageAnalyticsApi.DeleteBucketAsync
+  storage.analytics.create_namespace:
+    status: implemented
+    symbols:
+      - IIcebergCatalog.CreateNamespaceAsync
+  storage.analytics.list_namespaces:
+    status: implemented
+    symbols:
+      - IIcebergCatalog.ListNamespacesAsync
+  storage.analytics.delete_namespace:
+    status: implemented
+    symbols:
+      - IIcebergCatalog.DeleteNamespaceAsync
+  storage.analytics.load_namespace_metadata:
+    status: implemented
+    symbols:
+      - IIcebergCatalog.LoadNamespaceAsync
+  storage.analytics.namespace_exists:
+    status: implemented
+    symbols:
+      - IIcebergCatalog.NamespaceExistsAsync
+  storage.analytics.create_table:
+    status: implemented
+    symbols:
+      - IIcebergCatalog.CreateTableAsync
+  storage.analytics.list_tables:
+    status: implemented
+    symbols:
+      - IIcebergCatalog.ListTablesAsync
+  storage.analytics.load_table:
+    status: implemented
+    symbols:
+      - IIcebergCatalog.LoadTableAsync
+  storage.analytics.update_table:
+    status: implemented
+    symbols:
+      - IIcebergCatalog.UpdateTableAsync
+  storage.analytics.delete_table:
+    status: implemented
+    symbols:
+      - IIcebergCatalog.DeleteTableAsync
+  storage.analytics.table_exists:
+    status: implemented
+    symbols:
+      - IIcebergCatalog.TableExistsAsync
+  storage.analytics.access_catalog:
+    status: implemented
+    symbols:
+      - IStorageAnalyticsApi.From
+
+  storage.configuration.auto_retry:
+    status: implemented
+    note: "Applied to bucket and object metadata calls, writes included; uploads and downloads are sent once."
+    symbols:
+      - ClientOptions.Retry
 
   storage.errors.error_codes:
     status: implemented

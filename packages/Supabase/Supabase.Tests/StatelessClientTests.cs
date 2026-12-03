@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using FluentAssertions;
 using FluentAssertions.Execution;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.Core.Http;
+using Supabase.Postgrest.RetryTransientFailures;
 using static Supabase.Gotrue.Constants;
 using static Supabase.StatelessClient;
 
@@ -73,6 +75,12 @@ public class StatelessClientTests
     }
 
     [TestMethod]
+    public void GetRestOptions_ShouldForwardPostgrestAutoRetry_GivenRetriesDisabled() =>
+        GetRestOptions("my-key", new Supabase.SupabaseOptions { PostgrestAutoRetry = AutoRetry.Disabled })
+            .AutoRetry.Should().Be(AutoRetry.Disabled, "the retry switch must reach the Postgrest client");
+
+    [TestMethod]
+    [Obsolete("Pins the obsolete SupabaseOptions.PostgrestRetry until it is removed in v9.")]
     public void GetRestOptions_ShouldForwardPostgrestRetry_GivenCustomRetryOptions()
     {
         var retry = new RetryOptions { MaxRetries = 2, BaseDelay = TimeSpan.FromMilliseconds(5) };
@@ -84,6 +92,21 @@ public class StatelessClientTests
     public void GetRestOptions_ShouldForwardPostgrestTimeout_GivenATimeout() =>
         GetRestOptions("my-key", new Supabase.SupabaseOptions { PostgrestTimeout = TimeSpan.FromSeconds(5) })
             .Timeout.Should().Be(TimeSpan.FromSeconds(5), "the timeout must reach the Postgrest client");
+
+    [TestMethod]
+    public void StatelessClient_ShouldMirrorTimeProviderToEveryChildClient_GivenATimeProvider()
+    {
+        var clock = new FakeTimeProvider();
+        var options = FormatOptions();
+        options.TimeProvider = clock;
+        using (new AssertionScope())
+        {
+            GetAuthOptions(SupabaseUrl, "my-key", options).TimeProvider.Should().BeSameAs(clock, "the auth retry backoff must wait on the supplied clock");
+            GetRestOptions("my-key", options).TimeProvider.Should().BeSameAs(clock, "the request timeout and retry backoff must wait on the supplied clock");
+            ((Supabase.Functions.Client) StatelessClient.Functions(SupabaseUrl, "my-key", options)).Options.TimeProvider.Should().BeSameAs(clock, "the invocation timeout must wait on the supplied clock");
+            ((Supabase.Storage.Client) StatelessClient.Storage(SupabaseUrl, "my-key", options)).Options.TimeProvider.Should().BeSameAs(clock, "the retry backoff must wait on the supplied clock");
+        }
+    }
 
     [TestMethod]
     public void Functions_ShouldCarryDeveloperHeadersToClient_GivenCustomHeader()

@@ -38,6 +38,7 @@ public static class StatelessClient
             Retry = options.GotrueRetry,
             TracePropagation = options.TracePropagation,
             Logger = options.LoggerFor(Supabase.Gotrue.GotrueDiagnostics.SourceName),
+            TimeProvider = options.TimeProvider,
             FlowType = options.AuthFlowType
         };
     }
@@ -54,17 +55,20 @@ public static class StatelessClient
 
         var headers = GetAuthHeaders(supabaseKey, options).MergeLeft(options.Headers);
 
-        return new Postgrest.ClientOptions
+        var restOptions = new Postgrest.ClientOptions
         {
             Schema = options.Schema,
             Headers = headers,
-            Retry = options.PostgrestRetry,
+            AutoRetry = options.PostgrestAutoRetry,
             TracePropagation = options.TracePropagation,
             Logger = options.LoggerFor(Supabase.Postgrest.PostgrestDiagnostics.SourceName),
+            TimeProvider = options.TimeProvider,
             Timeout = options.PostgrestTimeout,
             HttpClient = options.HttpClient,
             Proxy = options.Proxy
         };
+        options.ApplyPostgrestRetry(restOptions);
+        return restOptions;
     }
 
     /// <summary>
@@ -115,7 +119,8 @@ public static class StatelessClient
             Proxy = options.Proxy,
             Retry = options.FunctionsRetry,
             TracePropagation = options.TracePropagation,
-            Logger = options.LoggerFor(Supabase.Functions.FunctionsDiagnostics.SourceName)
+            Logger = options.LoggerFor(Supabase.Functions.FunctionsDiagnostics.SourceName),
+            TimeProvider = options.TimeProvider
         });
         client.GetHeaders = () => headers;
 
@@ -140,13 +145,14 @@ public static class StatelessClient
         var realtimeOptions = new Realtime.ClientOptions
         {
             Parameters = { ApiKey = supabaseKey },
-            WebSocketFactory = options.WebSocketFactory
+            WebSocketFactory = options.WebSocketFactory,
+            TimeProvider = options.TimeProvider
         };
 
         var postgrestClient = new Postgrest.Client(restUrl, restOptions);
         var realtimeClient = new Realtime.Client(realtimeUrl, realtimeOptions);
 
-        return new SupabaseTable<T>(postgrestClient, realtimeClient, options.Schema);
+        return new SupabaseTable<T>(postgrestClient, realtimeClient);
     }
 
     /// <summary>

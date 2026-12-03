@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*const Sample.Widget.Name = "Widget" -> string!
+const Sample.Widget.Name = "widget" -> string!

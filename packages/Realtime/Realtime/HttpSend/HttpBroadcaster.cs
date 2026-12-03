@@ -6,6 +6,8 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Supabase.Core.Http;
+using Supabase.Realtime.Broadcast;
 using Supabase.Realtime.Exceptions;
 
 namespace Supabase.Realtime.HttpSend;
@@ -17,7 +19,7 @@ internal sealed class HttpBroadcaster
 {
     private const string TopicPrefix = "realtime:";
 
-    private static readonly HttpClient Client = new();
+    private static readonly FallbackHttpClient Client = new();
 
     private readonly string endpoint;
     private readonly ClientOptions options;
@@ -30,28 +32,30 @@ internal sealed class HttpBroadcaster
         this.getHeaders = getHeaders;
     }
 
-    internal async Task SendAsync(RealtimeChannel channel, string eventName, object payload, CancellationToken cancellationToken)
+    internal async Task SendAsync(RealtimeChannel channel, string eventName, object payload, BroadcastPersistence? persistence, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, this.BuildUrl(channel, eventName))
+        using var request = new HttpRequestMessage(HttpMethod.Post, this.BuildUrl(channel, eventName, persistence))
         {
             Content = BuildContent(payload, channel.Options.SerializerSettings)
         };
         foreach (var header in this.BuildHeaders(channel.Options.RetrieveAccessToken()))
             request.Headers.TryAddWithoutValidation(header.Key, header.Value);
-        using var timeoutCts = new CancellationTokenSource(this.options.Timeout);
+        using var timeoutCts = this.options.TimeProvider.CreateCancellationTokenSource(this.options.Timeout);
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
-        using var response = await Client.SendAsync(request, linkedCts.Token).ConfigureAwait(false);
+        using var response = await Client.Value.SendAsync(request, linkedCts.Token).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
-            throw new RealtimeException(await response.Content.ReadAsStringAsync()) { StatusCode = (int) response.StatusCode };
+            throw new RealtimeException(await response.Content.ReadAsStringAsync().ConfigureAwait(false)) { StatusCode = (int) response.StatusCode };
     }
 
-    private string BuildUrl(RealtimeChannel channel, string eventName)
+    private string BuildUrl(RealtimeChannel channel, string eventName, BroadcastPersistence? persistence)
     {
         var topic = channel.Topic.StartsWith(TopicPrefix, StringComparison.Ordinal)
             ? channel.Topic.Substring(TopicPrefix.Length)
             : channel.Topic;
         var url = $"{this.endpoint}/{Uri.EscapeDataString(topic)}/events/{Uri.EscapeDataString(eventName)}";
-        return channel.Options.IsPrivate ? $"{url}?private=true" : url;
+        if (!channel.Options.IsPrivate)
+            return url;
+        return persistence == null ? $"{url}?private=true" : $"{url}?private=true&{persistence.Query}";
     }
 
     private static HttpContent BuildContent(object payload, JsonSerializerOptions serializerOptions) =>

@@ -1,0 +1,26 @@
+{
+  "description": "Renaming a member that only exists in PublicAPI.Unshipped.txt isn't a break.",
+  "mode": "",
+  "needsSupabase": true,
+  "exit": 0,
+  "verdict": "PASS",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "5a",
+      "status": "PASS"
+    },
+    {
+      "id": "5",
+      "status": "PASS",
+      "detailContains": "1 member(s) added"
+    }
+  ]
+}

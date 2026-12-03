@@ -10,8 +10,8 @@
 		<Description>Official Supabase Edge Functions client for .NET that invokes functions with typed and streamed responses.</Description>
 		<PackageTags>supabase;official;edge-functions;functions;serverless;streaming</PackageTags>
     <!-- x-release-please-start-version -->
-		<PackageVersion>8.13.0</PackageVersion>
-		<ReleaseVersion>8.13.0</ReleaseVersion>
+		<PackageVersion>8.15.0</PackageVersion>
+		<ReleaseVersion>8.15.0</ReleaseVersion>
     <!-- x-release-please-end -->
 		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
@@ -19,11 +19,11 @@
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<Nullable>enable</Nullable>
-		<WarningsAsErrors>CS8600;CS8602;CS8603</WarningsAsErrors>
+		<TreatWarningsAsErrors>True</TreatWarningsAsErrors>
 	</PropertyGroup>
 
 	<PropertyGroup Condition=" '$(Version)' == '' ">
-    <VersionPrefix Condition=" '$(VersionPrefix)' == '' ">8.13.0</VersionPrefix> <!-- x-release-please-version -->
+    <VersionPrefix Condition=" '$(VersionPrefix)' == '' ">8.15.0</VersionPrefix> <!-- x-release-please-version -->
 		<VersionSuffix Condition=" '$(VersionSuffix)' == '' "></VersionSuffix>
 		<Version Condition=" '$(VersionSuffix)' != '' ">$(VersionPrefix)-$(VersionSuffix)</Version>
 		<Version Condition=" '$(Version)' == '' ">$(VersionPrefix)</Version>

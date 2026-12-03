@@ -45,7 +45,8 @@ public class AdminClient : IGotrueAdminClient<User>
         this.api = new Api(options.Url, options.Headers, Helpers.ResolveHttpClient(options.HttpClient, options.Proxy), options.Retry)
         {
             TracePropagation = options.TracePropagation,
-            Logger = options.Logger
+            Logger = options.Logger,
+            TimeProvider = options.TimeProvider
         };
     }
 
@@ -84,7 +85,7 @@ public class AdminClient : IGotrueAdminClient<User>
     [ImplementedCapability("auth.admin.invite_user")]
     public async Task<bool> InviteUserByEmail(string email, InviteUserByEmailOptions? options = null)
     {
-        var response = await this.api.InviteUserByEmail(email, this.serviceKey, options);
+        var response = await this.api.InviteUserByEmail(email, this.serviceKey, options).ConfigureAwait(false);
         response.ResponseMessage?.EnsureSuccessStatusCode();
         return true;
     }
@@ -93,7 +94,7 @@ public class AdminClient : IGotrueAdminClient<User>
     [ImplementedCapability("auth.admin.delete_user")]
     public async Task<bool> DeleteUser(string uid, bool shouldSoftDelete = false)
     {
-        var result = await this.api.DeleteUser(uid, this.serviceKey, shouldSoftDelete);
+        var result = await this.api.DeleteUser(uid, this.serviceKey, shouldSoftDelete).ConfigureAwait(false);
         result.ResponseMessage?.EnsureSuccessStatusCode();
         return true;
     }
@@ -124,7 +125,7 @@ public class AdminClient : IGotrueAdminClient<User>
     [ImplementedCapability("auth.admin.generate_link")]
     public async Task<GenerateLinkResponse?> GenerateLink(GenerateLinkOptions options)
     {
-        var response = await this.api.GenerateLink(this.serviceKey, options);
+        var response = await this.api.GenerateLink(this.serviceKey, options).ConfigureAwait(false);
         response.ResponseMessage?.EnsureSuccessStatusCode();
 
         if (response.Content is null)
@@ -137,7 +138,7 @@ public class AdminClient : IGotrueAdminClient<User>
     [ImplementedCapability("auth.admin.list_mfa_factors")]
     public async Task<MfaAdminListFactorsResponse?> ListFactors(MfaAdminListFactorsParams listFactorsParams)
     {
-        var response = await this.api.ListFactors(this.serviceKey, listFactorsParams);
+        var response = await this.api.ListFactors(this.serviceKey, listFactorsParams).ConfigureAwait(false);
         response.ResponseMessage?.EnsureSuccessStatusCode();
 
         if (response.Content is null)
@@ -153,7 +154,7 @@ public class AdminClient : IGotrueAdminClient<User>
     }
 
     [ImplementedCapability("auth.admin.delete_mfa_factor")]
-    public async Task<MfaAdminDeleteFactorResponse?> DeleteFactor(MfaAdminDeleteFactorParams deleteFactorParams) => await this.api.DeleteFactor(this.serviceKey, deleteFactorParams);
+    public async Task<MfaAdminDeleteFactorResponse?> DeleteFactor(MfaAdminDeleteFactorParams deleteFactorParams) => await this.api.DeleteFactor(this.serviceKey, deleteFactorParams).ConfigureAwait(false);
 
     /// <inheritdoc />
     [ImplementedCapability("auth.admin.update_mfa_factor")]
@@ -228,7 +229,7 @@ public class AdminClient : IGotrueAdminClient<User>
     /// <inheritdoc />
     public async Task<User?> Update(UserAttributes attributes)
     {
-        var result = await this.api.UpdateUser(this.serviceKey, attributes);
+        var result = await this.api.UpdateUser(this.serviceKey, attributes).ConfigureAwait(false);
         return result;
     }
 

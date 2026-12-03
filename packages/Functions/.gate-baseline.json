@@ -4,13 +4,8 @@
   "project": "Functions/Functions.csproj",
   "testProject": "Functions.Tests/Functions.Tests.csproj",
   "warnings": {
-    "total": 8,
-    "byCode": {
-      "IDE0161": 8
-    }
+    "total": 0,
+    "byCode": {}
   },
-  "updated": "2026-11-16T09:12:46Z",
-  "coverage": {
-    "hermeticLine": 98.18
-  }
+  "updated": "2026-12-01T07:17:15Z"
 }

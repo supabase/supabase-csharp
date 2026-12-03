@@ -25,17 +25,17 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
     public async Task<Settings?> Settings(StatelessClientOptions options)
     {
         var api = this.GetApi(options);
-        return await api.Settings();
+        return await api.Settings().ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public async Task<MfaEnrollResponse?> Enroll(string jwt, MfaEnrollParams mfaEnrollParams, StatelessClientOptions options) => await this.GetApi(options).Enroll(jwt, mfaEnrollParams);
+    public async Task<MfaEnrollResponse?> Enroll(string jwt, MfaEnrollParams mfaEnrollParams, StatelessClientOptions options) => await this.GetApi(options).Enroll(jwt, mfaEnrollParams).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async Task<MfaChallengeResponse?> Challenge(string jwt, MfaChallengeParams mfaChallengeParams, StatelessClientOptions options) => await this.GetApi(options).Challenge(jwt, mfaChallengeParams);
+    public async Task<MfaChallengeResponse?> Challenge(string jwt, MfaChallengeParams mfaChallengeParams, StatelessClientOptions options) => await this.GetApi(options).Challenge(jwt, mfaChallengeParams).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async Task<MfaVerifyResponse?> Verify(string jwt, MfaVerifyParams mfaVerifyParams, StatelessClientOptions options) => await this.GetApi(options).Verify(jwt, mfaVerifyParams);
+    public async Task<MfaVerifyResponse?> Verify(string jwt, MfaVerifyParams mfaVerifyParams, StatelessClientOptions options) => await this.GetApi(options).Verify(jwt, mfaVerifyParams).ConfigureAwait(false);
 
     /// <inheritdoc />
     public async Task<MfaVerifyResponse?> ChallengeAndVerify(string jwt, MfaChallengeAndVerifyParams mfaChallengeAndVerifyParams, StatelessClientOptions options)
@@ -44,7 +44,7 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
         var challengeResponse = await api.Challenge(jwt, new MfaChallengeParams
         {
             FactorId = mfaChallengeAndVerifyParams.FactorId,
-        });
+        }).ConfigureAwait(false);
         if (challengeResponse != null)
         {
             var verifyResponse = await api.Verify(jwt, new MfaVerifyParams
@@ -52,20 +52,20 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
                 FactorId = mfaChallengeAndVerifyParams.FactorId,
                 ChallengeId = challengeResponse.Id,
                 Code = mfaChallengeAndVerifyParams.Code,
-            });
+            }).ConfigureAwait(false);
             return verifyResponse;
         }
         return null;
     }
 
     /// <inheritdoc />
-    public async Task<MfaUnenrollResponse?> Unenroll(string jwt, MfaUnenrollParams mfaUnenrollParams, StatelessClientOptions options) => await this.GetApi(options).Unenroll(jwt, mfaUnenrollParams);
+    public async Task<MfaUnenrollResponse?> Unenroll(string jwt, MfaUnenrollParams mfaUnenrollParams, StatelessClientOptions options) => await this.GetApi(options).Unenroll(jwt, mfaUnenrollParams).ConfigureAwait(false);
 
     /// <inheritdoc />
     public async Task<MfaListFactorsResponse?> ListFactors(string jwt, StatelessClientOptions options)
     {
         var api = this.GetApi(options);
-        var user = await api.GetUser(jwt);
+        var user = await api.GetUser(jwt).ConfigureAwait(false);
         if (user != null)
         {
             var response = new MfaListFactorsResponse
@@ -80,7 +80,7 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
     public async Task<MfaGetAuthenticatorAssuranceLevelResponse?> GetAuthenticatorAssuranceLevel(string jwt, StatelessClientOptions options)
     {
         var api = this.GetApi(options);
-        var user = await api.GetUser(jwt);
+        var user = await api.GetUser(jwt).ConfigureAwait(false);
         if (user != null)
         {
             var payload = new JwtSecurityTokenHandler().ReadJwtToken(jwt).Payload;
@@ -116,7 +116,8 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
         new Api(options.Url, options.Headers, Helpers.ResolveHttpClient(options.HttpClient, options.Proxy), options.Retry)
         {
             TracePropagation = options.TracePropagation,
-            Logger = options.Logger
+            Logger = options.Logger,
+            TimeProvider = options.TimeProvider
         };
 
     /// <inheritdoc />
@@ -138,7 +139,7 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
     /// <inheritdoc />
     public async Task<bool> SignIn(string email, StatelessClientOptions options, SignInOptions? signInOptions = null)
     {
-        await this.GetApi(options).SendMagicLinkEmail(email, signInOptions);
+        await this.GetApi(options).SendMagicLinkEmail(email, signInOptions).ConfigureAwait(false);
         return true;
     }
 
@@ -165,7 +166,7 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
             case SignInType.Phone:
                 if (string.IsNullOrEmpty(password))
                 {
-                    await api.SendMobileOTP(identifierOrToken);
+                    await api.SendMobileOTP(identifierOrToken).ConfigureAwait(false);
                     return null;
                 }
                 session = await api.SignInWithPhone(identifierOrToken, password!, signInOptions).ConfigureAwait(false);
@@ -199,7 +200,7 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
     /// <inheritdoc />
     public async Task<Session?> VerifyOTP(string phone, string otpToken, StatelessClientOptions options, MobileOtpType type = MobileOtpType.SMS)
     {
-        var session = await this.GetApi(options).VerifyMobileOTP(phone, otpToken, type);
+        var session = await this.GetApi(options).VerifyMobileOTP(phone, otpToken, type).ConfigureAwait(false);
         if (session?.AccessToken != null)
         {
             return session;
@@ -210,7 +211,7 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
     /// <inheritdoc />
     public async Task<Session?> VerifyOTP(string email, string otpToken, StatelessClientOptions options, EmailOtpType type = EmailOtpType.MagicLink)
     {
-        var session = await this.GetApi(options).VerifyEmailOTP(email, otpToken, type);
+        var session = await this.GetApi(options).VerifyEmailOTP(email, otpToken, type).ConfigureAwait(false);
         if (session?.AccessToken != null)
         {
             return session;
@@ -221,7 +222,7 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
     /// <inheritdoc />
     public async Task<Session?> VerifyTokenHash(string tokenHash, StatelessClientOptions options, EmailOtpType type = EmailOtpType.Email)
     {
-        var session = await this.GetApi(options).VerifyTokenHash(tokenHash, type);
+        var session = await this.GetApi(options).VerifyTokenHash(tokenHash, type).ConfigureAwait(false);
         if (session?.AccessToken != null)
         {
             return session;
@@ -232,14 +233,14 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
     /// <inheritdoc />
     public async Task<User?> Update(string accessToken, UserAttributes attributes, StatelessClientOptions options)
     {
-        var result = await this.GetApi(options).UpdateUser(accessToken, attributes);
+        var result = await this.GetApi(options).UpdateUser(accessToken, attributes).ConfigureAwait(false);
         return result;
     }
 
     /// <inheritdoc />
     public async Task<bool> InviteUserByEmail(string email, string serviceRoleToken, StatelessClientOptions options, InviteUserByEmailOptions? invitationOptions = null)
     {
-        var response = await this.GetApi(options).InviteUserByEmail(email, serviceRoleToken, invitationOptions);
+        var response = await this.GetApi(options).InviteUserByEmail(email, serviceRoleToken, invitationOptions).ConfigureAwait(false);
         response.ResponseMessage?.EnsureSuccessStatusCode();
         return true;
     }
@@ -247,20 +248,20 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
     /// <inheritdoc />
     public async Task<bool> ResetPasswordForEmail(string email, StatelessClientOptions options)
     {
-        var result = await this.GetApi(options).ResetPasswordForEmail(email);
+        var result = await this.GetApi(options).ResetPasswordForEmail(email).ConfigureAwait(false);
         result.ResponseMessage?.EnsureSuccessStatusCode();
         return true;
     }
 
     /// <inheritdoc />
     public async Task<UserList<User>?> ListUsers(string serviceRoleToken, StatelessClientOptions options, string? filter = null, string? sortBy = null, SortOrder sortOrder = SortOrder.Descending,
-        int? page = null, int? perPage = null) => await this.GetApi(options).ListUsers(serviceRoleToken, filter, sortBy, sortOrder, page, perPage);
+        int? page = null, int? perPage = null) => await this.GetApi(options).ListUsers(serviceRoleToken, filter, sortBy, sortOrder, page, perPage).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async Task<User?> GetUserById(string serviceRoleToken, StatelessClientOptions options, string userId) => await this.GetApi(options).GetUserById(serviceRoleToken, userId);
+    public async Task<User?> GetUserById(string serviceRoleToken, StatelessClientOptions options, string userId) => await this.GetApi(options).GetUserById(serviceRoleToken, userId).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async Task<User?> GetUser(string serviceRoleToken, StatelessClientOptions options) => await this.GetApi(options).GetUser(serviceRoleToken);
+    public async Task<User?> GetUser(string serviceRoleToken, StatelessClientOptions options) => await this.GetApi(options).GetUser(serviceRoleToken).ConfigureAwait(false);
 
     /// <inheritdoc />
     public Task<User?> CreateUser(string serviceRoleToken, StatelessClientOptions options, string email, string password, AdminUserAttributes? attributes = null)
@@ -272,22 +273,22 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
     }
 
     /// <inheritdoc />
-    public async Task<User?> CreateUser(string serviceRoleToken, StatelessClientOptions options, AdminUserAttributes attributes) => await this.GetApi(options).CreateUser(serviceRoleToken, attributes);
+    public async Task<User?> CreateUser(string serviceRoleToken, StatelessClientOptions options, AdminUserAttributes attributes) => await this.GetApi(options).CreateUser(serviceRoleToken, attributes).ConfigureAwait(false);
 
     /// <inheritdoc />
     public async Task<User?> UpdateUserById(string serviceRoleToken, StatelessClientOptions options, string userId, AdminUserAttributes userData) =>
-        await this.GetApi(options).UpdateUserById(serviceRoleToken, userId, userData);
+        await this.GetApi(options).UpdateUserById(serviceRoleToken, userId, userData).ConfigureAwait(false);
 
     /// <inheritdoc />
     public async Task<bool> DeleteUser(string uid, string serviceRoleToken, StatelessClientOptions options, bool shouldSoftDelete = false)
     {
-        var result = await this.GetApi(options).DeleteUser(uid, serviceRoleToken, shouldSoftDelete);
+        var result = await this.GetApi(options).DeleteUser(uid, serviceRoleToken, shouldSoftDelete).ConfigureAwait(false);
         result.ResponseMessage?.EnsureSuccessStatusCode();
         return true;
     }
 
     /// <inheritdoc />
-    public async Task<Session?> ExchangeCodeForSession(string codeVerifier, string authCode, StatelessClientOptions options) => await this.GetApi(options).ExchangeCodeForSession(codeVerifier, authCode);
+    public async Task<Session?> ExchangeCodeForSession(string codeVerifier, string authCode, StatelessClientOptions options) => await this.GetApi(options).ExchangeCodeForSession(codeVerifier, authCode).ConfigureAwait(false);
 
     /// <inheritdoc />
     public async Task<Session?> GetSessionFromUrl(Uri uri, StatelessClientOptions options)
@@ -318,7 +319,7 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
         {
             throw new Exception("No token_type detected.");
         }
-        var user = await this.GetApi(options).GetUser(accessToken);
+        var user = await this.GetApi(options).GetUser(accessToken).ConfigureAwait(false);
         var session = new Session
         {
             AccessToken = accessToken,
@@ -332,7 +333,11 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
 
     /// <inheritdoc />
     public async Task<Session?> RefreshToken(string accessToken, string refreshToken, StatelessClientOptions options) =>
-        await this.GetApi(options).RefreshAccessToken(accessToken, refreshToken);
+        await this.GetApi(options).RefreshAccessToken(accessToken, refreshToken).ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<Session?> RefreshToken(string refreshToken, StatelessClientOptions options) =>
+        await this.GetApi(options).RefreshAccessToken(refreshToken).ConfigureAwait(false);
 
     /// <summary>
     ///     Class representation options available to the <see cref="Client" />.
@@ -379,6 +384,12 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
         /// query strings or header values.
         /// </summary>
         public Microsoft.Extensions.Logging.ILogger? Logger { get; set; }
+
+        /// <summary>
+        /// The clock the retry backoff waits on. Defaults to <see cref="System.TimeProvider.System"/>; supply another provider
+        /// to run it from a host's own timers, such as a frame loop where OS timers never fire.
+        /// </summary>
+        public TimeProvider TimeProvider { get; set; } = TimeProvider.System;
 
         /// <summary>
         ///     Allows sign-in to return a session for an unconfirmed user. Defaults to false.

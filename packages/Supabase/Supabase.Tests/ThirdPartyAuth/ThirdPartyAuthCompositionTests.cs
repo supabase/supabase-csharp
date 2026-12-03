@@ -15,7 +15,7 @@ using Supabase.Realtime;
 using Supabase.Realtime.Interfaces;
 using Supabase.Storage;
 using Supabase.Storage.Interfaces;
-using Supabase.Tests.Support;
+using Supabase.TestSupport;
 
 namespace Supabase.Tests.ThirdPartyAuth;
 

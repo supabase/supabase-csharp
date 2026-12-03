@@ -1,20 +1,4 @@
 #!/usr/bin/env bash
-#
-# run.sh — the test for mark-api-shipped.sh.
-#
-# Each fixture beside this file is a directory with two trees:
-#   input/     one or more package dirs (PublicAPI.Shipped.txt + Unshipped.txt)
-#   expected/  the exact same tree as it should look AFTER the script runs
-# We copy input/ to a scratch dir, run mark-api-shipped.sh against it, and assert
-# the result is byte-identical to expected/. Asserting the whole tree — not just a
-# grep — is the point: it catches a stray blank line, a lost header, a bad sort, or
-# an Unshipped file left un-emptied, any of which would break the gate at release.
-#
-#   run.sh              run every fixture
-#   run.sh additions    run only the named fixture(s)
-#
-# Exit 0 if every fixture matched, 1 otherwise.
-
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -46,8 +30,6 @@ for fx in "${fixtures[@]}"; do
     echo "  ${RED}FAIL${OFF}  $name — missing input/ or expected/"; FAIL=$((FAIL+1)); continue
   fi
 
-  # Keep scratch files (log, diff) OUTSIDE work/ so they never pollute the tree
-  # we compare against expected/.
   work="$RUNROOT/$name/tree"
   run_log="$RUNROOT/$name.log"
   diff_out="$RUNROOT/$name.diff"
@@ -60,7 +42,6 @@ for fx in "${fixtures[@]}"; do
   miss=""
   [[ "$rc" -ne 0 ]] && miss+="      ${RED}✗${OFF} script exited $rc (expected 0)\n"
 
-  # Byte-for-byte compare the whole produced tree against expected/.
   if ! diff -r "$fx/expected" "$work" >"$diff_out" 2>&1; then
     miss+="      ${RED}✗${OFF} output differs from expected/:\n"
     while IFS= read -r line; do miss+="        ${DIM}$line${OFF}\n"; done < "$diff_out"

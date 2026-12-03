@@ -121,6 +121,11 @@ public interface IGotrueStatelessClient<TUser, TSession>
     Task<TSession?> RefreshToken(string accessToken, string refreshToken, StatelessClientOptions options);
 
     /// <summary>
+    /// Same as <see cref="RefreshToken(string, string, StatelessClientOptions)"/>, without the access token.
+    /// </summary>
+    Task<TSession?> RefreshToken(string refreshToken, StatelessClientOptions options);
+
+    /// <summary>
     /// Sends a reset request to an email address.
     /// </summary>
     /// <param name="email"></param>

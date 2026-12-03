@@ -27,6 +27,7 @@
       System.Runtime.CompilerServices.IsExternalInit shim.
     -->
     <LangVersion>latest</LangVersion>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
   </PropertyGroup>
 
   <!--
@@ -44,6 +45,20 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(IsPackable)' != 'false'">
     <None Include="$(MSBuildThisFileDirectory)resources\icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <!--
+    Shipped SDK packages (everything under packages/ that is not a test project or the capability tooling) get
+    CA2007 (ConfigureAwait(false) on every await) as an error; see ShippedSdk.globalconfig for why. The .NET
+    analyzers are off by default for netstandard targets, so switch them on with AnalysisMode None: only rules
+    given a severity in .globalconfig / ShippedSdk.globalconfig run.
+  -->
+  <PropertyGroup Condition="$(MSBuildProjectFullPath.Replace('\', '/').Contains('/packages/')) And !$(MSBuildProjectName.EndsWith('.Tests')) And '$(MSBuildProjectName)' != 'CapabilityMatrix'">
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisMode>None</AnalysisMode>
+  </PropertyGroup>
+  <ItemGroup Condition="$(MSBuildProjectFullPath.Replace('\', '/').Contains('/packages/')) And !$(MSBuildProjectName.EndsWith('.Tests')) And '$(MSBuildProjectName)' != 'CapabilityMatrix'">
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)ShippedSdk.globalconfig" />
   </ItemGroup>
 
   <!--

@@ -1,11 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq.Expressions;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Interfaces;
+using Supabase.Postgrest.Common;
+using Supabase.Postgrest.Explain;
+using Supabase.Postgrest.GetGeoJson;
 using Supabase.Postgrest.Models;
 using Supabase.Postgrest.Responses;
+using Supabase.Postgrest.RetryTransientFailures;
+using Supabase.Postgrest.WriteRowValues;
 
 namespace Supabase.Postgrest.Interfaces;
 
@@ -24,6 +30,13 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// Name of the Table parsed by the Model.
     /// </summary>
     string TableName { get; }
+
+    /// <summary>
+    /// The schema every request on this table targets: the schema of a client returned by
+    /// <see cref="IPostgrestClient.WithSchema"/>, otherwise <see cref="Attributes.TableAttribute.Schema"/> when the
+    /// model names one, otherwise <see cref="ClientOptions.Schema"/>.
+    /// </summary>
+    string Schema { get; }
 
     /// <summary>
     /// Generates the encoded URL with defined query parameters that will be sent to the Postgrest API.
@@ -112,8 +125,21 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// </summary>
     /// <param name="columnName">Column Name in Table.</param>
     /// <param name="op">Operation to perform.</param>
-    /// <param name="criterion">Value to filter with, must be a `string`, `List&lt;object&gt;`, `Dictionary&lt;string, object&gt;`, `FullTextSearchConfig`, or `Range`</param>
+    /// <param name="criterion">
+    /// Value to filter with. Comparison and pattern operators (<c>Equals</c>, <c>Like</c>, <c>ILike</c>, ...) take a
+    /// <c>string</c> or a scalar. List operators (<c>In</c>, <c>Contains</c>, <c>ContainedIn</c>, <c>Overlap</c>,
+    /// <c>LikeAny</c>, <c>LikeAll</c>, <c>ILikeAny</c>, <c>ILikeAll</c>) take a list, and <c>In</c>, <c>Contains</c>,
+    /// <c>ContainedIn</c> and <c>Overlap</c> also take a <c>Dictionary&lt;string, object&gt;</c>. Full text search operators take a
+    /// <c>FullTextSearchConfig</c>. Range operators take an <c>IntRange</c>.
+    /// </param>
     /// <returns></returns>
+    /// <example>
+    /// <code><![CDATA[
+    /// var users = await client.Table<User>()
+    ///     .Filter("username", Operator.LikeAny, new List<string> { "super%", "kiwi%" })
+    ///     .Get();
+    /// ]]></code>
+    /// </example>
     IPostgrestTable<TModel> Filter<TCriterion>(string columnName, Constants.Operator op, TCriterion? criterion);
 
     /// <summary>
@@ -128,12 +154,62 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
         TCriterion? criterion);
 
     /// <summary>
+    /// Adds a raw PostgREST filter, sent as <c>column=op.criterion</c> with the operator and the criterion exactly
+    /// as given: no quoting, escaping or wildcard translation. An escape hatch for filters the
+    /// <see cref="Constants.Operator"/> members do not cover; the caller writes and sanitizes the PostgREST syntax.
+    /// </summary>
+    /// <param name="columnName">Column name in the table.</param>
+    /// <param name="op">A PostgREST operator, such as <c>in</c>, optionally prefixed with <c>not.</c>.</param>
+    /// <param name="criterion">The value in PostgREST syntax, such as <c>("Han","Yoda")</c> for <c>in</c>.</param>
+    /// <returns></returns>
+    /// <example>
+    /// <code><![CDATA[
+    /// var users = await client.Table<User>()
+    ///     .Filter("username", "in", "(\"kiwicopple\",\"dragarcia\")")
+    ///     .Get();
+    /// ]]></code>
+    /// </example>
+    IPostgrestTable<TModel> Filter(string columnName, string op, string criterion);
+
+    /// <summary>
     /// Executes the query using the defined filters on the current instance.
     /// </summary>
     /// <param name="cancellationToken"></param>
     /// <param name="countType"></param>
     /// <returns></returns>
     Task<ModeledResponse<TModel>> Get(CancellationToken cancellationToken = default, Constants.CountType countType = Constants.CountType.Estimated);
+
+    /// <summary>
+    /// Executes the query and returns, for each row, the value the selection builds from it. Only the columns and
+    /// relations the selection reads are requested: a property marked <see cref="Attributes.ColumnAttribute"/> or
+    /// <see cref="Attributes.PrimaryKeyAttribute"/> is a column, and one marked
+    /// <see cref="Attributes.ReferenceAttribute"/> embeds the related rows, through its foreign key when it names
+    /// one. Selecting the row itself requests every column. The selection replaces any earlier
+    /// <c>Select</c> or <c>Embed</c>; the filters, ordering and paging apply as for <c>Get</c>. A related row the
+    /// server leaves empty reads as <c>null</c>, or as the default of a value type.
+    /// </summary>
+    /// <param name="selection">
+    /// Builds the result from a row: anonymous types, constructors, object and array initializers, conversions and
+    /// constants, over columns and relations of the row. Method calls and operators are not supported.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <typeparam name="TResult">The type the selection builds.</typeparam>
+    /// <returns>One value per row, in the order the server returns the rows.</returns>
+    /// <exception cref="ArgumentNullException">The selection is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// The selection reads no column or relation, reads a member that is neither, or contains an expression other
+    /// than the ones listed above.
+    /// </exception>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the query.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var titles = await client.Table<Book>()
+    ///     .Where(book => book.PublishedOn != null)
+    ///     .GetAsync(book => new { book.Id, book.Title, Author = book.Author!.Name });
+    /// ]]></code>
+    /// </example>
+    Task<IReadOnlyList<TResult>> GetAsync<TResult>(Expression<Func<TModel, TResult>> selection,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Executes a BULK INSERT query using the defined query params on the current instance.
@@ -364,6 +440,24 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// <returns></returns>
     IPostgrestTable<TModel> Select(string columnQuery);
 
+    /// <summary>Nests related rows in the result, following a foreign key PostgREST discovers.</summary>
+    /// <param name="relatedRows">The related rows to embed.</param>
+    /// <exception cref="ArgumentNullException">The related rows are null.</exception>
+    /// <remarks>
+    /// The same relationship can also be written in the string given to <c>Select</c>, or declared with a
+    /// <c>[Reference]</c> attribute on the model; the three produce the same <c>select</c> parameter. Filters on
+    /// the nested rows are written with the relationship or alias as a prefix, for example <c>"messages.message"</c>.
+    /// </remarks>
+    /// <example>
+    /// <code><![CDATA[
+    /// var channels = await client.Table<Channel>()
+    ///     .Select("id,slug")
+    ///     .Embed(RelatedRows.Of("messages").Select("id", "message"))
+    ///     .Get();
+    /// ]]></code>
+    /// </example>
+    IPostgrestTable<TModel> Embed(RelatedRows relatedRows);
+
     /// <summary>
     /// Select columns using a predicate function.
     /// 
@@ -429,6 +523,77 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     Task<TModel?> Single(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Executes the read and returns the matching rows as CSV text instead of models: a header line of column
+    /// names, then one line per row. Filters, ordering, <see cref="Limit"/>, <see cref="Offset"/> and
+    /// <see cref="Range(int, int)"/> apply as they do to <see cref="Get"/>.
+    /// </summary>
+    /// <remarks>
+    /// The text is returned exactly as PostgREST sends it, so a query that matches no row returns an empty
+    /// line without a header. <see cref="StripNulls"/> has no effect on CSV.
+    /// </remarks>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The rows as CSV text.</returns>
+    /// <exception cref="Exceptions.PostgrestException">PostgREST refuses the request.</exception>
+    /// <example>
+    /// <code>
+    /// var csv = await client.Table&lt;Movie&gt;().Order(x =&gt; x.Id, Ordering.Ascending).Range(0, 99).GetCsvAsync();
+    /// await File.WriteAllTextAsync("movies.csv", csv);
+    /// </code>
+    /// </example>
+    Task<string> GetCsvAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Executes the read and returns the matching rows as a GeoJSON <c>FeatureCollection</c>: one feature per row,
+    /// holding the row's geometry and its other selected columns as the model. Filters, ordering,
+    /// <see cref="Limit"/>, <see cref="Offset"/> and <see cref="Range(int, int)"/> apply as they do to <see cref="Get"/>.
+    /// </summary>
+    /// <remarks>
+    /// PostgREST builds the collection with PostGIS, so the database needs the <c>postgis</c> extension and the
+    /// relation a geometry column; the first geometry column becomes each feature's geometry.
+    /// The models are attached to the table, like those <see cref="Get"/> returns. <see cref="StripNulls"/> has no effect on GeoJSON.
+    /// </remarks>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The rows as GeoJSON features.</returns>
+    /// <exception cref="Exceptions.PostgrestException">PostgREST refuses the request, for example
+    /// <see cref="Exceptions.FailureHint.Reason.UndefinedFunction"/> when PostGIS is not installed.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var shops = await client.Table<Shop>().Select("id,address,location").GetGeoJsonAsync();
+    /// foreach (var shop in shops.Features)
+    ///     Console.WriteLine($"{shop.Properties.Address}: {shop.Geometry}");
+    /// ]]></code>
+    /// </example>
+    Task<GeoJsonFeatureCollection<TModel>> GetGeoJsonAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the Postgres execution plan of the read instead of its rows, as the JSON output of
+    /// <c>EXPLAIN (FORMAT JSON)</c>: an array holding one plan object, whose <c>Plan</c> is the root node.
+    /// Filters, ordering, <see cref="Limit"/>, <see cref="Offset"/> and <see cref="Range(int, int)"/> shape the
+    /// planned query as they do for <see cref="Get"/>.
+    /// </summary>
+    /// <remarks>
+    /// PostgREST serves plans only when its <c>db-plan-enabled</c> setting is on, which is not the default: run
+    /// <c>alter role authenticator set pgrst.db_plan_enabled to 'true'; notify pgrst, 'reload config';</c>.
+    /// A plan reveals details of the database, so enable it outside production, or restrict it with a
+    /// pre-request function. The root node is the aggregate PostgREST wraps around the query.
+    /// </remarks>
+    /// <param name="options">The extra details to include. None by default.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The plan, as Postgres reports it.</returns>
+    /// <exception cref="Exceptions.PostgrestException">PostgREST does not serve plans
+    /// (<see cref="Exceptions.FailureHint.Reason.MediaTypeNotAcceptable"/>), or refuses the request.</exception>
+    /// <example>
+    /// <code>
+    /// var plan = await client.Table&lt;Movie&gt;()
+    ///     .Filter("name", Operator.Equals, "Alien")
+    ///     .ExplainAsync(new ExplainOptions { Analyze = true });
+    /// var root = plan[0].GetProperty("Plan");
+    /// Console.WriteLine($"{root.GetProperty("Node Type")} in {plan[0].GetProperty("Execution Time")} ms");
+    /// </code>
+    /// </example>
+    Task<JsonElement> ExplainAsync(ExplainOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Executes a read that must match exactly one row, and returns that row. The server enforces the count
     /// by answering with a single object, so a query that matches no row or several rows throws.
     /// </summary>
@@ -485,6 +650,52 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     IPostgrestTable<TModel> MaxAffected(int rows);
 
     /// <summary>
+    /// Runs the next request as a dry run: PostgREST executes it, then rolls its transaction back instead of
+    /// committing. The response still carries what the request would have returned, after row level security,
+    /// triggers and constraints ran, but no row is inserted, updated or deleted.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Sends <c>Prefer: tx=rollback</c>. PostgREST honors it only when its <c>db-tx-end</c> setting allows an
+    /// override, for example <c>alter role authenticator set pgrst.db_tx_end to 'commit-allow-override'; notify pgrst, 'reload config';</c>.
+    /// </para>
+    /// <para>
+    /// Warning: with the default <c>db-tx-end</c> of <c>commit</c>, PostgREST ignores the preference and commits
+    /// the change silently. Nothing in the answer reports it as an error, so enable the setting before relying on a dry run.
+    /// </para>
+    /// <para>
+    /// Applies only to the next request, whatever its terminal. It does not group several requests into one
+    /// transaction: use a database function for that.
+    /// </para>
+    /// </remarks>
+    /// <example>
+    /// <code><![CDATA[
+    /// var wouldInsert = await client.Table<Movie>().DryRun().Insert(new Movie { Name = "Alien" });
+    /// Console.WriteLine(wouldInsert.Model!.Id);
+    /// ]]></code>
+    /// </example>
+    IPostgrestTable<TModel> DryRun();
+
+    /// <summary>
+    /// Overrides <see cref="ClientOptions.AutoRetry"/> for the next request, in either direction.
+    /// <see cref="AutoRetry.Enabled"/> retries a read that fails transiently, even on a client that disabled retries.
+    /// <see cref="AutoRetry.Disabled"/> sends the request once, whatever the client's retry settings.
+    /// </summary>
+    /// <remarks>
+    /// Only a <c>GET</c> or <c>HEAD</c>, such as <see cref="Get"/>, <see cref="Single"/> or <see cref="Count"/>, is retried after a
+    /// transient failure: a write is not, even when retries are enabled. Renewing a rejected access token
+    /// (<see cref="ClientOptions.RetrieveAccessToken"/>) can send a write again, which is safe because PostgREST rejects the token
+    /// before it runs the query; <see cref="AutoRetry.Disabled"/> turns that off too. Applies only to the next request, whatever its terminal.
+    /// </remarks>
+    /// <param name="autoRetry">Whether the next request is retried after a transient failure.</param>
+    /// <example>
+    /// <code><![CDATA[
+    /// var movies = await client.Table<Movie>().Retry(AutoRetry.Disabled).Get();
+    /// ]]></code>
+    /// </example>
+    IPostgrestTable<TModel> Retry(AutoRetry autoRetry);
+
+    /// <summary>
     /// Leaves null values out of the returned rows. Needs PostgREST 11.2 or later.
     /// </summary>
     IPostgrestTable<TModel> StripNulls();
@@ -507,6 +718,88 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// <param name="cancellationToken"></param>
     /// <returns>A typed response from the database.</returns>
     Task<ModeledResponse<TModel>> Update(TModel model, QueryOptions? options = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Inserts a row with only the columns <paramref name="values"/> sets: a column it leaves out takes its database
+    /// default, and a column set to <c>null</c> is written as SQL <c>NULL</c>. <see cref="QueryOptions.Upsert"/> is
+    /// ignored; use <c>UpsertAsync</c> to insert or update, and <c>InsertManyAsync</c> for several rows.
+    /// </summary>
+    /// <param name="values">The values of the row.</param>
+    /// <param name="options">The representation and count to return.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The inserted row, unless <see cref="QueryOptions.Returning"/> asks for none.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="values"/> or its values are null.</exception>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the row.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// await client.Table<Books>().InsertAsync(new BooksInsert(authorId: 2, title: "Dune") { PublishedOn = null });
+    /// ]]></code>
+    /// </example>
+    Task<ModeledResponse<TModel>> InsertAsync(IPostgrestInsert<TModel> values, QueryOptions? options = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Inserts several rows in one request. Each row sends only the columns it sets, and a column a row leaves out
+    /// takes its database default even when another row sets it. <see cref="QueryOptions.Upsert"/> and
+    /// <see cref="QueryOptions.MissingFields"/> are ignored.
+    /// </summary>
+    /// <param name="values">The values of each row.</param>
+    /// <param name="options">The representation and count to return.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The inserted rows, unless <see cref="QueryOptions.Returning"/> asks for none.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="values"/>, one of its rows or a row's values are null.</exception>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the rows.</exception>
+    Task<ModeledResponse<TModel>> InsertManyAsync(IReadOnlyCollection<IPostgrestInsert<TModel>> values,
+        QueryOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Inserts a row, or updates the row it conflicts with, with only the columns <paramref name="values"/> sets.
+    /// The conflict is resolved on the primary key, or on <see cref="QueryOptions.OnConflict"/> when it is set.
+    /// </summary>
+    /// <param name="values">The values of the row.</param>
+    /// <param name="options">The conflict target, duplicate resolution, representation and count.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The written row, unless <see cref="QueryOptions.Returning"/> asks for none.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="values"/> or its values are null.</exception>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the row.</exception>
+    Task<ModeledResponse<TModel>> UpsertAsync(IPostgrestInsert<TModel> values, QueryOptions? options = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Inserts several rows, or updates the rows they conflict with, in one request. A column a row leaves out
+    /// takes its database default even when another row sets it, and that holds for a row that already exists:
+    /// its stored value in that column is replaced by the default. Send rows that set different columns in
+    /// separate calls to keep stored values.
+    /// </summary>
+    /// <param name="values">The values of each row.</param>
+    /// <param name="options">The conflict target, duplicate resolution, representation and count.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The written rows, unless <see cref="QueryOptions.Returning"/> asks for none.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="values"/>, one of its rows or a row's values are null.</exception>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the rows.</exception>
+    Task<ModeledResponse<TModel>> UpsertManyAsync(IReadOnlyCollection<IPostgrestInsert<TModel>> values,
+        QueryOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Updates the rows the query filters with only the columns <paramref name="changes"/> sets: a column it leaves
+    /// out keeps its value, and a column set to <c>null</c> is written as SQL <c>NULL</c>. An update that sets no
+    /// column changes nothing; with <see cref="QueryOptions.ReturnType.Representation"/> PostgREST then answers with
+    /// no rows whether or not the filter matched, so the response cannot tell the two apart. Check that
+    /// <see cref="IPostgrestUpdate{TModel}.Values"/> is empty before calling when that matters.
+    /// </summary>
+    /// <param name="changes">The changes to make.</param>
+    /// <param name="options">The representation and count to return.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The updated rows, unless <see cref="QueryOptions.Returning"/> asks for none.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="changes"/> or its values are null.</exception>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the update.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// await client.Table<Books>().Where(book => book.Id == 7).UpdateAsync(new BooksUpdate { Title = "Renamed" });
+    /// ]]></code>
+    /// </example>
+    Task<ModeledResponse<TModel>> UpdateAsync(IPostgrestUpdate<TModel> changes, QueryOptions? options = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>

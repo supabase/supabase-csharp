@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using FluentAssertions.Execution;
@@ -32,6 +33,7 @@ namespace Storage.Tests.Files;
 public class StorageFileApiContractTests
 {
     private const string Bucket = "bucket";
+    private const string InfoPath = "/storage/v1/object/info/" + Bucket + "/a.png";
 
     private WireMockServer server = null!;
     private Client client = null!;
@@ -60,7 +62,7 @@ public class StorageFileApiContractTests
             var request = this.SingleRequest();
             request.Method.Should().Be("POST");
             request.Path.Should().Be($"/storage/v1/object/list/{Bucket}");
-            request.Body.Should().Contain("\"prefix\":\"folder\"").And.Contain("\"limit\":100");
+            request.Body.Should().Contain("\"prefix\":\"folder\"").And.Contain("\"limit\":100").And.NotContain("noncurrentVersions").And.NotContain("deleteMarkers");
         }
     }
 
@@ -75,11 +77,26 @@ public class StorageFileApiContractTests
             var request = this.SingleRequest();
             request.Path.Should().Be($"/storage/v1/object/list-v2/{Bucket}");
             request.Body.Should().Contain("\"prefix\":\"folder/\"").And.Contain("\"with_delimiter\":true").And.Contain("\"limit\":1")
-                .And.NotContain("\"cursor\"").And.NotContain("\"sortBy\"");
+                .And.NotContain("\"cursor\"").And.NotContain("\"sortBy\"").And.NotContain("noncurrentVersions").And.NotContain("deleteMarkers");
             page!.HasNext.Should().BeTrue();
             page.NextCursor.Should().Be("abc");
             page.Objects.Should().ContainSingle().Which.Name.Should().Be("folder/a.png");
             page.Folders.Should().ContainSingle().Which.IsFolder.Should().BeTrue();
+        }
+    }
+
+    [TestMethod]
+    public async Task List_ShouldMapTheVersionFields_GivenVersionedEntry()
+    {
+        this.Respond($"/storage/v1/object/list/{Bucket}", "POST", 200,
+            "[{\"name\":\"a.png\",\"version\":\"v1\",\"archived_at\":\"2026-11-01T10:00:00Z\",\"is_delete_marker\":true,\"is_versioned\":true}]");
+        var file = (await this.client.From(Bucket).List()).Should().ContainSingle().Subject;
+        using (new AssertionScope())
+        {
+            file.Version.Should().Be("v1");
+            file.ArchivedAt.Should().Be(new DateTimeOffset(2026, 11, 1, 10, 0, 0, TimeSpan.Zero));
+            file.IsDeleteMarker.Should().BeTrue();
+            file.IsVersioned.Should().BeTrue();
         }
     }
 
@@ -240,6 +257,20 @@ public class StorageFileApiContractTests
     }
 
     [TestMethod]
+    public async Task Remove_ShouldDeleteTheSinglePathAndReturnItsObject()
+    {
+        this.Respond($"/storage/v1/object/{Bucket}", "DELETE", 200, "[{\"name\":\"a.png\"}]");
+        var removed = await this.client.From(Bucket).Remove("a.png");
+        using (new AssertionScope())
+        {
+            removed!.Name.Should().Be("a.png");
+            var request = this.SingleRequest();
+            request.Method.Should().Be("DELETE");
+            request.Body.Should().Contain("\"prefixes\":[\"a.png\"]");
+        }
+    }
+
+    [TestMethod]
     public async Task CreateUploadSignedUrl_ShouldReturnTheTokenAndKey()
     {
         this.Respond($"/storage/v1/object/upload/sign/{Bucket}/a.png", "POST", 200,
@@ -374,6 +405,25 @@ public class StorageFileApiContractTests
         {
             exception.Code.Should().Be("NoSuchKey");
             exception.Reason.Should().Be(FailureHint.Reason.NotFound);
+        }
+    }
+
+    [TestMethod]
+    public async Task Download_ShouldReplaceTheFile_GivenALongerFileAtTheLocalPath()
+    {
+        var payload = Encoding.UTF8.GetBytes("new");
+        this.server.Given(Request.Create().WithPath($"/storage/v1/object/{Bucket}/a.bin").UsingGet())
+            .RespondWith(Response.Create().WithStatusCode(200).WithBody(payload));
+        var localPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.bin");
+        try
+        {
+            await File.WriteAllTextAsync(localPath, "a longer old file");
+            await this.client.From(Bucket).Download("a.bin", localPath, (EventHandler<float>?) null);
+            (await File.ReadAllBytesAsync(localPath)).Should().Equal(payload, "no byte of the old file may be left after the download");
+        }
+        finally
+        {
+            File.Delete(localPath);
         }
     }
 
@@ -562,6 +612,84 @@ public class StorageFileApiContractTests
         {
             listener.Stop();
         }
+    }
+
+    [TestMethod]
+    public async Task ExistsAsync_ShouldReturnTrue_GivenExistingFile()
+    {
+        this.Respond(InfoPath, "GET", 200, "{\"name\":\"a.png\"}");
+        (await this.client.From(Bucket).ExistsAsync("a.png")).Should().BeTrue();
+    }
+
+    [TestMethod]
+    public async Task ExistsAsync_ShouldRequestTheObjectInfoRoute()
+    {
+        this.Respond(InfoPath, "GET", 200, "{\"name\":\"a.png\"}");
+        await this.client.From(Bucket).ExistsAsync("a.png");
+        using (new AssertionScope())
+        {
+            this.SingleRequest().Method.Should().Be("GET");
+            this.SingleRequest().Path.Should().Be(InfoPath);
+        }
+    }
+
+    [TestMethod]
+    public async Task ExistsAsync_ShouldReturnTrue_GivenNullJsonSuccess()
+    {
+        this.Respond(InfoPath, "GET", 200, "null");
+        (await this.client.From(Bucket).ExistsAsync("a.png")).Should().BeTrue();
+    }
+
+    [TestMethod]
+    public async Task ExistsAsync_ShouldReturnFalse_GivenNoSuchKey()
+    {
+        this.Respond(InfoPath, "GET", 404, "{\"statusCode\":\"404\",\"code\":\"NoSuchKey\",\"message\":\"Object not found\"}");
+        (await this.client.From(Bucket).ExistsAsync("a.png")).Should().BeFalse();
+    }
+
+    [TestMethod]
+    public async Task ExistsAsync_ShouldReturnFalse_GivenNotFoundWithoutErrorCode()
+    {
+        this.Respond(InfoPath, "GET", 404, "{\"message\":\"Not found\"}");
+        (await this.client.From(Bucket).ExistsAsync("a.png")).Should().BeFalse();
+    }
+
+    [TestMethod]
+    [DataRow(HttpStatusCode.Unauthorized, "Unauthorized")]
+    [DataRow(HttpStatusCode.Forbidden, "AccessDenied")]
+    [DataRow(HttpStatusCode.NotFound, "NoSuchBucket")]
+    [DataRow(HttpStatusCode.InternalServerError, "InternalError")]
+    public async Task ExistsAsync_ShouldThrow_GivenAnErrorOtherThanMissingKey(HttpStatusCode status, string code)
+    {
+        this.Respond(InfoPath, "GET", (int) status, $"{{\"statusCode\":\"{(int) status}\",\"code\":\"{code}\",\"message\":\"Service error\"}}");
+        var act = () => this.client.From(Bucket).ExistsAsync("a.png");
+        (await act.Should().ThrowAsync<SupabaseStorageException>()).Which.Code.Should().Be(code);
+    }
+
+    [TestMethod]
+    public async Task ExistsAsync_ShouldThrow_GivenCancelledToken()
+    {
+        this.Respond(InfoPath, "GET", 200, "{\"name\":\"a.png\"}");
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        var act = () => this.client.From(Bucket).ExistsAsync("a.png", cancellation.Token);
+        await act.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [TestMethod]
+    public async Task ExistsAsync_ShouldThrow_GivenUnreachableServer()
+    {
+        var act = () => new Client($"http://127.0.0.1:{FreePort()}/storage/v1").From(Bucket).ExistsAsync("a.png");
+        await act.Should().ThrowAsync<HttpRequestException>();
+    }
+
+    private static int FreePort()
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint) listener.LocalEndpoint).Port;
+        listener.Stop();
+        return port;
     }
 
     private static async Task AnswerGetRequests(TcpClient connection)

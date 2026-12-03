@@ -296,6 +296,19 @@ public class PostgresChangesDeliveryTests
         Assert.IsTrue(await WithinTimeout(tsc.Task));
     }
 
+    [TestMethod]
+    public async Task OnPostgresChange_ShouldReceiveInsert_GivenWaitForPostgresChanges()
+    {
+        var tsc = new TaskCompletionSource<bool>();
+        var channel = this.socketClient.Channel("public:todos")
+            .OnPostgresChange((_, changes) => tsc.TrySetResult(changes.Model<Todo>() != null),
+                ListenType.Inserts, new PostgresChangesFilter { Table = "todos" });
+        channel.WaitForPostgresChanges();
+        await channel.Subscribe();
+        await this.restClient.Table<Todo>().Insert(new Todo { UserId = 1, Details = "OnPostgresChange receives insert after waiting" });
+        Assert.IsTrue(await WithinTimeout(tsc.Task));
+    }
+
     private static async Task<bool> WithinTimeout(Task<bool> task, int timeoutMs = 15000)
     {
         var completed = await Task.WhenAny(task, Task.Delay(timeoutMs));

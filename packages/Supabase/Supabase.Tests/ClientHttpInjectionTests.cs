@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Net.Http;
 using FluentAssertions;
 using FluentAssertions.Execution;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.Core.Http;
+using Supabase.Postgrest.RetryTransientFailures;
 using Supabase.Realtime.Sockets;
 using Websocket.Client;
 
@@ -41,12 +43,11 @@ public class ClientHttpInjectionTests
     public void Client_ShouldMirrorPerPackageRetryPoliciesToTheirRespectiveClients()
     {
         var gotrueRetry = new RetryOptions { MaxRetries = 3 };
-        var postgrestRetry = new RetryOptions { MaxRetries = 5 };
         var functionsRetry = new RetryOptions { MaxRetries = 7 };
         var options = new SupabaseOptions
         {
             GotrueRetry = gotrueRetry,
-            PostgrestRetry = postgrestRetry,
+            PostgrestAutoRetry = AutoRetry.Disabled,
             FunctionsRetry = functionsRetry
         };
 
@@ -55,9 +56,75 @@ public class ClientHttpInjectionTests
         using (new AssertionScope())
         {
             client.Auth.Options.Retry.Should().BeSameAs(gotrueRetry, "Auth must use its own configured retry policy, not another package's");
-            client.Postgrest.Options.Retry.Should().BeSameAs(postgrestRetry);
+            client.Postgrest.Options.AutoRetry.Should().Be(AutoRetry.Disabled);
             ((Supabase.Functions.Client) client.Functions).Options.Retry.Should().BeSameAs(functionsRetry);
         }
+    }
+
+    [TestMethod]
+    [Obsolete("Pins the obsolete SupabaseOptions.PostgrestRetry until it is removed in v9.")]
+    public void Client_ShouldMirrorTheObsoletePostgrestRetryToPostgrest()
+    {
+        var postgrestRetry = new RetryOptions { MaxRetries = 5 };
+        var client = new Client("http://localhost:54321", "test-key", new SupabaseOptions { PostgrestRetry = postgrestRetry });
+        client.Postgrest.Options.Retry.Should().BeSameAs(postgrestRetry, "a caller who opted into the obsolete policy keeps it");
+    }
+
+    [TestMethod]
+    public void Client_ShouldMirrorTimeProviderToEveryChildClient()
+    {
+        var clock = new FakeTimeProvider();
+        var client = new Client("http://localhost:54321", "test-key", new SupabaseOptions { TimeProvider = clock });
+        using (new AssertionScope())
+        {
+            client.Auth.Options.TimeProvider.Should().BeSameAs(clock, "the auth refresh timer and retry backoff must wait on the supplied clock");
+            client.Postgrest.Options.TimeProvider.Should().BeSameAs(clock, "the request timeout and retry backoff must wait on the supplied clock");
+            ((Supabase.Functions.Client) client.Functions).Options.TimeProvider.Should().BeSameAs(clock, "the invocation timeout and retry backoff must wait on the supplied clock");
+            ((Supabase.Storage.Client) client.Storage).Options.TimeProvider.Should().BeSameAs(clock, "the retry backoff must wait on the supplied clock");
+            client.Realtime.Options.TimeProvider.Should().BeSameAs(clock, "every realtime timer must wait on the supplied clock");
+        }
+    }
+
+    [TestMethod]
+    public void Client_ShouldMirrorTimeProviderToAdminAuth()
+    {
+        var clock = new FakeTimeProvider();
+        var admin = new Client("http://localhost:54321", "test-key", new SupabaseOptions { TimeProvider = clock }).AdminAuth("service-key");
+        ((Supabase.Gotrue.AdminClient) admin).Options.TimeProvider.Should().BeSameAs(clock, "admin auth retry backoff must wait on the supplied clock");
+    }
+
+    [TestMethod]
+    public void Client_ShouldLeaveEveryChildClientOnTheSystemClock_GivenNoTimeProvider()
+    {
+        var client = new Client("http://localhost:54321", "test-key", new SupabaseOptions());
+        using (new AssertionScope())
+        {
+            client.Auth.Options.TimeProvider.Should().BeSameAs(TimeProvider.System);
+            client.Postgrest.Options.TimeProvider.Should().BeSameAs(TimeProvider.System);
+            ((Supabase.Functions.Client) client.Functions).Options.TimeProvider.Should().BeSameAs(TimeProvider.System);
+            ((Supabase.Storage.Client) client.Storage).Options.TimeProvider.Should().BeSameAs(TimeProvider.System);
+            client.Realtime.Options.TimeProvider.Should().BeSameAs(TimeProvider.System);
+        }
+    }
+
+    [TestMethod]
+    public void Client_ShouldKeepTheStorageTimeProvider_GivenNoTimeProviderOnSupabaseOptions()
+    {
+        var storageClock = new FakeTimeProvider();
+        var options = new SupabaseOptions { StorageClientOptions = new Supabase.Storage.ClientOptions { TimeProvider = storageClock } };
+        ((Supabase.Storage.Client) new Client("http://localhost:54321", "test-key", options).Storage).Options.TimeProvider.Should().BeSameAs(storageClock);
+    }
+
+    [TestMethod]
+    public void Client_ShouldPreferTheSupabaseTimeProviderToTheStorageOne_GivenBoth()
+    {
+        var supabaseClock = new FakeTimeProvider();
+        var options = new SupabaseOptions
+        {
+            TimeProvider = supabaseClock,
+            StorageClientOptions = new Supabase.Storage.ClientOptions { TimeProvider = new FakeTimeProvider() }
+        };
+        ((Supabase.Storage.Client) new Client("http://localhost:54321", "test-key", options).Storage).Options.TimeProvider.Should().BeSameAs(supabaseClock);
     }
 
     [TestMethod]

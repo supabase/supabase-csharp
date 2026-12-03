@@ -4,6 +4,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 10
     labels: ["dependencies", "nuget"]
     commit-message:
@@ -24,6 +26,8 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "Microsoft.Extensions.DependencyInjection"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "Microsoft.Bcl.TimeProvider"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "System.IdentityModel.Tokens.Jwt"
         update-types: ["version-update:semver-major"]
     groups:
@@ -36,6 +40,10 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
+      exclude:
+        - "supabase/*"
     labels: ["dependencies", "github-actions"]
     commit-message:
       prefix: "chore"
