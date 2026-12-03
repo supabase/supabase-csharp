@@ -14,10 +14,9 @@ SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SELF_DIR/lib/common.sh"
 source "$SELF_DIR/lib/stages.sh"
 
-PACKAGE_DIR="$PWD"; ALL=0; CLI_PROJECT=""
+PACKAGE_DIR="$PWD"
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --all) ALL=1; shift ;;
     --base-ref) export GATE_FORMAT_BASE_REF="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     -*) echo "unknown option: $1  (try --help)" >&2; exit 3 ;;
@@ -27,7 +26,6 @@ done
 
 [[ -d "$PACKAGE_DIR" ]] || { echo "no such directory: $PACKAGE_DIR" >&2; exit 3; }
 PACKAGE_DIR="$(cd "$PACKAGE_DIR" && pwd -P)"
-PACKAGE_NAME="$(basename "$PACKAGE_DIR")"
 
 have dotnet || { echo "dotnet not on PATH (DOTNET_ROOT=$DOTNET_ROOT)" >&2; exit 3; }
 have jq || { echo "jq not found — required by discover_scope's baseline reads. brew install jq" >&2; exit 3; }
@@ -39,7 +37,6 @@ while [[ "$_d" != "/" && -n "$_d" ]]; do
 done
 
 discover_scope
-SCOPE_DIR="$PACKAGE_DIR"
 
 root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel)"
 files=(); rel=""
