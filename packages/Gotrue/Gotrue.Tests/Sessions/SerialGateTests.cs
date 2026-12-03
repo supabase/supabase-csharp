@@ -77,6 +77,30 @@ public class SerialGateTests
     }
 
     [TestMethod]
+    public void Release_ShouldResumeTheWaiterInline_GivenCancellableTokenThatIsNotCancelled()
+    {
+        var gate = new SerialGate();
+        _ = gate.WaitAsync();
+        using var cancellation = new CancellationTokenSource();
+        var previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new UnityLikeContext());
+        try
+        {
+            var entered = false;
+            var waiter = EnterAsync(gate, () => entered = true, cancellation.Token);
+
+            gate.Release();
+
+            entered.Should().BeTrue("a waiter that can be cancelled is still resumed before Release returns");
+            waiter.IsCompletedSuccessfully.Should().BeTrue();
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+    }
+
+    [TestMethod]
     public void Release_ShouldServeWaitersInOrder()
     {
         var gate = new SerialGate();
