@@ -8,6 +8,8 @@ source "$SELF_DIR/lib/warnings.sh"
 source "$SELF_DIR/lib/coverage.sh"
 source "$SELF_DIR/lib/stages.sh"
 
+trap 'report_unexpected_exit $? "$BASH_COMMAND"' EXIT
+
 usage() {
   cat <<'EOF'
 Usage: gate.sh [dir | project.csproj] [options]
@@ -37,7 +39,7 @@ while [[ $# -gt 0 ]]; do
     --unit) MODE="unit"; shift ;;
     --e2e) MODE="e2e"; shift ;;
     -h|--help) usage; exit 0 ;;
-    -*) echo "unknown option: $1  (try --help)" >&2; exit 3 ;;
+    -*) die "unknown option: $1  (try --help)" ;;
     *)  PACKAGE_DIR="$1"; shift ;;
   esac
 done
@@ -45,15 +47,15 @@ done
 if [[ -f "$PACKAGE_DIR" ]]; then
   case "$PACKAGE_DIR" in
     *.csproj) PACKAGE_DIR="$(dirname "$PACKAGE_DIR")" ;;
-    *) echo "expected a package directory or a .csproj, got a file: $PACKAGE_DIR" >&2; exit 3 ;;
+    *) die "expected a package directory or a .csproj, got a file: $PACKAGE_DIR" ;;
   esac
 elif [[ ! -d "$PACKAGE_DIR" ]]; then
-  echo "no such directory: $PACKAGE_DIR" >&2; exit 3
+  die "no such directory: $PACKAGE_DIR"
 fi
 PACKAGE_DIR="$(cd "$PACKAGE_DIR" && pwd -P)"
 
-have dotnet || { echo "dotnet not on PATH (DOTNET_ROOT=$DOTNET_ROOT)" >&2; exit 3; }
-have jq || { echo "jq not found — required to read baselines. brew install jq" >&2; exit 3; }
+have dotnet || die "dotnet not on PATH (DOTNET_ROOT=$DOTNET_ROOT)"
+have jq || die "jq not found — required to read baselines. brew install jq"
 
 CONFIG=""; _d="$PACKAGE_DIR"
 while [[ "$_d" != "/" && -n "$_d" ]]; do
@@ -144,4 +146,5 @@ case $EXIT in 0) V="PASS" ;; 1) V="FAIL" ;; 2) V="INCOMPLETE" ;; esac
 
 write_report "$V" "$EXIT"
 print_verdict "$V" "$EXIT"
+GATE_EXITED_ON_PURPOSE=1
 exit $EXIT
