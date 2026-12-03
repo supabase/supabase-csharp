@@ -206,6 +206,26 @@ namespace Storage.Tests.Files
                 .WithMessage("*Location*");
         }
 
+        [TestMethod]
+        public async Task UploadOrResume_ShouldThrowTheServerError_GivenARejectedCreate()
+        {
+            this.server.Reset();
+            this.server.Given(Request.Create().UsingPost())
+                .RespondWith(Response.Create().WithStatusCode(403)
+                    .WithHeader("Content-Type", "application/json")
+                    .WithBody("""{"statusCode":"403","error":"Unauthorized","message":"new row violates row-level security policy"}"""));
+
+            var act = () => this.client.From(Bucket).UploadOrResume(Payload, FileName, new FileOptions());
+
+            var thrown = (await act.Should().ThrowAsync<SupabaseStorageException>()).Which;
+            using (new AssertionScope())
+            {
+                thrown.StatusCode.Should().Be(403);
+                thrown.Content.Should().Contain("row-level security");
+                this.Paths("PATCH").Should().BeEmpty("a session that was never created has nothing to patch");
+            }
+        }
+
         private void StubTusEndpoints()
         {
             var length = Payload.Length.ToString(CultureInfo.InvariantCulture);
