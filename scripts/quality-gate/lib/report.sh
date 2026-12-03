@@ -8,15 +8,11 @@ _label() { [[ "$2" == non-blocking ]] && printf '%s (non-blocking)' "$1" || prin
 
 emit_row() {
   local b; b="$(_badge "$4")"
-  if [[ $MULTI -eq 1 ]]; then
-    if [[ "$1" != "$_LAST_PHASE" ]]; then
-      _LAST_PHASE="$1"; printf '  %s\n' "$(_label "$1" "$2")"
-    fi
-    if [[ -n "$3" ]]; then printf '        %s %-11s %s\n' "$b" "$3" "${DIM}$5${OFF}"
-    else                   printf '        %s %s\n'       "$b"       "${DIM}$5${OFF}"; fi
-  else
-    printf '  %s %-28s %s\n' "$b" "$(_label "$1" "$2")" "${DIM}$5${OFF}"
+  if [[ "$1" != "$_LAST_PHASE" ]]; then
+    _LAST_PHASE="$1"; printf '  %s\n' "$(_label "$1" "$2")"
   fi
+  if [[ -n "$3" ]]; then printf '        %s %-11s %s\n' "$b" "$3" "${DIM}$5${OFF}"
+  else                   printf '        %s %s\n'       "$b"       "${DIM}$5${OFF}"; fi
 }
 
 add() {
@@ -32,8 +28,7 @@ esc() { sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' <<<"$1" | tr -d '\n'; }
 
 write_report() {
   { echo '{'
-    if [[ $MULTI -eq 1 ]]; then echo "  \"solution\": \"$(basename "$SLN")\", \"mode\": \"$MODE\","
-    else                        echo "  \"package\": \"${PKG_NAME[0]}\", \"mode\": \"$MODE\","; fi
+    echo "  \"solution\": \"$(basename "$SLN")\", \"mode\": \"$MODE\","
     echo "  \"logsRelativeTo\": \"<scope>\","
     echo "  \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\","
     echo "  \"verdict\": \"$1\", \"exitCode\": $2,"

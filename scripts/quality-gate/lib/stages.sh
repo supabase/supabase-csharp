@@ -22,7 +22,7 @@ BUILD_OK=0
 stage_build() {
   local log="$SCOPE_LOGS/1a-build.log"
   touch "$SCOPE_LOGS/.build-started"
-  run "$log" dotnet build "$BUILD_TARGET" -c Release --no-incremental -v n -nologo
+  run "$log" dotnet build "$SLN" -c Release --no-incremental -v n -nologo
   if [[ $RC -ne 0 ]]; then
     add_build_failure "$log"; BUILD_OK=0; return
   fi
@@ -57,8 +57,7 @@ changed_cs_files() {
     [[ -n "$base" ]] && git -C "$root" diff --name-only --diff-filter=ACMR "$base"...HEAD -- '*.cs' 2>/dev/null
     git -C "$root" diff --name-only --diff-filter=ACMR HEAD -- '*.cs' 2>/dev/null
     git -C "$root" ls-files --others --exclude-standard -- '*.cs' 2>/dev/null
-  } | sed '/^$/d' \
-    | grep -v '^scripts/quality-gate/fixtures/' \
+  } | sed '/^$/d' | without_gate_fixtures \
     | awk -v s="$scope_rel" '{ if (s == "" || index($0, s "/") == 1) print }' \
     | sort -u
 }
@@ -145,7 +144,7 @@ owning_project() {
 
 is_outside_owning_projects() {
   case "$1" in
-    */bin/*|*/obj/*|/scripts/quality-gate/fixtures/*) return 0 ;;
+    */bin/*|*/obj/*|"/$GATE_FIXTURES/"*) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -262,7 +261,7 @@ build_errors() {
 
 stage_build_for_e2e() {
   local log="$SCOPE_LOGS/1a-build.log"
-  run "$log" dotnet build "$BUILD_TARGET" -c Release -nologo
+  run "$log" dotnet build "$SLN" -c Release -nologo
   if [[ $RC -ne 0 ]]; then
     add_build_failure "$log"; BUILD_OK=0
   else
@@ -314,8 +313,11 @@ stage_package_smoke_test() {
 }
 
 copy_packages_this_build_produced() {
-  find "$1" -path '*/bin/Release/*' -name '*.nupkg' -newer "$SCOPE_LOGS/.build-started" \
-    -not -path '*/scripts/quality-gate/fixtures/*' -exec cp {} "$2" \;
+  local p
+  while IFS= read -r p; do
+    is_test_project "$p" && continue
+    find "$(dirname "$p")/bin/Release" -name '*.nupkg' -newer "$SCOPE_LOGS/.build-started" -exec cp {} "$2" \; 2>/dev/null || true
+  done < <(solution_projects)
 }
 
 trim_analysis() {
@@ -365,14 +367,9 @@ EOF
 }
 
 stage_security() {
-  local log="$SCOPE_LOGS/4-security.log" targets target worst=0
-  if [[ $MULTI -eq 1 ]]; then targets=("$SLN"); else targets=("${PKG_PROJ[0]}" "${PKG_TEST[0]}"); fi
-  : > "$log"
-  for target in "${targets[@]}"; do
-    run "$log.part" dotnet list "$target" package --vulnerable --include-transitive
-    cat "$log.part" >> "$log"; rm -f "$log.part"
-    [[ $RC -ne 0 ]] && worst=$RC
-  done
+  local log="$SCOPE_LOGS/4-security.log" worst=0
+  run "$log" dotnet list "$SLN" package --vulnerable --include-transitive
+  worst=$RC
   if grep -qiE 'unable to load the service index|could not resolve|failed to retrieve' "$log"; then
     add 4 "Dependency vulnerabilities" non-blocking "" SKIP "no network — scan not performed" "$log"; return
   elif [[ $worst -ne 0 ]]; then
@@ -414,10 +411,12 @@ vulnerable_packages() {
 advisory_summary() { printf '%s\n' "$1" | head -n1 | awk -F'\t' '{ print $2 " " $3 " in " $1 " (" $4 ")" }'; }
 
 suppressed_advisories() {
-  local root; root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null || echo "$SCOPE_DIR")"
-  grep -rhoE 'NuGetAuditSuppress[[:space:]]+Include="[^"]+"' "$root" \
-    --include='*.props' --include='*.targets' --include='*.csproj' 2>/dev/null \
-    | grep -v '/scripts/quality-gate/fixtures/' | sed -E 's/.*Include="([^"]+)"/\1/' | sort -u || true
+  local root files=() f; root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null)" || return 0
+  while IFS= read -r f; do [[ -f "$root/$f" ]] && files+=("$root/$f"); done < <(
+    git -C "$root" ls-files --cached --others --exclude-standard -- '*.props' '*.targets' '*.csproj' | without_gate_fixtures)
+  [[ ${#files[@]} -gt 0 ]] || return 0
+  grep -hoE 'NuGetAuditSuppress[[:space:]]+Include="[^"]+"' "${files[@]}" 2>/dev/null \
+    | sed -E 's/.*Include="([^"]+)"/\1/' | sort -u || true
 }
 
 shipped_project_names() {
@@ -433,21 +432,17 @@ dependencies_changed() {
   { [[ -n "$base" ]] && git -C "$root" diff --name-only "$base"...HEAD
     git -C "$root" diff --name-only HEAD
     git -C "$root" ls-files --others --exclude-standard; } 2>/dev/null \
-    | grep -v '^scripts/quality-gate/fixtures/' \
+    | without_gate_fixtures \
     | grep -qiE '(^|/)([^/]+\.csproj|Directory\.Packages\.props|Directory\.Build\.(props|targets)|global\.json|nuget\.config)$'
 }
 
 stage_api_sync() {
   local log="$SCOPE_LOGS/5a-api-sync.log"
-  if [[ "$SCAN_TARGET" == *.csproj ]] && ! grep -qi 'PublicApiAnalyzers' "$SCAN_TARGET" 2>/dev/null; then
+  if ! declares_public_api; then
     add 5a "Public API declared" blocking "" SKIP \
-      "PublicApiAnalyzers not referenced by $(basename "$SCAN_TARGET") — surface is untracked" ""; return
+      "no PublicAPI.*.txt beside the gated packages — nothing to verify against" ""; return
   fi
-  if ! find "$SCOPE_DIR" -name 'PublicAPI.*.txt' -not -path '*/obj/*' 2>/dev/null | grep -q .; then
-    add 5a "Public API declared" blocking "" SKIP \
-      "no PublicAPI.*.txt under scope — nothing to verify against" ""; return
-  fi
-  run "$log" dotnet format analyzers "$SCAN_TARGET" --verify-no-changes --severity info --diagnostics RS0016 RS0017
+  run "$log" dotnet format analyzers "$SLN" --verify-no-changes --severity info --diagnostics RS0016 RS0017
   case $RC in
     0) add 5a "Public API declared" blocking "" PASS "PublicAPI.*.txt matches the compiled surface" "$log" ;;
     2) add 5a "Public API declared" blocking "" FAIL \
@@ -460,7 +455,7 @@ stage_api_diff() {
   local log="$SCOPE_LOGS/5-api-diff.log" root
   root="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null)" || {
     add 5 "Public API diff" blocking "" SKIP "not a git repository" ""; return; }
-  find "$SCOPE_DIR" -name 'PublicAPI.*.txt' -not -path '*/obj/*' 2>/dev/null | grep -q . || {
+  declares_public_api || {
     add 5 "Public API diff" blocking "" SKIP "PublicApiAnalyzers not wired — surface changes unreviewed" ""; return; }
 
   local base shipped unshipped; base="$(default_base_ref)"
@@ -497,8 +492,14 @@ stage_api_diff() {
   fi
 }
 
+declares_public_api() {
+  local p
+  for p in "${PKG_PROJ[@]}"; do ls "$(dirname "$p")"/PublicAPI.*.txt >/dev/null 2>&1 && return 0; done
+  return 1
+}
+
 api_file_diff() {
-  local fixtures=':(top,exclude)scripts/quality-gate/fixtures'
+  local fixtures=":(top,exclude)$GATE_FIXTURES"
   { [[ -n "$1" ]] && git -C "$SCOPE_DIR" diff --unified=0 "$1"...HEAD -- "$2" "$fixtures"
     git -C "$SCOPE_DIR" diff --unified=0 HEAD -- "$2" "$fixtures"; } 2>/dev/null || true
 }
@@ -517,8 +518,6 @@ entries_by_member() {
     $0 != "" && ((member($0) in others) == (want == "shared"))' \
     <(printf '%s\n' "$3") <(printf '%s\n' "$2")
 }
-
-count_lines() { [[ -z "$1" ]] && echo 0 || printf '%s\n' "$1" | wc -l | tr -d ' '; }
 
 changed_under() {
   { [[ -n "$2" ]] && git -C "$1" diff --name-only "$2"...HEAD -- "$3"

@@ -23,66 +23,57 @@ cget() {
 RC=0
 run() { local log="$1"; shift; set +e; "$@" >"$log" 2>&1; RC=$?; set -e; }
 
-find_production_project() {
-  find "$1" -name '*.csproj' -not -name '*Tests*' \
-    -not -path '*/bin/*' -not -path '*/obj/*' \
-    -not -path '*/scripts/quality-gate/fixtures/*' 2>/dev/null | sort | head -n1
+GATE_FIXTURES="scripts/quality-gate/fixtures"
+
+count_lines() { [[ -z "$1" ]] && echo 0 || printf '%s\n' "$1" | wc -l | tr -d ' '; }
+
+without_gate_fixtures() { grep -v "^$GATE_FIXTURES/" || true; }
+
+is_test_project() { [[ "$(basename "$1")" == *Tests*.csproj ]]; }
+
+solution_projects() {
+  local dir; dir="$(dirname "$SLN")"
+  dotnet sln "$SLN" list 2>/dev/null | tail -n +3 | tr '\\' '/' | sed '/^$/d' | while IFS= read -r p; do
+    echo "$dir/$p"
+  done | sort
 }
-find_test_project() {
-  find "$1" \( -name '*Tests*.csproj' -o -name '*.Tests.csproj' \) \
-    -not -path '*/bin/*' -not -path '*/obj/*' \
-    -not -path '*/scripts/quality-gate/fixtures/*' 2>/dev/null | sort -u | head -n1
+
+first_production_project() {
+  local pkg="$1" p; shift
+  for p in "$@"; do
+    if [[ "$p" == "$pkg/"* ]] && ! is_test_project "$p"; then echo "$p"; return 0; fi
+  done
 }
-all_test_projects() {
-  find "$1" -name '*Tests*.csproj' -o -name '*.Tests.csproj' 2>/dev/null \
-    | grep -v '/bin/\|/obj/\|/scripts/quality-gate/fixtures/' | sort -u
-}
+
+in_scope() { [[ "$1" == "$PACKAGE_DIR" || "$1" == "$PACKAGE_DIR/"* || "$PACKAGE_DIR" == "$1/"* ]]; }
 
 discover_scope() {
-  BASELINE="$PACKAGE_DIR/.gate-baseline.json"
   PKG_DIR=(); PKG_NAME=(); PKG_PROJ=(); PKG_TEST=()
-  MULTI=0; SLN=""
+  local root slns projects=() p pkg
+  root="$(git -C "$PACKAGE_DIR" rev-parse --show-toplevel 2>/dev/null || echo "$PACKAGE_DIR")"; root="$(cd "$root" && pwd -P)"
+  slns="$(find "$root" -maxdepth 1 -name '*.sln' 2>/dev/null | sort)"
+  [[ -n "$slns" ]] || { echo "no .sln at $root: the gate builds the solution" >&2; exit 3; }
+  [[ "$(count_lines "$slns")" -eq 1 ]] || { echo "more than one .sln at $root: $(echo $slns)" >&2; exit 3; }
+  SLN="$slns"
 
-  local _bpkg_test; _bpkg_test="$(bget .testProject)"
-  [[ -n "$_bpkg_test" ]] && _bpkg_test="$PACKAGE_DIR/$_bpkg_test"
+  while IFS= read -r p; do [[ -n "$p" ]] && projects+=("$p"); done < <(solution_projects)
+  [[ ${#projects[@]} -gt 0 ]] || { echo "$(basename "$SLN") lists no project" >&2; exit 3; }
 
-  if [[ -n "$_bpkg_test" && -f "$_bpkg_test" ]]; then
-    MULTI=0
-  else
-    local _dirs=() _seen="" t p
-    while IFS= read -r t; do
-      [[ -n "$t" ]] || continue
-      p="$(cd "$(dirname "$(dirname "$t")")" && pwd -P)"
-      case "$_seen" in *"|$p|"*) ;; *) _seen="$_seen|$p|"; _dirs+=("$p") ;; esac
-    done < <(all_test_projects "$PACKAGE_DIR")
-    if [[ ${#_dirs[@]} -gt 1 || ( $ALL -eq 1 && ${#_dirs[@]} -ge 1 ) ]]; then
-      MULTI=1; PKG_DIR=("${_dirs[@]}")
-    fi
-  fi
+  for p in "${projects[@]}"; do
+    is_test_project "$p" || continue
+    pkg="$(dirname "$(dirname "$p")")"
+    in_scope "$pkg" || continue
+    printf '%s\n' ${PKG_DIR[@]+"${PKG_DIR[@]}"} | grep -qxF "$pkg" && continue
+    PKG_DIR+=("$pkg"); PKG_NAME+=("$(basename "$pkg")"); PKG_TEST+=("$p")
+    PKG_PROJ+=("$(first_production_project "$pkg" "${projects[@]}")")
+  done
+  [[ ${#PKG_DIR[@]} -gt 0 ]] || { echo "no package with a test project under $PACKAGE_DIR in $(basename "$SLN")" >&2; exit 3; }
+  local i
+  for i in "${!PKG_DIR[@]}"; do
+    [[ -n "${PKG_PROJ[$i]}" ]] || { echo "${PKG_NAME[$i]} has a test project but no other project in $(basename "$SLN")" >&2; exit 3; }
+  done
 
-  if [[ $MULTI -eq 1 ]]; then
-    SCOPE_DIR="$PACKAGE_DIR"
-    local _sroot; _sroot="$(git -C "$SCOPE_DIR" rev-parse --show-toplevel 2>/dev/null || echo "$SCOPE_DIR")"
-    SLN="$(find "$_sroot" -maxdepth 1 -name '*.sln' 2>/dev/null | sort | head -n1)"
-    [[ -f "$SLN" ]] || { echo "solution mode needs a .sln at $_sroot, none found" >&2; exit 3; }
-    local p
-    for p in "${PKG_DIR[@]}"; do
-      PKG_NAME+=("$(basename "$p")")
-      PKG_PROJ+=("$(find_production_project "$p")")
-      PKG_TEST+=("$(find_test_project "$p")")
-    done
-    BUILD_TARGET="$SLN"; SCAN_TARGET="$SLN"
-  else
-    SCOPE_DIR="$PACKAGE_DIR"
-    local _proj _test
-    _proj="$(bget .project)"; [[ -n "$_proj" ]] && _proj="$PACKAGE_DIR/$_proj"
-    [[ -f "${_proj:-}"      ]] || _proj="$(find_production_project "$PACKAGE_DIR")"
-    [[ -n "$CLI_PROJECT"    ]] && _proj="$CLI_PROJECT"
-    _test="${_bpkg_test:-}"
-    [[ -f "${_test:-}"      ]] || _test="$(find_test_project "$PACKAGE_DIR")"
-    [[ -f "${_test:-}"      ]] || { echo "no test project found under $PACKAGE_DIR — set testProject in $BASELINE" >&2; exit 3; }
-    [[ -f "${_proj:-}"      ]] || { echo "no production project found under $PACKAGE_DIR — set production project in $BASELINE" >&2; exit 3; }
-    PKG_DIR=("$PACKAGE_DIR"); PKG_NAME=("$PACKAGE_NAME"); PKG_PROJ=("$_proj"); PKG_TEST=("$_test")
-    BUILD_TARGET="$_test"; SCAN_TARGET="$_proj"
-  fi
+  if [[ ${#PKG_DIR[@]} -eq 1 && "$PACKAGE_DIR" == "${PKG_DIR[0]}/"* ]]; then PACKAGE_DIR="${PKG_DIR[0]}"; fi
+  SCOPE_DIR="$PACKAGE_DIR"
+  BASELINE="${PKG_DIR[0]}/.gate-baseline.json"
 }

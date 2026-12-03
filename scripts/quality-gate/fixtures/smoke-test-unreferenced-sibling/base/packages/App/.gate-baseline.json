@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "package": "smoke-test-unreferenced-sibling",
+  "project": "App/App.csproj",
+  "testProject": "App.Tests/App.Tests.csproj",
+  "warnings": {
+    "total": 0,
+    "byCode": {}
+  },
+  "smokeTestProject": "smoke-test",
+  "updated": "2026-12-02T00:00:00Z"
+}
