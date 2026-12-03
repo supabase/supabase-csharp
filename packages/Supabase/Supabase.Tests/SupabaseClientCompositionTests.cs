@@ -374,7 +374,7 @@ public class SupabaseClientCompositionTests
         };
         new Supabase.Client("http://localhost", "sb_publishable_abc123", options).Realtime.GetHeaders!()
             .Should().ContainKey("Authorization").WhoseValue.Should().Be("Bearer developer-token",
-                "an Authorization header the developer set explicitly is still theirs to send (issue #5)");
+                "an Authorization header the developer set explicitly is still sent");
     }
 
     [TestMethod]

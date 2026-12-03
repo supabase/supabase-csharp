@@ -228,14 +228,7 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
             RetrieveAccessToken = ThirdPartyAuthorization.RealtimeAccessToken(thirdPartyAccessToken, this.supabaseKey)
         };
         this.realtime = new Realtime.Client(realtimeUrl, realtimeOptions);
-        this.realtime.GetHeaders = () =>
-        {
-            var headers = this.GetAuthHeaders();
-            // A developer-set Authorization header is theirs to send; only the derived bearer is dropped.
-            if (!this.options.Headers.ContainsKey("Authorization"))
-                headers.Remove("Authorization");
-            return headers;
-        };
+        this.realtime.GetHeaders = this.GetRealtimeHeaders;
         this.functions = new Functions.Client(functionsUrl, options: new Functions.ClientOptions
         {
             HttpClient = this.options.HttpClient,
@@ -334,6 +327,16 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
 
     /// <inheritdoc />
     public Task<TModeledResponse?> Rpc<TModeledResponse>(string procedureName, object? parameters) => this.postgrest.Rpc<TModeledResponse>(procedureName, parameters);
+
+    private Dictionary<string, string> GetRealtimeHeaders()
+    {
+        var headers = this.GetAuthHeaders();
+        if (!this.DeveloperSetAuthorization)
+            headers.Remove("Authorization");
+        return headers;
+    }
+
+    private bool DeveloperSetAuthorization => this.options.Headers.ContainsKey("Authorization");
 
     /// <summary>
     /// Produces a dictionary of Headers that will be supplied to child clients.
