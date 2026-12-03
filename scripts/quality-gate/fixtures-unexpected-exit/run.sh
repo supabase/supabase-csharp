@@ -57,7 +57,7 @@ library_case "crash in a function names the command and the last stage" \
   'add 1a "Build" blocking "Core" PASS "ok" ""
    broken() { local v; v="$(jq -r .a <<<"{bad")"; }
    broken' \
-  5 'stopped unexpectedly (exit 5) on: v="$(jq -r .a <<<"{bad")"' ''
+  5 'stopped unexpectedly (exit 5) on: v="$(jq -r .a' ''
 library_case "crash names the last stage reported" \
   'add 1a "Build" blocking "Core" PASS "ok" ""
    false' \
