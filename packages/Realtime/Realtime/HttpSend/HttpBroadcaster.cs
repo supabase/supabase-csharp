@@ -44,7 +44,7 @@ internal sealed class HttpBroadcaster
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
         using var response = await Client.Value.SendAsync(request, linkedCts.Token).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
-            throw new RealtimeException(await response.Content.ReadAsStringAsync()) { StatusCode = (int) response.StatusCode };
+            throw new RealtimeException(await response.Content.ReadAsStringAsync().ConfigureAwait(false)) { StatusCode = (int) response.StatusCode };
     }
 
     private string BuildUrl(RealtimeChannel channel, string eventName, BroadcastPersistence? persistence)

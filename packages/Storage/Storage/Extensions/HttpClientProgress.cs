@@ -61,7 +61,7 @@ internal static class HttpClientProgress
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    var content = await response.Content.ReadAsStringAsync();
+                    var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                     var errorResponse = ErrorResponse.TryParse(content);
                     var resolvedStatus = errorResponse?.StatusCode ?? (int) response.StatusCode;
                     errorType = resolvedStatus.ToString();
@@ -78,11 +78,11 @@ internal static class HttpClientProgress
                 }
 
                 var contentLength = response.Content.Headers.ContentLength;
-                using (var download = await response.Content.ReadAsStreamAsync())
+                using (var download = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
                 {
                     if (progress is null || !contentLength.HasValue)
                     {
-                        await download.CopyToAsync(destination, CopyBufferSize, cancellationToken);
+                        await download.CopyToAsync(destination, CopyBufferSize, cancellationToken).ConfigureAwait(false);
                         return destination;
                     }
 
@@ -95,7 +95,7 @@ internal static class HttpClientProgress
                         CopyBufferSize,
                         progressWrapper,
                         cancellationToken
-                    );
+                    ).ConfigureAwait(false);
                 }
             }
 
@@ -241,7 +241,7 @@ internal static class HttpClientProgress
 
             if (!response.IsSuccessStatusCode)
             {
-                var httpContent = await response.Content.ReadAsStringAsync();
+                var httpContent = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                 var errorResponse = ErrorResponse.TryParse(httpContent);
                 var resolvedStatus = errorResponse?.StatusCode ?? (int) response.StatusCode;
                 errorType = resolvedStatus.ToString();
@@ -385,7 +385,7 @@ internal static class HttpClientProgress
                     var responseCreate = await client.TusCreateAsync(
                         createOption,
                         cancellationToken
-                    );
+                    ).ConfigureAwait(false);
 
                     if (empty)
                     {
@@ -402,7 +402,7 @@ internal static class HttpClientProgress
                     statusCode = (int) error.OriginHttpResponse.StatusCode;
                     errorType = statusCode.Value.ToString();
                     activity.SetHttpResponseTags(statusCode.Value);
-                    throw await HandleResponseError(error);
+                    throw await HandleResponseError(error).ConfigureAwait(false);
                 }
             }
 
@@ -431,7 +431,7 @@ internal static class HttpClientProgress
                 OnPreSendRequestAsync = AddHeaders,
             };
 
-            var responsePatch = await client.TusPatchAsync(patchOption, cancellationToken);
+            var responsePatch = await client.TusPatchAsync(patchOption, cancellationToken).ConfigureAwait(false);
             if (failure != null && !(failure is TusException { OriginHttpResponse: not null }))
                 ExceptionDispatchInfo.Capture(failure).Throw();
             if (responsePatch.UploadedSize != fileStream.Length)
@@ -444,7 +444,7 @@ internal static class HttpClientProgress
                 return responsePatch.OriginResponseMessage;
 
             errorType = statusCode.Value.ToString();
-            throw await HandleResponseError(responsePatch.OriginResponseMessage);
+            throw await HandleResponseError(responsePatch.OriginResponseMessage).ConfigureAwait(false);
         }
         catch (Exception e) when (!(e is SupabaseStorageException))
         {
@@ -490,7 +490,7 @@ internal static class HttpClientProgress
         HttpResponseMessage response
     )
     {
-        var httpContent = await response.Content.ReadAsStringAsync();
+        var httpContent = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
         var errorResponse = ErrorResponse.TryParse(httpContent);
         var error = new SupabaseStorageException(errorResponse?.Message ?? httpContent)
         {
@@ -508,7 +508,7 @@ internal static class HttpClientProgress
         TusException response
     )
     {
-        var httpContent = await response.OriginHttpResponse.Content.ReadAsStringAsync();
+        var httpContent = await response.OriginHttpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
         var errorResponse = ErrorResponse.TryParse(httpContent);
         var error = new SupabaseStorageException(httpContent)
         {

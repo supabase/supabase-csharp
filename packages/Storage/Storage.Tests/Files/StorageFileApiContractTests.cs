@@ -255,6 +255,20 @@ public class StorageFileApiContractTests
     }
 
     [TestMethod]
+    public async Task Remove_ShouldDeleteTheSinglePathAndReturnItsObject()
+    {
+        this.Respond($"/storage/v1/object/{Bucket}", "DELETE", 200, "[{\"name\":\"a.png\"}]");
+        var removed = await this.client.From(Bucket).Remove("a.png");
+        using (new AssertionScope())
+        {
+            removed!.Name.Should().Be("a.png");
+            var request = this.SingleRequest();
+            request.Method.Should().Be("DELETE");
+            request.Body.Should().Contain("\"prefixes\":[\"a.png\"]");
+        }
+    }
+
+    [TestMethod]
     public async Task CreateUploadSignedUrl_ShouldReturnTheTokenAndKey()
     {
         this.Respond($"/storage/v1/object/upload/sign/{Bucket}/a.png", "POST", 200,

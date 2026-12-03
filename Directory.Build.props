@@ -48,6 +48,20 @@
   </ItemGroup>
 
   <!--
+    Shipped SDK packages (everything under packages/ that is not a test project or the capability tooling) get
+    CA2007 (ConfigureAwait(false) on every await) as an error; see ShippedSdk.globalconfig for why. The .NET
+    analyzers are off by default for netstandard targets, so switch them on with AnalysisMode None: only rules
+    given a severity in .globalconfig / ShippedSdk.globalconfig run.
+  -->
+  <PropertyGroup Condition="$(MSBuildProjectFullPath.Replace('\', '/').Contains('/packages/')) And !$(MSBuildProjectName.EndsWith('.Tests')) And '$(MSBuildProjectName)' != 'CapabilityMatrix'">
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisMode>None</AnalysisMode>
+  </PropertyGroup>
+  <ItemGroup Condition="$(MSBuildProjectFullPath.Replace('\', '/').Contains('/packages/')) And !$(MSBuildProjectName.EndsWith('.Tests')) And '$(MSBuildProjectName)' != 'CapabilityMatrix'">
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)ShippedSdk.globalconfig" />
+  </ItemGroup>
+
+  <!--
     Verify (approval tests) auto-discovers SolutionDir by searching only the project directory and its
     two parents for a .sln. Test projects nest three deep (packages/<Name>/<Name>.Tests), and the gate
     builds each test project directly rather than via the solution, so that search misses Supabase.sln at

@@ -207,7 +207,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             url,
             body,
             this.Headers
-        );
+        ).ConfigureAwait(false);
 
         if (response == null || string.IsNullOrEmpty(response.SignedUrl))
             throw new SupabaseStorageException(
@@ -245,7 +245,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             $"{this.Url}/object/sign/{this.BucketId}",
             body,
             this.Headers
-        );
+        ).ConfigureAwait(false);
 
         var downloadQueryParams = downloadOptions?.ToQueryCollection().ToString();
         var downloadSeparator = string.IsNullOrEmpty(downloadQueryParams) ? "" : "&";
@@ -289,7 +289,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             $"{this.Url}/object/list/{this.BucketId}",
             body,
             this.Headers
-        );
+        ).ConfigureAwait(false);
 
         return response;
     }
@@ -324,7 +324,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             $"{this.Url}/object/info/{this.EscapeForRequestUrl(path, nameof(path))}",
             null,
             this.Headers
-        );
+        ).ConfigureAwait(false);
 
         return response;
     }
@@ -648,7 +648,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             $"{this.Url}/object/move",
             body,
             this.Headers
-        );
+        ).ConfigureAwait(false);
         return true;
     }
 
@@ -682,7 +682,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             $"{this.Url}/object/copy",
             body,
             this.Headers
-        );
+        ).ConfigureAwait(false);
         return true;
     }
 
@@ -831,7 +831,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     [ImplementedCapability("storage.file_buckets.remove")]
     public async Task<FileObject?> Remove(string path)
     {
-        var result = await this.Remove([path]);
+        var result = await this.Remove([path]).ConfigureAwait(false);
         return result?.FirstOrDefault();
     }
 
@@ -850,7 +850,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             $"{this.Url}/object/{this.BucketId}",
             data,
             this.Headers
-        );
+        ).ConfigureAwait(false);
 
         return response;
     }
@@ -863,7 +863,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             throw new ArgumentNullException(nameof(versionId));
         var prefix = new Dictionary<string, string> { { "path", path }, { "versionId", versionId } };
         var data = new Dictionary<string, object> { { "prefixes", new[] { prefix } } };
-        var removed = await Helpers.MakeRequestAsync<List<FileObject>>(this.requestClient, this.Options, HttpMethod.Delete, $"{this.Url}/object/{this.BucketId}", data, this.Headers, cancellationToken);
+        var removed = await Helpers.MakeRequestAsync<List<FileObject>>(this.requestClient, this.Options, HttpMethod.Delete, $"{this.Url}/object/{this.BucketId}", data, this.Headers, cancellationToken).ConfigureAwait(false);
         return removed?.FirstOrDefault();
     }
 
@@ -883,7 +883,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             url,
             null,
             this.Headers
-        );
+        ).ConfigureAwait(false);
 
         if (
             response == null

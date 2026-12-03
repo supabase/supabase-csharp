@@ -88,7 +88,7 @@ public partial class Client : IFunctionsClient
     {
         var url = $"{this.baseUrl}/{functionName}";
 
-        return (await this.HandleRequest(functionName, url, token, options, cancellationToken)).Content;
+        return (await this.HandleRequest(functionName, url, token, options, cancellationToken).ConfigureAwait(false)).Content;
     }
 
     /// <summary>
@@ -126,9 +126,9 @@ public partial class Client : IFunctionsClient
     )
     {
         var url = $"{this.baseUrl}/{functionName}";
-        var response = await this.HandleRequest(functionName, url, token, options, cancellationToken);
+        var response = await this.HandleRequest(functionName, url, token, options, cancellationToken).ConfigureAwait(false);
 
-        return await response.Content.ReadAsStringAsync();
+        return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
     }
 
     /// <summary>
@@ -149,9 +149,9 @@ public partial class Client : IFunctionsClient
         where T : class
     {
         var url = $"{this.baseUrl}/{functionName}";
-        var response = await this.HandleRequest(functionName, url, token, options, cancellationToken);
+        var response = await this.HandleRequest(functionName, url, token, options, cancellationToken).ConfigureAwait(false);
 
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 
         return string.IsNullOrEmpty(content) ? default : JsonSerializer.Deserialize<T>(content, SerializerOptions);
     }
@@ -243,8 +243,8 @@ public partial class Client : IFunctionsClient
             }
 
             var content = completionOption == HttpCompletionOption.ResponseContentRead
-                ? await response.Content.ReadAsStringAsync()
-                : await BufferErrorBody(response, linkedCts.Token);
+                ? await response.Content.ReadAsStringAsync().ConfigureAwait(false)
+                : await BufferErrorBody(response, linkedCts.Token).ConfigureAwait(false);
             var exception = new FunctionsException(content)
             {
                 Content = content,
@@ -280,8 +280,8 @@ public partial class Client : IFunctionsClient
         try
         {
             using var buffer = new MemoryStream();
-            var stream = await response.Content.ReadAsStreamAsync();
-            await stream.CopyToAsync(buffer, cancellationToken);
+            var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+            await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
 
             var buffered = new ByteArrayContent(buffer.ToArray());
             foreach (var header in response.Content.Headers)
@@ -290,7 +290,7 @@ public partial class Client : IFunctionsClient
             response.Content.Dispose();
             response.Content = buffered;
 
-            return await buffered.ReadAsStringAsync();
+            return await buffered.ReadAsStringAsync().ConfigureAwait(false);
         }
         catch
         {
