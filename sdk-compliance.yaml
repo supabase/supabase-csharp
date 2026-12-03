@@ -200,6 +200,27 @@ features:
     symbols:
       - Client.VerifyRecoveryCodeAsync
 
+  auth.oauth_server.approve_authorization:
+    status: implemented
+    symbols:
+      - Client.ApproveAuthorizationAsync
+  auth.oauth_server.deny_authorization:
+    status: implemented
+    symbols:
+      - Client.DenyAuthorizationAsync
+  auth.oauth_server.get_authorization_details:
+    status: implemented
+    symbols:
+      - Client.GetAuthorizationDetailsAsync
+  auth.oauth_server.list_grants:
+    status: implemented
+    symbols:
+      - Client.ListGrantsAsync
+  auth.oauth_server.revoke_grant:
+    status: implemented
+    symbols:
+      - Client.RevokeGrantAsync
+
   auth.admin.create_provider:
     status: implemented
     symbols:
