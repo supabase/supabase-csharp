@@ -1,7 +1,7 @@
 # Quality gate
 
 `gate.sh` decides whether a change is done. CI, contributors and agents run the same script.
-Each stage passes, fails or is skipped; a skipped blocking stage makes the run incomplete, never green.
+Each stage passes, fails or is skipped; a non-blocking stage warns where a blocking one fails. A skipped blocking stage makes the run incomplete, never green.
 
 ## Running it
 
@@ -13,6 +13,8 @@ Each stage passes, fails or is skipped; a skipped blocking stage makes the run i
 ```
 
 Requires `dotnet`, `jq`, `git`, the .NET 8 and .NET 10 runtimes, and a local Supabase (`supabase start`) for E2E tests.
+
+The gate always builds the `.sln` at the repository root. A package is a directory holding a test project the solution lists (`*Tests*.csproj`) and the project it tests. The directory you pass only picks which packages get tests, coverage and report rows, so one package and every package build and pack the same way.
 
 ## Stages
 
@@ -45,7 +47,7 @@ Unit tests are the `Unit` and `Contract` categories. Packing also validates each
 | `--bypass-format`      | stage 1b without failing                                            |
 | `--overwrite-baseline` | also saves lower warning counts to the baseline                     |
 
-Exit codes: 0 pass, 1 fail, 2 incomplete, 3 usage or environment error. The report is `<dir>/.gate/report.json`, with logs in `<dir>/.gate/logs/`. A failed build lists its errors; in CI, a failed gate job keeps `.gate/` as an artifact.
+Exit codes: 0 pass, 1 fail, 2 incomplete, 3 usage or environment error. Any other stop is a bug in the gate: it prints the command that failed and writes no report. The report is `<dir>/.gate/report.json`, with logs in `<dir>/.gate/logs/`. A failed build lists its errors; in CI, a failed gate job keeps `.gate/` as an artifact.
 
 ## Configuration
 
@@ -63,7 +65,7 @@ An intended API break is accepted with the `CompatibilitySuppressions.xml` from 
 | `build-and-test.yml` | Gate (unit)                          | `--unit`; on a PR, compares coverage with master's; on master, saves coverage and the packages to release |
 | `build-and-test.yml` | Gate (E2E)                           | starts a local Supabase while building, then `--e2e`             |
 | `build-and-test.yml` | Waiting for the test suite to finish | passes when both parts pass; the check to require                |
-| `build-and-test.yml` | Quality gate tests                   | the five test suites below, when `scripts/quality-gate/` changes |
+| `build-and-test.yml` | Quality gate tests                   | the six test suites below, when `scripts/quality-gate/` changes  |
 | `mutation.yml`       | Mutation testing                     | Stryker on changed files, then `--mutation`                      |
 | `release.yml`        | Publish tested packages              | pushes the packages the gate built for the released commit       |
 
@@ -77,7 +79,8 @@ An intended API break is accepted with the `CompatibilitySuppressions.xml` from 
 ./scripts/quality-gate/fixtures-compare-baselines/run.sh
 ./scripts/quality-gate/fixtures-compare-coverage/run.sh
 ./scripts/quality-gate/fixtures-identify-changes/run.sh
+./scripts/quality-gate/fixtures-unexpected-exit/run.sh
 ./scripts/quality-gate/fixtures-mark-api/run.sh
 ```
 
-Each fixture is a small package with one defect and the verdict the gate must give. Fixtures run in parallel; `runsAfter` in `expect.json` orders one after another, `target` gates a subdirectory of the fixture instead of its root, and a stage's `package` picks one of several rows with the same id. A behavior change needs a fixture.
+Each fixture is a small repository with one defect and the verdict the gate must give. `_base` holds a package and the `Sample.sln` that lists it; a fixture with other projects brings its own `Sample.sln`. Fixtures run in parallel; `runsAfter` in `expect.json` orders one after another, `target` gates a subdirectory of the fixture instead of its root, and a stage's `package` picks one of several rows with the same id. A behavior change needs a fixture.

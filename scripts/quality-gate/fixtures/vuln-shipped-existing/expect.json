@@ -16,7 +16,7 @@
     },
     {
       "id": "4",
-      "status": "FAIL",
+      "status": "WARN",
       "detailContains": "not introduced by this change"
     }
   ]

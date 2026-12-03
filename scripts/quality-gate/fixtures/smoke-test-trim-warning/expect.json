@@ -10,7 +10,7 @@
     },
     {
       "id": "6b",
-      "status": "FAIL",
+      "status": "WARN",
       "detailContains": "IL2026: Sample.Widget.Describe"
     }
   ]

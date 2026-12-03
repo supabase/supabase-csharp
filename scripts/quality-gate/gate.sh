@@ -8,11 +8,14 @@ source "$SELF_DIR/lib/warnings.sh"
 source "$SELF_DIR/lib/coverage.sh"
 source "$SELF_DIR/lib/stages.sh"
 
+trap 'report_unexpected_exit $? "$BASH_COMMAND"' EXIT
+
 usage() {
   cat <<'EOF'
 Usage: gate.sh [dir | project.csproj] [options]
 
-Runs the quality gate on a package, or on every package under dir.
+Builds the solution, then runs the quality gate on the packages under dir, or on the
+package that holds project.csproj.
 
   (no option)            full gate
   --fast                 build, format, unit tests and public API declarations
@@ -21,44 +24,38 @@ Runs the quality gate on a package, or on every package under dir.
   --mutation             fail on surviving mutants on changed lines (reads a Stryker report)
   --bypass-format        report format violations without failing
   --overwrite-baseline   save lower warning counts to .gate-baseline.json
-  --all                  run as a solution even when dir holds one package
 
 Exit: 0 pass, 1 fail, 2 a blocking stage could not run, 3 usage or environment error.
 EOF
 }
 
-PACKAGE_DIR="$PWD"; MODE="standard"; ALL=0; CLI_PROJECT=""; BYPASS_FORMAT=0; OVERWRITE_BASELINE=0
+PACKAGE_DIR="$PWD"; MODE="standard"; BYPASS_FORMAT=0; OVERWRITE_BASELINE=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --fast) MODE="fast"; shift ;;
     --mutation) MODE="mutation"; shift ;;
-    --full) shift ;;
-    --all)  ALL=1; shift ;;
     --bypass-format) BYPASS_FORMAT=1; shift ;;
     --overwrite-baseline) OVERWRITE_BASELINE=1; shift ;;
     --unit) MODE="unit"; shift ;;
     --e2e) MODE="e2e"; shift ;;
     -h|--help) usage; exit 0 ;;
-    -*) echo "unknown option: $1  (try --help)" >&2; exit 3 ;;
+    -*) die "unknown option: $1  (try --help)" ;;
     *)  PACKAGE_DIR="$1"; shift ;;
   esac
 done
 
 if [[ -f "$PACKAGE_DIR" ]]; then
   case "$PACKAGE_DIR" in
-    *.csproj)
-      CLI_PROJECT="$(cd "$(dirname "$PACKAGE_DIR")" && pwd -P)/$(basename "$PACKAGE_DIR")"
-      PACKAGE_DIR="$(dirname "$PACKAGE_DIR")" ;;
-    *) echo "expected a package directory or a .csproj, got a file: $PACKAGE_DIR" >&2; exit 3 ;;
+    *.csproj) PACKAGE_DIR="$(dirname "$PACKAGE_DIR")" ;;
+    *) die "expected a package directory or a .csproj, got a file: $PACKAGE_DIR" ;;
   esac
 elif [[ ! -d "$PACKAGE_DIR" ]]; then
-  echo "no such directory: $PACKAGE_DIR" >&2; exit 3
+  die "no such directory: $PACKAGE_DIR"
 fi
 PACKAGE_DIR="$(cd "$PACKAGE_DIR" && pwd -P)"
-PACKAGE_NAME="$(basename "$PACKAGE_DIR")"
 
-have dotnet || { echo "dotnet not on PATH (DOTNET_ROOT=$DOTNET_ROOT)" >&2; exit 3; }
-have jq || { echo "jq not found — required to read baselines. brew install jq" >&2; exit 3; }
+have dotnet || die "dotnet not on PATH (DOTNET_ROOT=$DOTNET_ROOT)"
+have jq || die "jq not found — required to read baselines. brew install jq"
 
 CONFIG=""; _d="$PACKAGE_DIR"
 while [[ "$_d" != "/" && -n "$_d" ]]; do
@@ -70,11 +67,7 @@ discover_scope
 
 SCOPE_OUT="$SCOPE_DIR/.gate"; SCOPE_LOGS="$SCOPE_OUT/logs"; mkdir -p "$SCOPE_LOGS"
 
-if [[ $MULTI -eq 1 ]]; then
-  echo "${DIM}$(basename "$SLN")  ·  ${#PKG_DIR[@]} packages  ·  mode=$MODE${OFF}"
-else
-  echo "${DIM}$SCOPE_DIR  ·  $(basename "$BUILD_TARGET")  ·  mode=$MODE${OFF}"
-fi
+echo "${DIM}$(basename "$SLN")  ·  ${#PKG_DIR[@]} package(s) under $SCOPE_DIR  ·  mode=$MODE${OFF}"
 echo
 
 SUPABASE_UP=0
@@ -153,4 +146,5 @@ case $EXIT in 0) V="PASS" ;; 1) V="FAIL" ;; 2) V="INCOMPLETE" ;; esac
 
 write_report "$V" "$EXIT"
 print_verdict "$V" "$EXIT"
+GATE_EXITED_ON_PURPOSE=1
 exit $EXIT
