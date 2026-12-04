@@ -59,7 +59,7 @@ public class StorageAccessTokenTests
     [TestMethod]
     public async Task ListBuckets_ShouldSendTheRetrievedToken()
     {
-        await this.client.ListBuckets();
+        await this.client.ListBucketsAsync();
         this.AuthorizationOf("GET").Should().Equal(RetrievedBearer);
     }
 
@@ -67,7 +67,7 @@ public class StorageAccessTokenTests
     public async Task ListBuckets_ShouldReplaceTheConstructorAuthorization_GivenLowerCaseHeaderName()
     {
         var lowerCaseClient = this.ClientWith(new Dictionary<string, string> { { "authorization", "Bearer constructor-key" } });
-        await lowerCaseClient.ListBuckets();
+        await lowerCaseClient.ListBucketsAsync();
         this.AuthorizationOf("GET").Should().Equal([RetrievedBearer], "header names are case-insensitive, so the retrieved token replaces rather than joins it");
     }
 
@@ -75,7 +75,7 @@ public class StorageAccessTokenTests
     public async Task ListBuckets_ShouldKeepTheConstructorAuthorization_GivenRetrieveAccessTokenReturnsNull()
     {
         this.retrieveAccessToken(Arg.Any<CancellationToken>()).Returns((string?) null);
-        await this.client.ListBuckets();
+        await this.client.ListBucketsAsync();
         this.AuthorizationOf("GET").Should().Equal(["Bearer constructor-key"], "a null token leaves the headers unchanged");
     }
 
@@ -83,8 +83,8 @@ public class StorageAccessTokenTests
     public async Task ListBuckets_ShouldRetrieveTheTokenForEachRequest()
     {
         this.retrieveAccessToken(Arg.Any<CancellationToken>()).Returns("first-token", "second-token");
-        await this.client.ListBuckets();
-        await this.client.ListBuckets();
+        await this.client.ListBucketsAsync();
+        await this.client.ListBucketsAsync();
         this.server.LogEntries.Select(entry => Authorization(entry.RequestMessage!).Single()).Should().Equal(["Bearer first-token", "Bearer second-token"], "the token is never cached");
     }
 
@@ -93,7 +93,7 @@ public class StorageAccessTokenTests
     {
         var failure = new InvalidOperationException("token provider unavailable");
         this.retrieveAccessToken(Arg.Any<CancellationToken>()).Returns<Task<string?>>(_ => throw failure);
-        var act = () => this.client.ListBuckets();
+        var act = () => this.client.ListBucketsAsync();
         (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure, "the caller's own failure surfaces unwrapped");
     }
 
@@ -108,7 +108,7 @@ public class StorageAccessTokenTests
     [TestMethod]
     public async Task List_ShouldSendTheRetrievedToken()
     {
-        await this.client.From(Bucket).List();
+        await this.client.From(Bucket).ListAsync();
         this.AuthorizationOf("POST").Should().Equal(RetrievedBearer);
     }
 
@@ -145,7 +145,7 @@ public class StorageAccessTokenTests
     public async Task UploadToSignedUrl_ShouldSendTheSignedUrlToken_GivenRetrieveAccessToken()
     {
         var signedUrl = new UploadSignedUrl(new Uri($"{this.server.Url}/storage/v1/object/upload/sign/{Bucket}/a.bin?token=signed-token"), "signed-token", "a.bin");
-        await this.client.From(Bucket).UploadToSignedUrl(Payload, signedUrl);
+        await this.client.From(Bucket).UploadToSignedUrlAsync(Payload, signedUrl);
         this.AuthorizationOf("POST").Should().Equal(["Bearer signed-token"], "a signed upload URL authorizes with its own token");
     }
 
@@ -196,11 +196,11 @@ public class StorageAccessTokenTests
 
     [TestMethod]
     public void ListBuckets_ShouldComplete_GivenCallerBlockingAndTokenRetrievedLater() =>
-        this.CompletesWhileCallerBlocks(() => this.client.ListBuckets(), RetrievedLater);
+        this.CompletesWhileCallerBlocks(() => this.client.ListBucketsAsync(), RetrievedLater);
 
     [TestMethod]
     public void ListBuckets_ShouldComplete_GivenCallerBlockingAndTokenRetrievedAtOnce() =>
-        this.CompletesWhileCallerBlocks(() => this.client.ListBuckets(), RetrievedAtOnce);
+        this.CompletesWhileCallerBlocks(() => this.client.ListBucketsAsync(), RetrievedAtOnce);
 
     [TestMethod]
     public void Upload_ShouldComplete_GivenBytesAndCallerBlockingAndTokenRetrievedLater() =>

@@ -19,7 +19,7 @@ public class StorageBucketAnonTests : StorageE2EFixture
     [TestMethod]
     public async Task ListBuckets_ShouldBeEmptyAndDenyUpload()
     {
-        (await this.PublicStorage.ListBuckets()).Should().BeEmpty();
+        (await this.PublicStorage.ListBucketsAsync()).Should().BeEmpty();
         var id = await this.NewBucket();
         var act = () => this.PublicStorage.From(id).Upload(new byte[] { 0x0, 0x0, 0x0 }, "child/test.bin");
         await act.Should().ThrowAsync<SupabaseStorageException>();
@@ -29,13 +29,13 @@ public class StorageBucketAnonTests : StorageE2EFixture
     public async Task GetBucket_ShouldReturnNull_GivenNoPermission()
     {
         var id = await this.NewBucket();
-        (await this.PublicStorage.GetBucket(id)).Should().BeNull();
+        (await this.PublicStorage.GetBucketAsync(id)).Should().BeNull();
     }
 
     [TestMethod]
     public async Task CreateBucket_ShouldThrow_GivenNoPermission()
     {
-        var act = () => this.PublicStorage.CreateBucket("anon-create-should-be-denied");
+        var act = () => this.PublicStorage.CreateBucketAsync("anon-create-should-be-denied");
         await act.Should().ThrowAsync<SupabaseStorageException>();
     }
 
@@ -43,7 +43,7 @@ public class StorageBucketAnonTests : StorageE2EFixture
     public async Task UpdateBucket_ShouldThrow_GivenNoPermission()
     {
         var id = await this.NewBucket();
-        var act = () => this.PublicStorage.UpdateBucket(id, new BucketUpsertOptions { Public = true });
+        var act = () => this.PublicStorage.UpdateBucketAsync(id, new BucketUpsertOptions { Public = true });
         await act.Should().ThrowAsync<SupabaseStorageException>();
     }
 
@@ -51,7 +51,7 @@ public class StorageBucketAnonTests : StorageE2EFixture
     public async Task EmptyBucket_ShouldThrow_GivenNoPermission()
     {
         var id = await this.NewBucket();
-        var act = () => this.PublicStorage.EmptyBucket(id);
+        var act = () => this.PublicStorage.EmptyBucketAsync(id);
         await act.Should().ThrowAsync<SupabaseStorageException>();
     }
 
@@ -59,7 +59,7 @@ public class StorageBucketAnonTests : StorageE2EFixture
     public async Task DeleteBucket_ShouldThrow_GivenNoPermission()
     {
         var id = await this.NewBucket();
-        var act = () => this.PublicStorage.DeleteBucket(id);
+        var act = () => this.PublicStorage.DeleteBucketAsync(id);
         await act.Should().ThrowAsync<SupabaseStorageException>();
     }
 

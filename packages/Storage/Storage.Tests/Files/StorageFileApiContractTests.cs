@@ -56,7 +56,7 @@ public class StorageFileApiContractTests
     public async Task List_ShouldPostToTheListPathWithThePrefix()
     {
         this.Respond($"/storage/v1/object/list/{Bucket}", "POST", 200, "[{\"name\":\"a.png\"}]");
-        var files = await this.client.From(Bucket).List("folder");
+        var files = await this.client.From(Bucket).ListAsync("folder");
         using (new AssertionScope())
         {
             files.Should().ContainSingle().Which.Name.Should().Be("a.png");
@@ -91,7 +91,7 @@ public class StorageFileApiContractTests
     {
         this.Respond($"/storage/v1/object/list/{Bucket}", "POST", 200,
             "[{\"name\":\"a.png\",\"version\":\"v1\",\"archived_at\":\"2026-11-01T10:00:00Z\",\"is_delete_marker\":true,\"is_versioned\":true}]");
-        var file = (await this.client.From(Bucket).List()).Should().ContainSingle().Subject;
+        var file = (await this.client.From(Bucket).ListAsync()).Should().ContainSingle().Subject;
         using (new AssertionScope())
         {
             file.Version.Should().Be("v1");
@@ -105,7 +105,7 @@ public class StorageFileApiContractTests
     public async Task Info_ShouldGetTheInfoPath()
     {
         this.Respond($"/storage/v1/object/info/{Bucket}/a.png", "GET", 200, "{\"name\":\"a.png\"}");
-        var info = await this.client.From(Bucket).Info("a.png");
+        var info = await this.client.From(Bucket).InfoAsync("a.png");
         using (new AssertionScope())
         {
             info!.Name.Should().Be("a.png");
@@ -117,7 +117,7 @@ public class StorageFileApiContractTests
     public async Task Info_ShouldReadSizeAboveInt32Range()
     {
         this.Respond($"/storage/v1/object/info/{Bucket}/big.bin", "GET", 200, "{\"name\":\"big.bin\",\"size\":3000000000}");
-        var info = await this.client.From(Bucket).Info("big.bin");
+        var info = await this.client.From(Bucket).InfoAsync("big.bin");
         info!.SizeInBytes.Should().Be(3000000000L);
 #pragma warning disable CS0618
         info.Size.Should().BeNull();
@@ -129,7 +129,7 @@ public class StorageFileApiContractTests
     {
         this.Respond($"/storage/v1/object/sign/{Bucket}/a.png", "POST", 200,
             "{\"signedURL\":\"/object/sign/bucket/a.png?token=abc\"}");
-        var url = await this.client.From(Bucket).CreateSignedUrl("a.png", 3600);
+        var url = await this.client.From(Bucket).CreateSignedUrlAsync("a.png", 3600);
         using (new AssertionScope())
         {
             url.Should().StartWith($"{this.server.Url}/storage/v1/object/sign/bucket/a.png");
@@ -142,7 +142,7 @@ public class StorageFileApiContractTests
     {
         this.Respond($"/storage/v1/object/sign/{Bucket}/a.png", "POST", 200,
             "{\"signedURL\":\"/object/sign/bucket/a.png?token=abc\"}");
-        var url = await this.client.From(Bucket).CreateSignedUrl("a.png", 3600);
+        var url = await this.client.From(Bucket).CreateSignedUrlAsync("a.png", 3600);
         url.Should().Be($"{this.server.Url}/storage/v1/object/sign/bucket/a.png?token=abc");
     }
 
@@ -152,7 +152,7 @@ public class StorageFileApiContractTests
         this.Respond($"/storage/v1/object/sign/{Bucket}/a.png", "POST", 200,
             "{\"signedURL\":\"/object/sign/bucket/a.png?token=abc\"}");
         var url = await this.client.From(Bucket)
-            .CreateSignedUrl("a.png", 3600, null, new DownloadOptions { FileName = "photo.png" });
+            .CreateSignedUrlAsync("a.png", 3600, null, new DownloadOptions { FileName = "photo.png" });
         url.Should().Be($"{this.server.Url}/storage/v1/object/sign/bucket/a.png?token=abc&download=photo.png");
     }
 
@@ -161,7 +161,7 @@ public class StorageFileApiContractTests
     {
         this.Respond($"/storage/v1/object/sign/{Bucket}/a.png", "POST", 200,
             "{\"signedURL\":\"/object/sign/bucket/a.png?token=abc\"}");
-        await this.client.From(Bucket).CreateSignedUrl("a.png", 3600, new TransformOptions { Width = 100 });
+        await this.client.From(Bucket).CreateSignedUrlAsync("a.png", 3600, new TransformOptions { Width = 100 });
         this.SingleRequest().Body.Should().Contain("transform").And.Contain("100");
     }
 
@@ -169,7 +169,7 @@ public class StorageFileApiContractTests
     public async Task CreateSignedUrl_ShouldThrow_GivenEmptySignedUrl()
     {
         this.Respond($"/storage/v1/object/sign/{Bucket}/a.png", "POST", 200, "{\"signedURL\":\"\"}");
-        var act = () => this.client.From(Bucket).CreateSignedUrl("a.png", 3600);
+        var act = () => this.client.From(Bucket).CreateSignedUrlAsync("a.png", 3600);
         await act.Should().ThrowAsync<SupabaseStorageException>();
     }
 
@@ -178,7 +178,7 @@ public class StorageFileApiContractTests
     {
         this.Respond($"/storage/v1/object/sign/{Bucket}", "POST", 200,
             "[{\"signedURL\":\"/object/sign/bucket/a.png?token=abc\",\"path\":\"a.png\"}]");
-        var urls = await this.client.From(Bucket).CreateSignedUrls(new List<string> { "a.png" }, 3600);
+        var urls = await this.client.From(Bucket).CreateSignedUrlsAsync(new List<string> { "a.png" }, 3600);
         using (new AssertionScope())
         {
             urls.Should().ContainSingle().Which.SignedUrl.Should()
@@ -192,7 +192,7 @@ public class StorageFileApiContractTests
     {
         this.Respond($"/storage/v1/object/sign/{Bucket}", "POST", 200,
             "[{\"signedURL\":\"/object/sign/bucket/a.png?token=abc\",\"path\":\"a.png\"}]");
-        var urls = await this.client.From(Bucket).CreateSignedUrls(new List<string> { "a.png" }, 3600);
+        var urls = await this.client.From(Bucket).CreateSignedUrlsAsync(new List<string> { "a.png" }, 3600);
         urls.Should().ContainSingle().Which.SignedUrl.Should()
             .Be($"{this.server.Url}/storage/v1/object/sign/bucket/a.png?token=abc");
     }
@@ -203,7 +203,7 @@ public class StorageFileApiContractTests
         this.Respond($"/storage/v1/object/sign/{Bucket}", "POST", 200,
             "[{\"signedURL\":\"/object/sign/bucket/a.png?token=abc\",\"path\":\"a.png\"}]");
         var urls = await this.client.From(Bucket)
-            .CreateSignedUrls(new List<string> { "a.png" }, 3600, new DownloadOptions { FileName = "photo.png" });
+            .CreateSignedUrlsAsync(new List<string> { "a.png" }, 3600, new DownloadOptions { FileName = "photo.png" });
         urls.Should().ContainSingle().Which.SignedUrl.Should()
             .Be($"{this.server.Url}/storage/v1/object/sign/bucket/a.png?token=abc&download=photo.png");
     }
@@ -212,7 +212,7 @@ public class StorageFileApiContractTests
     public async Task CreateSignedUrls_ShouldThrow_GivenEmptySignedUrl()
     {
         this.Respond($"/storage/v1/object/sign/{Bucket}", "POST", 200, "[{\"signedURL\":\"\",\"path\":\"a.png\"}]");
-        var act = () => this.client.From(Bucket).CreateSignedUrls(new List<string> { "a.png" }, 3600);
+        var act = () => this.client.From(Bucket).CreateSignedUrlsAsync(new List<string> { "a.png" }, 3600);
         await act.Should().ThrowAsync<SupabaseStorageException>();
     }
 
@@ -220,7 +220,7 @@ public class StorageFileApiContractTests
     public async Task Move_ShouldPostTheSourceAndDestinationKeys()
     {
         this.Respond("/storage/v1/object/move", "POST", 200, "{\"message\":\"ok\"}");
-        (await this.client.From(Bucket).Move("a.png", "b.png")).Should().BeTrue();
+        (await this.client.From(Bucket).MoveAsync("a.png", "b.png")).Should().BeTrue();
         using (new AssertionScope())
         {
             var request = this.SingleRequest();
@@ -234,7 +234,7 @@ public class StorageFileApiContractTests
     public async Task Copy_ShouldPostToCopyWithTheDestinationBucket()
     {
         this.Respond("/storage/v1/object/copy", "POST", 200, "{\"message\":\"ok\"}");
-        await this.client.From(Bucket).Copy("a.png", "b.png", new DestinationOptions { DestinationBucket = "other" });
+        await this.client.From(Bucket).CopyAsync("a.png", "b.png", new DestinationOptions { DestinationBucket = "other" });
         using (new AssertionScope())
         {
             var request = this.SingleRequest();
@@ -247,7 +247,7 @@ public class StorageFileApiContractTests
     public async Task Remove_ShouldDeleteWithThePrefixes()
     {
         this.Respond($"/storage/v1/object/{Bucket}", "DELETE", 200, "[{\"name\":\"a.png\"}]");
-        await this.client.From(Bucket).Remove(new List<string> { "a.png" });
+        await this.client.From(Bucket).RemoveAsync(new List<string> { "a.png" });
         using (new AssertionScope())
         {
             var request = this.SingleRequest();
@@ -261,7 +261,7 @@ public class StorageFileApiContractTests
     public async Task Remove_ShouldDeleteTheSinglePathAndReturnItsObject()
     {
         this.Respond($"/storage/v1/object/{Bucket}", "DELETE", 200, "[{\"name\":\"a.png\"}]");
-        var removed = await this.client.From(Bucket).Remove("a.png");
+        var removed = await this.client.From(Bucket).RemoveAsync("a.png");
         using (new AssertionScope())
         {
             removed!.Name.Should().Be("a.png");
@@ -276,7 +276,7 @@ public class StorageFileApiContractTests
     {
         this.Respond($"/storage/v1/object/upload/sign/{Bucket}/a.png", "POST", 200,
             "{\"url\":\"/object/upload/sign/bucket/a.png?token=abc\"}");
-        var signed = await this.client.From(Bucket).CreateUploadSignedUrl("a.png");
+        var signed = await this.client.From(Bucket).CreateUploadSignedUrlAsync("a.png");
         using (new AssertionScope())
         {
             signed.Token.Should().Be("abc");
@@ -290,7 +290,7 @@ public class StorageFileApiContractTests
     {
         this.Respond($"/storage/v1/object/upload/sign/{Bucket}/a.png", "POST", 200,
             "{\"url\":\"/object/upload/sign/bucket/a.png\"}");
-        var act = () => this.client.From(Bucket).CreateUploadSignedUrl("a.png");
+        var act = () => this.client.From(Bucket).CreateUploadSignedUrlAsync("a.png");
         await act.Should().ThrowAsync<SupabaseStorageException>();
     }
 
@@ -339,7 +339,7 @@ public class StorageFileApiContractTests
         this.Respond($"/storage/v1/object/upload/sign/{Bucket}/a.bin", "POST", 200, "{\"Key\":\"x\"}");
         this.Respond($"/storage/v1/object/{Bucket}/b.bin", "POST", 200, "{\"Key\":\"x\"}");
         var bucket = this.client.From(Bucket);
-        await bucket.UploadToSignedUrl(new byte[] { 0x1 }, signedUrl, new FileOptions { Upsert = true });
+        await bucket.UploadToSignedUrlAsync(new byte[] { 0x1 }, signedUrl, new FileOptions { Upsert = true });
         await bucket.Upload(new byte[] { 0x1 }, "b.bin");
         var request = this.server.LogEntries.Last().RequestMessage!;
         using (new AssertionScope())
@@ -504,7 +504,7 @@ public class StorageFileApiContractTests
         const string body = "502 Bad Gateway";
         this.server.Given(Request.Create().WithPath($"/storage/v1/object/list/{Bucket}").UsingPost())
             .RespondWith(Response.Create().WithStatusCode(502).WithBody(body));
-        var act = () => this.client.From(Bucket).List();
+        var act = () => this.client.From(Bucket).ListAsync();
         var exception = (await act.Should().ThrowAsync<SupabaseStorageException>()).Which;
         using (new AssertionScope())
         {
@@ -519,7 +519,7 @@ public class StorageFileApiContractTests
         const string body = "<html><body>502 Bad Gateway</body></html>";
         this.server.Given(Request.Create().WithPath($"/storage/v1/object/list/{Bucket}").UsingPost())
             .RespondWith(Response.Create().WithStatusCode(200).WithBody(body));
-        var act = () => this.client.From(Bucket).List();
+        var act = () => this.client.From(Bucket).ListAsync();
         var exception = (await act.Should().ThrowAsync<SupabaseStorageException>(
             "storage-js reports a non-JSON 2xx body as a StorageUnknownError, not a raw parse error")).Which;
         using (new AssertionScope())
@@ -543,7 +543,7 @@ public class StorageFileApiContractTests
             Metadata = new Dictionary<string, string> { ["k"] = "v" },
             Headers = new Dictionary<string, string> { ["x-version"] = "123" }
         };
-        await this.client.From(Bucket).UploadToSignedUrl(Encoding.UTF8.GetBytes("data"), signedUrl, options, inferContentType: false);
+        await this.client.From(Bucket).UploadToSignedUrlAsync(Encoding.UTF8.GetBytes("data"), signedUrl, options, inferContentType: false);
         var request = this.SingleRequest();
         using (new AssertionScope())
         {
@@ -570,7 +570,7 @@ public class StorageFileApiContractTests
                 Metadata = new Dictionary<string, string> { ["k"] = "v" },
                 Headers = new Dictionary<string, string> { ["x-version"] = "123" }
             };
-            await this.client.From(Bucket).UploadToSignedUrl(localPath, signedUrl, options, inferContentType: false);
+            await this.client.From(Bucket).UploadToSignedUrlAsync(localPath, signedUrl, options, inferContentType: false);
             var request = this.SingleRequest();
             using (new AssertionScope())
             {
@@ -604,8 +604,8 @@ public class StorageFileApiContractTests
 
         try
         {
-            await storage.From(Bucket).Info("a.png");
-            await storage.From(Bucket).Info("a.png");
+            await storage.From(Bucket).InfoAsync("a.png");
+            await storage.From(Bucket).InfoAsync("a.png");
 
             connections.Should().Be(1, "a new HttpClient per From call opens a new connection each time (issue #450)");
         }

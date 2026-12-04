@@ -31,7 +31,7 @@ public abstract class StorageE2EFixture
     protected async Task<string> NewBucket(BucketUpsertOptions? options = null)
     {
         var id = Guid.NewGuid().ToString();
-        await this.Storage.CreateBucket(id, options);
+        await this.Storage.CreateBucketAsync(id, options);
         return this.Track(id);
     }
 
@@ -57,7 +57,7 @@ public abstract class StorageE2EFixture
     {
         try
         {
-            await storage.EmptyBucket(id);
+            await storage.EmptyBucketAsync(id);
         }
         catch (SupabaseStorageException) {  }
     }
@@ -66,7 +66,7 @@ public abstract class StorageE2EFixture
     {
         try
         {
-            await storage.DeleteBucket(id);
+            await storage.DeleteBucketAsync(id);
         }
         catch (SupabaseStorageException)  { }
     }

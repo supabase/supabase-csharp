@@ -25,7 +25,7 @@ public class FileVersionInfoTests : StorageE2EFixture
         var bucket = this.Storage.From(await this.NewBucket(new BucketUpsertOptions { VersioningStatus = BucketVersioningStatus.Enabled }));
         var name = $"{Guid.NewGuid()}.txt";
         await bucket.Upload(Encoding.UTF8.GetBytes("first version"), name);
-        var version = (await bucket.Info(name))!.Version;
+        var version = (await bucket.InfoAsync(name))!.Version;
         var info = await bucket.GetVersionInfoAsync(name, version);
         using (new AssertionScope())
         {
@@ -42,7 +42,7 @@ public class FileVersionInfoTests : StorageE2EFixture
         var bucket = this.Storage.From(await this.NewBucket(new BucketUpsertOptions { VersioningStatus = BucketVersioningStatus.Enabled }));
         var name = $"{Guid.NewGuid()}.txt";
         await bucket.Upload(Encoding.UTF8.GetBytes("first version"), name);
-        var version = (await bucket.Info(name))!.Version;
+        var version = (await bucket.InfoAsync(name))!.Version;
         await bucket.Upload(Encoding.UTF8.GetBytes("second version"), name, new FileOptions { Upsert = true });
         (await bucket.GetVersionInfoAsync(name, version))!.ArchivedAt.Should().NotBeNull();
     }
@@ -53,7 +53,7 @@ public class FileVersionInfoTests : StorageE2EFixture
         var bucket = this.Storage.From(await this.NewBucket(new BucketUpsertOptions { VersioningStatus = BucketVersioningStatus.Enabled }));
         var name = $"{Guid.NewGuid()}.txt";
         await bucket.Upload(Encoding.UTF8.GetBytes("first version"), name);
-        await bucket.Remove(name);
+        await bucket.RemoveAsync(name);
         var marker = (await bucket.ListV2Async(new SearchV2Options { DeleteMarkers = ListingFilter.Only }))!.Objects.Single().Version;
         (await FluentActions.Awaiting(() => bucket.GetVersionInfoAsync(name, marker!))
             .Should().ThrowAsync<SupabaseStorageException>("a delete marker holds no object to describe"))

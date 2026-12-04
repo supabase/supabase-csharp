@@ -78,21 +78,29 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
     /// Retrieves the details of all Storage buckets within an existing product.
     /// </summary>
     /// <returns></returns>
+    [Obsolete("Favor ListBucketsAsync instead. This member will be removed in v9.")]
+    public Task<List<Bucket>?> ListBuckets() => this.ListBucketsAsync();
+
+    /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.list_file_buckets")]
-    public Task<List<Bucket>?> ListBuckets() =>
-         Helpers.MakeRequestAsync<List<Bucket>>(this.requestClient, this.Options, HttpMethod.Get, $"{this.Url}/bucket", null, this.Headers);
+    public Task<List<Bucket>?> ListBucketsAsync(CancellationToken cancellationToken = default) =>
+        Helpers.MakeRequestAsync<List<Bucket>>(this.requestClient, this.Options, HttpMethod.Get, $"{this.Url}/bucket", null, this.Headers, cancellationToken);
 
     /// <summary>
     /// Retrieves the details of an existing Storage bucket.
     /// </summary>
     /// <param name="id"></param>
     /// <returns></returns>
+    [Obsolete("Favor GetBucketAsync instead. This member will be removed in v9.")]
+    public Task<Bucket?> GetBucket(string id) => this.GetBucketAsync(id);
+
+    /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.get_bucket")]
-    public async Task<Bucket?> GetBucket(string id)
+    public async Task<Bucket?> GetBucketAsync(string id, CancellationToken cancellationToken = default)
     {
         try
         {
-            var result = await Helpers.MakeRequestAsync<Bucket>(this.requestClient, this.Options, HttpMethod.Get, $"{this.Url}/bucket/{id}", null, this.Headers).ConfigureAwait(false);
+            var result = await Helpers.MakeRequestAsync<Bucket>(this.requestClient, this.Options, HttpMethod.Get, $"{this.Url}/bucket/{id}", null, this.Headers, cancellationToken).ConfigureAwait(false);
             return result;
         }
         catch (SupabaseStorageException ex)
@@ -110,8 +118,12 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
     /// <param name="id"></param>
     /// <param name="options"></param>
     /// <returns>Bucket Id</returns>
+    [Obsolete("Favor CreateBucketAsync instead. This member will be removed in v9.")]
+    public Task<string> CreateBucket(string id, BucketUpsertOptions? options = null) => this.CreateBucketAsync(id, options);
+
+    /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.create_file_bucket")]
-    public async Task<string> CreateBucket(string id, BucketUpsertOptions? options = null)
+    public async Task<string> CreateBucketAsync(string id, BucketUpsertOptions? options = null, CancellationToken cancellationToken = default)
     {
         options ??= new BucketUpsertOptions();
 
@@ -125,7 +137,7 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
             VersioningStatus = options.VersioningStatus
         };
 
-        var result = await Helpers.MakeRequestAsync<Bucket>(this.requestClient, this.Options, HttpMethod.Post, $"{this.Url}/bucket", data, this.Headers).ConfigureAwait(false);
+        var result = await Helpers.MakeRequestAsync<Bucket>(this.requestClient, this.Options, HttpMethod.Post, $"{this.Url}/bucket", data, this.Headers, cancellationToken).ConfigureAwait(false);
 
         return result?.Name!;
     }
@@ -136,8 +148,12 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
     /// <param name="id"></param>
     /// <param name="options"></param>
     /// <returns></returns>
+    [Obsolete("Favor UpdateBucketAsync instead. This member will be removed in v9.")]
+    public Task<Bucket?> UpdateBucket(string id, BucketUpsertOptions? options = null) => this.UpdateBucketAsync(id, options);
+
+    /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.update_bucket")]
-    public async Task<Bucket?> UpdateBucket(string id, BucketUpsertOptions? options = null)
+    public async Task<Bucket?> UpdateBucketAsync(string id, BucketUpsertOptions? options = null, CancellationToken cancellationToken = default)
     {
         options ??= new BucketUpsertOptions();
 
@@ -150,7 +166,7 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
             VersioningStatus = options.VersioningStatus
         };
 
-        var result = await Helpers.MakeRequestAsync<Bucket>(this.requestClient, this.Options, HttpMethod.Put, $"{this.Url}/bucket/{id}", data, this.Headers).ConfigureAwait(false);
+        var result = await Helpers.MakeRequestAsync<Bucket>(this.requestClient, this.Options, HttpMethod.Put, $"{this.Url}/bucket/{id}", data, this.Headers, cancellationToken).ConfigureAwait(false);
 
         return result;
     }
@@ -160,9 +176,13 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
     /// </summary>
     /// <param name="id"></param>
     /// <returns></returns>
+    [Obsolete("Favor EmptyBucketAsync instead. This member will be removed in v9.")]
+    public Task<GenericResponse?> EmptyBucket(string id) => this.EmptyBucketAsync(id);
+
+    /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.empty_bucket")]
-    public Task<GenericResponse?> EmptyBucket(string id) =>
-        Helpers.MakeRequestAsync<GenericResponse>(this.requestClient, this.Options, HttpMethod.Post, $"{this.Url}/bucket/{id}/empty", null, this.Headers);
+    public Task<GenericResponse?> EmptyBucketAsync(string id, CancellationToken cancellationToken = default) =>
+        Helpers.MakeRequestAsync<GenericResponse>(this.requestClient, this.Options, HttpMethod.Post, $"{this.Url}/bucket/{id}/empty", null, this.Headers, cancellationToken);
 
     /// <summary>
     /// Deletes an existing bucket. A bucket can't be deleted with existing objects inside it.
@@ -170,9 +190,13 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
     /// </summary>
     /// <param name="id"></param>
     /// <returns></returns>
+    [Obsolete("Favor DeleteBucketAsync instead. This member will be removed in v9.")]
+    public Task<GenericResponse?> DeleteBucket(string id) => this.DeleteBucketAsync(id);
+
+    /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.delete_file_bucket")]
-    public Task<GenericResponse?> DeleteBucket(string id) =>
-        Helpers.MakeRequestAsync<GenericResponse>(this.requestClient, this.Options, HttpMethod.Delete, $"{this.Url}/bucket/{id}", null, this.Headers);
+    public Task<GenericResponse?> DeleteBucketAsync(string id, CancellationToken cancellationToken = default) =>
+        Helpers.MakeRequestAsync<GenericResponse>(this.requestClient, this.Options, HttpMethod.Delete, $"{this.Url}/bucket/{id}", null, this.Headers, cancellationToken);
 
     /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.purge_bucket_cache")]

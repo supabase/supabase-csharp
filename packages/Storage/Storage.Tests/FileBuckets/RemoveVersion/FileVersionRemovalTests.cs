@@ -24,13 +24,13 @@ public class FileVersionRemovalTests : StorageE2EFixture
         var bucket = this.Storage.From(await this.NewBucket(new BucketUpsertOptions { VersioningStatus = BucketVersioningStatus.Enabled }));
         var name = $"{Guid.NewGuid()}.txt";
         await bucket.Upload(Encoding.UTF8.GetBytes("first version"), name);
-        var overwritten = (await bucket.Info(name))!.Version;
+        var overwritten = (await bucket.InfoAsync(name))!.Version;
         await bucket.Upload(Encoding.UTF8.GetBytes("second version"), name, new FileOptions { Upsert = true });
         var removed = await bucket.RemoveVersionAsync(name, overwritten);
         using (new AssertionScope())
         {
             removed!.Version.Should().Be(overwritten);
-            (await bucket.Info(name))!.Version.Should().NotBe(overwritten, "the current version stays");
+            (await bucket.InfoAsync(name))!.Version.Should().NotBe(overwritten, "the current version stays");
             (await FluentActions.Awaiting(() => bucket.GetVersionInfoAsync(name, overwritten))
                 .Should().ThrowAsync<SupabaseStorageException>("the overwritten version is gone"))
                 .Which.Reason.Should().Be(FailureHint.Reason.NotFound);

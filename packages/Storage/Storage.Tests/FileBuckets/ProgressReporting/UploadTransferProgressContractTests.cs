@@ -84,7 +84,7 @@ public class UploadTransferProgressContractTests
     [TestMethod]
     public async Task Update_ShouldReportTheBytesSent_GivenBytes()
     {
-        await this.client.From(Bucket).Update(Payload, "a.bin", this.Options());
+        await this.client.From(Bucket).UpdateAsync(Payload, "a.bin", this.Options());
         this.reports.Last().Should().Be(Report(PayloadSize, PayloadSize));
     }
 
@@ -93,7 +93,7 @@ public class UploadTransferProgressContractTests
     {
         var path = Path.GetTempFileName();
         await File.WriteAllBytesAsync(path, Payload);
-        await this.client.From(Bucket).Update(path, "a.bin", this.Options());
+        await this.client.From(Bucket).UpdateAsync(path, "a.bin", this.Options());
         File.Delete(path);
         this.reports.Last().Should().Be(Report(PayloadSize, PayloadSize));
     }
@@ -101,7 +101,7 @@ public class UploadTransferProgressContractTests
     [TestMethod]
     public async Task UploadToSignedUrl_ShouldReportTheBytesSent_GivenBytes()
     {
-        await this.client.From(Bucket).UploadToSignedUrl(Payload, this.SignedUrl(), this.Options());
+        await this.client.From(Bucket).UploadToSignedUrlAsync(Payload, this.SignedUrl(), this.Options());
         this.reports.Last().Should().Be(Report(PayloadSize, PayloadSize));
     }
 
@@ -110,7 +110,7 @@ public class UploadTransferProgressContractTests
     {
         var path = Path.GetTempFileName();
         await File.WriteAllBytesAsync(path, Payload);
-        await this.client.From(Bucket).UploadToSignedUrl(path, this.SignedUrl(), this.Options());
+        await this.client.From(Bucket).UploadToSignedUrlAsync(path, this.SignedUrl(), this.Options());
         File.Delete(path);
         this.reports.Last().Should().Be(Report(PayloadSize, PayloadSize));
     }

@@ -12,16 +12,37 @@ public interface IStorageFileApi<TFileObject>
     where TFileObject : FileObject
 {
     ClientOptions Options { get; }
+    [Obsolete("Favor CreateSignedUrlAsync instead. This member will be removed in v9.")]
     Task<string> CreateSignedUrl(
         string path,
         int expiresIn,
         TransformOptions? transformOptions = null,
         DownloadOptions? options = null
     );
+    /// <summary>
+    /// Creates a signed download URL.
+    /// </summary>
+    Task<string> CreateSignedUrlAsync(
+        string path,
+        int expiresIn,
+        TransformOptions? transformOptions = null,
+        DownloadOptions? options = null,
+        CancellationToken cancellationToken = default
+    );
+    [Obsolete("Favor CreateSignedUrlsAsync instead. This member will be removed in v9.")]
     Task<List<CreateSignedUrlsResponse>?> CreateSignedUrls(
         List<string> paths,
         int expiresIn,
         DownloadOptions? options = null
+    );
+    /// <summary>
+    /// Creates signed download URLs.
+    /// </summary>
+    Task<List<CreateSignedUrlsResponse>?> CreateSignedUrlsAsync(
+        List<string> paths,
+        int expiresIn,
+        DownloadOptions? options = null,
+        CancellationToken cancellationToken = default
     );
     Task<byte[]> Download(string supabasePath, EventHandler<float>? onProgress = null, CancellationToken cancellationToken = default, string? cacheNonce = null);
     Task<byte[]> Download(
@@ -51,7 +72,7 @@ public interface IStorageFileApi<TFileObject>
     /// </summary>
     /// <example>
     /// <code>
-    /// var info = await storage.From("avatars").Info("folder/avatar.png");
+    /// var info = await storage.From("avatars").InfoAsync("folder/avatar.png");
     /// var bytes = await storage.From("avatars").DownloadVersionAsync("folder/avatar.png", info!.Version);
     /// </code>
     /// </example>
@@ -141,34 +162,74 @@ public interface IStorageFileApi<TFileObject>
         TransformOptions? transformOptions = null,
         DownloadOptions? options = null
     );
+    [Obsolete("Favor ListAsync instead. This member will be removed in v9.")]
     Task<List<TFileObject>?> List(string path = "", SearchOptions? options = null);
+    /// <summary>
+    /// Lists the files under a path.
+    /// </summary>
+    Task<List<TFileObject>?> ListAsync(string path = "", SearchOptions? options = null, CancellationToken cancellationToken = default);
     /// <summary>Lists the objects under a prefix, one page at a time.</summary>
     Task<SearchV2Result?> ListV2Async(SearchV2Options? options = null, CancellationToken cancellationToken = default);
+    [Obsolete("Favor InfoAsync instead. This member will be removed in v9.")]
     Task<FileObjectV2?> Info(string path);
+    /// <summary>
+    /// Retrieves the details of a file.
+    /// </summary>
+    Task<FileObjectV2?> InfoAsync(string path, CancellationToken cancellationToken = default);
     /// <summary>
     /// Retrieves the details of a specific version of a file, current or not.
     /// </summary>
     /// <example>
     /// <code>
-    /// var current = await storage.From("avatars").Info("folder/avatar.png");
+    /// var current = await storage.From("avatars").InfoAsync("folder/avatar.png");
     /// var info = await storage.From("avatars").GetVersionInfoAsync("folder/avatar.png", current!.Version);
     /// </code>
     /// </example>
     Task<FileObjectV2?> GetVersionInfoAsync(string path, string versionId, CancellationToken cancellationToken = default);
+    [Obsolete("Favor MoveAsync instead. This member will be removed in v9.")]
     Task<bool> Move(string fromPath, string toPath, DestinationOptions? options = null);
+    /// <summary>
+    /// Moves a file.
+    /// </summary>
+    Task<bool> MoveAsync(string fromPath, string toPath, DestinationOptions? options = null, CancellationToken cancellationToken = default);
+    [Obsolete("Favor CopyAsync instead. This member will be removed in v9.")]
     Task<bool> Copy(string fromPath, string toPath, DestinationOptions? options = null);
+    /// <summary>
+    /// Copies a file.
+    /// </summary>
+    Task<bool> CopyAsync(string fromPath, string toPath, DestinationOptions? options = null, CancellationToken cancellationToken = default);
+    [Obsolete("Favor RemoveAsync instead. This member will be removed in v9.")]
     Task<TFileObject?> Remove(string path);
+#pragma warning disable RS0026 // the overloads differ in their first parameter
+    /// <summary>
+    /// Deletes a file.
+    /// </summary>
+    Task<TFileObject?> RemoveAsync(string path, CancellationToken cancellationToken = default);
+    [Obsolete("Favor RemoveAsync instead. This member will be removed in v9.")]
     Task<List<TFileObject>?> Remove(List<string> paths);
+    /// <summary>
+    /// Deletes files.
+    /// </summary>
+    Task<List<TFileObject>?> RemoveAsync(List<string> paths, CancellationToken cancellationToken = default);
+#pragma warning restore RS0026
     /// <summary>
     /// Deletes a specific version of a file; deleting the current one makes the previous version current.
     /// </summary>
     /// <example>
     /// <code>
-    /// var info = await storage.From("avatars").Info("folder/avatar.png");
+    /// var info = await storage.From("avatars").InfoAsync("folder/avatar.png");
     /// await storage.From("avatars").RemoveVersionAsync("folder/avatar.png", info!.Version);
     /// </code>
     /// </example>
     Task<TFileObject?> RemoveVersionAsync(string path, string versionId, CancellationToken cancellationToken = default);
+    [Obsolete("Favor UpdateAsync instead. This member will be removed in v9.")]
+    Task<string> Update(
+        byte[] data,
+        string supabasePath,
+        FileOptions? options = null,
+        EventHandler<float>? onProgress = null
+    );
+#pragma warning disable RS0026 // the overloads differ in their first parameter
     /// <summary>
     /// Replaces the file at a path with new bytes. <see cref="FileOptions.Progress"/> reports how many bytes have been sent.
     /// </summary>
@@ -182,11 +243,19 @@ public interface IStorageFileApi<TFileObject>
     ///         Console.WriteLine($"{p.BytesTransferred} of {total} bytes");
     ///     }),
     /// };
-    /// await storage.From("videos").Update(bytes, "movies/trailer.mp4", options);
+    /// await storage.From("videos").UpdateAsync(bytes, "movies/trailer.mp4", options);
     /// ]]></code>
     /// </example>
-    Task<string> Update(
+    Task<string> UpdateAsync(
         byte[] data,
+        string supabasePath,
+        FileOptions? options = null,
+        EventHandler<float>? onProgress = null,
+        CancellationToken cancellationToken = default
+    );
+    [Obsolete("Favor UpdateAsync instead. This member will be removed in v9.")]
+    Task<string> Update(
+        string localFilePath,
         string supabasePath,
         FileOptions? options = null,
         EventHandler<float>? onProgress = null
@@ -194,12 +263,14 @@ public interface IStorageFileApi<TFileObject>
     /// <summary>
     /// Replaces the file at a path with a local file. <see cref="FileOptions.Progress"/> reports how many bytes have been sent.
     /// </summary>
-    Task<string> Update(
+    Task<string> UpdateAsync(
         string localFilePath,
         string supabasePath,
         FileOptions? options = null,
-        EventHandler<float>? onProgress = null
+        EventHandler<float>? onProgress = null,
+        CancellationToken cancellationToken = default
     );
+#pragma warning restore RS0026
     /// <summary>
     /// Uploads bytes to a bucket. <see cref="FileOptions.Progress"/> reports how many bytes have been sent.
     /// </summary>
@@ -249,6 +320,15 @@ public interface IStorageFileApi<TFileObject>
         EventHandler<float>? onProgress = null,
         CancellationToken cancellationToken = default
     );
+    [Obsolete("Favor UploadToSignedUrlAsync instead. This member will be removed in v9.")]
+    Task<string> UploadToSignedUrl(
+        byte[] data,
+        UploadSignedUrl url,
+        FileOptions? options = null,
+        EventHandler<float>? onProgress = null,
+        bool inferContentType = true
+    );
+#pragma warning disable RS0026 // the overloads differ in their first parameter
     /// <summary>
     /// Uploads bytes with a signed upload URL. <see cref="FileOptions.Progress"/> reports how many bytes have been sent.
     /// </summary>
@@ -262,9 +342,43 @@ public interface IStorageFileApi<TFileObject>
     ///         Console.WriteLine($"{p.BytesTransferred} of {total} bytes");
     ///     }),
     /// };
-    /// await storage.From("videos").UploadToSignedUrl(bytes, signedUrl, options);
+    /// await storage.From("videos").UploadToSignedUrlAsync(bytes, signedUrl, options);
     /// ]]></code>
     /// </example>
+    Task<string> UploadToSignedUrlAsync(
+        byte[] data,
+        UploadSignedUrl url,
+        FileOptions? options = null,
+        EventHandler<float>? onProgress = null,
+        bool inferContentType = true,
+        CancellationToken cancellationToken = default
+    );
+    [Obsolete("Favor UploadToSignedUrlAsync instead. This member will be removed in v9.")]
+    Task<string> UploadToSignedUrl(
+        string localFilePath,
+        UploadSignedUrl url,
+        FileOptions? options = null,
+        EventHandler<float>? onProgress = null,
+        bool inferContentType = true
+    );
+    /// <summary>
+    /// Uploads a local file with a signed upload URL. <see cref="FileOptions.Progress"/> reports how many bytes have been sent.
+    /// </summary>
+    Task<string> UploadToSignedUrlAsync(
+        string localFilePath,
+        UploadSignedUrl url,
+        FileOptions? options = null,
+        EventHandler<float>? onProgress = null,
+        bool inferContentType = true,
+        CancellationToken cancellationToken = default
+    );
+#pragma warning restore RS0026
+    [Obsolete("Favor CreateUploadSignedUrlAsync instead. This member will be removed in v9.")]
+    Task<UploadSignedUrl> CreateUploadSignedUrl(string supabasePath);
+    /// <summary>
+    /// Creates a signed upload URL.
+    /// </summary>
+    Task<UploadSignedUrl> CreateUploadSignedUrlAsync(string supabasePath, CancellationToken cancellationToken = default);
     /// <summary>
     /// Uploads a file, bytes or a stream in chunks with the tus protocol, and returns a handle to pause, resume or cancel it.
     /// The upload starts at once.
@@ -313,24 +427,6 @@ public interface IStorageFileApi<TFileObject>
     /// ]]></code>
     /// </example>
     Task<IResumableUpload> ResumeResumableUploadAsync(string uploadId, ResumableUploadSource source, FileOptions? options = null, ResumableUploadOptions? resumableOptions = null, CancellationToken cancellationToken = default);
-    Task<string> UploadToSignedUrl(
-        byte[] data,
-        UploadSignedUrl url,
-        FileOptions? options = null,
-        EventHandler<float>? onProgress = null,
-        bool inferContentType = true
-    );
-    /// <summary>
-    /// Uploads a local file with a signed upload URL. <see cref="FileOptions.Progress"/> reports how many bytes have been sent.
-    /// </summary>
-    Task<string> UploadToSignedUrl(
-        string localFilePath,
-        UploadSignedUrl url,
-        FileOptions? options = null,
-        EventHandler<float>? onProgress = null,
-        bool inferContentType = true
-    );
-    Task<UploadSignedUrl> CreateUploadSignedUrl(string supabasePath);
 
     /// <summary>
     /// Purges the CDN cache for a single object. Requires a service-role key.

@@ -43,7 +43,7 @@ public class StorageBucketApiContractTests
     public async Task ListBuckets_ShouldGetTheBucketCollection()
     {
         this.Respond("/storage/v1/bucket", "GET", 200, "[{\"id\":\"a\",\"name\":\"a\"}]");
-        var buckets = await this.client.ListBuckets();
+        var buckets = await this.client.ListBucketsAsync();
         using (new AssertionScope())
         {
             buckets.Should().ContainSingle().Which.Name.Should().Be("a");
@@ -58,7 +58,7 @@ public class StorageBucketApiContractTests
     {
         this.Respond("/storage/v1/bucket", "GET", 200, "[{\"id\":\"a\",\"name\":\"a\",\"file_size_limit\":1048576}]");
 
-        var buckets = await this.client.ListBuckets();
+        var buckets = await this.client.ListBucketsAsync();
 
         buckets.Should().ContainSingle().Which.FileSizeLimitInBytes.Should().Be(1048576L);
     }
@@ -67,7 +67,7 @@ public class StorageBucketApiContractTests
     public async Task GetBucket_ShouldReturnTheBucket_GivenFound()
     {
         this.Respond("/storage/v1/bucket/photos", "GET", 200, "{\"id\":\"photos\",\"name\":\"photos\",\"public\":true}");
-        var bucket = await this.client.GetBucket("photos");
+        var bucket = await this.client.GetBucketAsync("photos");
         using (new AssertionScope())
         {
             bucket.Should().NotBeNull();
@@ -81,7 +81,7 @@ public class StorageBucketApiContractTests
     {
         this.Respond("/storage/v1/bucket/photos", "GET", 200, "{\"id\":\"photos\",\"name\":\"photos\",\"file_size_limit\":1048576}");
 
-        var bucket = await this.client.GetBucket("photos");
+        var bucket = await this.client.GetBucketAsync("photos");
 
         bucket.Should().NotBeNull();
         bucket!.FileSizeLimitInBytes.Should().Be(1048576L);
@@ -92,35 +92,35 @@ public class StorageBucketApiContractTests
     public async Task GetBucket_ShouldReturnTheVersioningStatus_GivenOneReported(string reported, BucketVersioningStatus expected)
     {
         this.Respond("/storage/v1/bucket/photos", "GET", 200, $"{{\"id\":\"photos\",\"versioning_status\":\"{reported}\"}}");
-        (await this.client.GetBucket("photos"))!.VersioningStatus.Should().Be(expected);
+        (await this.client.GetBucketAsync("photos"))!.VersioningStatus.Should().Be(expected);
     }
 
     [TestMethod]
     public async Task GetBucket_ShouldKeepTheVersioningStatus_GivenUnknownStatus()
     {
         this.Respond("/storage/v1/bucket/photos", "GET", 200, "{\"id\":\"photos\",\"versioning_status\":\"ARCHIVED\"}");
-        (await this.client.GetBucket("photos"))!.VersioningStatus!.ToString().Should().Be("ARCHIVED", "the service can add a status later");
+        (await this.client.GetBucketAsync("photos"))!.VersioningStatus!.ToString().Should().Be("ARCHIVED", "the service can add a status later");
     }
 
     [TestMethod]
     public async Task ListBuckets_ShouldReturnTheVersioningStatus_GivenOneReported()
     {
         this.Respond("/storage/v1/bucket", "GET", 200, "[{\"id\":\"a\",\"versioning_status\":\"ENABLED\"}]");
-        (await this.client.ListBuckets()).Should().ContainSingle().Which.VersioningStatus.Should().Be(BucketVersioningStatus.Enabled);
+        (await this.client.ListBucketsAsync()).Should().ContainSingle().Which.VersioningStatus.Should().Be(BucketVersioningStatus.Enabled);
     }
 
     [TestMethod]
     public async Task GetBucket_ShouldReturnNull_GivenNotFound()
     {
         this.Respond("/storage/v1/bucket/missing", "GET", 404, "{\"statusCode\":404,\"message\":\"Bucket not found\"}");
-        (await this.client.GetBucket("missing")).Should().BeNull();
+        (await this.client.GetBucketAsync("missing")).Should().BeNull();
     }
 
     [TestMethod]
     public async Task GetBucket_ShouldThrow_GivenNonNotFoundError()
     {
         this.Respond("/storage/v1/bucket/boom", "GET", 500, "{\"statusCode\":500,\"message\":\"internal\"}");
-        var act = () => this.client.GetBucket("boom");
+        var act = () => this.client.GetBucketAsync("boom");
         await act.Should().ThrowAsync<SupabaseStorageException>();
     }
 
@@ -128,7 +128,7 @@ public class StorageBucketApiContractTests
     public async Task CreateBucket_ShouldPostTheBucketAndReturnItsName()
     {
         this.Respond("/storage/v1/bucket", "POST", 200, "{\"name\":\"photos\"}");
-        var name = await this.client.CreateBucket("photos", new BucketUpsertOptions { Public = true });
+        var name = await this.client.CreateBucketAsync("photos", new BucketUpsertOptions { Public = true });
         using (new AssertionScope())
         {
             name.Should().Be("photos");
@@ -143,7 +143,7 @@ public class StorageBucketApiContractTests
     public async Task CreateBucket_ShouldSendFileSizeLimitAsProvided()
     {
         this.Respond("/storage/v1/bucket", "POST", 200, "{\"name\":\"photos\"}");
-        await this.client.CreateBucket("photos", new BucketUpsertOptions { FileSizeLimit = "1mb" });
+        await this.client.CreateBucketAsync("photos", new BucketUpsertOptions { FileSizeLimit = "1mb" });
 
         this.SingleRequest().Body.Should().Be(
             "{\"id\":\"photos\",\"name\":\"photos\",\"owner\":null,\"created_at\":null,\"updated_at\":null,\"public\":false,\"file_size_limit\":\"1mb\"}");
@@ -153,7 +153,7 @@ public class StorageBucketApiContractTests
     public async Task UpdateBucket_ShouldSendFileSizeLimitAsProvided()
     {
         this.Respond("/storage/v1/bucket/photos", "PUT", 200, "{\"id\":\"photos\"}");
-        await this.client.UpdateBucket("photos", new BucketUpsertOptions { FileSizeLimit = "1mb" });
+        await this.client.UpdateBucketAsync("photos", new BucketUpsertOptions { FileSizeLimit = "1mb" });
 
         this.SingleRequest().Body.Should().Be(
             "{\"id\":\"photos\",\"name\":null,\"owner\":null,\"created_at\":null,\"updated_at\":null,\"public\":false,\"file_size_limit\":\"1mb\"}");
@@ -163,7 +163,7 @@ public class StorageBucketApiContractTests
     public async Task CreateBucket_ShouldOmitOrNullFileSizeLimitWhenNotProvided()
     {
         this.Respond("/storage/v1/bucket", "POST", 200, "{\"name\":\"photos\"}");
-        await this.client.CreateBucket("photos");
+        await this.client.CreateBucketAsync("photos");
 
         this.SingleRequest().Body.Should().Be(
             "{\"id\":\"photos\",\"name\":\"photos\",\"owner\":null,\"created_at\":null,\"updated_at\":null,\"public\":false,\"file_size_limit\":null}");
@@ -173,7 +173,7 @@ public class StorageBucketApiContractTests
     public async Task CreateBucket_ShouldSendAllowedMimeTypesAndPublicFlag()
     {
         this.Respond("/storage/v1/bucket", "POST", 200, "{\"name\":\"photos\"}");
-        await this.client.CreateBucket("photos", new BucketUpsertOptions
+        await this.client.CreateBucketAsync("photos", new BucketUpsertOptions
         {
             Public = true,
             AllowedMimes = new List<string> { "image/png", "image/jpeg" }
@@ -188,7 +188,7 @@ public class StorageBucketApiContractTests
     public async Task UpdateBucket_ShouldPutToTheBucketId()
     {
         this.Respond("/storage/v1/bucket/photos", "PUT", 200, "{\"id\":\"photos\",\"public\":true}");
-        await this.client.UpdateBucket("photos", new BucketUpsertOptions { Public = true });
+        await this.client.UpdateBucketAsync("photos", new BucketUpsertOptions { Public = true });
         using (new AssertionScope())
         {
             var request = this.SingleRequest();
@@ -202,7 +202,7 @@ public class StorageBucketApiContractTests
     public async Task EmptyBucket_ShouldPostToTheEmptyPath()
     {
         this.Respond("/storage/v1/bucket/photos/empty", "POST", 200, "{\"message\":\"Successfully emptied\"}");
-        await this.client.EmptyBucket("photos");
+        await this.client.EmptyBucketAsync("photos");
         using (new AssertionScope())
         {
             this.SingleRequest().Method.Should().Be("POST");
@@ -214,7 +214,7 @@ public class StorageBucketApiContractTests
     public async Task DeleteBucket_ShouldDeleteTheBucketId()
     {
         this.Respond("/storage/v1/bucket/photos", "DELETE", 200, "{\"message\":\"Successfully deleted\"}");
-        await this.client.DeleteBucket("photos");
+        await this.client.DeleteBucketAsync("photos");
         using (new AssertionScope())
         {
             this.SingleRequest().Method.Should().Be("DELETE");
