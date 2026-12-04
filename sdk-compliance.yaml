@@ -385,6 +385,11 @@ features:
     status: implemented
     symbols:
       - SupabaseOptions.TracePropagation
+  client.observability.trace_origination:
+    status: partially_implemented
+    note: "Originates an unsampled traceparent when no trace is active, with one trace id shared by the attempts of a retried request. Missing: the trace id is not exposed on exceptions, the header is sent to any host rather than only Supabase and loopback hosts, and there is no setting to turn off origination separately from forwarding."
+    symbols:
+      - SupabaseOptions.TracePropagation
   client.observability.diagnostic_logging:
     status: implemented
     symbols:
@@ -401,6 +406,11 @@ features:
     symbols:
       - Client.From
       - Client.Table
+  database.query.openapi_spec:
+    status: not_applicable
+    note: "Not exposed: the OpenAPI description is aimed at tooling, not application code at run time. Type generation is covered by `supabase gen types`, and the document is one `GET /` request with `Accept: application/openapi+json`."
+    symbols:
+      - Client
   database.query.rpc:
     status: implemented
     symbols:
