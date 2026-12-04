@@ -6,11 +6,13 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NSubstitute;
 using Storage.Tests.Support;
 using Supabase.Storage;
 using Supabase.Storage.Exceptions;
 using Supabase.Storage.FileBuckets.Common;
 using Supabase.Storage.FileBuckets.ResumableUpload;
+using Supabase.Storage.Interfaces;
 using FileOptions = Supabase.Storage.FileOptions;
 
 namespace Storage.Tests.FileBuckets.ResumableUpload;
@@ -62,7 +64,7 @@ public class ResumableUploadTests : StorageE2EFixture
     public async Task StartResumableUpload_ShouldStoreTheFile_GivenASignedUploadAndNoSession()
     {
         var bucketId = await this.NewBucket();
-        var signed = await this.Storage.From(bucketId).CreateUploadSignedUrl("signed.bin");
+        var signed = await this.Storage.From(bucketId).CreateUploadSignedUrlAsync("signed.bin");
         var anonymous = new Client(Helpers.StorageUrl, new Dictionary<string, string>()).From(bucketId);
         var result = await anonymous.StartResumableUpload(this.source, "signed.bin", resumableOptions: new ResumableUploadOptions { SignedUrl = signed }).Completion;
         (await this.Storage.From(bucketId).DownloadAsync("signed.bin", new DownloadRequestOptions())).Should().HaveCount(FileSize, result.Path);
@@ -72,9 +74,7 @@ public class ResumableUploadTests : StorageE2EFixture
     public async Task ResumeResumableUploadAsync_ShouldFinishFromTheServerOffset_GivenASecondClientOnTheSameStore()
     {
         var bucketId = await this.NewBucket();
-        var firstUpload = this.ClientWithStore("shared").From(bucketId).StartResumableUpload(this.source, "restart.bin", new FileOptions { Progress = ProgressRecording.Into(this.reports) });
-        await this.WaitForBytes(ChunkSize);
-        await firstUpload.PauseAsync();
+        await this.StartPausedAfterTheFirstChunkAsync(this.ClientWithStore("shared").From(bucketId), "restart.bin");
         var afterRestart = this.ClientWithStore("shared").From(bucketId);
         var record = (await afterRestart.ListResumableUploadsAsync()).Should().ContainSingle().Subject;
         this.reports.Clear();
@@ -93,8 +93,7 @@ public class ResumableUploadTests : StorageE2EFixture
     public async Task CancelAsync_ShouldRemoveTheRecordAndStoreNothing_GivenAPausedUpload()
     {
         var bucket = this.ClientWithStore("cancel").From(await this.NewBucket());
-        var upload = bucket.StartResumableUpload(this.source, "cancelled.bin", new FileOptions { Progress = ProgressRecording.Into(this.reports) });
-        await this.WaitForBytes(ChunkSize);
+        var upload = await this.StartPausedAfterTheFirstChunkAsync(bucket, "cancelled.bin");
         var uploadUrl = (await bucket.ListResumableUploadsAsync()).Single().UploadUrl;
         await upload.CancelAsync();
         using (new AssertionScope())
@@ -143,13 +142,24 @@ public class ResumableUploadTests : StorageE2EFixture
         new(Helpers.StorageUrl, new ClientOptions { ResumableUploadStore = new FileResumableUploadStore(Path.Combine(this.directory, name)) },
             new Dictionary<string, string> { { "Authorization", $"Bearer {Helpers.ServiceKey}" } });
 
-    private async Task WaitForBytes(long bytes)
+    private async Task<IResumableUpload> StartPausedAfterTheFirstChunkAsync(IStorageFileApi<FileObject> bucket, string path)
     {
-        var until = DateTime.UtcNow + Patience;
-        while (!this.reports.ToArray().Any(report => report.BytesTransferred >= bytes))
+        var started = new TaskCompletionSource<IResumableUpload>();
+        var paused = new TaskCompletionSource();
+        var progress = Substitute.For<IProgress<TransferProgress>>();
+        progress.When(p => p.Report(Arg.Any<TransferProgress>())).Do(call =>
         {
-            DateTime.UtcNow.Should().BeBefore(until, "the upload reports the first chunk");
-            await Task.Delay(50);
-        }
+            var report = call.ArgAt<TransferProgress>(0);
+            this.reports.Add(report);
+            if (report.BytesTransferred < ChunkSize)
+                return;
+
+            _ = started.Task.GetAwaiter().GetResult().PauseAsync();
+            paused.TrySetResult();
+        });
+        var upload = bucket.StartResumableUpload(this.source, path, new FileOptions { Progress = progress });
+        started.SetResult(upload);
+        await paused.Task.WaitAsync(Patience);
+        return upload;
     }
 }
