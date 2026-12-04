@@ -20,7 +20,7 @@ public sealed class FileDownload : IDisposable
     internal FileDownload(HttpResponseMessage response, Stream body)
     {
         this.response = response;
-        this.Content = new DownloadBodyStream(body);
+        this.Content = new DownloadBodyStream(body, response);
     }
 
     /// <summary>

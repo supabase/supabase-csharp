@@ -110,6 +110,14 @@ public class DownloadStreamUnfinishedBodyTests
     }
 
     [TestMethod]
+    public async Task Content_ShouldCloseTheConnection_GivenOnlyTheContentIsDisposed()
+    {
+        var download = await this.DownloadAfterSendingAsync(Head + PartialBody);
+        download.Content.Dispose();
+        (await this.IsClosedAsync()).Should().BeTrue("a caller that disposes only the body stream, like an ASP.NET file result, still releases the connection");
+    }
+
+    [TestMethod]
     public async Task ReadAsBytesAsync_ShouldComplete_GivenACallerBlockingOnIt()
     {
         using var download = await this.DownloadAfterSendingAsync(Head);

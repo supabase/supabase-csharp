@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Supabase.Storage.FileBuckets.DownloadStream;
 
-internal sealed class DownloadBodyStream(Stream body) : Stream
+internal sealed class DownloadBodyStream(Stream body, HttpResponseMessage response) : Stream
 {
     public override bool CanRead => body.CanRead;
 
@@ -67,6 +67,8 @@ internal sealed class DownloadBodyStream(Stream body) : Stream
 
     [ExcludeFromCodeCoverage]
     public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+    protected override void Dispose(bool disposing) => response.Dispose();
 
     private static HttpRequestException ConnectionFailure(IOException e) => new(e.Message, e);
 }
