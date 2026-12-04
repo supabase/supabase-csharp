@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Supabase.Storage.FileBuckets.Common;
 using Supabase.Storage.FileBuckets.DownloadStream;
 
 namespace Supabase.Storage.Interfaces;
@@ -63,7 +64,34 @@ public interface IStorageFileApi<TFileObject>
     /// await download.SaveAsync("trailer.mp4");
     /// ]]></code>
     /// </example>
-    Task<FileDownload> DownloadStreamAsync(string supabasePath, TransformOptions? transformOptions = null, CancellationToken cancellationToken = default);
+    Task<FileDownload> DownloadStreamAsync(string supabasePath, DownloadRequestOptions? options = null, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Downloads a file from a private bucket into memory, reporting how many bytes have arrived.
+    /// </summary>
+    /// <example>
+    /// <code><![CDATA[
+    /// var options = new DownloadRequestOptions { Progress = new Progress<TransferProgress>(p => Console.WriteLine($"{p.BytesTransferred} of {p.TotalBytes}")) };
+    /// var bytes = await storage.From("videos").DownloadAsync("movies/trailer.mp4", options);
+    /// ]]></code>
+    /// </example>
+    Task<byte[]> DownloadAsync(string supabasePath, DownloadRequestOptions options, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Downloads a file from a private bucket to a local path, reporting how many bytes have arrived.
+    /// </summary>
+    Task<string> DownloadToFileAsync(string supabasePath, string localPath, DownloadRequestOptions options, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Downloads a public file into memory, reporting how many bytes have arrived.
+    /// </summary>
+    Task<byte[]> DownloadPublicAsync(string supabasePath, DownloadRequestOptions options, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Downloads a public file to a local path, reporting how many bytes have arrived.
+    /// </summary>
+    Task<string> DownloadPublicToFileAsync(string supabasePath, string localPath, DownloadRequestOptions options, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Downloads a specific version of a file into memory, reporting how many bytes have arrived.
+    /// </summary>
+    /// <exception cref="ArgumentException">The options carry an image transformation, which a specific version does not support.</exception>
+    Task<byte[]> DownloadSpecificVersionAsync(string supabasePath, string versionId, DownloadRequestOptions options, CancellationToken cancellationToken = default);
     Task<byte[]> DownloadPublicFile(
         string supabasePath,
         TransformOptions? transformOptions = null,

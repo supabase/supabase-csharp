@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 using Supabase.Core.Attributes;
+using Supabase.Storage.FileBuckets.Common;
 
 namespace Supabase.Storage;
 
@@ -26,4 +28,13 @@ public class FileOptions
 
     [JsonPropertyName("headers")]
     public Dictionary<string, string>? Headers { get; set; }
+
+    /// <summary>
+    /// Receives the bytes sent so far and the total when it is known, while the upload runs.
+    /// The SDK calls it from the thread that sends the bytes, and never after the upload has returned or failed.
+    /// An exception it throws stops the upload.
+    /// </summary>
+    [JsonIgnore]
+    [ImplementedCapability("storage.file_buckets.transfer_progress")]
+    public IProgress<TransferProgress>? Progress { get; set; }
 }

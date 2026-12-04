@@ -10,6 +10,7 @@ using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.Storage;
+using Supabase.Storage.FileBuckets.Common;
 using Supabase.Storage.Exceptions;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
@@ -90,7 +91,7 @@ public class DownloadStreamContractTests
     {
         this.server.Given(Request.Create().WithPath("/storage/v1/render/image/authenticated/videos/movies/trailer.mp4").WithParam("width", "100").UsingGet())
             .RespondWith(Response.Create().WithStatusCode(HttpStatusCode.OK).WithBody(Payload));
-        using var download = await this.client.From(Bucket).DownloadStreamAsync(ObjectPath, new TransformOptions { Width = 100 });
+        using var download = await this.client.From(Bucket).DownloadStreamAsync(ObjectPath, new DownloadRequestOptions { Transform = new TransformOptions { Width = 100 } });
         (await download.ReadAsBytesAsync()).Should().Equal(Payload);
     }
 
