@@ -3,6 +3,7 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
+using Supabase.Storage.FileBuckets.Common;
 using Supabase.Storage.Interfaces;
 
 namespace Supabase.Storage.Extensions;
@@ -11,6 +12,8 @@ internal class ProgressableStreamContent : HttpContent, IProgressableStreamConte
 {
     private Stream content;
     private int bufferSize;
+    private readonly TransferReporter? reporter;
+    private int attempts;
 
     public EventHandler<UploadState>? StateChanged;
     public IProgress<float>? Progress { get; private set; }
@@ -23,7 +26,7 @@ internal class ProgressableStreamContent : HttpContent, IProgressableStreamConte
         Complete
     }
 
-    public ProgressableStreamContent(Stream content, int bufferSize, IProgress<float>? progress = null)
+    public ProgressableStreamContent(Stream content, int bufferSize, IProgress<float>? progress = null, TransferReporter? reporter = null)
     {
         if (content == null)
         {
@@ -44,6 +47,7 @@ internal class ProgressableStreamContent : HttpContent, IProgressableStreamConte
         this.bufferSize = bufferSize;
 
         this.Progress = progress;
+        this.reporter = reporter;
     }
 
     protected override async Task SerializeToStreamAsync(Stream stream, TransportContext context)
@@ -53,22 +57,31 @@ internal class ProgressableStreamContent : HttpContent, IProgressableStreamConte
         decimal uploaded = 0;
 
         this.StateChanged?.Invoke(this, UploadState.PendingUpload);
+        this.BeginAttempt();
 
-        using (this.content)
+        int length;
+        while ((length = await this.content.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false)) > 0)
         {
-            int length;
-            while ((length = await this.content.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false)) > 0)
-            {
-                uploaded += length;
-                this.Progress?.Report(PercentOf(uploaded, size));
+            uploaded += length;
+            this.Progress?.Report(PercentOf(uploaded, size));
 
-                await stream.WriteAsync(buffer, 0, length).ConfigureAwait(false);
+            await stream.WriteAsync(buffer, 0, length).ConfigureAwait(false);
 
-                this.StateChanged?.Invoke(this, UploadState.InProgress);
-            }
+            this.reporter?.Report((long) uploaded);
+            this.StateChanged?.Invoke(this, UploadState.InProgress);
         }
 
         this.StateChanged?.Invoke(this, UploadState.PendingResponse);
+    }
+
+    private void BeginAttempt()
+    {
+        var resent = this.attempts++ > 0;
+        if (resent)
+            this.content.Position = 0;
+
+        if (resent || this.content.Length == 0)
+            this.reporter?.Report(0);
     }
 
     private static float PercentOf(decimal uploaded, decimal size) => (float) ((uploaded / size) * 100);

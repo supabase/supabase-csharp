@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Storage.Exceptions;
 using Supabase.Storage.Extensions;
+using Supabase.Storage.FileBuckets.Common;
 
 namespace Supabase.Storage.FileBuckets.DownloadStream;
 
@@ -17,10 +18,10 @@ public sealed class FileDownload : IDisposable
 {
     private readonly HttpResponseMessage response;
 
-    internal FileDownload(HttpResponseMessage response, Stream body)
+    internal FileDownload(HttpResponseMessage response, Stream body, IProgress<TransferProgress>? progress = null)
     {
         this.response = response;
-        this.Content = new DownloadBodyStream(body, response);
+        this.Content = new DownloadBodyStream(body, response, TransferReporter.ForDownload(progress, response));
     }
 
     /// <summary>
@@ -89,7 +90,7 @@ public sealed class FileDownload : IDisposable
     /// <summary>
     /// Closes the connection.
     /// </summary>
-    public void Dispose() => this.response.Dispose();
+    public void Dispose() => this.Content.Dispose();
 
     private static void MoveOver(string temporaryPath, string path)
     {

@@ -14,6 +14,7 @@ using Supabase.Core.ClientIdentification;
 using Supabase.Core.Diagnostics;
 using Supabase.Core.Http;
 using Supabase.Storage.Exceptions;
+using Supabase.Storage.FileBuckets.Common;
 
 namespace Supabase.Storage.Extensions;
 
@@ -36,7 +37,8 @@ internal static class HttpClientProgress
         Dictionary<string, string>? headers = null,
         IProgress<float>? progress = null,
         CancellationToken cancellationToken = default(CancellationToken),
-        TracePropagation tracePropagation = TracePropagation.Enabled
+        TracePropagation tracePropagation = TracePropagation.Enabled,
+        IProgress<TransferProgress>? transferProgress = null
     )
     {
         var destination = new MemoryStream();
@@ -78,25 +80,26 @@ internal static class HttpClientProgress
                 }
 
                 var contentLength = response.Content.Headers.ContentLength;
-                using (var download = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
-                {
-                    if (progress is null || !contentLength.HasValue)
+                var reporter = TransferReporter.ForDownload(transferProgress, response);
+                IProgress<long>? legacyProgress = progress is null || !contentLength.HasValue
+                    ? null
+                    : new Progress<long>(totalBytes => progress.Report(GetProgressPercentage(totalBytes, contentLength.Value)));
+                // Stryker disable once Boolean : an earlier await left the caller's context
+                using var download = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+                // Stryker disable once Boolean : an earlier await left the caller's context
+                await download.CopyToAsync(
+                    destination,
+                    CopyBufferSize,
+                    bytes =>
                     {
-                        await download.CopyToAsync(destination, CopyBufferSize, cancellationToken).ConfigureAwait(false);
-                        return destination;
-                    }
+                        legacyProgress?.Report(bytes);
+                        reporter.Report(bytes);
+                    },
+                    cancellationToken
+                ).ConfigureAwait(false);
 
-                    // Such progress and contentLength much reporting Wow!
-                    var progressWrapper = new Progress<long>(totalBytes =>
-                        progress.Report(GetProgressPercentage(totalBytes, contentLength.Value))
-                    );
-                    await download.CopyToAsync(
-                        destination,
-                        CopyBufferSize,
-                        progressWrapper,
-                        cancellationToken
-                    ).ConfigureAwait(false);
-                }
+                if (destination.Length == 0)
+                    reporter.Report(0);
             }
 
             return destination;
@@ -177,9 +180,8 @@ internal static class HttpClientProgress
         this Stream source,
         Stream destination,
         int bufferSize,
-        IProgress<long>? progress = null,
-        CancellationToken cancellationToken = default(CancellationToken),
-        TracePropagation tracePropagation = TracePropagation.Enabled
+        Action<long> onBytesCopied,
+        CancellationToken cancellationToken = default(CancellationToken)
     )
     {
         if (bufferSize < 0)
@@ -209,7 +211,7 @@ internal static class HttpClientProgress
                 .WriteAsync(buffer, 0, bytesRead, cancellationToken)
                 .ConfigureAwait(false);
             totalBytesRead += bytesRead;
-            progress?.Report(totalBytesRead);
+            onBytesCopied(totalBytesRead);
         }
     }
 
@@ -220,11 +222,12 @@ internal static class HttpClientProgress
         Dictionary<string, string>? headers = null,
         Progress<float>? progress = null,
         CancellationToken cancellationToken = default,
-        TracePropagation tracePropagation = TracePropagation.Enabled
+        TracePropagation tracePropagation = TracePropagation.Enabled,
+        IProgress<TransferProgress>? transferProgress = null
     )
     {
         using var fileStream = new FileStream(filePath, mode: FileMode.Open, FileAccess.Read);
-        return await UploadAsync(client, uri, fileStream, headers, progress, cancellationToken, tracePropagation).ConfigureAwait(false);
+        return await UploadAsync(client, uri, fileStream, headers, progress, cancellationToken, tracePropagation, transferProgress).ConfigureAwait(false);
     }
 
     public static Task<HttpResponseMessage> UploadBytesAsync(
@@ -234,11 +237,12 @@ internal static class HttpClientProgress
         Dictionary<string, string>? headers = null,
         Progress<float>? progress = null,
         CancellationToken cancellationToken = default,
-        TracePropagation tracePropagation = TracePropagation.Enabled
+        TracePropagation tracePropagation = TracePropagation.Enabled,
+        IProgress<TransferProgress>? transferProgress = null
     )
     {
         var stream = new MemoryStream(data);
-        return UploadAsync(client, uri, stream, headers, progress, cancellationToken, tracePropagation);
+        return UploadAsync(client, uri, stream, headers, progress, cancellationToken, tracePropagation, transferProgress);
     }
 
     public static async Task<HttpResponseMessage> UploadAsync(
@@ -248,10 +252,13 @@ internal static class HttpClientProgress
         Dictionary<string, string>? headers = null,
         Progress<float>? progress = null,
         CancellationToken cancellationToken = default,
-        TracePropagation tracePropagation = TracePropagation.Enabled
+        TracePropagation tracePropagation = TracePropagation.Enabled,
+        IProgress<TransferProgress>? transferProgress = null
     )
     {
-        var content = new ProgressableStreamContent(stream, 4096, progress);
+        var bytes = stream.Length;
+        var reporter = new TransferReporter(transferProgress, bytes);
+        var content = new ProgressableStreamContent(stream, 4096, progress, reporter);
         var request = new HttpRequestMessage(HttpMethod.Post, uri) { Content = content };
 
         if (headers != null)
@@ -265,7 +272,6 @@ internal static class HttpClientProgress
             }
         }
 
-        var bytes = stream.CanSeek ? stream.Length : (long?) null;
         using var activity = StorageInstrumentation.StartHttpActivity(HttpMethod.Post, uri, StorageInstrumentation.DirectionUpload);
         request.Headers.AddClientInfo(typeof(Client));
         TraceContext.Inject(request.Headers, tracePropagation);
@@ -307,6 +313,7 @@ internal static class HttpClientProgress
         }
         finally
         {
+            reporter.Close();
             StorageInstrumentation.RecordTransfer(StorageInstrumentation.DirectionUpload, HttpMethod.Post, uri, bytes, statusCode, errorType, startTimestamp);
         }
     }
@@ -319,7 +326,8 @@ internal static class HttpClientProgress
         Dictionary<string, string>? headers = null,
         Progress<float>? progress = null,
         CancellationToken cancellationToken = default,
-        TracePropagation tracePropagation = TracePropagation.Enabled
+        TracePropagation tracePropagation = TracePropagation.Enabled,
+        IProgress<TransferProgress>? transferProgress = null
     )
     {
         using var fileStream = new FileStream(filePath, mode: FileMode.Open, FileAccess.Read);
@@ -331,7 +339,8 @@ internal static class HttpClientProgress
             headers,
             progress,
             cancellationToken,
-            tracePropagation
+            tracePropagation,
+            transferProgress
         ).ConfigureAwait(false);
     }
 
@@ -343,7 +352,8 @@ internal static class HttpClientProgress
         Dictionary<string, string>? headers = null,
         Progress<float>? progress = null,
         CancellationToken cancellationToken = default,
-        TracePropagation tracePropagation = TracePropagation.Enabled
+        TracePropagation tracePropagation = TracePropagation.Enabled,
+        IProgress<TransferProgress>? transferProgress = null
     )
     {
         var stream = new MemoryStream(data);
@@ -355,7 +365,8 @@ internal static class HttpClientProgress
             headers,
             progress,
             cancellationToken,
-            tracePropagation
+            tracePropagation,
+            transferProgress
         );
     }
 
@@ -367,7 +378,8 @@ internal static class HttpClientProgress
         Dictionary<string, string>? headers = null,
         IProgress<float>? progress = null,
         CancellationToken cancellationToken = default,
-        TracePropagation tracePropagation = TracePropagation.Enabled
+        TracePropagation tracePropagation = TracePropagation.Enabled,
+        IProgress<TransferProgress>? transferProgress = null
     )
     {
         if (fileStream == null)
@@ -393,6 +405,7 @@ internal static class HttpClientProgress
         // BirdMessenger, so this is one operation span for the whole transfer rather than a span
         // per underlying request.
         var bytes = fileStream.CanSeek ? fileStream.Length : (long?) null;
+        var reporter = new TransferReporter(transferProgress, bytes);
         var traceId = ActivityTraceId.CreateRandom();
         using var activity = StorageInstrumentation.StartHttpActivity(HttpMethod.Post, uri, StorageInstrumentation.DirectionUpload);
         var startTimestamp = Stopwatch.GetTimestamp();
@@ -429,6 +442,7 @@ internal static class HttpClientProgress
 
                     if (empty)
                     {
+                        reporter.Report(0);
                         statusCode = (int) responseCreate.OriginResponseMessage.StatusCode;
                         activity.SetHttpResponseTags(statusCode.Value);
                         return responseCreate.OriginResponseMessage;
@@ -457,7 +471,7 @@ internal static class HttpClientProgress
                 Stream = fileStream,
                 UploadBufferSize = 6 * 1024 * 1024,
                 UploadType = UploadType.Chunk,
-                OnProgressAsync = x => ReportProgressAsync(progress, x),
+                OnProgressAsync = x => ReportProgressAsync(progress, reporter, x),
                 OnCompletedAsync = _ =>
                 {
                     UploadMemoryCache.Remove(cacheKey);
@@ -514,9 +528,12 @@ internal static class HttpClientProgress
 
     private static Task ReportProgressAsync(
         IProgress<float>? progress,
+        TransferReporter reporter,
         UploadProgressEvent progressInfo
     )
     {
+        reporter.Report(progressInfo.UploadedSize);
+
         if (progress == null || progressInfo.TotalSize == null)
             return Task.CompletedTask;
 

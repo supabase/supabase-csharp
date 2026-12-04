@@ -14,6 +14,7 @@ using Supabase.Core.Attributes;
 using Supabase.Storage.Common;
 using Supabase.Storage.Exceptions;
 using Supabase.Storage.Extensions;
+using Supabase.Storage.FileBuckets.Common;
 using Supabase.Storage.FileBuckets.DownloadStream;
 using Supabase.Storage.Interfaces;
 using Supabase.Storage.Responses;
@@ -476,7 +477,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             localFilePath,
             headers.Get(),
             progress,
-            tracePropagation: this.Options.TracePropagation
+            tracePropagation: this.Options.TracePropagation,
+            transferProgress: options.Progress
         ).ConfigureAwait(false);
 
         return this.GetFinalPath(signedUrl.Key);
@@ -528,7 +530,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             data,
             headers.Get(),
             progress,
-            tracePropagation: this.Options.TracePropagation
+            tracePropagation: this.Options.TracePropagation,
+            transferProgress: options.Progress
         ).ConfigureAwait(false);
 
         return this.GetFinalPath(signedUrl.Key);
@@ -779,23 +782,65 @@ public class StorageFileApi : IStorageFileApi<FileObject>
 
     /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.download_specific_version")]
-    public Task<byte[]> DownloadVersionAsync(string supabasePath, string versionId, CancellationToken cancellationToken = default)
+    public Task<byte[]> DownloadVersionAsync(string supabasePath, string versionId, CancellationToken cancellationToken = default) =>
+        this.DownloadSpecificVersionAsync(supabasePath, versionId, new DownloadRequestOptions(), cancellationToken);
+
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.download_specific_version")]
+    [ImplementedCapability("storage.file_buckets.transfer_progress")]
+    public Task<byte[]> DownloadSpecificVersionAsync(string supabasePath, string versionId, DownloadRequestOptions options, CancellationToken cancellationToken = default)
     {
         if (versionId is null)
             throw new ArgumentNullException(nameof(versionId));
+        if (options.Transform is { IsEmpty: false })
+            throw new ArgumentException("A specific version cannot be downloaded with an image transformation.", nameof(options));
         var url = $"{this.Url}/object/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}";
-        return this.DownloadBytes(url, cancellationToken: cancellationToken, versionId: versionId);
+        return this.DownloadBytes(url, cancellationToken: cancellationToken, cacheNonce: options.CacheNonce, versionId: versionId, transferProgress: options.Progress);
     }
 
     /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.download_as_stream")]
-    public async Task<FileDownload> DownloadStreamAsync(string supabasePath, TransformOptions? transformOptions = null, CancellationToken cancellationToken = default)
+    [ImplementedCapability("storage.file_buckets.transfer_progress")]
+    public async Task<FileDownload> DownloadStreamAsync(string supabasePath, DownloadRequestOptions? options = null, CancellationToken cancellationToken = default)
     {
-        var uri = DownloadUri(this.DownloadUrl(supabasePath, transformOptions), transformOptions);
+        options ??= new DownloadRequestOptions();
+        var uri = DownloadUri(this.DownloadUrl(supabasePath, options.Transform), options.Transform, options.CacheNonce);
         var headers = await Helpers.AuthorizeAsync(this.Options, this.Headers, cancellationToken).ConfigureAwait(false);
         var response = await this.downloadClient.OpenDownloadAsync(uri, headers, cancellationToken, this.Options.TracePropagation).ConfigureAwait(false);
         // Stryker disable once Boolean : an earlier await left the caller's context
-        return new FileDownload(response, await response.Content.ReadAsStreamAsync().ConfigureAwait(false));
+        return new FileDownload(response, await response.Content.ReadAsStreamAsync().ConfigureAwait(false), options.Progress);
+    }
+
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.transfer_progress")]
+    public Task<byte[]> DownloadAsync(string supabasePath, DownloadRequestOptions options, CancellationToken cancellationToken = default)
+    {
+        var url = this.DownloadUrl(supabasePath, options.Transform);
+        return this.DownloadBytes(url, options.Transform, null, cancellationToken, options.CacheNonce, transferProgress: options.Progress);
+    }
+
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.transfer_progress")]
+    public Task<string> DownloadToFileAsync(string supabasePath, string localPath, DownloadRequestOptions options, CancellationToken cancellationToken = default)
+    {
+        var url = this.DownloadUrl(supabasePath, options.Transform);
+        return this.DownloadFile(url, localPath, options.Transform, null, cancellationToken, options.CacheNonce, options.Progress);
+    }
+
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.transfer_progress")]
+    public Task<byte[]> DownloadPublicAsync(string supabasePath, DownloadRequestOptions options, CancellationToken cancellationToken = default)
+    {
+        var url = this.GetPublicUrl(supabasePath, options.Transform);
+        return this.DownloadBytes(url, options.Transform, null, cancellationToken, options.CacheNonce, transferProgress: options.Progress);
+    }
+
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.transfer_progress")]
+    public Task<string> DownloadPublicToFileAsync(string supabasePath, string localPath, DownloadRequestOptions options, CancellationToken cancellationToken = default)
+    {
+        var url = this.GetPublicUrl(supabasePath, options.Transform);
+        return this.DownloadFile(url, localPath, options.Transform, null, cancellationToken, options.CacheNonce, options.Progress);
     }
 
     /// <summary>
@@ -980,7 +1025,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         if (onProgress != null)
             progress.ProgressChanged += onProgress;
 
-        await this.uploadClient.UploadFileAsync(uri, localPath, headers.Get(), progress, cancellationToken, this.Options.TracePropagation).ConfigureAwait(false);
+        await this.uploadClient.UploadFileAsync(uri, localPath, headers.Get(), progress, cancellationToken, this.Options.TracePropagation, options.Progress).ConfigureAwait(false);
 
         return this.GetFinalPath(supabasePath);
     }
@@ -1030,7 +1075,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             headers.Get(),
             progress,
             cancellationToken,
-            this.Options.TracePropagation
+            this.Options.TracePropagation,
+            options.Progress
         ).ConfigureAwait(false);
     }
 
@@ -1079,7 +1125,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             headers.Get(),
             progress,
             cancellationToken,
-            this.Options.TracePropagation
+            this.Options.TracePropagation,
+            options.Progress
         ).ConfigureAwait(false);
     }
 
@@ -1122,7 +1169,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         if (onProgress != null)
             progress.ProgressChanged += onProgress;
 
-        await this.uploadClient.UploadBytesAsync(uri, data, headers.Get(), progress, cancellationToken, this.Options.TracePropagation).ConfigureAwait(false);
+        await this.uploadClient.UploadBytesAsync(uri, data, headers.Get(), progress, cancellationToken, this.Options.TracePropagation, options.Progress).ConfigureAwait(false);
 
         return this.GetFinalPath(supabasePath);
     }
@@ -1133,7 +1180,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         TransformOptions? transformOptions = null,
         EventHandler<float>? onProgress = null,
         CancellationToken cancellationToken = default,
-        string? cacheNonce = null
+        string? cacheNonce = null,
+        IProgress<TransferProgress>? transferProgress = null
     )
     {
         var progress = new Progress<float>();
@@ -1146,7 +1194,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             await Helpers.AuthorizeAsync(this.Options, this.Headers, cancellationToken).ConfigureAwait(false),
             progress,
             cancellationToken,
-            this.Options.TracePropagation
+            this.Options.TracePropagation,
+            transferProgress
         ).ConfigureAwait(false);
 
         using var fileStream = new FileStream(
@@ -1166,7 +1215,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         EventHandler<float>? onProgress = null,
         CancellationToken cancellationToken = default,
         string? cacheNonce = null,
-        string? versionId = null
+        string? versionId = null,
+        IProgress<TransferProgress>? transferProgress = null
     )
     {
         var progress = new Progress<float>();
@@ -1179,7 +1229,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             await Helpers.AuthorizeAsync(this.Options, this.Headers, cancellationToken).ConfigureAwait(false),
             progress,
             cancellationToken,
-            this.Options.TracePropagation
+            this.Options.TracePropagation,
+            transferProgress
         ).ConfigureAwait(false);
 
         return stream.ToArray();
