@@ -14,6 +14,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using Supabase.Storage;
 using Supabase.Storage.Exceptions;
+using Supabase.TestSupport;
 using WireMock;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
@@ -681,6 +682,27 @@ public class StorageFileApiContractTests
     {
         var act = () => new Client($"http://127.0.0.1:{FreePort()}/storage/v1").From(Bucket).ExistsAsync("a.png");
         await act.Should().ThrowAsync<HttpRequestException>();
+    }
+
+    [TestMethod]
+    public async Task Upload_ShouldCloseTheLocalFile_GivenTheUploadIsCancelled()
+    {
+        var localPath = Path.GetTempFileName();
+        var act = () => this.client.From(Bucket).Upload(localPath, "a.bin", cancellationToken: new CancellationToken(true));
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        FluentActions.Invoking(() => File.Open(localPath, FileMode.Open, FileAccess.Read, FileShare.None).Dispose())
+            .Should().NotThrow("the caller must be able to move or delete the file after a failed upload");
+        File.Delete(localPath);
+    }
+
+    [TestMethod]
+    public void Upload_ShouldComplete_GivenALocalFileAndACallerBlockingOnIt()
+    {
+        var localPath = Path.GetTempFileName();
+        this.Respond($"/storage/v1/object/{Bucket}/a.bin", "POST", 200, "{\"Key\":\"x\"}");
+        BlockingCaller.Completes(() => this.client.From(Bucket).Upload(localPath, "a.bin"))
+            .Should().BeTrue("an upload never resumes on the caller's synchronization context");
+        File.Delete(localPath);
     }
 
     private static int FreePort()
