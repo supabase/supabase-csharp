@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Supabase.Storage.FileBuckets.DownloadStream;
 
 namespace Supabase.Storage.Interfaces;
 
@@ -53,6 +54,16 @@ public interface IStorageFileApi<TFileObject>
     /// </code>
     /// </example>
     Task<byte[]> DownloadVersionAsync(string supabasePath, string versionId, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Downloads a file as a stream.
+    /// </summary>
+    /// <example>
+    /// <code><![CDATA[
+    /// using var download = await storage.From("videos").DownloadStreamAsync("movies/trailer.mp4");
+    /// await download.SaveAsync("trailer.mp4");
+    /// ]]></code>
+    /// </example>
+    Task<FileDownload> DownloadStreamAsync(string supabasePath, TransformOptions? transformOptions = null, CancellationToken cancellationToken = default);
     Task<byte[]> DownloadPublicFile(
         string supabasePath,
         TransformOptions? transformOptions = null,

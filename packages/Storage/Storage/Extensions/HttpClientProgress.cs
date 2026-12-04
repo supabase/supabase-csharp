@@ -27,7 +27,7 @@ internal static class HttpClientProgress
     /// size (80 KB). Kept just under the 85,000-byte Large Object Heap threshold so the buffer
     /// stays on the gen-0 heap. This is set to the default expected value.
     /// </summary>
-    private const int CopyBufferSize = 81920;
+    internal const int CopyBufferSize = 81920;
 
 
     public static async Task<MemoryStream> DownloadDataAsync(
@@ -114,6 +114,46 @@ internal static class HttpClientProgress
 
         float GetProgressPercentage(float totalBytes, float currentBytes) =>
             (totalBytes / currentBytes) * 100f;
+    }
+
+    public static async Task<HttpResponseMessage> OpenDownloadAsync(
+        this HttpClient client,
+        Uri uri,
+        Dictionary<string, string> headers,
+        CancellationToken cancellationToken,
+        TracePropagation tracePropagation
+    )
+    {
+        using var activity = StorageInstrumentation.StartHttpActivity(HttpMethod.Get, uri, StorageInstrumentation.DirectionDownload);
+        var message = BuildDownloadRequest(uri, headers, tracePropagation);
+        var startTimestamp = Stopwatch.GetTimestamp();
+        int? statusCode = null;
+        string? errorType = null;
+
+        try
+        {
+            var response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            statusCode = (int) response.StatusCode;
+            activity.SetHttpResponseTags(statusCode.Value);
+
+            if (response.IsSuccessStatusCode)
+                return response;
+
+            // Stryker disable once Boolean : an earlier await left the caller's context
+            var error = await HandleResponseError(response).ConfigureAwait(false);
+            errorType = error.StatusCode.ToString();
+            throw error;
+        }
+        catch (Exception e) when (!(e is SupabaseStorageException))
+        {
+            errorType = e.GetType().FullName;
+            activity.SetFailure(e);
+            throw;
+        }
+        finally
+        {
+            StorageInstrumentation.RecordTransfer(StorageInstrumentation.DirectionDownload, HttpMethod.Get, uri, null, statusCode, errorType, startTimestamp);
+        }
     }
 
     private static HttpRequestMessage BuildDownloadRequest(Uri uri, Dictionary<string, string>? headers, TracePropagation tracePropagation)
