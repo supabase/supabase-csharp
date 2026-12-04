@@ -1019,6 +1019,14 @@ features:
       - FileObjectV2.IsDeleteMarker
       - FileObjectV2.IsVersioned
       - StorageFileApi.GetVersionInfoAsync
+  storage.file_buckets.move_specific_version:
+    status: implemented
+    symbols:
+      - DestinationOptions.SourceVersionId
+  storage.file_buckets.copy_specific_version:
+    status: implemented
+    symbols:
+      - DestinationOptions.SourceVersionId
   storage.file_buckets.remove_specific_version:
     status: implemented
     symbols:
