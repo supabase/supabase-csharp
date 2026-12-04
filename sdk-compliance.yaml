@@ -971,6 +971,12 @@ features:
     status: implemented
     symbols:
       - StorageFileApi.UploadToSignedUrlAsync
+  storage.file_buckets.resumable_upload:
+    status: implemented
+    symbols:
+      - StorageFileApi.ListResumableUploadsAsync
+      - StorageFileApi.ResumeResumableUploadAsync
+      - StorageFileApi.StartResumableUpload
   storage.file_buckets.download_as_stream:
     status: implemented
     symbols:
