@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Attributes;
 using Supabase.Core.Http;
+using Supabase.Storage.FileBuckets.ResumableUpload;
 
 namespace Supabase.Storage;
 
@@ -95,4 +96,10 @@ public class ClientOptions
     /// <see cref="HttpClient"/> and keep running on the system clock.
     /// </summary>
     public TimeProvider TimeProvider { get; set; } = TimeProvider.System;
+
+    /// <summary>
+    /// Where the records of unfinished resumable uploads are kept. When null, they go to a per-user directory, or stay in memory
+    /// when that directory cannot be written, in which case an upload survives pause and resume but not a restart of the process.
+    /// </summary>
+    public IResumableUploadStore? ResumableUploadStore { get; set; }
 }

@@ -24,4 +24,6 @@ public class SupabaseStorageException : Exception
     public FailureHint.Reason Reason { get; private set; }
 
     public void AddReason() => this.Reason = FailureHint.DetectReason(this);
+
+    internal void AddReason(FailureHint.Reason reason) => this.Reason = reason;
 }

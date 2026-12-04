@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Storage.FileBuckets.Common;
 using Supabase.Storage.FileBuckets.DownloadStream;
+using Supabase.Storage.FileBuckets.ResumableUpload;
 
 namespace Supabase.Storage.Interfaces;
 
@@ -378,6 +379,54 @@ public interface IStorageFileApi<TFileObject>
     /// Creates a signed upload URL.
     /// </summary>
     Task<UploadSignedUrl> CreateUploadSignedUrlAsync(string supabasePath, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Uploads a file, bytes or a stream in chunks with the tus protocol, and returns a handle to pause, resume or cancel it.
+    /// The upload starts at once.
+    /// </summary>
+    /// <remarks>
+    /// The content type is taken from the extension of <paramref name="supabasePath"/>. Progress goes to <see cref="FileOptions.Progress"/>
+    /// as the offset the server has confirmed. The token cancels the upload and removes its record, as <see cref="IResumableUpload.CancelAsync"/> does.
+    /// </remarks>
+    /// <exception cref="ArgumentException">The path or an option is not valid, or the stream cannot be read and repositioned.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var options = new FileOptions
+    /// {
+    ///     Upsert = true,
+    ///     Progress = new Progress<TransferProgress>(p => Console.WriteLine($"{p.BytesTransferred} of {p.TotalBytes} bytes")),
+    /// };
+    /// var upload = storage.From("videos").StartResumableUpload("trailer.mp4", "movies/trailer.mp4", options);
+    /// var result = await upload.Completion;
+    /// ]]></code>
+    /// </example>
+    IResumableUpload StartResumableUpload(ResumableUploadSource source, string supabasePath, FileOptions? options = null, ResumableUploadOptions? resumableOptions = null, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Lists the unfinished resumable uploads of this bucket that the SDK still has a record of, for instance after the process restarted.
+    /// </summary>
+    /// <example>
+    /// <code><![CDATA[
+    /// var unfinished = await storage.From("videos").ListResumableUploadsAsync();
+    /// foreach (var record in unfinished)
+    ///     Console.WriteLine($"{record.UploadId}: {record.ObjectPath}, {record.Size} bytes");
+    /// ]]></code>
+    /// </example>
+    Task<IReadOnlyList<ResumableUploadRecord>> ListResumableUploadsAsync(CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Picks an unfinished upload up again from the offset the server confirms. The file is supplied again and must have the size recorded.
+    /// </summary>
+    /// <remarks>
+    /// Only <see cref="FileOptions.Progress"/> of <paramref name="options"/> is used; the rest comes from the record.
+    /// A signed upload needs its <see cref="ResumableUploadOptions.SignedUrl"/> again.
+    /// </remarks>
+    /// <exception cref="ArgumentException">No unfinished upload of this bucket has that id, or the source is not the size recorded.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var record = (await storage.From("videos").ListResumableUploadsAsync()).First();
+    /// var upload = await storage.From("videos").ResumeResumableUploadAsync(record.UploadId, "trailer.mp4");
+    /// var result = await upload.Completion;
+    /// ]]></code>
+    /// </example>
+    Task<IResumableUpload> ResumeResumableUploadAsync(string uploadId, ResumableUploadSource source, FileOptions? options = null, ResumableUploadOptions? resumableOptions = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Purges the CDN cache for a single object. Requires a service-role key.

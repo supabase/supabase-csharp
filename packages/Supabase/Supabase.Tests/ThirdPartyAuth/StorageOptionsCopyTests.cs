@@ -11,7 +11,9 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NSubstitute;
 using Supabase.Core.Http;
+using Supabase.Storage.FileBuckets.ResumableUpload;
 
 namespace Supabase.Tests.ThirdPartyAuth;
 
@@ -38,6 +40,7 @@ public class StorageOptionsCopyTests
         [typeof(TracePropagation)] = _ => TracePropagation.Disabled,
         [typeof(ILogger)] = _ => NullLogger.Instance,
         [typeof(TimeProvider)] = _ => new FakeTimeProvider(),
+        [typeof(IResumableUploadStore)] = _ => Substitute.For<IResumableUploadStore>(),
     };
 
     public static IEnumerable<object[]> CarriedSettings => CarriedSettingsOf().Select(setting => new object[] { setting.Name });

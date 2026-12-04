@@ -47,5 +47,6 @@ internal static class StorageConfiguration
             Logger = logger,
             TimeProvider = timeProvider,
             RetrieveAccessToken = accessToken ?? options.RetrieveAccessToken,
+            ResumableUploadStore = options.ResumableUploadStore,
         };
 }

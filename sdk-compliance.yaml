@@ -889,27 +889,27 @@ features:
   storage.file_buckets.copy:
     status: implemented
     symbols:
-      - StorageFileApi.Copy
+      - StorageFileApi.CopyAsync
   storage.file_buckets.create_file_bucket:
     status: implemented
     symbols:
-      - StorageBucketApi.CreateBucket
+      - StorageBucketApi.CreateBucketAsync
   storage.file_buckets.create_signed_upload_url:
     status: implemented
     symbols:
-      - StorageFileApi.CreateUploadSignedUrl
+      - StorageFileApi.CreateUploadSignedUrlAsync
   storage.file_buckets.create_signed_url:
     status: implemented
     symbols:
-      - StorageFileApi.CreateSignedUrl
+      - StorageFileApi.CreateSignedUrlAsync
   storage.file_buckets.create_signed_urls:
     status: implemented
     symbols:
-      - StorageFileApi.CreateSignedUrls
+      - StorageFileApi.CreateSignedUrlsAsync
   storage.file_buckets.delete_file_bucket:
     status: implemented
     symbols:
-      - StorageBucketApi.DeleteBucket
+      - StorageBucketApi.DeleteBucketAsync
   storage.file_buckets.download:
     status: implemented
     symbols:
@@ -918,7 +918,7 @@ features:
   storage.file_buckets.empty_bucket:
     status: implemented
     symbols:
-      - StorageBucketApi.EmptyBucket
+      - StorageBucketApi.EmptyBucketAsync
   storage.file_buckets.file_exists:
     status: implemented
     symbols:
@@ -926,11 +926,11 @@ features:
   storage.file_buckets.file_info:
     status: implemented
     symbols:
-      - StorageFileApi.Info
+      - StorageFileApi.InfoAsync
   storage.file_buckets.get_bucket:
     status: implemented
     symbols:
-      - StorageBucketApi.GetBucket
+      - StorageBucketApi.GetBucketAsync
   storage.file_buckets.get_public_url:
     status: implemented
     note: "Transform + download options present. Footgun: passing an empty TransformOptions() routes to the image-render endpoint instead of the plain object URL."
@@ -939,28 +939,28 @@ features:
   storage.file_buckets.list_file_buckets:
     status: implemented
     symbols:
-      - StorageBucketApi.ListBuckets
+      - StorageBucketApi.ListBucketsAsync
   storage.file_buckets.list_files:
     status: implemented
     symbols:
-      - StorageFileApi.List
+      - StorageFileApi.ListAsync
       - StorageFileApi.ListV2Async
   storage.file_buckets.move:
     status: implemented
     symbols:
-      - StorageFileApi.Move
+      - StorageFileApi.MoveAsync
   storage.file_buckets.remove:
     status: implemented
     symbols:
-      - StorageFileApi.Remove
+      - StorageFileApi.RemoveAsync
   storage.file_buckets.update_bucket:
     status: implemented
     symbols:
-      - StorageBucketApi.UpdateBucket
+      - StorageBucketApi.UpdateBucketAsync
   storage.file_buckets.update_file:
     status: implemented
     symbols:
-      - StorageFileApi.Update
+      - StorageFileApi.UpdateAsync
   storage.file_buckets.upload:
     status: implemented
     note: "File-path and byte[] overloads; onProgress + FileOptions (content-type, cache-control, upsert)."
@@ -970,7 +970,13 @@ features:
   storage.file_buckets.upload_with_signed_url:
     status: implemented
     symbols:
-      - StorageFileApi.UploadToSignedUrl
+      - StorageFileApi.UploadToSignedUrlAsync
+  storage.file_buckets.resumable_upload:
+    status: implemented
+    symbols:
+      - StorageFileApi.ListResumableUploadsAsync
+      - StorageFileApi.ResumeResumableUploadAsync
+      - StorageFileApi.StartResumableUpload
   storage.file_buckets.download_as_stream:
     status: implemented
     symbols:
@@ -984,12 +990,12 @@ features:
     status: implemented
     symbols:
       - DestinationOptions.DestinationBucket
-      - StorageFileApi.Copy
+      - StorageFileApi.CopyAsync
   storage.file_buckets.move_cross_bucket:
     status: implemented
     symbols:
       - DestinationOptions.DestinationBucket
-      - StorageFileApi.Move
+      - StorageFileApi.MoveAsync
   storage.file_buckets.upload_with_metadata:
     status: implemented
     symbols:
@@ -1012,6 +1018,11 @@ features:
     status: implemented
     symbols:
       - StorageBucketApi.PurgeProjectCacheAsync
+  storage.file_buckets.request_cancellation:
+    status: implemented
+    note: "Every bucket and file request accepts a CancellationToken."
+    symbols:
+      - StorageFileApi.ListAsync
   storage.file_buckets.download_specific_version:
     status: implemented
     symbols:
