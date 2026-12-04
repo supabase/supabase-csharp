@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Storage.Tests;
 using Supabase.Storage;
 using Supabase.Storage.Exceptions;
 

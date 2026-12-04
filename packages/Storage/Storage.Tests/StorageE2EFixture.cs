@@ -59,7 +59,7 @@ public abstract class StorageE2EFixture
         {
             await storage.EmptyBucketAsync(id);
         }
-        catch (SupabaseStorageException) {  }
+        catch (SupabaseStorageException) { }
     }
 
     private static async Task TryDelete(Client storage, string id)
@@ -68,6 +68,6 @@ public abstract class StorageE2EFixture
         {
             await storage.DeleteBucketAsync(id);
         }
-        catch (SupabaseStorageException)  { }
+        catch (SupabaseStorageException) { }
     }
 }
