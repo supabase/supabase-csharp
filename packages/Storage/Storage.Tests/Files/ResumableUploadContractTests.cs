@@ -163,7 +163,7 @@ namespace Storage.Tests.Files
                 .RespondWith(Response.Create().WithStatusCode(204)
                     .WithHeader("Tus-Resumable", "1.0.0")
                     .WithHeader("Upload-Offset", chunk.ToString(CultureInfo.InvariantCulture)));
-            using var cts = new CancellationTokenSource();
+            var cts = new CancellationTokenSource();
 
             var act = () => this.client.From(Bucket).UploadOrResume(new byte[chunk + 1], FileName, new FileOptions(), (_, _) => cts.Cancel(), cts.Token);
 
