@@ -43,7 +43,7 @@ public class StorageFileApiContractTests
     public void TestInitialize()
     {
         this.server = WireMockServer.Start();
-        this.client = new Client($"{this.server.Url}/storage/v1", new Dictionary<string, string>
+        this.client = new Client($"{this.server.Url}/storage/v1", new ClientOptions { MaxAttempts = 1 }, new Dictionary<string, string>
         {
             { "Authorization", "Bearer test-key" }
         });
@@ -680,7 +680,7 @@ public class StorageFileApiContractTests
     [TestMethod]
     public async Task ExistsAsync_ShouldThrow_GivenUnreachableServer()
     {
-        var act = () => new Client($"http://127.0.0.1:{FreePort()}/storage/v1").From(Bucket).ExistsAsync("a.png");
+        var act = () => new Client($"http://127.0.0.1:{FreePort()}/storage/v1", new ClientOptions { MaxAttempts = 1 }).From(Bucket).ExistsAsync("a.png");
         await act.Should().ThrowAsync<HttpRequestException>();
     }
 

@@ -33,6 +33,9 @@ internal sealed record RetryRule
     /// <summary>The response statuses that count as transient failures.</summary>
     internal IReadOnlyCollection<int> RetryableStatusCodes { get; init; } = Array.Empty<int>();
 
+    /// <summary>The transient statuses that are sent again only after a usable <c>Retry-After</c>, so never when <see cref="RetryAfterLimit"/> is null.</summary>
+    internal IReadOnlyCollection<int> StatusCodesNeedingRetryAfter { get; init; } = Array.Empty<int>();
+
     /// <summary>The methods that may be sent again, or null when every method may.</summary>
     internal IReadOnlyCollection<HttpMethod>? RetryableMethods { get; init; }
 
@@ -72,7 +75,7 @@ internal sealed record RetryRule
 
         var retryAfter = this.UsableRetryAfter(response, clock);
         if (retryAfter is null)
-            return this.Backoff(retriesSoFar + 1);
+            return this.NeedsRetryAfter(response) ? null : this.Backoff(retriesSoFar + 1);
 
         return retryAfter <= this.RetryAfterLimit ? retryAfter : null;
     }
@@ -81,6 +84,9 @@ internal sealed record RetryRule
 
     private bool IsTransient(HttpResponseMessage? response) =>
         response is null || this.RetryableStatusCodes.Contains((int) response.StatusCode);
+
+    private bool NeedsRetryAfter(HttpResponseMessage? response) =>
+        response is not null && this.StatusCodesNeedingRetryAfter.Contains((int) response.StatusCode);
 
     private TimeSpan? UsableRetryAfter(HttpResponseMessage? response, TimeProvider clock)
     {
