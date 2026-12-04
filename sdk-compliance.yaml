@@ -971,6 +971,10 @@ features:
     status: implemented
     symbols:
       - StorageFileApi.UploadToSignedUrl
+  storage.file_buckets.download_as_stream:
+    status: implemented
+    symbols:
+      - StorageFileApi.DownloadStreamAsync
   storage.file_buckets.download_with_transform:
     status: implemented
     note: "Image transforms applied inline via the TransformOptions argument on Download/DownloadPublicFile."
@@ -1011,6 +1015,7 @@ features:
   storage.file_buckets.download_specific_version:
     status: implemented
     symbols:
+      - StorageFileApi.DownloadSpecificVersionAsync
       - StorageFileApi.DownloadVersionAsync
   storage.file_buckets.file_info_specific_version:
     status: implemented
@@ -1019,6 +1024,14 @@ features:
       - FileObjectV2.IsDeleteMarker
       - FileObjectV2.IsVersioned
       - StorageFileApi.GetVersionInfoAsync
+  storage.file_buckets.move_specific_version:
+    status: implemented
+    symbols:
+      - DestinationOptions.SourceVersionId
+  storage.file_buckets.copy_specific_version:
+    status: implemented
+    symbols:
+      - DestinationOptions.SourceVersionId
   storage.file_buckets.remove_specific_version:
     status: implemented
     symbols:
@@ -1051,6 +1064,16 @@ features:
     status: implemented
     symbols:
       - StorageBucketApi.DeleteBucketLifecycleAsync
+  storage.file_buckets.transfer_progress:
+    status: implemented
+    symbols:
+      - FileOptions.Progress
+      - StorageFileApi.DownloadAsync
+      - StorageFileApi.DownloadPublicAsync
+      - StorageFileApi.DownloadPublicToFileAsync
+      - StorageFileApi.DownloadSpecificVersionAsync
+      - StorageFileApi.DownloadStreamAsync
+      - StorageFileApi.DownloadToFileAsync
 
   storage.vector_buckets.access_vector_index:
     status: implemented

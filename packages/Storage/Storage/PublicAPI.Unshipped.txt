@@ -1,4 +1,40 @@
 #nullable enable
+override Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.Equals(object? obj) -> bool
+override Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.GetHashCode() -> int
+override Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.ToString() -> string!
+override Supabase.Storage.FileBuckets.Common.TransferProgress.Equals(object? obj) -> bool
+override Supabase.Storage.FileBuckets.Common.TransferProgress.GetHashCode() -> int
+override Supabase.Storage.FileBuckets.Common.TransferProgress.ToString() -> string!
+static Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.operator !=(Supabase.Storage.FileBuckets.Common.DownloadRequestOptions? left, Supabase.Storage.FileBuckets.Common.DownloadRequestOptions? right) -> bool
+static Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.operator ==(Supabase.Storage.FileBuckets.Common.DownloadRequestOptions? left, Supabase.Storage.FileBuckets.Common.DownloadRequestOptions? right) -> bool
+static Supabase.Storage.FileBuckets.Common.TransferProgress.operator !=(Supabase.Storage.FileBuckets.Common.TransferProgress? left, Supabase.Storage.FileBuckets.Common.TransferProgress? right) -> bool
+static Supabase.Storage.FileBuckets.Common.TransferProgress.operator ==(Supabase.Storage.FileBuckets.Common.TransferProgress? left, Supabase.Storage.FileBuckets.Common.TransferProgress? right) -> bool
+Supabase.Storage.FileBuckets.Common.DownloadRequestOptions
+Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.<Clone>$() -> Supabase.Storage.FileBuckets.Common.DownloadRequestOptions!
+Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.CacheNonce.get -> string?
+Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.CacheNonce.init -> void
+Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.DownloadRequestOptions() -> void
+Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.Equals(Supabase.Storage.FileBuckets.Common.DownloadRequestOptions? other) -> bool
+Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.Progress.get -> System.IProgress<Supabase.Storage.FileBuckets.Common.TransferProgress!>?
+Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.Progress.init -> void
+Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.Transform.get -> Supabase.Storage.TransformOptions?
+Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.Transform.init -> void
+Supabase.Storage.FileBuckets.Common.TransferProgress
+Supabase.Storage.FileBuckets.Common.TransferProgress.<Clone>$() -> Supabase.Storage.FileBuckets.Common.TransferProgress!
+Supabase.Storage.FileBuckets.Common.TransferProgress.BytesTransferred.get -> long
+Supabase.Storage.FileBuckets.Common.TransferProgress.BytesTransferred.init -> void
+Supabase.Storage.FileBuckets.Common.TransferProgress.Equals(Supabase.Storage.FileBuckets.Common.TransferProgress? other) -> bool
+Supabase.Storage.FileBuckets.Common.TransferProgress.TotalBytes.get -> long?
+Supabase.Storage.FileBuckets.Common.TransferProgress.TotalBytes.init -> void
+Supabase.Storage.FileBuckets.Common.TransferProgress.TransferProgress() -> void
+Supabase.Storage.FileBuckets.DownloadStream.FileDownload
+Supabase.Storage.FileBuckets.DownloadStream.FileDownload.Content.get -> System.IO.Stream!
+Supabase.Storage.FileBuckets.DownloadStream.FileDownload.ContentHeaders.get -> System.Net.Http.Headers.HttpContentHeaders!
+Supabase.Storage.FileBuckets.DownloadStream.FileDownload.Dispose() -> void
+Supabase.Storage.FileBuckets.DownloadStream.FileDownload.Headers.get -> System.Net.Http.Headers.HttpResponseHeaders!
+Supabase.Storage.FileBuckets.DownloadStream.FileDownload.ReadAsBytesAsync(long? maxBytes = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+Supabase.Storage.FileBuckets.DownloadStream.FileDownload.SaveAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Supabase.Storage.FileBuckets.DownloadStream.FileDownload.StatusCode.get -> System.Net.HttpStatusCode
 Supabase.Storage.FileObjectV2.ArchivedAt.get -> System.DateTimeOffset?
 Supabase.Storage.FileObjectV2.ArchivedAt.set -> void
 Supabase.Storage.FileObjectV2.IsDeleteMarker.get -> bool?
@@ -16,6 +52,14 @@ Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.CreateSignedUrlAsync(st
 Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.CreateSignedUrlsAsync(System.Collections.Generic.List<string!>! paths, int expiresIn, Supabase.Storage.DownloadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.List<Supabase.Storage.CreateSignedUrlsResponse!>?>!
 Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.CreateUploadSignedUrlAsync(string! supabasePath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.UploadSignedUrl!>!
 Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.ExistsAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Supabase.Storage.FileOptions.Progress.get -> System.IProgress<Supabase.Storage.FileBuckets.Common.TransferProgress!>?
+Supabase.Storage.FileOptions.Progress.set -> void
+Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.DownloadAsync(string! supabasePath, Supabase.Storage.FileBuckets.Common.DownloadRequestOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.DownloadPublicAsync(string! supabasePath, Supabase.Storage.FileBuckets.Common.DownloadRequestOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.DownloadPublicToFileAsync(string! supabasePath, string! localPath, Supabase.Storage.FileBuckets.Common.DownloadRequestOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.DownloadSpecificVersionAsync(string! supabasePath, string! versionId, Supabase.Storage.FileBuckets.Common.DownloadRequestOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.DownloadStreamAsync(string! supabasePath, Supabase.Storage.FileBuckets.Common.DownloadRequestOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.FileBuckets.DownloadStream.FileDownload!>!
+Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.DownloadToFileAsync(string! supabasePath, string! localPath, Supabase.Storage.FileBuckets.Common.DownloadRequestOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
 Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.GetVersionInfoAsync(string! path, string! versionId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.FileObjectV2?>!
 Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.InfoAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.FileObjectV2?>!
 Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.ListAsync(string! path = "", Supabase.Storage.SearchOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.List<TFileObject!>?>!
@@ -37,6 +81,12 @@ Supabase.Storage.StorageFileApi.CopyAsync(string! fromPath, string! toPath, Supa
 Supabase.Storage.StorageFileApi.CreateSignedUrlAsync(string! path, int expiresIn, Supabase.Storage.TransformOptions? transformOptions = null, Supabase.Storage.DownloadOptions? downloadOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
 Supabase.Storage.StorageFileApi.CreateSignedUrlsAsync(System.Collections.Generic.List<string!>! paths, int expiresIn, Supabase.Storage.DownloadOptions? downloadOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.List<Supabase.Storage.CreateSignedUrlsResponse!>?>!
 Supabase.Storage.StorageFileApi.CreateUploadSignedUrlAsync(string! supabasePath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.UploadSignedUrl!>!
+Supabase.Storage.StorageFileApi.DownloadAsync(string! supabasePath, Supabase.Storage.FileBuckets.Common.DownloadRequestOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+Supabase.Storage.StorageFileApi.DownloadPublicAsync(string! supabasePath, Supabase.Storage.FileBuckets.Common.DownloadRequestOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+Supabase.Storage.StorageFileApi.DownloadPublicToFileAsync(string! supabasePath, string! localPath, Supabase.Storage.FileBuckets.Common.DownloadRequestOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+Supabase.Storage.StorageFileApi.DownloadSpecificVersionAsync(string! supabasePath, string! versionId, Supabase.Storage.FileBuckets.Common.DownloadRequestOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+Supabase.Storage.StorageFileApi.DownloadStreamAsync(string! supabasePath, Supabase.Storage.FileBuckets.Common.DownloadRequestOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.FileBuckets.DownloadStream.FileDownload!>!
+Supabase.Storage.StorageFileApi.DownloadToFileAsync(string! supabasePath, string! localPath, Supabase.Storage.FileBuckets.Common.DownloadRequestOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
 Supabase.Storage.StorageFileApi.ExistsAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 Supabase.Storage.StorageFileApi.GetVersionInfoAsync(string! path, string! versionId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.FileObjectV2?>!
 Supabase.Storage.StorageFileApi.InfoAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.FileObjectV2?>!

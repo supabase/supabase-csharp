@@ -127,6 +127,9 @@ jobs:
         with:
           version: latest
 
+      - name: Reserve the Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - name: Start Supabase in the background
         run: |
           ( supabase start -x studio,postgres-meta,logflare,vector,imgproxy,supavisor \
