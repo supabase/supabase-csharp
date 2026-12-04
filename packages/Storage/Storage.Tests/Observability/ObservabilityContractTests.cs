@@ -39,7 +39,7 @@ public class ObservabilityContractTests
     public void TestInitialize()
     {
         this.server = WireMockServer.Start();
-        this.client = new Client($"{this.server.Url}/storage/v1", new Dictionary<string, string>
+        this.client = new Client($"{this.server.Url}/storage/v1", new ClientOptions { MaxAttempts = 1 }, new Dictionary<string, string>
         {
             { "Authorization", "Bearer test-key" }
         });

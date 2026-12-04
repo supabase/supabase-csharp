@@ -39,7 +39,10 @@ internal static class StorageConfiguration
             HttpUploadClient = options.HttpUploadClient ?? sharedClient,
             HttpDownloadClient = options.HttpDownloadClient ?? sharedClient,
             Proxy = options.Proxy,
+            MaxAttempts = options.MaxAttempts,
+#pragma warning disable CS0618 // carries the caller's obsolete policy until it is removed in v9
             Retry = options.Retry,
+#pragma warning restore CS0618
             TracePropagation = tracePropagation,
             Logger = logger,
             TimeProvider = timeProvider,

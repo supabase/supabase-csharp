@@ -15,6 +15,7 @@ using Supabase.Core.ClientIdentification;
 using Supabase.Core.Diagnostics;
 using Supabase.Core.Http;
 using Supabase.Storage.Exceptions;
+using Supabase.Storage.RetryTransientFailures;
 
 [assembly: InternalsVisibleTo("Storage.Tests")]
 namespace Supabase.Storage;
@@ -68,11 +69,12 @@ internal static class Helpers
     /// <param name="data"></param>
     /// <param name="headers"></param>
     /// <param name="cancellationToken"></param>
+    /// <param name="readOnly">Whether a request sent with a method that usually writes only reads, as a listing sent with <c>POST</c> does.</param>
     /// <returns></returns>
     public static async Task<T?> MakeRequestAsync<T>(HttpClient httpClient, ClientOptions options, HttpMethod method, string url, object? data,
-        Dictionary<string, string> headers, CancellationToken cancellationToken = default) where T : class
+        Dictionary<string, string> headers, CancellationToken cancellationToken = default, bool readOnly = false) where T : class
     {
-        var response = await MakeRequestAsync(httpClient, options, method, url, data, headers, cancellationToken).ConfigureAwait(false);
+        var response = await MakeRequestAsync(httpClient, options, method, url, data, headers, cancellationToken, readOnly).ConfigureAwait(false);
         // Stryker disable once Boolean : the body is already buffered and an earlier await left the caller's context
         var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 
@@ -94,8 +96,9 @@ internal static class Helpers
     /// <param name="data"></param>
     /// <param name="headers"></param>
     /// <param name="cancellationToken"></param>
+    /// <param name="readOnly">Whether a request sent with a method that usually writes only reads, as a listing sent with <c>POST</c> does.</param>
     /// <returns></returns>
-    public static async Task<HttpResponseMessage> MakeRequestAsync(HttpClient httpClient, ClientOptions options, HttpMethod method, string url, object? data, Dictionary<string, string> headers, CancellationToken cancellationToken = default)
+    public static async Task<HttpResponseMessage> MakeRequestAsync(HttpClient httpClient, ClientOptions options, HttpMethod method, string url, object? data, Dictionary<string, string> headers, CancellationToken cancellationToken = default, bool readOnly = false)
     {
         var builder = new UriBuilder(url);
         var query = HttpUtility.ParseQueryString(builder.Query);
@@ -139,7 +142,7 @@ internal static class Helpers
 
         try
         {
-            var response = await RetryExecutor.SendAsync(httpClient, CreateRequest, options.Retry, options.TracePropagation, options.Logger, options.TimeProvider, cancellationToken).ConfigureAwait(false);
+            var response = await RetryExecutor.SendAsync(httpClient, CreateRequest, RequestRetry.For(options, readOnly), options.TracePropagation, options.Logger, options.TimeProvider, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
             statusCode = (int) response.StatusCode;
             activity.SetHttpResponseTags(statusCode.Value);
 

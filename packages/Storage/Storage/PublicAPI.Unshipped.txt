@@ -9,6 +9,8 @@ static Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.operator !=(Su
 static Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.operator ==(Supabase.Storage.FileBuckets.Common.DownloadRequestOptions? left, Supabase.Storage.FileBuckets.Common.DownloadRequestOptions? right) -> bool
 static Supabase.Storage.FileBuckets.Common.TransferProgress.operator !=(Supabase.Storage.FileBuckets.Common.TransferProgress? left, Supabase.Storage.FileBuckets.Common.TransferProgress? right) -> bool
 static Supabase.Storage.FileBuckets.Common.TransferProgress.operator ==(Supabase.Storage.FileBuckets.Common.TransferProgress? left, Supabase.Storage.FileBuckets.Common.TransferProgress? right) -> bool
+Supabase.Storage.ClientOptions.MaxAttempts.get -> int
+Supabase.Storage.ClientOptions.MaxAttempts.set -> void
 Supabase.Storage.FileBuckets.Common.DownloadRequestOptions
 Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.<Clone>$() -> Supabase.Storage.FileBuckets.Common.DownloadRequestOptions!
 Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.CacheNonce.get -> string?

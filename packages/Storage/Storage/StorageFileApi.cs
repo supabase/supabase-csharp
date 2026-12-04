@@ -317,7 +317,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             $"{this.Url}/object/list/{this.BucketId}",
             body,
             this.Headers,
-            cancellationToken
+            cancellationToken,
+            readOnly: true
         ).ConfigureAwait(false);
 
         return response;
@@ -335,7 +336,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             $"{this.Url}/object/list-v2/{this.BucketId}",
             options ?? new SearchV2Options(),
             this.Headers,
-            cancellationToken
+            cancellationToken,
+            readOnly: true
         );
 
     /// <summary>
