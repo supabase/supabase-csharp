@@ -1168,6 +1168,10 @@ features:
     status: implemented
     symbols:
       - IIcebergCatalog.NamespaceExistsAsync
+  storage.analytics.update_namespace_properties:
+    status: not_applicable
+    no_public_symbols: true
+    note: "Deprecated: the capability is being removed from the matrix because the Storage Iceberg REST catalog has no route for updating namespace properties, so the SDK does not expose it."
   storage.analytics.create_table:
     status: implemented
     symbols:
@@ -1184,10 +1188,18 @@ features:
     status: implemented
     symbols:
       - IIcebergCatalog.UpdateTableAsync
+  storage.analytics.rename_table:
+    status: not_applicable
+    no_public_symbols: true
+    note: "Deprecated: the capability is being removed from the matrix because the Storage Iceberg REST catalog has no route for renaming a table, so the SDK does not expose it."
   storage.analytics.delete_table:
     status: implemented
     symbols:
       - IIcebergCatalog.DeleteTableAsync
+  storage.analytics.register_table:
+    status: not_applicable
+    no_public_symbols: true
+    note: "Deprecated: the capability is being removed from the matrix because the Storage Iceberg REST catalog has no route for registering a table, so the SDK does not expose it."
   storage.analytics.table_exists:
     status: implemented
     symbols:
