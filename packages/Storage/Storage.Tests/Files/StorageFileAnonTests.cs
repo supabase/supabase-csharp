@@ -54,7 +54,7 @@ public class StorageFileAnonTests : StorageE2EFixture
         await this.adminBucket.Upload(imagePath, name);
         var act = () => this.bucket.Download(name, Path.Combine(BasePath(), name), (EventHandler<float>?) null);
         await act.Should().ThrowAsync<SupabaseStorageException>();
-        await this.adminBucket.Remove(new List<string> { name });
+        await this.adminBucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -64,7 +64,7 @@ public class StorageFileAnonTests : StorageE2EFixture
         await this.adminBucket.Upload(new byte[] { 0x0 }, name);
         var act = () => this.bucket.Download(name, (EventHandler<float>?) null);
         await act.Should().ThrowAsync<SupabaseStorageException>();
-        await this.adminBucket.Remove(new List<string> { name });
+        await this.adminBucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -72,7 +72,7 @@ public class StorageFileAnonTests : StorageE2EFixture
     {
         var name = $"{Guid.NewGuid()}.bin";
         await this.adminBucket.Upload(new byte[] { 0x0, 0x1 }, name);
-        var act = () => this.bucket.Move(name, "new-file.bin");
+        var act = () => this.bucket.MoveAsync(name, "new-file.bin");
         await act.Should().ThrowAsync<SupabaseStorageException>();
     }
 
@@ -81,7 +81,7 @@ public class StorageFileAnonTests : StorageE2EFixture
     {
         var name = $"{Guid.NewGuid()}.bin";
         await this.adminBucket.Upload(new byte[] { 0x0, 0x1 }, name);
-        var act = () => this.bucket.Copy(name, "new-file.bin");
+        var act = () => this.bucket.CopyAsync(name, "new-file.bin");
         await act.Should().ThrowAsync<SupabaseStorageException>();
     }
 
@@ -91,7 +91,7 @@ public class StorageFileAnonTests : StorageE2EFixture
         var name = $"{Guid.NewGuid()}.bin";
         await this.adminBucket.Upload(new byte[] { 0x0, 0x1 }, name);
         this.bucket.GetPublicUrl(name, null).Should().NotBeNull();
-        await this.adminBucket.Remove(new List<string> { name });
+        await this.adminBucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -99,9 +99,9 @@ public class StorageFileAnonTests : StorageE2EFixture
     {
         var name = $"{Guid.NewGuid()}.bin";
         await this.adminBucket.Upload(new byte[] { 0x0, 0x1 }, name);
-        var act = () => this.bucket.CreateSignedUrl(name, 3600);
+        var act = () => this.bucket.CreateSignedUrlAsync(name, 3600);
         await act.Should().ThrowAsync<SupabaseStorageException>();
-        await this.adminBucket.Remove(new List<string> { name });
+        await this.adminBucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -111,9 +111,9 @@ public class StorageFileAnonTests : StorageE2EFixture
         await this.adminBucket.Upload(new byte[] { 0x0, 0x1 }, name1);
         var name2 = $"{Guid.NewGuid()}.bin";
         await this.adminBucket.Upload(new byte[] { 0x0, 0x1 }, name2);
-        var act = () => this.bucket.CreateSignedUrls(new List<string> { name1, name2 }, 3600);
+        var act = () => this.bucket.CreateSignedUrlsAsync(new List<string> { name1, name2 }, 3600);
         await act.Should().ThrowAsync<SupabaseStorageException>();
-        await this.adminBucket.Remove(new List<string> { name1 });
+        await this.adminBucket.RemoveAsync(new List<string> { name1 });
     }
 
     [TestMethod]
@@ -123,7 +123,7 @@ public class StorageFileAnonTests : StorageE2EFixture
         await this.adminBucket.Upload(new byte[] { 0x0, 0x1 }, name1);
         var name2 = $"{Guid.NewGuid()}.bin";
         await this.adminBucket.Upload(new byte[] { 0x0, 0x1 }, name2);
-        var act = () => this.bucket.CreateSignedUrls(new List<string> { name1, name2 }, 3600);
+        var act = () => this.bucket.CreateSignedUrlsAsync(new List<string> { name1, name2 }, 3600);
         await act.Should().ThrowAsync<SupabaseStorageException>();
     }
 

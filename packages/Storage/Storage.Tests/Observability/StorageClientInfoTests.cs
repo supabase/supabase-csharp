@@ -50,7 +50,7 @@ public class StorageClientInfoTests
     [TestMethod]
     public async Task ListBuckets_ShouldSendTheSdkValue()
     {
-        await this.Client().ListBuckets();
+        await this.Client().ListBucketsAsync();
         this.SentClientInfo().Should().Equal(SdkValue);
     }
 
@@ -80,7 +80,7 @@ public class StorageClientInfoTests
     public async Task Storage_ShouldSendTheSuppliedValue_GivenClientHeaderInAnyCasing()
     {
         var files = this.Client(new Dictionary<string, string> { ["x-client-info"] = SuppliedValue });
-        await files.ListBuckets();
+        await files.ListBucketsAsync();
         await files.From(Bucket).Upload(Payload, "a.bin");
         await files.From(Bucket).Download("a.bin", (EventHandler<float>?) null);
         await files.From(Bucket).UploadOrResume(Payload, "a.bin", new FileOptions());
@@ -93,7 +93,7 @@ public class StorageClientInfoTests
     {
         var client = this.Client();
         client.GetHeaders = () => new Dictionary<string, string> { ["X-Client-Info"] = SuppliedValue };
-        await client.ListBuckets();
+        await client.ListBucketsAsync();
         this.SentClientInfo().Should().Equal(SuppliedValue);
     }
 

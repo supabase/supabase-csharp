@@ -38,7 +38,7 @@ public class FileVersionListingE2ETests : StorageE2EFixture
         var bucket = this.Storage.From(await this.NewBucket(new BucketUpsertOptions { VersioningStatus = BucketVersioningStatus.Enabled }));
         var name = $"{Guid.NewGuid()}.txt";
         await bucket.Upload(Encoding.UTF8.GetBytes("content"), name);
-        await bucket.Remove(name);
+        await bucket.RemoveAsync(name);
         var markers = await bucket.ListV2Async(new SearchV2Options { DeleteMarkers = ListingFilter.Only });
         markers!.Objects.Should().ContainSingle().Which.IsDeleteMarker.Should().BeTrue();
     }

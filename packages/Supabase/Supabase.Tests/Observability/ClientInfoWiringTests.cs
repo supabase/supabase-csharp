@@ -48,7 +48,7 @@ public class ClientInfoWiringTests
         await client.Auth.Settings();
         await client.From<Channel>().Get();
         await client.Rpc("add_one", null);
-        await client.Storage.ListBuckets();
+        await client.Storage.ListBucketsAsync();
         await client.Functions.Invoke("hello");
     }
 
