@@ -14,9 +14,10 @@ public sealed record DownloadRequestOptions
     public string? CacheNonce { get; init; }
 
     /// <summary>
-    /// Receives the bytes moved so far and the total when it is known, while the download runs.
-    /// The SDK calls it from the thread that moves the bytes, and never after the download has ended.
-    /// An exception it throws stops the download.
+    /// Receives a <see cref="TransferProgress"/> each time bytes reach the caller while an object is downloaded: collected into
+    /// memory, written to a file, or read from the stream of <c>DownloadStreamAsync</c>. A report never follows the end, failure
+    /// or disposal of the body, and an exception thrown by the callback stops the download. Uploads report through
+    /// <see cref="FileOptions.Progress"/>.
     /// </summary>
     public IProgress<TransferProgress>? Progress { get; init; }
 }

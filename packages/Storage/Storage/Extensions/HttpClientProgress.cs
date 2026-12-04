@@ -512,7 +512,6 @@ internal static class HttpClientProgress
         }
         finally
         {
-            reporter.Close();
             StorageInstrumentation.RecordTransfer(StorageInstrumentation.DirectionUpload, HttpMethod.Post, uri, bytes, statusCode, errorType, startTimestamp);
         }
 

@@ -39,7 +39,6 @@ internal sealed class DownloadBodyStream(Stream body, HttpResponseMessage respon
         }
         catch (IOException e)
         {
-            reporter.Close();
             throw ConnectionFailure(e);
         }
         catch
@@ -63,7 +62,6 @@ internal sealed class DownloadBodyStream(Stream body, HttpResponseMessage respon
         }
         catch (IOException e)
         {
-            reporter.Close();
             throw ConnectionFailure(e);
         }
         catch

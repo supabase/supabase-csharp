@@ -64,6 +64,21 @@ public interface IStorageFileApi<TFileObject>
     /// await download.SaveAsync("trailer.mp4");
     /// ]]></code>
     /// </example>
+    /// <example>
+    /// Reporting how many bytes the caller has read:
+    /// <code><![CDATA[
+    /// var options = new DownloadRequestOptions
+    /// {
+    ///     Progress = new Progress<TransferProgress>(p =>
+    ///     {
+    ///         var total = p.TotalBytes?.ToString() ?? "an unknown number of";
+    ///         Console.WriteLine($"{p.BytesTransferred} of {total} bytes");
+    ///     }),
+    /// };
+    /// using var download = await storage.From("videos").DownloadStreamAsync("movies/trailer.mp4", options);
+    /// await download.SaveAsync("trailer.mp4");
+    /// ]]></code>
+    /// </example>
     Task<FileDownload> DownloadStreamAsync(string supabasePath, DownloadRequestOptions? options = null, CancellationToken cancellationToken = default);
     /// <summary>
     /// Downloads a file from a private bucket into memory, reporting how many bytes have arrived.
@@ -78,6 +93,19 @@ public interface IStorageFileApi<TFileObject>
     /// <summary>
     /// Downloads a file from a private bucket to a local path, reporting how many bytes have arrived.
     /// </summary>
+    /// <example>
+    /// <code><![CDATA[
+    /// var options = new DownloadRequestOptions
+    /// {
+    ///     Progress = new Progress<TransferProgress>(p =>
+    ///     {
+    ///         var total = p.TotalBytes?.ToString() ?? "an unknown number of";
+    ///         Console.WriteLine($"{p.BytesTransferred} of {total} bytes");
+    ///     }),
+    /// };
+    /// await storage.From("videos").DownloadToFileAsync("movies/trailer.mp4", "trailer.mp4", options);
+    /// ]]></code>
+    /// </example>
     Task<string> DownloadToFileAsync(string supabasePath, string localPath, DownloadRequestOptions options, CancellationToken cancellationToken = default);
     /// <summary>
     /// Downloads a public file into memory, reporting how many bytes have arrived.
@@ -140,18 +168,53 @@ public interface IStorageFileApi<TFileObject>
     /// </code>
     /// </example>
     Task<TFileObject?> RemoveVersionAsync(string path, string versionId, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Replaces the file at a path with new bytes. <see cref="FileOptions.Progress"/> reports how many bytes have been sent.
+    /// </summary>
+    /// <example>
+    /// <code><![CDATA[
+    /// var options = new FileOptions
+    /// {
+    ///     Progress = new Progress<TransferProgress>(p =>
+    ///     {
+    ///         var total = p.TotalBytes?.ToString() ?? "an unknown number of";
+    ///         Console.WriteLine($"{p.BytesTransferred} of {total} bytes");
+    ///     }),
+    /// };
+    /// await storage.From("videos").Update(bytes, "movies/trailer.mp4", options);
+    /// ]]></code>
+    /// </example>
     Task<string> Update(
         byte[] data,
         string supabasePath,
         FileOptions? options = null,
         EventHandler<float>? onProgress = null
     );
+    /// <summary>
+    /// Replaces the file at a path with a local file. <see cref="FileOptions.Progress"/> reports how many bytes have been sent.
+    /// </summary>
     Task<string> Update(
         string localFilePath,
         string supabasePath,
         FileOptions? options = null,
         EventHandler<float>? onProgress = null
     );
+    /// <summary>
+    /// Uploads bytes to a bucket. <see cref="FileOptions.Progress"/> reports how many bytes have been sent.
+    /// </summary>
+    /// <example>
+    /// <code><![CDATA[
+    /// var options = new FileOptions
+    /// {
+    ///     Progress = new Progress<TransferProgress>(p =>
+    ///     {
+    ///         var total = p.TotalBytes?.ToString() ?? "an unknown number of";
+    ///         Console.WriteLine($"{p.BytesTransferred} of {total} bytes");
+    ///     }),
+    /// };
+    /// await storage.From("videos").Upload(bytes, "movies/trailer.mp4", options);
+    /// ]]></code>
+    /// </example>
     Task<string> Upload(
         byte[] data,
         string supabasePath,
@@ -160,6 +223,9 @@ public interface IStorageFileApi<TFileObject>
         bool inferContentType = true,
         CancellationToken cancellationToken = default
     );
+    /// <summary>
+    /// Uploads a local file to a bucket. <see cref="FileOptions.Progress"/> reports how many bytes have been sent.
+    /// </summary>
     Task<string> Upload(
         string localFilePath,
         string supabasePath,
@@ -182,6 +248,22 @@ public interface IStorageFileApi<TFileObject>
         EventHandler<float>? onProgress = null,
         CancellationToken cancellationToken = default
     );
+    /// <summary>
+    /// Uploads bytes with a signed upload URL. <see cref="FileOptions.Progress"/> reports how many bytes have been sent.
+    /// </summary>
+    /// <example>
+    /// <code><![CDATA[
+    /// var options = new FileOptions
+    /// {
+    ///     Progress = new Progress<TransferProgress>(p =>
+    ///     {
+    ///         var total = p.TotalBytes?.ToString() ?? "an unknown number of";
+    ///         Console.WriteLine($"{p.BytesTransferred} of {total} bytes");
+    ///     }),
+    /// };
+    /// await storage.From("videos").UploadToSignedUrl(bytes, signedUrl, options);
+    /// ]]></code>
+    /// </example>
     Task<string> UploadToSignedUrl(
         byte[] data,
         UploadSignedUrl url,
@@ -189,6 +271,9 @@ public interface IStorageFileApi<TFileObject>
         EventHandler<float>? onProgress = null,
         bool inferContentType = true
     );
+    /// <summary>
+    /// Uploads a local file with a signed upload URL. <see cref="FileOptions.Progress"/> reports how many bytes have been sent.
+    /// </summary>
     Task<string> UploadToSignedUrl(
         string localFilePath,
         UploadSignedUrl url,

@@ -30,10 +30,23 @@ public class FileOptions
     public Dictionary<string, string>? Headers { get; set; }
 
     /// <summary>
-    /// Receives the bytes sent so far and the total when it is known, while the upload runs.
-    /// The SDK calls it from the thread that sends the bytes, and never after the upload has returned or failed.
-    /// An exception it throws stops the upload.
+    /// Receives a <see cref="TransferProgress"/> each time bytes are handed to the HTTP stack while an object is uploaded.
+    /// A resumable upload reports the offset the server has confirmed. A report never follows the end of the upload, and an
+    /// exception thrown by the callback stops it. Downloads report through <see cref="DownloadRequestOptions.Progress"/>.
     /// </summary>
+    /// <example>
+    /// <code><![CDATA[
+    /// var options = new FileOptions
+    /// {
+    ///     Progress = new Progress<TransferProgress>(p =>
+    ///     {
+    ///         var total = p.TotalBytes?.ToString() ?? "an unknown number of";
+    ///         Console.WriteLine($"{p.BytesTransferred} of {total} bytes");
+    ///     }),
+    /// };
+    /// await storage.From("videos").Upload(bytes, "movies/trailer.mp4", options);
+    /// ]]></code>
+    /// </example>
     [JsonIgnore]
     [ImplementedCapability("storage.file_buckets.transfer_progress")]
     public IProgress<TransferProgress>? Progress { get; set; }
