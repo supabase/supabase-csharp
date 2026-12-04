@@ -51,17 +51,17 @@ public class StorageObjectKeyTests
     private static IEnumerable<object[]> ObjectRequests() =>
         new (string Route, ObjectRequest Send)[]
         {
-            ("/object/info/", (bucket, key, _) => bucket.Info(key)),
+            ("/object/info/", (bucket, key, _) => bucket.InfoAsync(key)),
             ("/object/", (bucket, key, _) => bucket.Download(key, (TransformOptions?) null)),
             ("/object/", (bucket, key, file) => bucket.Download(key, file, (TransformOptions?) null)),
             ("/render/image/authenticated/", (bucket, key, _) => bucket.Download(key, new TransformOptions { Width = 10 })),
             ("/render/image/authenticated/", (bucket, key, file) => bucket.Download(key, file, new TransformOptions { Width = 10 })),
-            ("/object/sign/", (bucket, key, _) => bucket.CreateSignedUrl(key, 60)),
-            ("/object/upload/sign/", (bucket, key, _) => bucket.CreateUploadSignedUrl(key)),
+            ("/object/sign/", (bucket, key, _) => bucket.CreateSignedUrlAsync(key, 60)),
+            ("/object/upload/sign/", (bucket, key, _) => bucket.CreateUploadSignedUrlAsync(key)),
             ("/object/", (bucket, key, _) => bucket.Upload(new byte[] { 0x1 }, key)),
             ("/object/", (bucket, key, file) => bucket.Upload(file, key)),
-            ("/object/", (bucket, key, _) => bucket.Update(new byte[] { 0x1 }, key)),
-            ("/object/", (bucket, key, file) => bucket.Update(file, key)),
+            ("/object/", (bucket, key, _) => bucket.UpdateAsync(new byte[] { 0x1 }, key)),
+            ("/object/", (bucket, key, file) => bucket.UpdateAsync(file, key)),
             ("/cdn/", (bucket, key, _) => bucket.PurgeCache(key)),
         }.Select(request => new object[] { request.Route, request.Send });
 
@@ -99,7 +99,7 @@ public class StorageObjectKeyTests
     [DataRow("a//../b", "a/b")]
     public async Task Info_ShouldResolveInsideTheBucket_GivenDotSegmentsThatStayInIt(string key, string resolved)
     {
-        await this.client.From(Bucket).Info(key);
+        await this.client.From(Bucket).InfoAsync(key);
         this.RequestedPath().Should().Be($"/storage/v1/object/info/{Bucket}/{resolved}");
     }
 
@@ -110,17 +110,17 @@ public class StorageObjectKeyTests
     [DataRow("../bucket/a.png")]
     [DataRow("./../b")]
     public async Task Info_ShouldThrowNamingTheKeyParameter_GivenAKeyClimbingAboveItsBucket(string key) =>
-        await FluentActions.Awaiting(() => this.client.From(Bucket).Info(key))
+        await FluentActions.Awaiting(() => this.client.From(Bucket).InfoAsync(key))
             .Should().ThrowAsync<ArgumentException>().WithMessage("*cannot leave its bucket*").WithParameterName("path");
 
     [TestMethod]
     public async Task Info_ShouldSendNothing_GivenAKeyClimbingAboveItsBucket()
     {
-        await Task.WhenAny(this.client.From(Bucket).Info("../b"));
+        await Task.WhenAny(this.client.From(Bucket).InfoAsync("../b"));
         this.server.LogEntries.Should().BeEmpty();
     }
 
     [TestMethod]
     public async Task Info_ShouldThrow_GivenADotSegmentAsTheBucket() =>
-        await FluentActions.Awaiting(() => this.client.From("..").Info("a.png")).Should().ThrowAsync<ArgumentException>();
+        await FluentActions.Awaiting(() => this.client.From("..").InfoAsync("a.png")).Should().ThrowAsync<ArgumentException>();
 }

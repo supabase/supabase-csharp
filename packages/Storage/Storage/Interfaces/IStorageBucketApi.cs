@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,42 +13,48 @@ public interface IStorageBucketApi<TBucket> : IGettableHeaders
     ClientOptions Options { get; }
     Dictionary<string, string> Headers { get; set; }
 
+    [Obsolete("Favor CreateBucketAsync instead. This member will be removed in v9.")]
     Task<string> CreateBucket(string id, BucketUpsertOptions? options = null);
+    [Obsolete("Favor DeleteBucketAsync instead. This member will be removed in v9.")]
     Task<GenericResponse?> DeleteBucket(string id);
+    [Obsolete("Favor EmptyBucketAsync instead. This member will be removed in v9.")]
     Task<GenericResponse?> EmptyBucket(string id);
+    [Obsolete("Favor GetBucketAsync instead. This member will be removed in v9.")]
     Task<TBucket?> GetBucket(string id);
+    [Obsolete("Favor ListBucketsAsync instead. This member will be removed in v9.")]
     Task<List<TBucket>?> ListBuckets();
+    [Obsolete("Favor UpdateBucketAsync instead. This member will be removed in v9.")]
     Task<TBucket?> UpdateBucket(string id, BucketUpsertOptions? options = null);
 
     /// <summary>
     /// Creates a bucket.
     /// </summary>
-    Task<string> CreateBucket(string id, BucketUpsertOptions? options, CancellationToken cancellationToken);
+    Task<string> CreateBucketAsync(string id, BucketUpsertOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes an empty bucket.
     /// </summary>
-    Task<GenericResponse?> DeleteBucket(string id, CancellationToken cancellationToken);
+    Task<GenericResponse?> DeleteBucketAsync(string id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes every object of a bucket.
     /// </summary>
-    Task<GenericResponse?> EmptyBucket(string id, CancellationToken cancellationToken);
+    Task<GenericResponse?> EmptyBucketAsync(string id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Retrieves a bucket, or null when it does not exist.
     /// </summary>
-    Task<TBucket?> GetBucket(string id, CancellationToken cancellationToken);
+    Task<TBucket?> GetBucketAsync(string id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the buckets of the project.
     /// </summary>
-    Task<List<TBucket>?> ListBuckets(CancellationToken cancellationToken);
+    Task<List<TBucket>?> ListBucketsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Updates a bucket.
     /// </summary>
-    Task<TBucket?> UpdateBucket(string id, BucketUpsertOptions? options, CancellationToken cancellationToken);
+    Task<TBucket?> UpdateBucketAsync(string id, BucketUpsertOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Purges the CDN cache for every object in a bucket. Requires a service-role key.

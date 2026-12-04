@@ -15,14 +15,14 @@ public class BucketVersioningE2ETests : StorageE2EFixture
     public async Task CreateBucket_ShouldStoreTheVersioningStatusItWasGiven()
     {
         var id = await this.NewBucket(new BucketUpsertOptions { VersioningStatus = BucketVersioningStatus.Enabled });
-        (await this.Storage.GetBucket(id))!.VersioningStatus.Should().Be(BucketVersioningStatus.Enabled);
+        (await this.Storage.GetBucketAsync(id))!.VersioningStatus.Should().Be(BucketVersioningStatus.Enabled);
     }
 
     [TestMethod]
     public async Task UpdateBucket_ShouldSuspendVersioning()
     {
         var id = await this.NewBucket(new BucketUpsertOptions { VersioningStatus = BucketVersioningStatus.Enabled });
-        await this.Storage.UpdateBucket(id, new BucketUpsertOptions { VersioningStatus = BucketVersioningStatus.Suspended });
-        (await this.Storage.GetBucket(id))!.VersioningStatus.Should().Be(BucketVersioningStatus.Suspended);
+        await this.Storage.UpdateBucketAsync(id, new BucketUpsertOptions { VersioningStatus = BucketVersioningStatus.Suspended });
+        (await this.Storage.GetBucketAsync(id))!.VersioningStatus.Should().Be(BucketVersioningStatus.Suspended);
     }
 }

@@ -45,13 +45,13 @@ var client = new Client("https://PROJECT_ID.supabase.co/storage/v1", new Diction
 ### Buckets
 
 ```csharp
-await client.CreateBucket("avatars");
+await client.CreateBucketAsync("avatars");
 
-var bucket = await client.GetBucket("avatars");
-var all = await client.ListBuckets();
+var bucket = await client.GetBucketAsync("avatars");
+var all = await client.ListBucketsAsync();
 
-await client.EmptyBucket("avatars");
-await client.DeleteBucket("avatars");
+await client.EmptyBucketAsync("avatars");
+await client.DeleteBucketAsync("avatars");
 ```
 
 ### Files
@@ -66,10 +66,10 @@ await bucket.Upload("./local.png", "me.png");
 await bucket.Upload(bytes, "me.png");
 
 // List, move, copy, remove.
-var files = await bucket.List();
-await bucket.Move("me.png", "old/me.png");
-await bucket.Copy("old/me.png", "backup/me.png");
-await bucket.Remove("old/me.png");
+var files = await bucket.ListAsync();
+await bucket.MoveAsync("me.png", "old/me.png");
+await bucket.CopyAsync("old/me.png", "backup/me.png");
+await bucket.RemoveAsync("old/me.png");
 
 // Download to a local path (returns the path) or into memory (returns bytes).
 await bucket.Download("me.png", "./downloaded.png");
@@ -83,7 +83,7 @@ byte[] data = await bucket.Download("me.png");
 var publicUrl = bucket.GetPublicUrl("me.png", null);
 
 // Private bucket: sign a URL that expires (seconds).
-var signedUrl = await bucket.CreateSignedUrl("me.png", 3600);
+var signedUrl = await bucket.CreateSignedUrlAsync("me.png", 3600);
 ```
 
 ## Error handling

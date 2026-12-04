@@ -176,21 +176,22 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="transformOptions"></param>
     /// <param name="downloadOptions"></param>
     /// <returns></returns>
-    [ImplementedCapability("storage.file_buckets.create_signed_url")]
+    [Obsolete("Favor CreateSignedUrlAsync instead. This member will be removed in v9.")]
     public Task<string> CreateSignedUrl(
         string path,
         int expiresIn,
         TransformOptions? transformOptions = null,
         DownloadOptions? downloadOptions = null
-    ) => this.CreateSignedUrl(path, expiresIn, transformOptions, downloadOptions, CancellationToken.None);
+    ) => this.CreateSignedUrlAsync(path, expiresIn, transformOptions, downloadOptions);
 
     /// <inheritdoc />
-    public async Task<string> CreateSignedUrl(
+    [ImplementedCapability("storage.file_buckets.create_signed_url")]
+    public async Task<string> CreateSignedUrlAsync(
         string path,
         int expiresIn,
-        TransformOptions? transformOptions,
-        DownloadOptions? downloadOptions,
-        CancellationToken cancellationToken
+        TransformOptions? transformOptions = null,
+        DownloadOptions? downloadOptions = null,
+        CancellationToken cancellationToken = default
     )
     {
         var body = new Dictionary<string, object?> { { "expiresIn", expiresIn } };
@@ -236,19 +237,20 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="expiresIn">The number of seconds until the signed URLs expire. For example, `60` for URLs which are valid for one minute.</param>
     /// <param name="downloadOptions"></param>
     /// <returns></returns>
-    [ImplementedCapability("storage.file_buckets.create_signed_urls")]
+    [Obsolete("Favor CreateSignedUrlsAsync instead. This member will be removed in v9.")]
     public Task<List<CreateSignedUrlsResponse>?> CreateSignedUrls(
         List<string> paths,
         int expiresIn,
         DownloadOptions? downloadOptions = null
-    ) => this.CreateSignedUrls(paths, expiresIn, downloadOptions, CancellationToken.None);
+    ) => this.CreateSignedUrlsAsync(paths, expiresIn, downloadOptions);
 
     /// <inheritdoc />
-    public async Task<List<CreateSignedUrlsResponse>?> CreateSignedUrls(
+    [ImplementedCapability("storage.file_buckets.create_signed_urls")]
+    public async Task<List<CreateSignedUrlsResponse>?> CreateSignedUrlsAsync(
         List<string> paths,
         int expiresIn,
-        DownloadOptions? downloadOptions,
-        CancellationToken cancellationToken
+        DownloadOptions? downloadOptions = null,
+        CancellationToken cancellationToken = default
     )
     {
         var body = new Dictionary<string, object>
@@ -290,12 +292,13 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="path"></param>
     /// <param name="options"></param>
     /// <returns></returns>
-    [ImplementedCapability("storage.file_buckets.list_files")]
-    public Task<List<FileObject>?> List(string path = "", SearchOptions? options = null) => this.List(path, options, CancellationToken.None);
+    [Obsolete("Favor ListAsync instead. This member will be removed in v9.")]
+    public Task<List<FileObject>?> List(string path = "", SearchOptions? options = null) => this.ListAsync(path, options);
 
     /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.list_files")]
     [ImplementedCapability("storage.file_buckets.request_cancellation", "Every bucket and file request accepts a CancellationToken.")]
-    public async Task<List<FileObject>?> List(string path, SearchOptions? options, CancellationToken cancellationToken)
+    public async Task<List<FileObject>?> ListAsync(string path = "", SearchOptions? options = null, CancellationToken cancellationToken = default)
     {
         options ??= new SearchOptions();
 
@@ -338,11 +341,12 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// </summary>
     /// <param name="path"></param>
     /// <returns></returns>
-    [ImplementedCapability("storage.file_buckets.file_info")]
-    public Task<FileObjectV2?> Info(string path) => this.Info(path, CancellationToken.None);
+    [Obsolete("Favor InfoAsync instead. This member will be removed in v9.")]
+    public Task<FileObjectV2?> Info(string path) => this.InfoAsync(path);
 
     /// <inheritdoc />
-    public async Task<FileObjectV2?> Info(string path, CancellationToken cancellationToken)
+    [ImplementedCapability("storage.file_buckets.file_info")]
+    public async Task<FileObjectV2?> InfoAsync(string path, CancellationToken cancellationToken = default)
     {
         var response = await Helpers.MakeRequestAsync<FileObjectV2>(
             this.requestClient,
@@ -462,23 +466,25 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="onProgress"></param>
     /// <param name="inferContentType"></param>
     /// <returns></returns>
-    [ImplementedCapability("storage.file_buckets.upload_with_signed_url")]
+    [Obsolete("Favor UploadToSignedUrlAsync instead. This member will be removed in v9.")]
     public Task<string> UploadToSignedUrl(
         string localFilePath,
         UploadSignedUrl signedUrl,
         FileOptions? options = null,
         EventHandler<float>? onProgress = null,
         bool inferContentType = true
-    ) => this.UploadToSignedUrl(localFilePath, signedUrl, options, onProgress, inferContentType, CancellationToken.None);
+    ) => this.UploadToSignedUrlAsync(localFilePath, signedUrl, options, onProgress, inferContentType);
 
+#pragma warning disable RS0026 // the overloads differ in their first parameter
     /// <inheritdoc />
-    public async Task<string> UploadToSignedUrl(
+    [ImplementedCapability("storage.file_buckets.upload_with_signed_url")]
+    public async Task<string> UploadToSignedUrlAsync(
         string localFilePath,
         UploadSignedUrl signedUrl,
-        FileOptions? options,
-        EventHandler<float>? onProgress,
-        bool inferContentType,
-        CancellationToken cancellationToken
+        FileOptions? options = null,
+        EventHandler<float>? onProgress = null,
+        bool inferContentType = true,
+        CancellationToken cancellationToken = default
     )
     {
         options ??= new FileOptions();
@@ -526,22 +532,23 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="onProgress"></param>
     /// <param name="inferContentType"></param>
     /// <returns></returns>
+    [Obsolete("Favor UploadToSignedUrlAsync instead. This member will be removed in v9.")]
     public Task<string> UploadToSignedUrl(
         byte[] data,
         UploadSignedUrl signedUrl,
         FileOptions? options = null,
         EventHandler<float>? onProgress = null,
         bool inferContentType = true
-    ) => this.UploadToSignedUrl(data, signedUrl, options, onProgress, inferContentType, CancellationToken.None);
+    ) => this.UploadToSignedUrlAsync(data, signedUrl, options, onProgress, inferContentType);
 
     /// <inheritdoc />
-    public async Task<string> UploadToSignedUrl(
+    public async Task<string> UploadToSignedUrlAsync(
         byte[] data,
         UploadSignedUrl signedUrl,
-        FileOptions? options,
-        EventHandler<float>? onProgress,
-        bool inferContentType,
-        CancellationToken cancellationToken
+        FileOptions? options = null,
+        EventHandler<float>? onProgress = null,
+        bool inferContentType = true,
+        CancellationToken cancellationToken = default
     )
     {
         options ??= new FileOptions();
@@ -579,6 +586,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
 
         return this.GetFinalPath(signedUrl.Key);
     }
+#pragma warning restore RS0026
 
     /// <summary>
     /// Replaces an existing file at the specified path with a new one.
@@ -588,21 +596,23 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="options">HTTP headers.</param>
     /// <param name="onProgress"></param>
     /// <returns></returns>
-    [ImplementedCapability("storage.file_buckets.update_file")]
+    [Obsolete("Favor UpdateAsync instead. This member will be removed in v9.")]
     public Task<string> Update(
         string localFilePath,
         string supabasePath,
         FileOptions? options = null,
         EventHandler<float>? onProgress = null
-    ) => this.Update(localFilePath, supabasePath, options, onProgress, CancellationToken.None);
+    ) => this.UpdateAsync(localFilePath, supabasePath, options, onProgress);
 
+#pragma warning disable RS0026 // the overloads differ in their first parameter
     /// <inheritdoc />
-    public Task<string> Update(
+    [ImplementedCapability("storage.file_buckets.update_file")]
+    public Task<string> UpdateAsync(
         string localFilePath,
         string supabasePath,
-        FileOptions? options,
-        EventHandler<float>? onProgress,
-        CancellationToken cancellationToken
+        FileOptions? options = null,
+        EventHandler<float>? onProgress = null,
+        CancellationToken cancellationToken = default
     )
     {
         options ??= new FileOptions();
@@ -617,25 +627,27 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="options">HTTP headers.</param>
     /// <param name="onProgress"></param>
     /// <returns></returns>
+    [Obsolete("Favor UpdateAsync instead. This member will be removed in v9.")]
     public Task<string> Update(
         byte[] data,
         string supabasePath,
         FileOptions? options = null,
         EventHandler<float>? onProgress = null
-    ) => this.Update(data, supabasePath, options, onProgress, CancellationToken.None);
+    ) => this.UpdateAsync(data, supabasePath, options, onProgress);
 
     /// <inheritdoc />
-    public Task<string> Update(
+    public Task<string> UpdateAsync(
         byte[] data,
         string supabasePath,
-        FileOptions? options,
-        EventHandler<float>? onProgress,
-        CancellationToken cancellationToken
+        FileOptions? options = null,
+        EventHandler<float>? onProgress = null,
+        CancellationToken cancellationToken = default
     )
     {
         options ??= new FileOptions();
         return this.UploadOrUpdate(data, supabasePath, options, onProgress, cancellationToken);
     }
+#pragma warning restore RS0026
 
     /// <summary>
     /// Attempts to upload a file to Supabase storage. If the upload process is interrupted or incomplete, it will attempt to resume the upload.
@@ -694,20 +706,21 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="toPath">The target file path, including the new file name (e.g., `folder/image-copy.png`).</param>
     /// <param name="options">Optional parameters for specifying the destination bucket and other settings.</param>
     /// <returns>Returns a boolean value indicating whether the operation was successful.</returns>
-    [ImplementedCapability("storage.file_buckets.move")]
-    [ImplementedCapability("storage.file_buckets.move_cross_bucket")]
+    [Obsolete("Favor MoveAsync instead. This member will be removed in v9.")]
     public Task<bool> Move(
         string fromPath,
         string toPath,
         DestinationOptions? options = null
-    ) => this.Move(fromPath, toPath, options, CancellationToken.None);
+    ) => this.MoveAsync(fromPath, toPath, options);
 
     /// <inheritdoc />
-    public async Task<bool> Move(
+    [ImplementedCapability("storage.file_buckets.move")]
+    [ImplementedCapability("storage.file_buckets.move_cross_bucket")]
+    public async Task<bool> MoveAsync(
         string fromPath,
         string toPath,
-        DestinationOptions? options,
-        CancellationToken cancellationToken
+        DestinationOptions? options = null,
+        CancellationToken cancellationToken = default
     )
     {
         var body = new Dictionary<string, string?>
@@ -739,20 +752,21 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="toPath">The destination path for the copied file/object.</param>
     /// <param name="options">Optional parameters such as the destination bucket.</param>
     /// <returns>True if the copy operation was successful.</returns>
-    [ImplementedCapability("storage.file_buckets.copy")]
-    [ImplementedCapability("storage.file_buckets.copy_cross_bucket")]
+    [Obsolete("Favor CopyAsync instead. This member will be removed in v9.")]
     public Task<bool> Copy(
         string fromPath,
         string toPath,
         DestinationOptions? options = null
-    ) => this.Copy(fromPath, toPath, options, CancellationToken.None);
+    ) => this.CopyAsync(fromPath, toPath, options);
 
     /// <inheritdoc />
-    public async Task<bool> Copy(
+    [ImplementedCapability("storage.file_buckets.copy")]
+    [ImplementedCapability("storage.file_buckets.copy_cross_bucket")]
+    public async Task<bool> CopyAsync(
         string fromPath,
         string toPath,
-        DestinationOptions? options,
-        CancellationToken cancellationToken
+        DestinationOptions? options = null,
+        CancellationToken cancellationToken = default
     )
     {
         var body = new Dictionary<string, string?>
@@ -919,13 +933,15 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// </summary>
     /// <param name="path">A path to delete, for example, `folder/image.png`.</param>
     /// <returns></returns>
-    [ImplementedCapability("storage.file_buckets.remove")]
-    public Task<FileObject?> Remove(string path) => this.Remove(path, CancellationToken.None);
+    [Obsolete("Favor RemoveAsync instead. This member will be removed in v9.")]
+    public Task<FileObject?> Remove(string path) => this.RemoveAsync(path);
 
+#pragma warning disable RS0026 // the overloads differ in their first parameter
     /// <inheritdoc />
-    public async Task<FileObject?> Remove(string path, CancellationToken cancellationToken)
+    [ImplementedCapability("storage.file_buckets.remove")]
+    public async Task<FileObject?> RemoveAsync(string path, CancellationToken cancellationToken = default)
     {
-        var result = await this.Remove([path], cancellationToken).ConfigureAwait(false);
+        var result = await this.RemoveAsync([path], cancellationToken).ConfigureAwait(false);
         return result?.FirstOrDefault();
     }
 
@@ -934,10 +950,11 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// </summary>
     /// <param name="paths">An array of files to be deleted, including the path and file name. For example [`folder/image.png`].</param>
     /// <returns></returns>
-    public Task<List<FileObject>?> Remove(List<string> paths) => this.Remove(paths, CancellationToken.None);
+    [Obsolete("Favor RemoveAsync instead. This member will be removed in v9.")]
+    public Task<List<FileObject>?> Remove(List<string> paths) => this.RemoveAsync(paths);
 
     /// <inheritdoc />
-    public async Task<List<FileObject>?> Remove(List<string> paths, CancellationToken cancellationToken)
+    public async Task<List<FileObject>?> RemoveAsync(List<string> paths, CancellationToken cancellationToken = default)
     {
         var data = new Dictionary<string, object> { { "prefixes", paths } };
         var response = await Helpers.MakeRequestAsync<List<FileObject>>(
@@ -952,6 +969,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
 
         return response;
     }
+#pragma warning restore RS0026
 
     /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.remove_specific_version")]
@@ -970,11 +988,12 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// </summary>
     /// <param name="supabasePath">The file path, including the current file name. For example, `folder/image.png`.</param>
     /// <returns></returns>
-    [ImplementedCapability("storage.file_buckets.create_signed_upload_url")]
-    public Task<UploadSignedUrl> CreateUploadSignedUrl(string supabasePath) => this.CreateUploadSignedUrl(supabasePath, CancellationToken.None);
+    [Obsolete("Favor CreateUploadSignedUrlAsync instead. This member will be removed in v9.")]
+    public Task<UploadSignedUrl> CreateUploadSignedUrl(string supabasePath) => this.CreateUploadSignedUrlAsync(supabasePath);
 
     /// <inheritdoc />
-    public async Task<UploadSignedUrl> CreateUploadSignedUrl(string supabasePath, CancellationToken cancellationToken)
+    [ImplementedCapability("storage.file_buckets.create_signed_upload_url")]
+    public async Task<UploadSignedUrl> CreateUploadSignedUrlAsync(string supabasePath, CancellationToken cancellationToken = default)
     {
         var url = $"{this.Url}/object/upload/sign/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}";
         var response = await Helpers.MakeRequestAsync<CreatedUploadSignedUrlResponse>(
@@ -1021,7 +1040,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     {
         try
         {
-            await this.Info(path, cancellationToken).ConfigureAwait(false);
+            await this.InfoAsync(path, cancellationToken).ConfigureAwait(false);
             return true;
         }
         catch (SupabaseStorageException ex) when (

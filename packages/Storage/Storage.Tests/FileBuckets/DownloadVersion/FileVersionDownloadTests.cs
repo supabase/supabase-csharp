@@ -24,7 +24,7 @@ public class FileVersionDownloadTests : StorageE2EFixture
         var name = $"{Guid.NewGuid()}.txt";
         var original = Encoding.UTF8.GetBytes("first version");
         await bucket.Upload(original, name);
-        var version = (await bucket.Info(name))!.Version;
+        var version = (await bucket.InfoAsync(name))!.Version;
         (await bucket.DownloadVersionAsync(name, version)).Should().Equal(original);
         await bucket.Upload(Encoding.UTF8.GetBytes("second version"), name, new FileOptions { Upsert = true });
         (await FluentActions.Awaiting(() => bucket.DownloadVersionAsync(name, version))
@@ -39,7 +39,7 @@ public class FileVersionDownloadTests : StorageE2EFixture
         var name = $"{Guid.NewGuid()}.txt";
         var original = Encoding.UTF8.GetBytes("first version");
         await bucket.Upload(original, name);
-        var version = (await bucket.Info(name))!.Version;
+        var version = (await bucket.InfoAsync(name))!.Version;
         await bucket.Upload(Encoding.UTF8.GetBytes("second version"), name, new FileOptions { Upsert = true });
         (await bucket.DownloadVersionAsync(name, version)).Should().Equal(original);
     }

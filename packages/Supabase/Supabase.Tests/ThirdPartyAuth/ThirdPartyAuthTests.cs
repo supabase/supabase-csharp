@@ -33,7 +33,7 @@ public class ThirdPartyAuthTests
     public async Task Storage_ShouldListTheAuthenticatedFolder_GivenAUserJwt()
     {
         var user = await SignUpUserAsync();
-        var files = await ClientReturning(user.AccessToken).Storage.From("bucket2").List("authenticated");
+        var files = await ClientReturning(user.AccessToken).Storage.From("bucket2").ListAsync("authenticated");
         files!.Select(file => file.Name).Should().Contain(AuthenticatedFolderFile,
             "the folder's RLS policy admits the authenticated role, which only the third-party JWT carries");
     }
@@ -41,7 +41,7 @@ public class ThirdPartyAuthTests
     [TestMethod]
     public async Task Storage_ShouldHideTheAuthenticatedFolder_GivenTheCallbackReturnsNull()
     {
-        var files = await ClientReturning(null).Storage.From("bucket2").List("authenticated");
+        var files = await ClientReturning(null).Storage.From("bucket2").ListAsync("authenticated");
         files.Should().BeNullOrEmpty("a null token sends the request with the API key, which RLS keeps out of the folder");
     }
 

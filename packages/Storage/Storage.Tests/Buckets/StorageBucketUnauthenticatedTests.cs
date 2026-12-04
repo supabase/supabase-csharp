@@ -23,7 +23,7 @@ public class StorageBucketUnauthenticatedTests
     public async Task CreateBucket_ShouldThrowNotAuthorized_GivenNoAuthorizationHeader()
     {
         var client = new Client(Helpers.StorageUrl);
-        var act = () => client.CreateBucket("expected-to-fail");
+        var act = () => client.CreateBucketAsync("expected-to-fail");
         (await act.Should().ThrowAsync<SupabaseStorageException>())
             .Which.Reason.Should().Be(FailureHint.Reason.NotAuthorized);
     }
@@ -35,7 +35,7 @@ public class StorageBucketUnauthenticatedTests
         {
             ["Authorization"] = "Bearer GarbageKey"
         });
-        var act = () => client.CreateBucket("expected-to-fail");
+        var act = () => client.CreateBucketAsync("expected-to-fail");
         (await act.Should().ThrowAsync<SupabaseStorageException>())
             .Which.Reason.Should().Be(FailureHint.Reason.NotAuthorized);
     }
@@ -47,7 +47,7 @@ public class StorageBucketUnauthenticatedTests
         {
             ["Authorization"] = "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
         });
-        var act = () => client.CreateBucket("expected-to-fail");
+        var act = () => client.CreateBucketAsync("expected-to-fail");
         (await act.Should().ThrowAsync<SupabaseStorageException>())
             .Which.Reason.Should().Be(FailureHint.Reason.NotAuthorized);
     }

@@ -33,7 +33,7 @@ public class StorageLoggingTests
     public async Task ListBuckets_ShouldLogTheRequestOutcomeAtDebug()
     {
         var capture = new LogCapture();
-        await new Client($"{this.server.Url}/storage/v1", new ClientOptions { Logger = capture.Logger }, new System.Collections.Generic.Dictionary<string, string>()).ListBuckets();
+        await new Client($"{this.server.Url}/storage/v1", new ClientOptions { Logger = capture.Logger }, new System.Collections.Generic.Dictionary<string, string>()).ListBucketsAsync();
         var record = capture.Records.Should().ContainSingle().Which;
         record.Message.Should().StartWith($"GET {this.server.Url}/storage/v1/bucket responded 200 in ").And.NotContain("secret", "credentials are never logged");
     }

@@ -41,10 +41,10 @@ public class StorageFileTests : StorageE2EFixture
         var name = $"{Guid.NewGuid()}.png";
         var imagePath = Path.Combine(BasePath(), "Assets", "supabase-csharp.png");
         await this.bucket.Upload(imagePath, name, null, (_, _) => progressed.TrySetResult(true));
-        var list = await this.bucket.List();
+        var list = await this.bucket.ListAsync();
         list!.Find(item => item.Name == name).Should().NotBeNull();
         (await progressed.Task).Should().BeTrue();
-        await this.bucket.Remove(new List<string> { name });
+        await this.bucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -63,10 +63,10 @@ public class StorageFileTests : StorageE2EFixture
                 Headers = new Dictionary<string, string> { ["x-version"] = "123" }
             };
             await this.bucket.UploadOrResume(tempFilePath, name, options, (_, _) => progressed.TrySetResult(true));
-            var list = await this.bucket.List();
+            var list = await this.bucket.ListAsync();
             list!.Find(item => item.Name == name).Should().NotBeNull();
             (await progressed.Task).Should().BeTrue();
-            await this.bucket.Remove(new List<string> { name });
+            await this.bucket.RemoveAsync(new List<string> { name });
         }
         finally
         {
@@ -87,10 +87,10 @@ public class StorageFileTests : StorageE2EFixture
             Headers = new Dictionary<string, string> { ["x-version"] = "123" }
         };
         await this.bucket.UploadOrResume(RandomBytes(1024 * 1024), name, options, (_, _) => progressed.TrySetResult(true));
-        var list = await this.bucket.List();
+        var list = await this.bucket.ListAsync();
         list!.Find(item => item.Name == name).Should().NotBeNull();
         (await progressed.Task).Should().BeTrue();
-        await this.bucket.Remove(new List<string> { name });
+        await this.bucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -107,10 +107,10 @@ public class StorageFileTests : StorageE2EFixture
         };
         await this.bucket.UploadOrResume(data, name, options, (_, _) => progressed.TrySetResult(true));
         await this.bucket.UploadOrResume(data, name, options, (_, _) => progressed.TrySetResult(true));
-        var list = await this.bucket.List();
+        var list = await this.bucket.ListAsync();
         list!.Find(item => item.Name == name).Should().NotBeNull();
         (await progressed.Task).Should().BeTrue();
-        await this.bucket.Remove(new List<string> { name });
+        await this.bucket.RemoveAsync(new List<string> { name });
     }
 
     // The interrupt-then-resume scenario is verified deterministically in the inner loop by
@@ -132,11 +132,11 @@ public class StorageFileTests : StorageE2EFixture
             Headers = new Dictionary<string, string> { ["x-version"] = "123" }
         };
         await this.bucket.Upload(imagePath, name, options, (_, _) => progressed.TrySetResult(true));
-        var item = await this.bucket.Info(name);
+        var item = await this.bucket.InfoAsync(name);
         item!.Metadata.Should().Contain("custom", metadata["custom"])
             .And.Contain("local_file", metadata["local_file"]);
         (await progressed.Task).Should().BeTrue();
-        await this.bucket.Remove(new List<string> { name });
+        await this.bucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -145,10 +145,10 @@ public class StorageFileTests : StorageE2EFixture
         var progressed = new TaskCompletionSource<bool>();
         var name = $"{Guid.NewGuid()}.bin";
         await this.bucket.Upload(new byte[] { 0x0, 0x0, 0x0 }, name, null, (_, _) => progressed.TrySetResult(true));
-        var list = await this.bucket.List();
+        var list = await this.bucket.ListAsync();
         list!.Find(item => item.Name == name).Should().NotBeNull();
         (await progressed.Task).Should().BeTrue();
-        await this.bucket.Remove(new List<string> { name });
+        await this.bucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -158,9 +158,9 @@ public class StorageFileTests : StorageE2EFixture
         var name = $"{Guid.NewGuid()}.bin";
         var act = () => this.bucket.Upload(RandomBytes(20 * 1024 * 1024), name, null, null, true, cts.Token);
         await act.Should().ThrowAsync<TaskCanceledException>();
-        var list = await this.bucket.List();
+        var list = await this.bucket.ListAsync();
         list!.Find(item => item.Name == name).Should().BeNull();
-        await this.bucket.Remove(new List<string> { name });
+        await this.bucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -174,7 +174,7 @@ public class StorageFileTests : StorageE2EFixture
         await this.bucket.Download(name, downloadPath, (_, _) => progressed.TrySetResult(true));
         (await progressed.Task).Should().BeTrue();
         File.Exists(downloadPath).Should().BeTrue();
-        await this.bucket.Remove(new List<string> { name });
+        await this.bucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -189,7 +189,7 @@ public class StorageFileTests : StorageE2EFixture
         var act = () => this.bucket.Download(name, downloadPath, null, cts.Token);
         await act.Should().ThrowAsync<OperationCanceledException>();
         File.Exists(downloadPath).Should().BeFalse();
-        await this.bucket.Remove(new List<string> { name });
+        await this.bucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -202,7 +202,7 @@ public class StorageFileTests : StorageE2EFixture
         var result = await this.bucket.Download(name, (_, _) => progressed.TrySetResult(true));
         (await progressed.Task).Should().BeTrue();
         result.Should().Equal(data);
-        await this.bucket.Remove(new List<string> { name });
+        await this.bucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -210,8 +210,8 @@ public class StorageFileTests : StorageE2EFixture
     {
         var name = $"{Guid.NewGuid()}.bin";
         await this.bucket.Upload(new byte[] { 0x0, 0x1 }, name);
-        await this.bucket.Move(name, "new-file.bin");
-        var items = await this.bucket.List();
+        await this.bucket.MoveAsync(name, "new-file.bin");
+        var items = await this.bucket.ListAsync();
         items!.Find(f => f.Name == "new-file.bin").Should().NotBeNull();
         items.Find(f => f.Name == name).Should().BeNull();
     }
@@ -221,8 +221,8 @@ public class StorageFileTests : StorageE2EFixture
     {
         var name = $"{Guid.NewGuid()}.bin";
         await this.bucket.Upload(new byte[] { 0x0, 0x1 }, name);
-        await this.bucket.Copy(name, "new-file.bin");
-        var items = await this.bucket.List();
+        await this.bucket.CopyAsync(name, "new-file.bin");
+        var items = await this.bucket.ListAsync();
         items!.Find(f => f.Name == "new-file.bin").Should().NotBeNull();
         items.Find(f => f.Name == name).Should().NotBeNull();
     }
@@ -232,7 +232,7 @@ public class StorageFileTests : StorageE2EFixture
     {
         var (versioned, source, version, original) = await this.OverwrittenFileAsync();
         var destination = $"{Guid.NewGuid()}.bin";
-        await versioned.Copy(source, destination, new DestinationOptions { SourceVersionId = version });
+        await versioned.CopyAsync(source, destination, new DestinationOptions { SourceVersionId = version });
         (await versioned.Download(destination, (EventHandler<float>?) null)).Should().Equal(original);
     }
 
@@ -241,7 +241,7 @@ public class StorageFileTests : StorageE2EFixture
     {
         var (versioned, source, version, original) = await this.OverwrittenFileAsync();
         var destination = $"{Guid.NewGuid()}.bin";
-        await versioned.Move(source, destination, new DestinationOptions { SourceVersionId = version });
+        await versioned.MoveAsync(source, destination, new DestinationOptions { SourceVersionId = version });
         (await versioned.Download(destination, (EventHandler<float>?) null)).Should().Equal(original);
     }
 
@@ -252,10 +252,10 @@ public class StorageFileTests : StorageE2EFixture
         var destination = $"{Guid.NewGuid()}.bin";
         var bytes = new byte[] { 0x01, 0x02 };
         await this.bucket.Upload(bytes, source);
-        (await FluentActions.Awaiting(() => this.bucket.Copy(source, destination, new DestinationOptions { SourceVersionId = Guid.NewGuid().ToString() }))
+        (await FluentActions.Awaiting(() => this.bucket.CopyAsync(source, destination, new DestinationOptions { SourceVersionId = Guid.NewGuid().ToString() }))
             .Should().ThrowAsync<SupabaseStorageException>()).Which.Reason.Should().Be(FailureHint.Reason.NotFound);
         (await this.bucket.Download(source, (EventHandler<float>?) null)).Should().Equal(bytes);
-        (await this.bucket.List())!.Find(f => f.Name == destination).Should().BeNull();
+        (await this.bucket.ListAsync())!.Find(f => f.Name == destination).Should().BeNull();
     }
 
     [TestMethod]
@@ -265,10 +265,10 @@ public class StorageFileTests : StorageE2EFixture
         var destination = $"{Guid.NewGuid()}.bin";
         var bytes = new byte[] { 0x01, 0x02 };
         await this.bucket.Upload(bytes, source);
-        (await FluentActions.Awaiting(() => this.bucket.Move(source, destination, new DestinationOptions { SourceVersionId = Guid.NewGuid().ToString() }))
+        (await FluentActions.Awaiting(() => this.bucket.MoveAsync(source, destination, new DestinationOptions { SourceVersionId = Guid.NewGuid().ToString() }))
             .Should().ThrowAsync<SupabaseStorageException>()).Which.Reason.Should().Be(FailureHint.Reason.NotFound);
         (await this.bucket.Download(source, (EventHandler<float>?) null)).Should().Equal(bytes);
-        (await this.bucket.List())!.Find(f => f.Name == destination).Should().BeNull();
+        (await this.bucket.ListAsync())!.Find(f => f.Name == destination).Should().BeNull();
     }
 
     [TestMethod]
@@ -278,9 +278,9 @@ public class StorageFileTests : StorageE2EFixture
         var localBucket = this.Storage.From(destinationId);
         var name = $"{Guid.NewGuid()}.bin";
         await this.bucket.Upload(new byte[] { 0x0, 0x1 }, name);
-        await this.bucket.Copy(name, "new-file.bin", new DestinationOptions { DestinationBucket = destinationId });
-        var items = await this.bucket.List();
-        var copied = await localBucket.List();
+        await this.bucket.CopyAsync(name, "new-file.bin", new DestinationOptions { DestinationBucket = destinationId });
+        var items = await this.bucket.ListAsync();
+        var copied = await localBucket.ListAsync();
         copied!.Find(f => f.Name == "new-file.bin").Should().NotBeNull();
         items!.Find(f => f.Name == name).Should().NotBeNull();
     }
@@ -291,7 +291,7 @@ public class StorageFileTests : StorageE2EFixture
         var name = $"{Guid.NewGuid()}.bin";
         await this.bucket.Upload(new byte[] { 0x0, 0x1 }, name);
         this.bucket.GetPublicUrl(name, null).Should().NotBeNull();
-        await this.bucket.Remove(new List<string> { name });
+        await this.bucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -301,7 +301,7 @@ public class StorageFileTests : StorageE2EFixture
         await this.bucket.Upload(new byte[] { 0x0, 0x1 }, name);
         var url = this.bucket.GetPublicUrl(name, null, new DownloadOptions { FileName = "custom-file.png" });
         url.Should().Contain("download=custom-file.png");
-        await this.bucket.Remove(new List<string> { name });
+        await this.bucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -312,7 +312,7 @@ public class StorageFileTests : StorageE2EFixture
         var url = this.bucket.GetPublicUrl(name, new TransformOptions { Height = 100, Width = 100 },
             DownloadOptions.UseOriginalFileName);
         url.Should().Contain("download=true");
-        await this.bucket.Remove(new List<string> { name });
+        await this.bucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -320,9 +320,9 @@ public class StorageFileTests : StorageE2EFixture
     {
         var name = $"{Guid.NewGuid()}.bin";
         await this.bucket.Upload(new byte[] { 0x0, 0x1 }, name);
-        var url = await this.bucket.CreateSignedUrl(name, 3600);
+        var url = await this.bucket.CreateSignedUrlAsync(name, 3600);
         Uri.IsWellFormedUriString(url, UriKind.Absolute).Should().BeTrue();
-        await this.bucket.Remove(new List<string> { name });
+        await this.bucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -330,9 +330,9 @@ public class StorageFileTests : StorageE2EFixture
     {
         var name = $"{Guid.NewGuid()}.bin";
         await this.bucket.Upload(new byte[] { 0x0, 0x1 }, name);
-        var url = await this.bucket.CreateSignedUrl(name, 3600, new TransformOptions { Width = 100, Height = 100 });
+        var url = await this.bucket.CreateSignedUrlAsync(name, 3600, new TransformOptions { Width = 100, Height = 100 });
         Uri.IsWellFormedUriString(url, UriKind.Absolute).Should().BeTrue();
-        await this.bucket.Remove(new List<string> { name });
+        await this.bucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -340,10 +340,10 @@ public class StorageFileTests : StorageE2EFixture
     {
         var name = $"{Guid.NewGuid()}.bin";
         await this.bucket.Upload(new byte[] { 0x0, 0x1 }, name);
-        var url = await this.bucket.CreateSignedUrl(name, 3600, null, new DownloadOptions { FileName = "custom-file.png" });
+        var url = await this.bucket.CreateSignedUrlAsync(name, 3600, null, new DownloadOptions { FileName = "custom-file.png" });
         Uri.IsWellFormedUriString(url, UriKind.Absolute).Should().BeTrue();
         url.Should().Contain("download=custom-file.png");
-        await this.bucket.Remove(new List<string> { name });
+        await this.bucket.RemoveAsync(new List<string> { name });
     }
 
     [TestMethod]
@@ -353,18 +353,18 @@ public class StorageFileTests : StorageE2EFixture
         await this.bucket.Upload(new byte[] { 0x0, 0x1 }, name1);
         var name2 = $"{Guid.NewGuid()}.bin";
         await this.bucket.Upload(new byte[] { 0x0, 0x1 }, name2);
-        var urls = await this.bucket.CreateSignedUrls(new List<string> { name1, name2 }, 3600,
+        var urls = await this.bucket.CreateSignedUrlsAsync(new List<string> { name1, name2 }, 3600,
             DownloadOptions.UseOriginalFileName);
         urls.Should().NotBeNull();
         urls!.Should().OnlyContain(response =>
             Uri.IsWellFormedUriString(response.SignedUrl, UriKind.Absolute) && response.SignedUrl!.Contains("download=true"));
-        await this.bucket.Remove(new List<string> { name1 });
+        await this.bucket.RemoveAsync(new List<string> { name1 });
     }
 
     [TestMethod]
     public async Task CreateUploadSignedUrl_ShouldReturnAnAbsoluteUrl()
     {
-        var result = await this.bucket.CreateUploadSignedUrl("test.png");
+        var result = await this.bucket.CreateUploadSignedUrlAsync("test.png");
         Uri.IsWellFormedUriString(result.SignedUrl.ToString(), UriKind.Absolute).Should().BeTrue();
     }
 
@@ -372,7 +372,7 @@ public class StorageFileTests : StorageE2EFixture
     public async Task List_ShouldReturnFilesInInsertionOrder_GivenDefaults()
     {
         var names = await this.UploadThreeNumbered();
-        var list = await this.bucket.List();
+        var list = await this.bucket.ListAsync();
         list!.Select(item => item.Name).Should().Equal(names[0], names[1], names[2]);
     }
 
@@ -381,7 +381,7 @@ public class StorageFileTests : StorageE2EFixture
     {
         var names = await this.UploadThreeNumbered();
         var options = new SearchOptions { SortBy = new SortBy { Order = "desc" } };
-        var list = await this.bucket.List("", options);
+        var list = await this.bucket.ListAsync("", options);
         list!.Select(item => item.Name).Should().Equal(names[2], names[1], names[0]);
     }
 
@@ -390,7 +390,7 @@ public class StorageFileTests : StorageE2EFixture
     {
         var names = await this.UploadThreeNumbered();
         var options = new SearchOptions { SortBy = new SortBy { Column = "created_at" } };
-        var list = await this.bucket.List("", options);
+        var list = await this.bucket.ListAsync("", options);
         list!.Select(item => item.Name).Should().Equal(names[0], names[1], names[2]);
     }
 
@@ -399,7 +399,7 @@ public class StorageFileTests : StorageE2EFixture
     {
         var names = await this.UploadThreeNumbered();
         var options = new SearchOptions { SortBy = new SortBy { Column = "created_at", Order = "desc" } };
-        var list = await this.bucket.List("", options);
+        var list = await this.bucket.ListAsync("", options);
         list!.Select(item => item.Name).Should().Equal(names[2], names[1], names[0]);
     }
 
@@ -463,7 +463,7 @@ public class StorageFileTests : StorageE2EFixture
         var name = $"{Guid.NewGuid()}.bin";
         var original = new byte[] { 0x00, 0x01 };
         await versioned.Upload(original, name);
-        var version = (await versioned.Info(name))!.Version;
+        var version = (await versioned.InfoAsync(name))!.Version;
         await versioned.Upload(new byte[] { 0x02, 0x03 }, name, new FileOptions { Upsert = true });
         return (versioned, name, version, original);
     }

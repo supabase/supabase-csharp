@@ -36,7 +36,7 @@ public class RetryTests
             .InScenario("retry").WhenStateIs("retried")
             .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("[{\"id\":\"a\",\"name\":\"a\"}]"));
 
-        var buckets = await this.RetryingClient().ListBuckets();
+        var buckets = await this.RetryingClient().ListBucketsAsync();
 
         buckets.Should().ContainSingle().Which.Name.Should().Be("a");
     }

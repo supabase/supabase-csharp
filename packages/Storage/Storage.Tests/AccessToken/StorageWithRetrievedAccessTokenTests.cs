@@ -20,14 +20,14 @@ public class StorageWithRetrievedAccessTokenTests : StorageE2EFixture
     public async Task GetBucket_ShouldReturnTheBucket_GivenRetrievedServiceRoleToken()
     {
         var id = await this.NewBucket();
-        var bucket = await AnonClientRetrieving(Helpers.ServiceKey).GetBucket(id);
+        var bucket = await AnonClientRetrieving(Helpers.ServiceKey).GetBucketAsync(id);
         bucket!.Id.Should().Be(id, "the anon key alone resolves a private bucket to null, so the retrieved token was sent");
     }
 
     [TestMethod]
     public async Task ListBuckets_ShouldThrow_GivenRetrievedMalformedToken()
     {
-        var act = () => AnonClientRetrieving("not-a-jwt").ListBuckets();
+        var act = () => AnonClientRetrieving("not-a-jwt").ListBucketsAsync();
         await act.Should().ThrowAsync<SupabaseStorageException>("the server verifies the retrieved token");
     }
 

@@ -48,7 +48,7 @@ public class SharedHttpClientRequestsTests
         var (handler, _) = await UseSharedClient(ApiKey, async client =>
         {
             await client.From<Channel>().Get();
-            await client.Storage.ListBuckets();
+            await client.Storage.ListBucketsAsync();
         });
         handler.Requests.Select(request => request.RequestUri!.AbsolutePath).Should().BeEquivalentTo(
             new[] { "/rest/v1/channels", "/storage/v1/bucket" },
@@ -58,7 +58,7 @@ public class SharedHttpClientRequestsTests
     [TestMethod]
     public async Task Client_ShouldInjectTheApiKeyOnEachRequestOnly()
     {
-        var (handler, http) = await UseSharedClient(ApiKey, client => client.Storage.ListBuckets());
+        var (handler, http) = await UseSharedClient(ApiKey, client => client.Storage.ListBucketsAsync());
         using (new AssertionScope())
         {
             handler.Requests.Single().Headers.GetValues("apikey").Should().ContainSingle().Which.Should().Be(ApiKey, "the SDK injects the key per request");
@@ -72,8 +72,8 @@ public class SharedHttpClientRequestsTests
     {
         var handler = new RecordingHandler();
         var http = new HttpClient(handler);
-        await new Supabase.Client("http://localhost", "sb_publishable_first", new SupabaseOptions { HttpClient = http }).Storage.ListBuckets();
-        await new Supabase.Client("http://localhost", "sb_publishable_second", new SupabaseOptions { HttpClient = http }).Storage.ListBuckets();
+        await new Supabase.Client("http://localhost", "sb_publishable_first", new SupabaseOptions { HttpClient = http }).Storage.ListBucketsAsync();
+        await new Supabase.Client("http://localhost", "sb_publishable_second", new SupabaseOptions { HttpClient = http }).Storage.ListBucketsAsync();
         handler.Requests.Select(request => request.Headers.GetValues("apikey").Single()).Should().Equal(
             "sb_publishable_first", "sb_publishable_second");
     }

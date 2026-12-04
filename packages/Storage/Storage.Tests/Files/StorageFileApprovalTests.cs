@@ -21,7 +21,7 @@ public class StorageFileApprovalTests : RequestApprovalFixture
     public async Task MoveRequest_ShouldSerializeToExpectedPayload_GivenSourceAndDestination()
     {
         this.RespondWith("{}");
-        await this.Client.From("photos").Move("old/cat.png", "new/cat.png");
+        await this.Client.From("photos").MoveAsync("old/cat.png", "new/cat.png");
         await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
     }
 
@@ -30,7 +30,7 @@ public class StorageFileApprovalTests : RequestApprovalFixture
     {
         this.RespondWith("{}");
         var options = new DestinationOptions { DestinationBucket = "archive", SourceVersionId = "version" };
-        await this.Client.From("photos").Move("old/cat.png", "new/cat.png", options);
+        await this.Client.From("photos").MoveAsync("old/cat.png", "new/cat.png", options);
         await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
     }
 
@@ -38,7 +38,7 @@ public class StorageFileApprovalTests : RequestApprovalFixture
     public async Task MoveRequest_ShouldSerializeToExpectedPayload_GivenVersionOnly()
     {
         this.RespondWith("{}");
-        await this.Client.From("photos").Move("old/cat.png", "new/cat.png",
+        await this.Client.From("photos").MoveAsync("old/cat.png", "new/cat.png",
             new DestinationOptions { SourceVersionId = "version" });
         await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
     }
@@ -47,7 +47,7 @@ public class StorageFileApprovalTests : RequestApprovalFixture
     public async Task CopyRequest_ShouldSerializeToExpectedPayload_GivenDestinationBucket()
     {
         this.RespondWith("{}");
-        await this.Client.From("photos").Copy("cat.png", "cat.png",
+        await this.Client.From("photos").CopyAsync("cat.png", "cat.png",
             new DestinationOptions { DestinationBucket = "archive" });
         await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
     }
@@ -56,7 +56,7 @@ public class StorageFileApprovalTests : RequestApprovalFixture
     public async Task CopyRequest_ShouldSerializeToExpectedPayload_GivenDestinationBucketAndVersionId()
     {
         this.RespondWith("{}");
-        await this.Client.From("photos").Copy("cat.png", "cat.png",
+        await this.Client.From("photos").CopyAsync("cat.png", "cat.png",
             new DestinationOptions { DestinationBucket = "archive", SourceVersionId = "version" });
         await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
     }
@@ -65,7 +65,7 @@ public class StorageFileApprovalTests : RequestApprovalFixture
     public async Task CopyRequest_ShouldSerializeToExpectedPayload_GivenVersionOnly()
     {
         this.RespondWith("{}");
-        await this.Client.From("photos").Copy("cat.png", "copy/cat.png",
+        await this.Client.From("photos").CopyAsync("cat.png", "copy/cat.png",
             new DestinationOptions { SourceVersionId = "version" });
         await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
     }
@@ -74,7 +74,7 @@ public class StorageFileApprovalTests : RequestApprovalFixture
     public async Task CreateSignedUrlRequest_ShouldSerializeToExpectedPayload_GivenExpiry()
     {
         this.RespondWith("{\"signedURL\":\"/sign/cat.png\"}");
-        await this.Client.From("photos").CreateSignedUrl("cat.png", 3600);
+        await this.Client.From("photos").CreateSignedUrlAsync("cat.png", 3600);
         await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
     }
 
@@ -82,7 +82,7 @@ public class StorageFileApprovalTests : RequestApprovalFixture
     public async Task CreateSignedUrlRequest_ShouldNestTransform_GivenTransformOptions()
     {
         this.RespondWith("{\"signedURL\":\"/sign/cat.png\"}");
-        await this.Client.From("photos").CreateSignedUrl("cat.png", 3600,
+        await this.Client.From("photos").CreateSignedUrlAsync("cat.png", 3600,
             new TransformOptions { Width = 100, Height = 200 });
         await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
     }
@@ -91,7 +91,7 @@ public class StorageFileApprovalTests : RequestApprovalFixture
     public async Task CreateSignedUrlsRequest_ShouldSerializeToExpectedPayload_GivenPaths()
     {
         this.RespondWith("[]");
-        await this.Client.From("photos").CreateSignedUrls(new List<string> { "cat.png", "dog.png" }, 3600);
+        await this.Client.From("photos").CreateSignedUrlsAsync(new List<string> { "cat.png", "dog.png" }, 3600);
         await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
     }
 
@@ -99,7 +99,7 @@ public class StorageFileApprovalTests : RequestApprovalFixture
     public async Task RemoveRequest_ShouldSerializeToExpectedPayload_GivenPaths()
     {
         this.RespondWith("[]");
-        await this.Client.From("photos").Remove(new List<string> { "cat.png", "dog.png" });
+        await this.Client.From("photos").RemoveAsync(new List<string> { "cat.png", "dog.png" });
         await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
     }
 
@@ -107,7 +107,7 @@ public class StorageFileApprovalTests : RequestApprovalFixture
     public async Task ListRequest_ShouldSerializeToExpectedPayload_GivenVersionFilters()
     {
         this.RespondWith("[]");
-        await this.Client.From("photos").List("folder",
+        await this.Client.From("photos").ListAsync("folder",
             new SearchOptions { NoncurrentVersions = ListingFilter.Include, DeleteMarkers = ListingFilter.Only });
         await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
     }

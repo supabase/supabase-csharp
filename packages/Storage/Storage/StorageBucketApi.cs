@@ -78,11 +78,12 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
     /// Retrieves the details of all Storage buckets within an existing product.
     /// </summary>
     /// <returns></returns>
-    [ImplementedCapability("storage.file_buckets.list_file_buckets")]
-    public Task<List<Bucket>?> ListBuckets() => this.ListBuckets(CancellationToken.None);
+    [Obsolete("Favor ListBucketsAsync instead. This member will be removed in v9.")]
+    public Task<List<Bucket>?> ListBuckets() => this.ListBucketsAsync();
 
     /// <inheritdoc />
-    public Task<List<Bucket>?> ListBuckets(CancellationToken cancellationToken) =>
+    [ImplementedCapability("storage.file_buckets.list_file_buckets")]
+    public Task<List<Bucket>?> ListBucketsAsync(CancellationToken cancellationToken = default) =>
         Helpers.MakeRequestAsync<List<Bucket>>(this.requestClient, this.Options, HttpMethod.Get, $"{this.Url}/bucket", null, this.Headers, cancellationToken);
 
     /// <summary>
@@ -90,11 +91,12 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
     /// </summary>
     /// <param name="id"></param>
     /// <returns></returns>
-    [ImplementedCapability("storage.file_buckets.get_bucket")]
-    public Task<Bucket?> GetBucket(string id) => this.GetBucket(id, CancellationToken.None);
+    [Obsolete("Favor GetBucketAsync instead. This member will be removed in v9.")]
+    public Task<Bucket?> GetBucket(string id) => this.GetBucketAsync(id);
 
     /// <inheritdoc />
-    public async Task<Bucket?> GetBucket(string id, CancellationToken cancellationToken)
+    [ImplementedCapability("storage.file_buckets.get_bucket")]
+    public async Task<Bucket?> GetBucketAsync(string id, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -116,11 +118,12 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
     /// <param name="id"></param>
     /// <param name="options"></param>
     /// <returns>Bucket Id</returns>
-    [ImplementedCapability("storage.file_buckets.create_file_bucket")]
-    public Task<string> CreateBucket(string id, BucketUpsertOptions? options = null) => this.CreateBucket(id, options, CancellationToken.None);
+    [Obsolete("Favor CreateBucketAsync instead. This member will be removed in v9.")]
+    public Task<string> CreateBucket(string id, BucketUpsertOptions? options = null) => this.CreateBucketAsync(id, options);
 
     /// <inheritdoc />
-    public async Task<string> CreateBucket(string id, BucketUpsertOptions? options, CancellationToken cancellationToken)
+    [ImplementedCapability("storage.file_buckets.create_file_bucket")]
+    public async Task<string> CreateBucketAsync(string id, BucketUpsertOptions? options = null, CancellationToken cancellationToken = default)
     {
         options ??= new BucketUpsertOptions();
 
@@ -145,11 +148,12 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
     /// <param name="id"></param>
     /// <param name="options"></param>
     /// <returns></returns>
-    [ImplementedCapability("storage.file_buckets.update_bucket")]
-    public Task<Bucket?> UpdateBucket(string id, BucketUpsertOptions? options = null) => this.UpdateBucket(id, options, CancellationToken.None);
+    [Obsolete("Favor UpdateBucketAsync instead. This member will be removed in v9.")]
+    public Task<Bucket?> UpdateBucket(string id, BucketUpsertOptions? options = null) => this.UpdateBucketAsync(id, options);
 
     /// <inheritdoc />
-    public async Task<Bucket?> UpdateBucket(string id, BucketUpsertOptions? options, CancellationToken cancellationToken)
+    [ImplementedCapability("storage.file_buckets.update_bucket")]
+    public async Task<Bucket?> UpdateBucketAsync(string id, BucketUpsertOptions? options = null, CancellationToken cancellationToken = default)
     {
         options ??= new BucketUpsertOptions();
 
@@ -172,11 +176,12 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
     /// </summary>
     /// <param name="id"></param>
     /// <returns></returns>
-    [ImplementedCapability("storage.file_buckets.empty_bucket")]
-    public Task<GenericResponse?> EmptyBucket(string id) => this.EmptyBucket(id, CancellationToken.None);
+    [Obsolete("Favor EmptyBucketAsync instead. This member will be removed in v9.")]
+    public Task<GenericResponse?> EmptyBucket(string id) => this.EmptyBucketAsync(id);
 
     /// <inheritdoc />
-    public Task<GenericResponse?> EmptyBucket(string id, CancellationToken cancellationToken) =>
+    [ImplementedCapability("storage.file_buckets.empty_bucket")]
+    public Task<GenericResponse?> EmptyBucketAsync(string id, CancellationToken cancellationToken = default) =>
         Helpers.MakeRequestAsync<GenericResponse>(this.requestClient, this.Options, HttpMethod.Post, $"{this.Url}/bucket/{id}/empty", null, this.Headers, cancellationToken);
 
     /// <summary>
@@ -185,11 +190,12 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
     /// </summary>
     /// <param name="id"></param>
     /// <returns></returns>
-    [ImplementedCapability("storage.file_buckets.delete_file_bucket")]
-    public Task<GenericResponse?> DeleteBucket(string id) => this.DeleteBucket(id, CancellationToken.None);
+    [Obsolete("Favor DeleteBucketAsync instead. This member will be removed in v9.")]
+    public Task<GenericResponse?> DeleteBucket(string id) => this.DeleteBucketAsync(id);
 
     /// <inheritdoc />
-    public Task<GenericResponse?> DeleteBucket(string id, CancellationToken cancellationToken) =>
+    [ImplementedCapability("storage.file_buckets.delete_file_bucket")]
+    public Task<GenericResponse?> DeleteBucketAsync(string id, CancellationToken cancellationToken = default) =>
         Helpers.MakeRequestAsync<GenericResponse>(this.requestClient, this.Options, HttpMethod.Delete, $"{this.Url}/bucket/{id}", null, this.Headers, cancellationToken);
 
     /// <inheritdoc />

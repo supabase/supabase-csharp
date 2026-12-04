@@ -24,9 +24,9 @@ public class StorageBucketTests : StorageE2EFixture
     {
         var id = await this.NewBucket();
         await this.Storage.From(id).Upload(new byte[] { 0x0, 0x0, 0x0 }, "child/test.bin");
-        var buckets = await this.Storage.ListBuckets();
-        var parentFileList = await this.Storage.From(id).List();
-        var childFileList = await this.Storage.From(id).List("child");
+        var buckets = await this.Storage.ListBucketsAsync();
+        var parentFileList = await this.Storage.From(id).ListAsync();
+        var childFileList = await this.Storage.From(id).ListAsync("child");
         using (new AssertionScope())
         {
             buckets!.Select(bucket => bucket.Id).Should().Contain(id);
@@ -41,8 +41,8 @@ public class StorageBucketTests : StorageE2EFixture
         var id = await this.NewBucket();
         using (new AssertionScope())
         {
-            (await this.Storage.GetBucket(id)).Should().NotBeNull();
-            (await this.Storage.GetBucket("I don't exist")).Should().BeNull();
+            (await this.Storage.GetBucketAsync(id)).Should().NotBeNull();
+            (await this.Storage.GetBucketAsync("I don't exist")).Should().BeNull();
         }
     }
 
@@ -50,8 +50,8 @@ public class StorageBucketTests : StorageE2EFixture
     public async Task CreateBucket_ShouldReturnTheIdAndDefaultToPrivate()
     {
         var id = Guid.NewGuid().ToString();
-        var insertId = this.Track(await this.Storage.CreateBucket(id));
-        var bucket = await this.Storage.GetBucket(id);
+        var insertId = this.Track(await this.Storage.CreateBucketAsync(id));
+        var bucket = await this.Storage.GetBucketAsync(id);
         using (new AssertionScope())
         {
             insertId.Should().Be(id);
@@ -63,8 +63,8 @@ public class StorageBucketTests : StorageE2EFixture
     public async Task CreateBucket_ShouldMakePublicAndRejectDuplicate()
     {
         var id = await this.NewBucket(new BucketUpsertOptions { Public = true });
-        var bucket = await this.Storage.GetBucket(id);
-        var act = () => this.Storage.CreateBucket(id);
+        var bucket = await this.Storage.GetBucketAsync(id);
+        var act = () => this.Storage.CreateBucketAsync(id);
         using (new AssertionScope())
         {
             bucket!.Public.Should().BeTrue();
@@ -77,9 +77,9 @@ public class StorageBucketTests : StorageE2EFixture
     public async Task UpdateBucket_ShouldFlipVisibilityToPublic()
     {
         var id = await this.NewBucket();
-        (await this.Storage.GetBucket(id))!.Public.Should().BeFalse();
-        await this.Storage.UpdateBucket(id, new BucketUpsertOptions { Public = true });
-        (await this.Storage.GetBucket(id))!.Public.Should().BeTrue();
+        (await this.Storage.GetBucketAsync(id))!.Public.Should().BeFalse();
+        await this.Storage.UpdateBucketAsync(id, new BucketUpsertOptions { Public = true });
+        (await this.Storage.GetBucketAsync(id))!.Public.Should().BeTrue();
     }
 
     [TestMethod]
@@ -88,9 +88,9 @@ public class StorageBucketTests : StorageE2EFixture
         var id = await this.NewBucket();
         for (var i = 0; i < 5; i++)
             await this.Storage.From(id).Upload(new byte[] { 0x0, 0x0, 0x0 }, $"test-{i}.bin");
-        (await this.Storage.From(id).List()).Should().NotBeEmpty();
-        await this.Storage.EmptyBucket(id);
-        (await this.Storage.From(id).List()).Should().BeEmpty();
+        (await this.Storage.From(id).ListAsync()).Should().NotBeEmpty();
+        await this.Storage.EmptyBucketAsync(id);
+        (await this.Storage.From(id).ListAsync()).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -99,7 +99,7 @@ public class StorageBucketTests : StorageE2EFixture
         var id = await this.NewBucket();
         for (var i = 0; i < 5; i++)
             await this.Storage.From(id).Upload(new byte[] { 0x0, 0x0, 0x0 }, $"test-{i}.bin");
-        var act = () => this.Storage.DeleteBucket(id);
+        var act = () => this.Storage.DeleteBucketAsync(id);
         await act.Should().ThrowAsync<SupabaseStorageException>();
     }
 
@@ -109,8 +109,8 @@ public class StorageBucketTests : StorageE2EFixture
         var id = await this.NewBucket();
         for (var i = 0; i < 5; i++)
             await this.Storage.From(id).Upload(new byte[] { 0x0, 0x0, 0x0 }, $"test-{i}.bin");
-        await this.Storage.EmptyBucket(id);
-        await this.Storage.DeleteBucket(id);
-        (await this.Storage.GetBucket(id)).Should().BeNull();
+        await this.Storage.EmptyBucketAsync(id);
+        await this.Storage.DeleteBucketAsync(id);
+        (await this.Storage.GetBucketAsync(id)).Should().BeNull();
     }
 }

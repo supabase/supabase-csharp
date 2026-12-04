@@ -77,7 +77,7 @@ public class ObservabilityContractTests
     public async Task ControlPlaneRequest_ShouldEmitAnHttpSpanWithoutTransferDirection()
     {
         this.RespondJson($"/storage/v1/object/list/{Bucket}", "POST", 200, "[]");
-        await this.client.From(Bucket).List();
+        await this.client.From(Bucket).ListAsync();
         var span = this.SingleSpan($"POST /storage/v1/object/list/{Bucket}");
         using (new AssertionScope())
         {
@@ -91,7 +91,7 @@ public class ObservabilityContractTests
     public async Task ControlPlaneRequest_ShouldRecordTheStandardHttpClientInstrument()
     {
         this.RespondJson($"/storage/v1/object/list/{Bucket}", "POST", 200, "[]");
-        await this.client.From(Bucket).List();
+        await this.client.From(Bucket).ListAsync();
         this.measurements.Should().ContainSingle().Which.Name.Should().Be("http.client.request.duration",
             "every Supabase client records the OpenTelemetry HTTP client metric on its own meter, as Postgrest does");
     }
@@ -100,7 +100,7 @@ public class ObservabilityContractTests
     public async Task ControlPlaneRequest_ShouldCarryTheHttpClientAttributes()
     {
         this.RespondJson($"/storage/v1/object/list/{Bucket}", "POST", 200, "[]");
-        await this.client.From(Bucket).List();
+        await this.client.From(Bucket).ListAsync();
         this.measurements.Should().ContainSingle().Which.Tags.Should().BeEquivalentTo(new Dictionary<string, object?>
         {
             ["http.request.method"] = "POST",
@@ -167,7 +167,7 @@ public class ObservabilityContractTests
     {
         this.server.Given(Request.Create().WithPath($"/storage/v1/object/list/{Bucket}").UsingPost())
             .RespondWith(Response.Create().WithStatusCode(500).WithBody("{\"message\":\"boom\"}"));
-        var act = () => this.client.From(Bucket).List();
+        var act = () => this.client.From(Bucket).ListAsync();
         await act.Should().ThrowAsync<Supabase.Storage.Exceptions.SupabaseStorageException>();
         var span = this.SingleSpan($"POST /storage/v1/object/list/{Bucket}");
         using (new AssertionScope())
@@ -185,7 +185,7 @@ public class ObservabilityContractTests
             SecretToken,
             "file.bin");
         this.RespondJson($"/storage/v1/object/upload/sign/{Bucket}/file.bin", "POST", 200, "{\"Key\":\"x\"}");
-        await this.client.From(Bucket).UploadToSignedUrl(Encoding.UTF8.GetBytes("data"), signedUrl);
+        await this.client.From(Bucket).UploadToSignedUrlAsync(Encoding.UTF8.GetBytes("data"), signedUrl);
         var recorded = this.activities
             .SelectMany(a => a.TagObjects)
             .Select(tag => tag.Value?.ToString() ?? "")

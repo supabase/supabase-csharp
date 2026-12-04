@@ -64,7 +64,7 @@ public class StorageTracePropagationTests
     public async Task ListBuckets_ShouldSendTheTraceContext()
     {
         using var activity = Source.StartActivity("operation")!;
-        await this.ClientWith(TracePropagation.Enabled).ListBuckets();
+        await this.ClientWith(TracePropagation.Enabled).ListBucketsAsync();
         this.TraceParents().Should().Equal([activity.Id], "the request carries the active operation's trace context");
     }
 
@@ -98,7 +98,7 @@ public class StorageTracePropagationTests
     {
         using var activity = Source.StartActivity("operation")!;
         var files = this.ClientWith(TracePropagation.Disabled);
-        await files.ListBuckets();
+        await files.ListBucketsAsync();
         await files.From(Bucket).Upload(Payload, "a.bin");
         await files.From(Bucket).Download("a.bin", (EventHandler<float>?) null);
         await files.From(Bucket).UploadOrResume(Payload, "a.bin", new FileOptions());

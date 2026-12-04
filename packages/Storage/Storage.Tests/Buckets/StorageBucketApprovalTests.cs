@@ -21,7 +21,7 @@ public class StorageBucketApprovalTests : RequestApprovalFixture
     public async Task CreateBucketRequest_ShouldSerializeToExpectedPayload_GivenDefaults()
     {
         this.RespondWith("{}");
-        await this.Client.CreateBucket("photos");
+        await this.Client.CreateBucketAsync("photos");
         await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
     }
 
@@ -29,7 +29,7 @@ public class StorageBucketApprovalTests : RequestApprovalFixture
     public async Task CreateBucketRequest_ShouldSerializeAllOptions_GivenPublicSizeAndMimeTypes()
     {
         this.RespondWith("{}");
-        await this.Client.CreateBucket("photos", new BucketUpsertOptions
+        await this.Client.CreateBucketAsync("photos", new BucketUpsertOptions
         {
             Public = true,
             FileSizeLimit = "50mb",
@@ -42,7 +42,7 @@ public class StorageBucketApprovalTests : RequestApprovalFixture
     public async Task UpdateBucketRequest_ShouldSerializeToExpectedPayload_GivenOptions()
     {
         this.RespondWith("{}");
-        await this.Client.UpdateBucket("photos", new BucketUpsertOptions { Public = true, FileSizeLimit = "1mb" });
+        await this.Client.UpdateBucketAsync("photos", new BucketUpsertOptions { Public = true, FileSizeLimit = "1mb" });
         await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
     }
 
@@ -50,7 +50,7 @@ public class StorageBucketApprovalTests : RequestApprovalFixture
     public async Task CreateBucketRequest_ShouldSerializeTheVersioningStatus_GivenOptions()
     {
         this.RespondWith("{}");
-        await this.Client.CreateBucket("photos", new BucketUpsertOptions { VersioningStatus = BucketVersioningStatus.Enabled });
+        await this.Client.CreateBucketAsync("photos", new BucketUpsertOptions { VersioningStatus = BucketVersioningStatus.Enabled });
         await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
     }
 
@@ -58,7 +58,7 @@ public class StorageBucketApprovalTests : RequestApprovalFixture
     public async Task UpdateBucketRequest_ShouldSerializeTheVersioningStatus_GivenOptions()
     {
         this.RespondWith("{}");
-        await this.Client.UpdateBucket("photos", new BucketUpsertOptions { Public = true, VersioningStatus = BucketVersioningStatus.Suspended });
+        await this.Client.UpdateBucketAsync("photos", new BucketUpsertOptions { Public = true, VersioningStatus = BucketVersioningStatus.Suspended });
         await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
     }
 }
