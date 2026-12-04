@@ -1,0 +1,3 @@
+#nullable enable
+App.Widget
+static App.Widget.Greet() -> string!

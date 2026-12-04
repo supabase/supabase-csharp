@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Runtime.CompilerServices;
@@ -15,10 +14,12 @@ using Supabase.Core.ClientIdentification;
 using Supabase.Core.Diagnostics;
 using Supabase.Core.Extensions;
 using Supabase.Core.Http;
+using Supabase.Postgrest.Common;
 using Supabase.Postgrest.Exceptions;
 using Supabase.Postgrest.Models;
 using Supabase.Postgrest.Responses;
 using Supabase.Postgrest.RetryTransientFailures;
+using Supabase.Postgrest.WriteRowValues;
 
 [assembly: InternalsVisibleTo("Postgrest.Tests")]
 
@@ -114,7 +115,11 @@ internal static class Helpers
 
         string? body = null;
 
-        if (data != null && method != HttpMethod.Get)
+        if (data is RowValues rows)
+        {
+            body = rows.Json;
+        }
+        else if (data != null && method != HttpMethod.Get)
         {
             var stringContent = JsonSerializer.Serialize(data, serializerSettings);
 
@@ -124,7 +129,7 @@ internal static class Helpers
             }
         }
 
-        var authorizedHeaders = await AuthorizeAsync(clientOptions, headers, cancellationToken).ConfigureAwait(false);
+        var authorization = await RequestAuthorization.RetrieveAsync(clientOptions, headers, cancellationToken).ConfigureAwait(false);
 
         HttpRequestMessage CreateRequest()
         {
@@ -135,7 +140,7 @@ internal static class Helpers
                 requestMessage.Content = new StringContent(body, Encoding.UTF8, "application/json");
             }
 
-            foreach (var kvp in authorizedHeaders)
+            foreach (var kvp in authorization.Headers)
             {
                 requestMessage.Headers.TryAddWithoutValidation(kvp.Key, kvp.Value);
             }
@@ -154,11 +159,11 @@ internal static class Helpers
 
         try
         {
-            using var response = await RetryExecutor.SendAsync(Client.Or(httpClient), CreateRequest, RequestRetry.For(clientOptions, requestedRetry), clientOptions.TracePropagation, clientOptions.Logger, clientOptions.TimeProvider, HttpCompletionOption.ResponseContentRead, linkedCts.Token).ConfigureAwait(false);
+            using var response = await RetryExecutor.SendAsync(Client.Or(httpClient), CreateRequest, RequestRetry.For(clientOptions, requestedRetry), authorization.Renewal, clientOptions.TracePropagation, clientOptions.Logger, clientOptions.TimeProvider, HttpCompletionOption.ResponseContentRead, linkedCts.Token).ConfigureAwait(false);
             statusCode = (int) response.StatusCode;
             activity.SetHttpResponseTags(statusCode.Value);
 
-            var content = await response.Content.ReadAsStringAsync();
+            var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 
             if (response.IsSuccessStatusCode)
                 return new BaseResponse(clientOptions, response, content);
@@ -193,24 +198,6 @@ internal static class Helpers
         }
     }
 
-    private static async Task<Dictionary<string, string>> AuthorizeAsync(ClientOptions clientOptions, Dictionary<string, string> headers, CancellationToken cancellationToken)
-    {
-        var accessToken = clientOptions.RetrieveAccessToken is null
-            ? null
-            : await clientOptions.RetrieveAccessToken(cancellationToken).ConfigureAwait(false);
-
-        return accessToken is null ? headers : WithBearer(headers, accessToken);
-    }
-
-    private static Dictionary<string, string> WithBearer(Dictionary<string, string> headers, string accessToken)
-    {
-        var authorized = headers
-            .Where(header => !string.Equals(header.Key, "Authorization", StringComparison.OrdinalIgnoreCase))
-            .ToDictionary(header => header.Key, header => header.Value);
-        authorized["Authorization"] = $"Bearer {accessToken}";
-        return authorized;
-    }
-
     /// <summary>
     /// Deserializes a 2xx body and throws a PostgrestException when it can't be read, e.g. a proxy's HTML page.
     /// </summary>
@@ -239,7 +226,7 @@ internal static class Helpers
 
         if (!string.IsNullOrEmpty(options.Schema))
         {
-            headers.Add(method == HttpMethod.Get ? "Accept-Profile" : "Content-Profile", options.Schema);
+            headers.Add(ProfileHeaderFor(method), options.Schema);
         }
 
         if (rangeFrom != int.MinValue)
@@ -252,4 +239,7 @@ internal static class Helpers
 
         return headers;
     }
+
+    private static string ProfileHeaderFor(HttpMethod method) =>
+        method == HttpMethod.Get || method == HttpMethod.Head ? "Accept-Profile" : "Content-Profile";
 }

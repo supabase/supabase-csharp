@@ -10,7 +10,6 @@ using System.Web;
 using Supabase.Core.Attributes;
 using Supabase.Core.Extensions;
 using Supabase.Postgrest.Attributes;
-using Supabase.Postgrest.BulkWrite;
 using Supabase.Postgrest.Common;
 using Supabase.Postgrest.Explain;
 using Supabase.Postgrest.Extensions;
@@ -19,8 +18,10 @@ using Supabase.Postgrest.Interfaces;
 using Supabase.Postgrest.LimitAffectedRows;
 using Supabase.Postgrest.Linq;
 using Supabase.Postgrest.Models;
+using Supabase.Postgrest.ReadProjection;
 using Supabase.Postgrest.Responses;
 using Supabase.Postgrest.RetryTransientFailures;
+using Supabase.Postgrest.WriteRowValues;
 using static Supabase.Postgrest.Constants;
 
 namespace Supabase.Postgrest;
@@ -38,6 +39,9 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
 
     /// <inheritdoc />
     public string TableName { get; }
+
+    /// <inheritdoc />
+    public string Schema => this.options.Schema;
 
     /// <inheritdoc />
     public Func<Dictionary<string, string>>? GetHeaders { get; set; }
@@ -76,7 +80,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     public Table(string baseUrl, JsonSerializerOptions serializerSettings, ClientOptions? options = null)
     {
         this.BaseUrl = baseUrl;
-        this.options = options ?? new ClientOptions();
+        this.options = (options ?? new ClientOptions()).ForTableIn(FindTableSchema());
         this.serializerSettings = serializerSettings;
         this.httpClient = Helpers.ResolveHttpClient(this.options);
 
@@ -480,6 +484,68 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         return request;
     }
 
+    /// <inheritdoc />
+    public Task<ModeledResponse<TModel>> InsertAsync(IPostgrestInsert<TModel> values, QueryOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        this.PostRows(this.OneRow(values?.Values, nameof(values)), Inserting(options), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<ModeledResponse<TModel>> InsertManyAsync(IReadOnlyCollection<IPostgrestInsert<TModel>> values,
+        QueryOptions? options = null, CancellationToken cancellationToken = default) =>
+        this.PostRows(this.SeveralRows(values), Inserting(options), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<ModeledResponse<TModel>> UpsertAsync(IPostgrestInsert<TModel> values, QueryOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        this.PostRows(this.OneRow(values?.Values, nameof(values)), Upserting(options), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<ModeledResponse<TModel>> UpsertManyAsync(IReadOnlyCollection<IPostgrestInsert<TModel>> values,
+        QueryOptions? options = null, CancellationToken cancellationToken = default) =>
+        this.PostRows(this.SeveralRows(values), Upserting(options), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<ModeledResponse<TModel>> UpdateAsync(IPostgrestUpdate<TModel> changes, QueryOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        var body = this.OneRow(changes?.Values, nameof(changes));
+        this.method = new HttpMethod("PATCH");
+        var request = this.Send<TModel>(this.method, body, (options ?? new QueryOptions()).ToHeaders(), cancellationToken, isUpdate: true);
+        this.Clear();
+        return request;
+    }
+
+    private RowValues OneRow(IReadOnlyDictionary<string, object?>? values, string parameter) =>
+        RowValues.OfOneRow(values ?? throw new ArgumentNullException(parameter), this.serializerSettings);
+
+    private RowValues SeveralRows(IReadOnlyCollection<IPostgrestInsert<TModel>>? values) =>
+        RowValues.OfRows((values ?? throw new ArgumentNullException(nameof(values)))
+            .Select(row => row?.Values ?? throw new ArgumentNullException(nameof(values)))
+            .ToList(), this.serializerSettings);
+
+    private Task<ModeledResponse<TModel>> PostRows(RowValues rows, QueryOptions options, CancellationToken cancellationToken)
+    {
+        if (rows.HoldsSeveralRows)
+            options.MissingFields = QueryOptions.MissingFieldType.ColumnDefault;
+
+        this.columns.AddRange(rows.Columns);
+        return this.PerformInsert(rows, options, cancellationToken);
+    }
+
+    private static QueryOptions Inserting(QueryOptions? options)
+    {
+        var inserting = options?.Clone() ?? new QueryOptions();
+        inserting.Upsert = false;
+        return inserting;
+    }
+
+    private static QueryOptions Upserting(QueryOptions? options)
+    {
+        var upserting = options?.Clone() ?? new QueryOptions();
+        upserting.Upsert = true;
+        return upserting;
+    }
+
 
     /// <inheritdoc />
     [ImplementedCapability("database.mutate.delete")]
@@ -517,7 +583,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         var request = this.Send(this.method, null, headers, cancellationToken);
         this.Clear();
 
-        return ContentRange.TotalOf(await request);
+        return ContentRange.TotalOf(await request.ConfigureAwait(false));
     }
 
 
@@ -532,7 +598,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         var request = this.Send<TModel>(this.method, null, null, cancellationToken);
         this.Clear();
 
-        return SingleRow.AtMostOneOf(await request);
+        return SingleRow.AtMostOneOf(await request.ConfigureAwait(false));
     }
 
     /// <inheritdoc />
@@ -601,6 +667,18 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         return request;
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<TResult>> GetAsync<TResult>(Expression<Func<TModel, TResult>> selection,
+        CancellationToken cancellationToken = default)
+    {
+        var projection = Projection<TModel, TResult>.Of(selection);
+        this.method = HttpMethod.Get;
+        this.pending.ProjectedSelect = projection.Select;
+        var request = this.Send<TModel>(this.method, null, null, cancellationToken);
+        this.Clear();
+        return (await request.ConfigureAwait(false)).Models.Select(projection.ApplyTo).ToList();
+    }
+
     /// <summary>
     /// Generates the encoded URL with defined query parameters that will be sent to the Postgrest API.
     /// </summary>
@@ -613,15 +691,12 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         foreach (var param in this.options.QueryParams)
             query.Add(param.Key, param.Value);
 
-        if (this.options.Headers.TryGetValue("apikey", out var header))
-            query.Add("apikey", header);
-
         if (this.columns.Count > 0)
             query["columns"] = string.Join(",", this.columns);
 
         this.pending.WriteConstraintsTo(query);
 
-        if (this.references.Count > 0)
+        if (this.references.Count > 0 && this.pending.ProjectedSelect is null)
         {
             query["select"] ??= "*";
 
@@ -661,6 +736,8 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         bool isUpsert = false)
     {
         if (data == null) return new Dictionary<string, string>();
+
+        if (data is RowValues) return data;
 
         var operation = isUpsert ? PostgrestOperation.Upsert :
             isInsert ? PostgrestOperation.Insert :
@@ -788,6 +865,9 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         if (this.columns.Count == 0)
             this.columns.AddRange(BulkColumns.UnionOf(preparedData));
     }
+
+    private static string? FindTableSchema() =>
+        (Attribute.GetCustomAttribute(typeof(TModel), typeof(TableAttribute)) as TableAttribute)?.Schema;
 
     private static string FindTableName(object? obj = null)
     {

@@ -9,17 +9,21 @@ using System.Threading.Tasks;
 using Supabase.Core;
 using Supabase.Core.Extensions;
 using Supabase.Core.Http;
+using Supabase.Gotrue.ApproveAuthorization;
 using Supabase.Gotrue.Claims;
 using Supabase.Gotrue.Common;
 using Supabase.Gotrue.CreateCustomProvider;
 using Supabase.Gotrue.CreateOAuthClient;
 using Supabase.Gotrue.CreateSsoProvider;
 using Supabase.Gotrue.CustomProviders;
+using Supabase.Gotrue.DenyAuthorization;
 using Supabase.Gotrue.Exceptions;
 using Supabase.Gotrue.GenerateRecoveryCodes;
+using Supabase.Gotrue.GetAuthorizationDetails;
 using Supabase.Gotrue.GetRecoveryCodesStatus;
 using Supabase.Gotrue.Interfaces;
 using Supabase.Gotrue.ListCustomProviders;
+using Supabase.Gotrue.ListGrants;
 using Supabase.Gotrue.ListOAuthClients;
 using Supabase.Gotrue.ListSsoProviders;
 using Supabase.Gotrue.Mfa;
@@ -252,7 +256,7 @@ public class Api : IGotrueApi<User, Session>
         if (!string.IsNullOrEmpty(options.CaptchaToken))
             body.Add("gotrue_meta_security", new Dictionary<string, string> { { "captcha_token", options.CaptchaToken! } });
 
-        await this.MakeRequestAsync(HttpMethod.Post, url, body, this.Headers);
+        await this.MakeRequestAsync(HttpMethod.Post, url, body, this.Headers).ConfigureAwait(false);
 
         return new PasswordlessSignInState { PKCEVerifier = verifier };
     }
@@ -289,7 +293,7 @@ public class Api : IGotrueApi<User, Session>
         if (!string.IsNullOrEmpty(options.CaptchaToken))
             body.Add("gotrue_meta_security", new Dictionary<string, string> { { "captcha_token", options.CaptchaToken! } });
 
-        await this.MakeRequestAsync(HttpMethod.Post, url, body, this.Headers);
+        await this.MakeRequestAsync(HttpMethod.Post, url, body, this.Headers).ConfigureAwait(false);
 
         return new PasswordlessSignInState();
     }
@@ -311,7 +315,7 @@ public class Api : IGotrueApi<User, Session>
         if (options != null && !string.IsNullOrEmpty(options.CaptchaToken))
             body.Add("gotrue_meta_security", new Dictionary<string, string> { { "captcha_token", options.CaptchaToken! } });
 
-        return await this.MakeRequestAsync<Session>(HttpMethod.Post, url, body, this.Headers);
+        return await this.MakeRequestAsync<Session>(HttpMethod.Post, url, body, this.Headers).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -614,7 +618,7 @@ public class Api : IGotrueApi<User, Session>
         if (!string.IsNullOrEmpty(options.CaptchaToken))
             body.Add("gotrue_meta_security", new Dictionary<string, string> { { "captcha_token", options.CaptchaToken! } });
 
-        await this.MakeRequestAsync(HttpMethod.Post, url, body, this.Headers);
+        await this.MakeRequestAsync(HttpMethod.Post, url, body, this.Headers).ConfigureAwait(false);
 
         return new ResetPasswordForEmailState { PKCEVerifier = verifier };
     }
@@ -911,7 +915,7 @@ public class Api : IGotrueApi<User, Session>
 
         // Need to skip the HTTP redirect to avoid "No API key found in request" error and match auth-js behavior
         var uri = Helpers.AddQueryParams(state.Uri.ToString(), new Dictionary<string, string> { { "skip_http_redirect", "true" } });
-        var response = await this.MakeRequestAsync(HttpMethod.Get, uri.ToString(), null, this.CreateAuthedRequestHeaders(token));
+        var response = await this.MakeRequestAsync(HttpMethod.Get, uri.ToString(), null, this.CreateAuthedRequestHeaders(token)).ConfigureAwait(false);
 
         var content = response.Content;
 
@@ -965,7 +969,7 @@ public class Api : IGotrueApi<User, Session>
     /// <inheritdoc />
     public async Task<bool> UnlinkIdentity(string token, UserIdentity userIdentity)
     {
-        var result = await this.MakeRequestAsync(HttpMethod.Delete, $"{this.Url}/user/identities/{PathSegment.Escape(userIdentity.IdentityId)}", null, this.CreateAuthedRequestHeaders(token));
+        var result = await this.MakeRequestAsync(HttpMethod.Delete, $"{this.Url}/user/identities/{PathSegment.Escape(userIdentity.IdentityId)}", null, this.CreateAuthedRequestHeaders(token)).ConfigureAwait(false);
         return result.ResponseMessage is { IsSuccessStatusCode: true };
     }
 
@@ -1210,6 +1214,40 @@ public class Api : IGotrueApi<User, Session>
 
         return new ResendState { PKCEVerifier = verifier };
     }
+
+    /// <inheritdoc />
+    public async Task<OAuthAuthorizationResponse> GetAuthorizationDetailsAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default)
+    {
+        var response = await this.MakeRequestAsync<OAuthAuthorizationResponse>(HttpMethod.Get, $"{this.Url}/oauth/authorizations/{PathSegment.Escape(authorizationId)}", null, this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
+        return OAuthAuthorizationResponse.Require(response);
+    }
+
+    /// <inheritdoc />
+    public async Task<OAuthRedirect> ApproveAuthorizationAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default)
+    {
+        var response = await this.MakeRequestAsync<OAuthRedirect>(HttpMethod.Post, this.AuthorizationConsentUrl(authorizationId), new ApproveAuthorizationBody(), this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
+        return OAuthRedirect.Require(response);
+    }
+
+    /// <inheritdoc />
+    public async Task<OAuthRedirect> DenyAuthorizationAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default)
+    {
+        var response = await this.MakeRequestAsync<OAuthRedirect>(HttpMethod.Post, this.AuthorizationConsentUrl(authorizationId), new DenyAuthorizationBody(), this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
+        return OAuthRedirect.Require(response);
+    }
+
+    private string AuthorizationConsentUrl(string authorizationId) => $"{this.Url}/oauth/authorizations/{PathSegment.Escape(authorizationId)}/consent";
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<OAuthGrant>> ListGrantsAsync(string jwt, CancellationToken cancellationToken = default)
+    {
+        var grants = await this.MakeRequestAsync<IReadOnlyList<OAuthGrant>>(HttpMethod.Get, $"{this.Url}/user/oauth/grants", null, this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
+        return grants ?? throw new GotrueException("The auth server returned no OAuth grants.");
+    }
+
+    /// <inheritdoc />
+    public Task RevokeGrantAsync(string jwt, Guid clientId, CancellationToken cancellationToken = default) =>
+        this.MakeRequestAsync(HttpMethod.Delete, $"{this.Url}/user/oauth/grants?client_id={clientId}", null, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
 
     /// <inheritdoc />
     public async Task<OAuthClientCredentials> CreateOAuthClientAsync(string jwt, NewOAuthClient client, OAuthClientOptions? options = null, CancellationToken cancellationToken = default)

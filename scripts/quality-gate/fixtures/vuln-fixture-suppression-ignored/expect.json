@@ -1,0 +1,13 @@
+{
+  "description": "A NuGetAuditSuppress inside the gate's fixtures tree doesn't accept an advisory for the repository.",
+  "mode": "--unit",
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "4",
+      "status": "FAIL",
+      "detailContains": "this change touches dependencies"
+    }
+  ]
+}

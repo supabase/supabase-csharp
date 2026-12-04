@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "package": "format-outside-scope-ignored",
+  "project": "App/App.csproj",
+  "testProject": "App.Tests/App.Tests.csproj",
+  "warnings": {
+    "total": 0,
+    "byCode": {}
+  },
+  "updated": "2026-12-02T00:00:00Z"
+}

@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Core\Core.csproj" />
+    <ProjectReference Include="..\..\Supabase.TestSupport\Supabase.TestSupport\Supabase.TestSupport.csproj" />
   </ItemGroup>
 
 </Project>

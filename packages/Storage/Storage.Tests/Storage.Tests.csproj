@@ -26,7 +26,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Storage\Storage.csproj"/>
+        <ProjectReference Include="..\Storage\Storage.csproj" />
+        <ProjectReference Include="..\..\Supabase.TestSupport\Supabase.TestSupport\Supabase.TestSupport.csproj" />
     </ItemGroup>
 
     <ItemGroup>
@@ -36,9 +37,5 @@
         <None Update="Assets\supabase-csharp.png">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
-    </ItemGroup>
-
-    <ItemGroup>
-      <EditorConfigFiles Remove=".editorconfig" />
     </ItemGroup>
 </Project>

@@ -134,7 +134,7 @@ public class TokenRefresh
         {
             if (this.client.Online)
             {
-                await this.client.RefreshToken();
+                await this.client.RefreshToken().ConfigureAwait(false);
                 refreshCompleted = true;
             }
         }

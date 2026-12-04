@@ -1,0 +1,19 @@
+{
+  "description": "A changed .cs file that no project owns fails the format stage even when the package's own changed files are clean.",
+  "mode": "--fast",
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "1b",
+      "package": "format-unowned-file-beside-package",
+      "status": "PASS"
+    },
+    {
+      "id": "1b",
+      "package": "",
+      "status": "FAIL",
+      "detailContains": "belong to no project"
+    }
+  ]
+}

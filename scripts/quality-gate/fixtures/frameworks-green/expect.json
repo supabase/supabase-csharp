@@ -19,7 +19,7 @@
     {
       "id": "2b",
       "status": "PASS",
-      "detailContains": "100.00%, at baseline"
+      "detailContains": "100.00% of lines covered by unit tests"
     }
   ]
 }

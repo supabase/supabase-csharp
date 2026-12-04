@@ -5,6 +5,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Realtime.Tests.Support;
 using Supabase.Realtime;
 using Supabase.Realtime.Exceptions;
+using Supabase.TestSupport;
 using Websocket.Client.Exceptions;
 
 namespace Realtime.Tests.Connection;

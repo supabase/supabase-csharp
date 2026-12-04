@@ -1,0 +1,29 @@
+{
+  "description": "A change to a shared project that is neither a package nor a test project is format-checked under its own project, and no other stage fails on it.",
+  "mode": "--unit",
+  "exit": 0,
+  "verdict": "PARTIAL",
+  "stages": [
+    {
+      "id": "1a",
+      "status": "PASS"
+    },
+    {
+      "id": "1b",
+      "status": "PASS",
+      "detailContains": "1 changed file(s) clean"
+    },
+    {
+      "id": "2",
+      "status": "PASS"
+    },
+    {
+      "id": "2c",
+      "status": "PASS"
+    },
+    {
+      "id": "5a",
+      "status": "PASS"
+    }
+  ]
+}

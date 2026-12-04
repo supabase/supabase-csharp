@@ -15,7 +15,7 @@ public class DestinationOptions
     public string? DestinationBucket { get; set; }
 
     /// <summary>
-    /// Gets or sets the version ID of the source file in the context of Supabase Storage.
+    /// The version of the source file to copy or move. Leave null to use the current version.
     /// </summary>
     [ImplementedCapability("storage.file_buckets.copy_specific_version")]
     [ImplementedCapability("storage.file_buckets.move_specific_version")]

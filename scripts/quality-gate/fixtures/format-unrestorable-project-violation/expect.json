@@ -1,0 +1,13 @@
+{
+  "description": "A changed file in a project that only restores against the gate's own feed is still checked, for whitespace, and a violation fails the format stage.",
+  "mode": "--fast",
+  "exit": 1,
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "id": "1b",
+      "status": "FAIL",
+      "detailContains": "with violations (whitespace only: Tool/Tool.csproj doesn't restore in place)"
+    }
+  ]
+}

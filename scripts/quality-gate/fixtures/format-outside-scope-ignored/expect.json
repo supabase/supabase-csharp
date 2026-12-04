@@ -1,0 +1,20 @@
+{
+  "description": "Gating packages/ leaves a changed file outside it unchecked, as before, even when a project owns it.",
+  "mode": "--fast",
+  "target": "packages",
+  "exit": 0,
+  "verdict": "PARTIAL",
+  "stages": [
+    {
+      "id": "1b",
+      "package": "",
+      "status": "PASS",
+      "detailContains": "no changed .cs files in the gated scope"
+    },
+    {
+      "id": "1b",
+      "package": "Tool",
+      "status": "MISSING"
+    }
+  ]
+}

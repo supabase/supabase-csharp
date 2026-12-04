@@ -77,10 +77,30 @@ public interface IStorageFileApi<TFileObject>
     /// <summary>Lists the objects under a prefix, one page at a time.</summary>
     Task<SearchV2Result?> ListV2Async(SearchV2Options? options = null, CancellationToken cancellationToken = default);
     Task<FileObjectV2?> Info(string path);
+    /// <summary>
+    /// Retrieves the details of a specific version of a file, current or not.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// var current = await storage.From("avatars").Info("folder/avatar.png");
+    /// var info = await storage.From("avatars").GetVersionInfoAsync("folder/avatar.png", current!.Version);
+    /// </code>
+    /// </example>
+    Task<FileObjectV2?> GetVersionInfoAsync(string path, string versionId, CancellationToken cancellationToken = default);
     Task<bool> Move(string fromPath, string toPath, DestinationOptions? options = null);
     Task<bool> Copy(string fromPath, string toPath, DestinationOptions? options = null);
     Task<TFileObject?> Remove(string path);
     Task<List<TFileObject>?> Remove(List<string> paths);
+    /// <summary>
+    /// Deletes a specific version of a file; deleting the current one makes the previous version current.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// var info = await storage.From("avatars").Info("folder/avatar.png");
+    /// await storage.From("avatars").RemoveVersionAsync("folder/avatar.png", info!.Version);
+    /// </code>
+    /// </example>
+    Task<TFileObject?> RemoveVersionAsync(string path, string versionId, CancellationToken cancellationToken = default);
     Task<string> Update(
         byte[] data,
         string supabasePath,
@@ -155,5 +175,19 @@ public interface IStorageFileApi<TFileObject>
     /// </code>
     /// </example>
     Task<GenericResponse?> PurgeCache(string path, PurgeCacheOptions? options = null, CancellationToken cancellationToken = default);
-}
 
+    /// <summary>Checks whether a file exists by reading its metadata.</summary>
+    /// <remarks>
+    /// Returns <c>false</c> only for the <c>NoSuchKey</c> error code or an HTTP 404 without an error code.
+    /// Other failures, including <c>InvalidJWT</c>, <c>NoSuchBucket</c> and network errors, throw.
+    /// </remarks>
+    /// <param name="path">The file path within the bucket, including the file name (for example, <c>folder/image.png</c>).</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns><c>true</c> if the file exists, <c>false</c> if the key does not exist.</returns>
+    /// <example>
+    /// <code><![CDATA[
+    /// var exists = await storage.From("avatars").ExistsAsync("folder/avatar.png");
+    /// ]]></code>
+    /// </example>
+    Task<bool> ExistsAsync(string path, CancellationToken cancellationToken = default);
+}

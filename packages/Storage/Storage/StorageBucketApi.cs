@@ -92,7 +92,7 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
     {
         try
         {
-            var result = await Helpers.MakeRequestAsync<Bucket>(this.requestClient, this.Options, HttpMethod.Get, $"{this.Url}/bucket/{id}", null, this.Headers);
+            var result = await Helpers.MakeRequestAsync<Bucket>(this.requestClient, this.Options, HttpMethod.Get, $"{this.Url}/bucket/{id}", null, this.Headers).ConfigureAwait(false);
             return result;
         }
         catch (SupabaseStorageException ex)
@@ -125,7 +125,7 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
             VersioningStatus = options.VersioningStatus
         };
 
-        var result = await Helpers.MakeRequestAsync<Bucket>(this.requestClient, this.Options, HttpMethod.Post, $"{this.Url}/bucket", data, this.Headers);
+        var result = await Helpers.MakeRequestAsync<Bucket>(this.requestClient, this.Options, HttpMethod.Post, $"{this.Url}/bucket", data, this.Headers).ConfigureAwait(false);
 
         return result?.Name!;
     }
@@ -150,7 +150,7 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
             VersioningStatus = options.VersioningStatus
         };
 
-        var result = await Helpers.MakeRequestAsync<Bucket>(this.requestClient, this.Options, HttpMethod.Put, $"{this.Url}/bucket/{id}", data, this.Headers);
+        var result = await Helpers.MakeRequestAsync<Bucket>(this.requestClient, this.Options, HttpMethod.Put, $"{this.Url}/bucket/{id}", data, this.Headers).ConfigureAwait(false);
 
         return result;
     }

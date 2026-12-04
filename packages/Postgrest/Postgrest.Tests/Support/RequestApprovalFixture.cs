@@ -34,7 +34,7 @@ public abstract class RequestApprovalFixture : VerifyBase
         this.server = WireMockServer.Start();
         this.server.Given(Request.Create().UsingAnyMethod())
             .RespondWith(Response.Create().WithStatusCode(200)
-                .WithHeader("Content-Type", "application/json").WithBody("[]"));
+                .WithHeader("Content-Type", "application/json").WithHeader("Content-Range", "*/0").WithBody("[]"));
         this.Client = new Client(this.server.Url!, new ClientOptions());
     }
 
@@ -57,6 +57,9 @@ public abstract class RequestApprovalFixture : VerifyBase
     /// <summary>The query string of the last request the SDK emitted, decoded.</summary>
     protected NameValueCollection EmittedRequestQueryOfLast =>
         HttpUtility.ParseQueryString(new Uri(this.server.LogEntries.Last().RequestMessage!.Url!).Query);
+
+    /// <summary>The number of requests the SDK emitted.</summary>
+    protected int EmittedRequestCount => this.server.LogEntries.Count();
 
     /// <summary>The value of a header on the single request the SDK emitted.</summary>
     protected string EmittedRequestHeader(string name) =>

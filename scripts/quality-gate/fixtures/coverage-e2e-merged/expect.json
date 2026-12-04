@@ -1,9 +1,12 @@
 {
-  "description": "A method covered only by an E2E test passes package coverage but fails diff coverage.",
+  "description": "A method covered only by an E2E test is reported in coverage but fails diff coverage.",
   "mode": "",
   "needsSupabase": true,
   "exit": 1,
   "verdict": "FAIL",
+  "coverageFile": {
+    "coverage-e2e-merged": 50
+  },
   "stages": [
     {
       "id": "1a",
@@ -21,7 +24,7 @@
     {
       "id": "2b",
       "status": "PASS",
-      "detailContains": "50.00%, at baseline · full incl. E2E: 100.00% (2/2)"
+      "detailContains": "50.00% of lines covered by unit tests (1/2) · with E2E: 100.00% (2/2)"
     },
     {
       "id": "2c",

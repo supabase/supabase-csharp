@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Interfaces;
 using Supabase.Postgrest.CallFunction;
@@ -98,6 +99,68 @@ public interface IPostgrestClient : IGettableHeaders
     /// </remarks>
     IPostgrestFunctionCall<TModel> CallFunction<TModel>(string functionName, object? parameters = null)
         where TModel : BaseModel, new();
+
+    /// <summary>
+    /// Returns a client whose table queries and function calls target <paramref name="schema"/> instead of
+    /// <see cref="ClientOptions.Schema"/>, including tables whose <see cref="Attributes.TableAttribute.Schema"/> names a
+    /// schema of their own. It keeps this client's URL, options and headers; this client is unchanged.
+    /// </summary>
+    /// <param name="schema">
+    /// The schema to target. It must be one of the schemas the API exposes; the request is otherwise rejected with
+    /// <see cref="Exceptions.FailureHint.Reason.InvalidSchema"/>.
+    /// </param>
+    /// <returns>A new client for <paramref name="schema"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="schema"/> is null.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var personal = client.WithSchema("personal");
+    /// var users = await personal.Table<User>().Get();
+    /// var status = await personal.Rpc<string>("get_status", new { name_param = "leroyjenkins" });
+    /// ]]></code>
+    /// </example>
+    IPostgrestClient WithSchema(string schema);
+
+    /// <summary>
+    /// Returns a client whose requests carry <paramref name="accessToken"/> as <c>Authorization: Bearer</c>, so they run
+    /// under that user's Row Level Security policies. The <c>apikey</c> and every other header keep travelling. It keeps
+    /// this client's URL, schema and options; this client is unchanged.
+    /// </summary>
+    /// <param name="accessToken">An access token the project accepts, sent as given. It is never renewed.</param>
+    /// <returns>A new client acting as the token's user.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="accessToken"/> is null.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var asUser = client.WithAccessToken(session.AccessToken);
+    /// var notes = await asUser.Table<Note>().Get();
+    /// ]]></code>
+    /// </example>
+    IPostgrestClient WithAccessToken(string accessToken);
+
+    /// <summary>
+    /// Returns a client that awaits <paramref name="retrieveAccessToken"/> before every request and sends its token as
+    /// <c>Authorization: Bearer</c>, so requests run under that user's Row Level Security policies. The <c>apikey</c> and
+    /// every other header keep travelling. It keeps this client's URL, schema and options; this client is unchanged.
+    /// </summary>
+    /// <param name="retrieveAccessToken">
+    /// Supplies the token, given the request's cancellation token. When it returns null, the request carries the
+    /// Authorization this client would send without it, such as the signed-in session's token or the API key. When it
+    /// throws, the request fails with that exception and is not sent.
+    /// </param>
+    /// <remarks>
+    /// When PostgREST rejects the token with <c>401</c>, the callback is awaited again and the request, a write included, is
+    /// sent again at once with the new token. Each renewal spends one of the request's retries (see
+    /// <see cref="ClientOptions.AutoRetry"/>), at most three, so none happens when retries are disabled. When the callback
+    /// supplies no token on renewal, or the retries are spent, the request fails with the last <c>401</c>.
+    /// </remarks>
+    /// <returns>A new client acting as the user whose token the callback supplies.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="retrieveAccessToken"/> is null.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var asCaller = client.WithAccessToken(cancellationToken => tokens.CurrentAsync(cancellationToken));
+    /// var notes = await asCaller.Table<Note>().Get();
+    /// ]]></code>
+    /// </example>
+    IPostgrestClient WithAccessToken(Func<CancellationToken, Task<string?>> retrieveAccessToken);
 
     /// <summary>
     /// Returns a Table Query Builder instance for a defined model - representative of `USE $TABLE`

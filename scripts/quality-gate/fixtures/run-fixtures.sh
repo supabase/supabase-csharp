@@ -54,15 +54,17 @@ run_fixture() {
   [[ -d "$fx/overlay" ]] && cp -R "$fx/overlay/." "$work/"
 
   mode="$(jq -r '.mode // ""' "$exp")"
+  target="$work$(jq -r '.target // "" | if . == "" then "" else "/" + . end' "$exp")"
   run_log="$work/.run.log"
 
-  bl="$work/.gate-baseline.json"
+  point_at_stand_in "$fx" "$target"
+  bl="$target/.gate-baseline.json"
   bl_before="$(cat "$bl" 2>/dev/null || echo __ABSENT__)"
 
-  NO_COLOR=1 bash "$GATE" "$work" $mode >"$run_log" 2>&1
+  NO_COLOR=1 bash "$GATE" "$target" $mode >"$run_log" 2>&1
   rc=$?
 
-  report="$work/.gate/report.json"
+  report="$target/.gate/report.json"
   miss=""
 
   if [[ ! -f "$report" ]]; then
@@ -77,13 +79,14 @@ run_fixture() {
     for ((i=0; i<n; i++)); do
       id="$(jq -r ".stages[$i].id" "$exp")"
       stage_name="$(jq -r ".stages[$i].name // empty" "$exp")"
+      stage_package="$(jq -c ".stages[$i].package // null" "$exp")"
       want="$(jq -r ".stages[$i].status" "$exp")"
-      got="$(jq -r --arg id "$id" --arg name "$stage_name" '(.stages[] | select(.id==$id and ($name == "" or .name==$name)) | .status) // "MISSING"' "$report")"
+      got="$(jq -r --arg id "$id" --arg name "$stage_name" --argjson package "$stage_package" '(.stages[] | select(.id==$id and ($name == "" or .name==$name) and ($package == null or .package==$package)) | .status) // "MISSING"' "$report")"
       assert "stage $id${stage_name:+ ($stage_name)}" "$want" "$got"
 
       needle="$(jq -r ".stages[$i].detailContains // empty" "$exp")"
       if [[ -n "$needle" ]]; then
-        detail="$(jq -r --arg id "$id" --arg name "$stage_name" '(.stages[] | select(.id==$id and ($name == "" or .name==$name)) | .detail) // ""' "$report")"
+        detail="$(jq -r --arg id "$id" --arg name "$stage_name" --argjson package "$stage_package" '(.stages[] | select(.id==$id and ($name == "" or .name==$name) and ($package == null or .package==$package)) | .detail) // ""' "$report")"
         case "$detail" in
           *"$needle"*) ;;
           *) miss+="      ${RED}✗${OFF} stage $id detail: expected to contain ${BLD}$needle${OFF}, got ${DIM}$detail${OFF}\n" ;;
@@ -91,6 +94,11 @@ run_fixture() {
       fi
     done
   fi
+
+  while IFS=$'\t' read -r package want; do
+    [[ -n "$package" ]] || continue
+    assert "coverage.json $package" "$want" "$(jq -r --arg p "$package" '.[$p].line | if . == null then "MISSING" else . + 0 end' "$target/.gate/coverage.json" 2>/dev/null || echo MISSING)"
+  done < <(jq -r '.coverageFile // {} | to_entries[] | "\(.key)\t\(.value + 0)"' "$exp")
 
   want_write="$(jq -r '.baselineWrite // "unset"' "$exp")"
   if [[ "$want_write" != "unset" ]]; then
@@ -102,19 +110,12 @@ run_fixture() {
     fi
   fi
 
-  while IFS= read -r path; do
-    [[ -z "$path" ]] && continue
-    was="$(jq -c "$path" <<<"$bl_before")"
-    now="$(jq -c "$path" "$bl" 2>/dev/null || echo __ABSENT__)"
-    assert "baseline $path" "$was" "$now"
-  done < <(jq -r '.baselineKeeps // [] | .[]' "$exp")
-
   if [[ -z "$miss" ]]; then
     printf "  ${GRN}PASS${OFF}  %-18s ${DIM}%s${OFF}\n" "$name" "$(jq -r '.description // ""' "$exp")"
     return 0
   else
     printf "  ${RED}FAIL${OFF}  %-18s ${DIM}%s${OFF}\n" "$name" "$(jq -r '.description // ""' "$exp")"
-    printf "$miss"
+    printf '%b' "$miss"
     printf "      ${DIM}gate output: %s${OFF}\n" "$run_log"
     return 1
   fi
@@ -129,29 +130,41 @@ run_into_results() {
 
 dotnet nuget locals global-packages --list >/dev/null 2>&1 || true
 
-supabase_stand_in_url() {
-  local fx="$1" tree
-  for tree in overlay base; do
-    jq -r '.e2eHealthUrl // empty' "$fx/$tree/.gate-baseline.json" 2>/dev/null
-  done | head -n1
-}
-
+STAND_INS="$RUNROOT/.stand-ins"
 STAND_IN_PIDS=()
 start_supabase_stand_ins() {
-  local fx url hp host port waited
+  local fx name waited port
+  mkdir -p "$STAND_INS"
   for fx in "${fixtures[@]}"; do
     [[ "$(jq -r '.needsSupabase // false' "$fx/expect.json" 2>/dev/null)" == "true" ]] || continue
     command -v python3 >/dev/null || { echo "python3 is required by $(basename "$fx")" >&2; exit 3; }
-    url="$(supabase_stand_in_url "$fx")"; hp="${url#*://}"; hp="${hp%%/*}"; host="${hp%%:*}"; port="${hp##*:}"
-    python3 -m http.server "$port" --bind "$host" >/dev/null 2>&1 &
+    name="$(basename "$fx")"
+    python3 -c '
+import http.server, os, sys
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), http.server.SimpleHTTPRequestHandler)
+with open(sys.argv[1] + ".tmp", "w") as f:
+    f.write(str(server.server_address[1]))
+os.rename(sys.argv[1] + ".tmp", sys.argv[1])
+server.serve_forever()
+' "$STAND_INS/$name.port" >"$STAND_INS/$name.log" 2>&1 &
     STAND_IN_PIDS+=($!)
     disown
     waited=0
-    until (exec 3<>"/dev/tcp/$host/$port") 2>/dev/null; do
+    until [[ -s "$STAND_INS/$name.port" ]] && port="$(cat "$STAND_INS/$name.port")" && (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; do
       sleep 0.1; waited=$((waited + 1))
-      [[ $waited -lt 300 ]] || { echo "the Supabase stand-in for $(basename "$fx") on $host:$port didn't start" >&2; exit 3; }
+      if [[ $waited -ge 300 ]]; then
+        echo "the Supabase stand-in for $name didn't start; its output:" >&2
+        sed 's/^/  /' "$STAND_INS/$name.log" >&2
+        exit 3
+      fi
     done
   done
+}
+
+point_at_stand_in() {
+  local port_file="$STAND_INS/$(basename "$1").port" baseline="$2/.gate-baseline.json"
+  [[ -f "$port_file" ]] || return 0
+  jq --arg url "http://127.0.0.1:$(cat "$port_file")/" '.e2eHealthUrl = $url' "$baseline" > "$baseline.tmp" && mv "$baseline.tmp" "$baseline"
 }
 
 stop_supabase_stand_ins() { local pid; for pid in ${STAND_IN_PIDS[@]+"${STAND_IN_PIDS[@]}"}; do kill "$pid" 2>/dev/null; done; }

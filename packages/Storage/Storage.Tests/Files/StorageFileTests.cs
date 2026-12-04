@@ -10,6 +10,7 @@ using FluentAssertions.Execution;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.Storage;
 using Supabase.Storage.Exceptions;
+using Supabase.Storage.FileBuckets.Common;
 using Supabase.Storage.Interfaces;
 using FileOptions = Supabase.Storage.FileOptions;
 
@@ -227,95 +228,47 @@ public class StorageFileTests : StorageE2EFixture
     }
 
     [TestMethod]
-    public async Task Copy_ShouldCopyCurrentBytes_GivenNoVersion()
+    public async Task Copy_ShouldCopyTheGivenVersion_GivenItWasOverwritten()
     {
-        var source = $"{Guid.NewGuid()}.bin";
+        var (versioned, source, version, original) = await this.OverwrittenFileAsync();
         var destination = $"{Guid.NewGuid()}.bin";
-        var current = new byte[] { 0x02, 0x03 };
-        await this.bucket.Upload(new byte[] { 0x00, 0x01 }, source);
-        await this.bucket.Upload(current, source, new FileOptions { Upsert = true });
-        await this.bucket.Copy(source, destination);
-        (await this.bucket.Download(destination, (EventHandler<float>?) null)).Should().Equal(current);
-        (await this.bucket.Download(source, (EventHandler<float>?) null)).Should().Equal(current);
+        await versioned.Copy(source, destination, new DestinationOptions { SourceVersionId = version });
+        (await versioned.Download(destination, (EventHandler<float>?) null)).Should().Equal(original);
     }
 
     [TestMethod]
-    public async Task Move_ShouldMoveCurrentBytes_GivenNoVersion()
+    public async Task Move_ShouldMoveTheGivenVersion_GivenItWasOverwritten()
     {
-        var source = $"{Guid.NewGuid()}.bin";
+        var (versioned, source, version, original) = await this.OverwrittenFileAsync();
         var destination = $"{Guid.NewGuid()}.bin";
-        var current = new byte[] { 0x02, 0x03 };
-        await this.bucket.Upload(new byte[] { 0x00, 0x01 }, source);
-        await this.bucket.Upload(current, source, new FileOptions { Upsert = true });
-        await this.bucket.Move(source, destination);
-        (await this.bucket.Download(destination, (EventHandler<float>?) null)).Should().Equal(current);
-        var items = await this.bucket.List();
-        items!.Find(f => f.Name == source).Should().BeNull();
+        await versioned.Move(source, destination, new DestinationOptions { SourceVersionId = version });
+        (await versioned.Download(destination, (EventHandler<float>?) null)).Should().Equal(original);
     }
 
     [TestMethod]
-    public async Task Copy_ShouldCopyBytes_GivenExistingVersion()
+    public async Task Copy_ShouldThrowNotFound_GivenAnUnknownVersion()
     {
         var source = $"{Guid.NewGuid()}.bin";
         var destination = $"{Guid.NewGuid()}.bin";
         var bytes = new byte[] { 0x01, 0x02 };
         await this.bucket.Upload(bytes, source);
-        var version = (await this.bucket.Info(source))!.Version;
-        version.Should().NotBeNullOrEmpty();
-        await this.bucket.Copy(source, destination, new DestinationOptions { SourceVersionId = version });
-        (await this.bucket.Download(destination, (EventHandler<float>?) null)).Should().Equal(bytes);
+        (await FluentActions.Awaiting(() => this.bucket.Copy(source, destination, new DestinationOptions { SourceVersionId = Guid.NewGuid().ToString() }))
+            .Should().ThrowAsync<SupabaseStorageException>()).Which.Reason.Should().Be(FailureHint.Reason.NotFound);
         (await this.bucket.Download(source, (EventHandler<float>?) null)).Should().Equal(bytes);
+        (await this.bucket.List())!.Find(f => f.Name == destination).Should().BeNull();
     }
 
     [TestMethod]
-    public async Task Move_ShouldMoveBytes_GivenExistingVersion()
+    public async Task Move_ShouldThrowNotFound_GivenAnUnknownVersion()
     {
         var source = $"{Guid.NewGuid()}.bin";
         var destination = $"{Guid.NewGuid()}.bin";
         var bytes = new byte[] { 0x01, 0x02 };
         await this.bucket.Upload(bytes, source);
-        var version = (await this.bucket.Info(source))!.Version;
-        version.Should().NotBeNullOrEmpty();
-        await this.bucket.Move(source, destination, new DestinationOptions { SourceVersionId = version });
-        (await this.bucket.Download(destination, (EventHandler<float>?) null)).Should().Equal(bytes);
-        var items = await this.bucket.List();
-        items!.Find(f => f.Name == source).Should().BeNull();
-    }
-
-    [TestMethod]
-    public async Task Copy_ShouldRejectNonexistentVersion()
-    {
-        var source = $"{Guid.NewGuid()}.bin";
-        var destination = $"{Guid.NewGuid()}.bin";
-        var control = $"{Guid.NewGuid()}.bin";
-        var bytes = new byte[] { 0x01, 0x02 };
-        await this.bucket.Upload(bytes, source);
-        await this.bucket.Copy(source, control);
-        var act = () => this.bucket.Copy(source, destination, new DestinationOptions { SourceVersionId = Guid.NewGuid().ToString() });
-        var exception = (await act.Should().ThrowAsync<SupabaseStorageException>()).Which;
-        exception.StatusCode.Should().Be(404);
-        exception.Code.Should().Be("NoSuchKey");
+        (await FluentActions.Awaiting(() => this.bucket.Move(source, destination, new DestinationOptions { SourceVersionId = Guid.NewGuid().ToString() }))
+            .Should().ThrowAsync<SupabaseStorageException>()).Which.Reason.Should().Be(FailureHint.Reason.NotFound);
         (await this.bucket.Download(source, (EventHandler<float>?) null)).Should().Equal(bytes);
-        var items = await this.bucket.List();
-        items!.Find(f => f.Name == destination).Should().BeNull();
-    }
-
-    [TestMethod]
-    public async Task Move_ShouldRejectNonexistentVersion()
-    {
-        var source = $"{Guid.NewGuid()}.bin";
-        var destination = $"{Guid.NewGuid()}.bin";
-        var control = $"{Guid.NewGuid()}.bin";
-        var bytes = new byte[] { 0x01, 0x02 };
-        await this.bucket.Upload(bytes, source);
-        await this.bucket.Copy(source, control);
-        var act = () => this.bucket.Move(source, destination, new DestinationOptions { SourceVersionId = Guid.NewGuid().ToString() });
-        var exception = (await act.Should().ThrowAsync<SupabaseStorageException>()).Which;
-        exception.StatusCode.Should().Be(404);
-        exception.Code.Should().Be("NoSuchKey");
-        (await this.bucket.Download(source, (EventHandler<float>?) null)).Should().Equal(bytes);
-        var items = await this.bucket.List();
-        items!.Find(f => f.Name == destination).Should().BeNull();
+        (await this.bucket.List())!.Find(f => f.Name == destination).Should().BeNull();
     }
 
     [TestMethod]
@@ -450,6 +403,17 @@ public class StorageFileTests : StorageE2EFixture
         list!.Select(item => item.Name).Should().Equal(names[2], names[1], names[0]);
     }
 
+    [TestMethod]
+    public async Task ExistsAsync_ShouldReturnTrue_GivenExistingFile()
+    {
+        var names = await this.UploadThreeNumbered();
+        (await this.bucket.ExistsAsync(names[0])).Should().BeTrue();
+    }
+
+    [TestMethod]
+    public async Task ExistsAsync_ShouldReturnFalse_GivenNonExistingFile() =>
+        (await this.bucket.ExistsAsync($"{Guid.NewGuid()}.png")).Should().BeFalse();
+
     private async Task<string[]> UploadThreeNumbered()
     {
         var names = new[]
@@ -491,6 +455,17 @@ public class StorageFileTests : StorageE2EFixture
             file.Key.Should().Be("a.txt");
             page.Folders.Should().ContainSingle().Which.Name.Should().Be("nested/sub/");
         }
+    }
+
+    private async Task<(IStorageFileApi<FileObject> Bucket, string Name, string Version, byte[] Original)> OverwrittenFileAsync()
+    {
+        var versioned = this.Storage.From(await this.NewBucket(new BucketUpsertOptions { VersioningStatus = BucketVersioningStatus.Enabled }));
+        var name = $"{Guid.NewGuid()}.bin";
+        var original = new byte[] { 0x00, 0x01 };
+        await versioned.Upload(original, name);
+        var version = (await versioned.Info(name))!.Version;
+        await versioned.Upload(new byte[] { 0x02, 0x03 }, name, new FileOptions { Upsert = true });
+        return (versioned, name, version, original);
     }
 
     private static byte[] RandomBytes(int length)

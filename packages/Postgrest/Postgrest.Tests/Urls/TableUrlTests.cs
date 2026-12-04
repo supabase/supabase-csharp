@@ -8,8 +8,8 @@ namespace Postgrest.Tests.Urls;
 
 /// <summary>
 ///     How a bare table query renders its URL before any filters: the table name comes from
-///     <c>[Table]</c> (falling back to the class name), and client-level query params and an <c>apikey</c>
-///     header are threaded onto the query string.
+///     <c>[Table]</c> (falling back to the class name), client-level query params are threaded onto the query
+///     string, and an <c>apikey</c> header stays out of it.
 /// </summary>
 [TestClass]
 [TestCategory("Unit")]
@@ -40,9 +40,9 @@ public class TableUrlTests
     }
 
     [TestMethod]
-    public void GenerateUrl_ShouldAppendApiKey_GivenAnApiKeyHeader()
+    public void GenerateUrl_ShouldLeaveTheApiKeyOut_GivenAnApiKeyHeader()
     {
         var client = new Client(BaseUrl, new ClientOptions { Headers = { { "apikey", "some-key" } } });
-        client.Table<User>().GenerateUrl().Should().Be($"{BaseUrl}/users?apikey=some-key");
+        client.Table<User>().GenerateUrl().Should().Be($"{BaseUrl}/users", "the key travels as a header; PostgREST would read a query parameter as a filter");
     }
 }

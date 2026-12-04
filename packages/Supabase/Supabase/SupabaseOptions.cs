@@ -113,7 +113,7 @@ public class SupabaseOptions
     /// Retry policy passed to the Postgrest client, writes included. Default (no retries) leaves retries to
     /// <see cref="PostgrestAutoRetry"/>.
     /// </summary>
-    [Obsolete("Retries follow a fixed rule that never sends a write twice. Favor PostgrestAutoRetry instead. This member will be removed in v9.")]
+    [Obsolete("Retries follow a fixed rule that never retries a write after a transient failure. Favor PostgrestAutoRetry instead. This member will be removed in v9.")]
     public Supabase.Core.Http.RetryOptions PostgrestRetry
     {
         get => this.postgrestRetry;
@@ -194,6 +194,7 @@ public class SupabaseOptions
     /// </code>
     /// </example>
     [ImplementedCapability("client.observability.trace_propagation")]
+    [PartialCapability("client.observability.trace_origination", "Originates an unsampled traceparent when no trace is active, with one trace id shared by the attempts of a retried request. Missing: the trace id is not exposed on exceptions, the header is sent to any host rather than only Supabase and loopback hosts, and there is no setting to turn off origination separately from forwarding.")]
     public Supabase.Core.Http.TracePropagation TracePropagation { get; set; } = Supabase.Core.Http.TracePropagation.Enabled;
 
     /// <summary>

@@ -71,7 +71,7 @@ public class NetworkStatus
         try
         {
             using var ping = PingRequest(url);
-            var reply = await this.httpClient.SendAsync(ping);
+            var reply = await this.httpClient.SendAsync(ping).ConfigureAwait(false);
             if (reply?.StatusCode == System.Net.HttpStatusCode.OK)
             {
                 this.UpdateStatus(true);
@@ -119,7 +119,7 @@ public class NetworkStatus
     public async Task<bool> StartAsync(string url)
     {
         NetworkChange.NetworkAvailabilityChanged += this.OnNetworkAvailabilityChanged;
-        return await this.PingCheckAsync(url);
+        return await this.PingCheckAsync(url).ConfigureAwait(false);
     }
 
     private void OnNetworkAvailabilityChanged(object sender, NetworkAvailabilityEventArgs e) => this.UpdateStatus(e.IsAvailable);

@@ -16,7 +16,7 @@
     },
     {
       "id": "4",
-      "status": "FAIL",
+      "status": "WARN",
       "detailContains": "test or tooling projects only"
     }
   ]

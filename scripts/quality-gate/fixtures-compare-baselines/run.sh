@@ -38,22 +38,19 @@ baseline_case() {
   fi
 }
 
-BASE='{"schema":1,"package":"Gotrue","project":"Gotrue/Gotrue.csproj","testProject":"Gotrue.Tests/Gotrue.Tests.csproj","warnings":{"total":10,"byCode":{"CS1591":6,"CS8618":4}},"updated":"2026-10-01T00:00:00Z","coverage":{"line":60.5}}'
+BASE='{"schema":1,"package":"Gotrue","project":"Gotrue/Gotrue.csproj","testProject":"Gotrue.Tests/Gotrue.Tests.csproj","warnings":{"total":10,"byCode":{"CS1591":6,"CS8618":4}},"updated":"2026-10-01T00:00:00Z"}'
 with() { jq -c "$1" <<<"$BASE"; }
 
 baseline_case "unchanged"               tightened "$BASE" "$BASE"
 baseline_case "only updated moved"      tightened "$BASE" "$(with '.updated = "2026-10-30T00:00:00Z"')"
 baseline_case "warnings lowered"        tightened "$BASE" "$(with '.warnings = {"total":8,"byCode":{"CS1591":4,"CS8618":4}}')"
 baseline_case "code dropped to zero"    tightened "$BASE" "$(with '.warnings = {"total":6,"byCode":{"CS1591":6}}')"
-baseline_case "coverage raised"         tightened "$BASE" "$(with '.coverage.line = 62.1')"
-baseline_case "coverage added"          tightened "$(with 'del(.coverage)')" "$BASE"
 baseline_case "new package"             tightened "" "$BASE"
 baseline_case "warnings total rose"     loosened  "$BASE" "$(with '.warnings.total = 11')"
 baseline_case "warnings total removed"  loosened  "$BASE" "$(with 'del(.warnings.total)')"
 baseline_case "one code rose"           loosened  "$BASE" "$(with '.warnings.byCode.CS8618 = 5')"
 baseline_case "new code appeared"       loosened  "$BASE" "$(with '.warnings.byCode.CS0168 = 1')"
-baseline_case "coverage fell"           loosened  "$BASE" "$(with '.coverage.line = 60.4')"
-baseline_case "coverage removed"        loosened  "$BASE" "$(with 'del(.coverage)')"
+baseline_case "coverage removed"        tightened "$(with '.coverage = {"line":60.5}')" "$BASE"
 baseline_case "project changed"         loosened  "$BASE" "$(with '.project = "Other/Other.csproj"')"
 baseline_case "baseline deleted"        loosened  "$BASE" ""
 

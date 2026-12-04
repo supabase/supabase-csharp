@@ -27,6 +27,13 @@ Before every push, build with zero warnings and run the package's whole test
 suite locally, E2E included. After a merge, read master's CI results instead of
 rerunning suites locally.
 
+A push that only merges `origin/master` into the branch is the exception: build,
+run the unit tests of the packages whose files had conflicts, and push. CI runs
+the rest. `PublicAPI.Unshipped.txt` merges with `merge=union`, so members both
+sides added are kept. A member master shipped in the meantime comes back as a
+duplicate, and the build reports RS0025 for it: delete that line from
+`PublicAPI.Unshipped.txt`.
+
 ## Conventions
 
 Read these before you write or review code:
