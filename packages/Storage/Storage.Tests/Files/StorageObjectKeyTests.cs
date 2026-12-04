@@ -54,6 +54,7 @@ public class StorageObjectKeyTests
             ("/object/info/", (bucket, key, _) => bucket.Info(key)),
             ("/object/", (bucket, key, _) => bucket.Download(key, (TransformOptions?) null)),
             ("/object/", (bucket, key, file) => bucket.Download(key, file, (TransformOptions?) null)),
+            ("/render/image/authenticated/", (bucket, key, _) => bucket.Download(key, new TransformOptions { Width = 10 })),
             ("/render/image/authenticated/", (bucket, key, file) => bucket.Download(key, file, new TransformOptions { Width = 10 })),
             ("/object/sign/", (bucket, key, _) => bucket.CreateSignedUrl(key, 60)),
             ("/object/upload/sign/", (bucket, key, _) => bucket.CreateUploadSignedUrl(key)),

@@ -49,3 +49,5 @@ Supabase.Storage.StorageFileApi.Update(byte[]! data, string! supabasePath, Supab
 Supabase.Storage.StorageFileApi.Update(string! localFilePath, string! supabasePath, Supabase.Storage.FileOptions? options, System.EventHandler<float>? onProgress, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
 Supabase.Storage.StorageFileApi.UploadToSignedUrl(byte[]! data, Supabase.Storage.UploadSignedUrl! signedUrl, Supabase.Storage.FileOptions? options, System.EventHandler<float>? onProgress, bool inferContentType, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
 Supabase.Storage.StorageFileApi.UploadToSignedUrl(string! localFilePath, Supabase.Storage.UploadSignedUrl! signedUrl, Supabase.Storage.FileOptions? options, System.EventHandler<float>? onProgress, bool inferContentType, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+Supabase.Storage.DestinationOptions.SourceVersionId.get -> string?
+Supabase.Storage.DestinationOptions.SourceVersionId.set -> void

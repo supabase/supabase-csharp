@@ -9,6 +9,8 @@ using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.Storage;
+using Supabase.Storage.Exceptions;
+using Supabase.Storage.FileBuckets.Common;
 using Supabase.Storage.Interfaces;
 using FileOptions = Supabase.Storage.FileOptions;
 
@@ -226,6 +228,50 @@ public class StorageFileTests : StorageE2EFixture
     }
 
     [TestMethod]
+    public async Task Copy_ShouldCopyTheGivenVersion_GivenItWasOverwritten()
+    {
+        var (versioned, source, version, original) = await this.OverwrittenFileAsync();
+        var destination = $"{Guid.NewGuid()}.bin";
+        await versioned.Copy(source, destination, new DestinationOptions { SourceVersionId = version });
+        (await versioned.Download(destination, (EventHandler<float>?) null)).Should().Equal(original);
+    }
+
+    [TestMethod]
+    public async Task Move_ShouldMoveTheGivenVersion_GivenItWasOverwritten()
+    {
+        var (versioned, source, version, original) = await this.OverwrittenFileAsync();
+        var destination = $"{Guid.NewGuid()}.bin";
+        await versioned.Move(source, destination, new DestinationOptions { SourceVersionId = version });
+        (await versioned.Download(destination, (EventHandler<float>?) null)).Should().Equal(original);
+    }
+
+    [TestMethod]
+    public async Task Copy_ShouldThrowNotFound_GivenAnUnknownVersion()
+    {
+        var source = $"{Guid.NewGuid()}.bin";
+        var destination = $"{Guid.NewGuid()}.bin";
+        var bytes = new byte[] { 0x01, 0x02 };
+        await this.bucket.Upload(bytes, source);
+        (await FluentActions.Awaiting(() => this.bucket.Copy(source, destination, new DestinationOptions { SourceVersionId = Guid.NewGuid().ToString() }))
+            .Should().ThrowAsync<SupabaseStorageException>()).Which.Reason.Should().Be(FailureHint.Reason.NotFound);
+        (await this.bucket.Download(source, (EventHandler<float>?) null)).Should().Equal(bytes);
+        (await this.bucket.List())!.Find(f => f.Name == destination).Should().BeNull();
+    }
+
+    [TestMethod]
+    public async Task Move_ShouldThrowNotFound_GivenAnUnknownVersion()
+    {
+        var source = $"{Guid.NewGuid()}.bin";
+        var destination = $"{Guid.NewGuid()}.bin";
+        var bytes = new byte[] { 0x01, 0x02 };
+        await this.bucket.Upload(bytes, source);
+        (await FluentActions.Awaiting(() => this.bucket.Move(source, destination, new DestinationOptions { SourceVersionId = Guid.NewGuid().ToString() }))
+            .Should().ThrowAsync<SupabaseStorageException>()).Which.Reason.Should().Be(FailureHint.Reason.NotFound);
+        (await this.bucket.Download(source, (EventHandler<float>?) null)).Should().Equal(bytes);
+        (await this.bucket.List())!.Find(f => f.Name == destination).Should().BeNull();
+    }
+
+    [TestMethod]
     public async Task Copy_ShouldDuplicateTheFileToAnotherBucket()
     {
         var destinationId = await this.NewBucket(new BucketUpsertOptions { Public = true });
@@ -409,6 +455,17 @@ public class StorageFileTests : StorageE2EFixture
             file.Key.Should().Be("a.txt");
             page.Folders.Should().ContainSingle().Which.Name.Should().Be("nested/sub/");
         }
+    }
+
+    private async Task<(IStorageFileApi<FileObject> Bucket, string Name, string Version, byte[] Original)> OverwrittenFileAsync()
+    {
+        var versioned = this.Storage.From(await this.NewBucket(new BucketUpsertOptions { VersioningStatus = BucketVersioningStatus.Enabled }));
+        var name = $"{Guid.NewGuid()}.bin";
+        var original = new byte[] { 0x00, 0x01 };
+        await versioned.Upload(original, name);
+        var version = (await versioned.Info(name))!.Version;
+        await versioned.Upload(new byte[] { 0x02, 0x03 }, name, new FileOptions { Upsert = true });
+        return (versioned, name, version, original);
     }
 
     private static byte[] RandomBytes(int length)
