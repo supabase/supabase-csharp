@@ -971,6 +971,10 @@ features:
     status: implemented
     symbols:
       - StorageFileApi.UploadToSignedUrl
+  storage.file_buckets.download_as_stream:
+    status: implemented
+    symbols:
+      - StorageFileApi.DownloadStreamAsync
   storage.file_buckets.download_with_transform:
     status: implemented
     note: "Image transforms applied inline via the TransformOptions argument on Download/DownloadPublicFile."
