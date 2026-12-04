@@ -16,6 +16,7 @@ using Supabase.Storage.Exceptions;
 using Supabase.Storage.Extensions;
 using Supabase.Storage.FileBuckets.Common;
 using Supabase.Storage.FileBuckets.DownloadStream;
+using Supabase.Storage.FileBuckets.ResumableUpload;
 using Supabase.Storage.Interfaces;
 using Supabase.Storage.Responses;
 
@@ -625,6 +626,21 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         options ??= new FileOptions();
         return this.UploadOrContinue(data, fileName, options, onProgress, cancellationToken);
     }
+
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.resumable_upload")]
+    public IResumableUpload StartResumableUpload(ResumableUploadSource source, string supabasePath, FileOptions? options = null, ResumableUploadOptions? resumableOptions = null, CancellationToken cancellationToken = default) =>
+        this.ResumableUploads().Start(source, this.ValidObjectPath(supabasePath), options, resumableOptions, cancellationToken);
+
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.resumable_upload")]
+    public Task<IReadOnlyList<ResumableUploadRecord>> ListResumableUploadsAsync(CancellationToken cancellationToken = default) =>
+        this.ResumableUploads().ListAsync(cancellationToken);
+
+    /// <inheritdoc />
+    [ImplementedCapability("storage.file_buckets.resumable_upload")]
+    public Task<IResumableUpload> ResumeResumableUploadAsync(string uploadId, ResumableUploadSource source, FileOptions? options = null, ResumableUploadOptions? resumableOptions = null, CancellationToken cancellationToken = default) =>
+        this.ResumableUploads().ResumeAsync(uploadId, source, options, resumableOptions, cancellationToken);
 
     /// <summary>
     /// Moves an existing file to a new location, optionally allowing renaming.
@@ -1257,6 +1273,18 @@ public class StorageFileApi : IStorageFileApi<FileObject>
 
         builder.Query = query.ToString();
         return builder.Uri;
+    }
+
+    private ResumableUploadLauncher ResumableUploads() =>
+        new(this.uploadClient, this.Options, () => this.StorageHeader.Get(), this.Url, this.BucketId!);
+
+    private string ValidObjectPath(string supabasePath)
+    {
+        if (string.IsNullOrWhiteSpace(supabasePath))
+            throw new ArgumentException("The object path is required.", nameof(supabasePath));
+
+        this.EscapeForRequestUrl(supabasePath, nameof(supabasePath));
+        return supabasePath;
     }
 
     private string GetFinalPath(string path) => $"{this.BucketId}/{path}";

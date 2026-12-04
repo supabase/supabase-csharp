@@ -60,6 +60,14 @@ public class FailureHintTests
         FailureHint.DetectReason(Failure(404, "Object not found")).Should().Be(Reason.NotFound);
 
     [TestMethod]
+    public void DetectReason_ShouldReturnUnknown_Given404WithoutNotFound() =>
+        FailureHint.DetectReason(Failure(404, "gone")).Should().Be(Reason.Unknown);
+
+    [TestMethod]
+    public void DetectReason_ShouldReturnUnknown_Given409WithoutExists() =>
+        FailureHint.DetectReason(Failure(409, "Upload-Offset conflict")).Should().Be(Reason.Unknown);
+
+    [TestMethod]
     public void DetectReason_ShouldReturnAlreadyExists_Given409Exists() =>
         FailureHint.DetectReason(Failure(409, "The resource already exists")).Should().Be(Reason.AlreadyExists);
 
