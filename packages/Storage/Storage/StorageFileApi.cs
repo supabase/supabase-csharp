@@ -644,6 +644,9 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             { "destinationKey", toPath },
             { "destinationBucket", options?.DestinationBucket },
         };
+        if (options?.SourceVersionId != null)
+            body.Add("sourceVersionId", options.SourceVersionId);
+
         await Helpers.MakeRequestAsync<GenericResponse>(
             this.requestClient,
             this.Options,
@@ -677,6 +680,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             { "destinationKey", toPath },
             { "destinationBucket", options?.DestinationBucket },
         };
+        if (options?.SourceVersionId != null)
+            body.Add("sourceVersionId", options.SourceVersionId);
 
         await Helpers.MakeRequestAsync<GenericResponse>(
             this.requestClient,
@@ -754,7 +759,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         string? cacheNonce = null
     )
     {
-        var url = $"{this.Url}/object/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}";
+        var url = this.DownloadUrl(supabasePath, transformOptions);
         return this.DownloadBytes(url, transformOptions, onProgress, cancellationToken, cacheNonce);
     }
 

@@ -9,17 +9,21 @@ using System.Threading.Tasks;
 using Supabase.Core;
 using Supabase.Core.Extensions;
 using Supabase.Core.Http;
+using Supabase.Gotrue.ApproveAuthorization;
 using Supabase.Gotrue.Claims;
 using Supabase.Gotrue.Common;
 using Supabase.Gotrue.CreateCustomProvider;
 using Supabase.Gotrue.CreateOAuthClient;
 using Supabase.Gotrue.CreateSsoProvider;
 using Supabase.Gotrue.CustomProviders;
+using Supabase.Gotrue.DenyAuthorization;
 using Supabase.Gotrue.Exceptions;
 using Supabase.Gotrue.GenerateRecoveryCodes;
+using Supabase.Gotrue.GetAuthorizationDetails;
 using Supabase.Gotrue.GetRecoveryCodesStatus;
 using Supabase.Gotrue.Interfaces;
 using Supabase.Gotrue.ListCustomProviders;
+using Supabase.Gotrue.ListGrants;
 using Supabase.Gotrue.ListOAuthClients;
 using Supabase.Gotrue.ListSsoProviders;
 using Supabase.Gotrue.Mfa;
@@ -1210,6 +1214,40 @@ public class Api : IGotrueApi<User, Session>
 
         return new ResendState { PKCEVerifier = verifier };
     }
+
+    /// <inheritdoc />
+    public async Task<OAuthAuthorizationResponse> GetAuthorizationDetailsAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default)
+    {
+        var response = await this.MakeRequestAsync<OAuthAuthorizationResponse>(HttpMethod.Get, $"{this.Url}/oauth/authorizations/{PathSegment.Escape(authorizationId)}", null, this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
+        return OAuthAuthorizationResponse.Require(response);
+    }
+
+    /// <inheritdoc />
+    public async Task<OAuthRedirect> ApproveAuthorizationAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default)
+    {
+        var response = await this.MakeRequestAsync<OAuthRedirect>(HttpMethod.Post, this.AuthorizationConsentUrl(authorizationId), new ApproveAuthorizationBody(), this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
+        return OAuthRedirect.Require(response);
+    }
+
+    /// <inheritdoc />
+    public async Task<OAuthRedirect> DenyAuthorizationAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default)
+    {
+        var response = await this.MakeRequestAsync<OAuthRedirect>(HttpMethod.Post, this.AuthorizationConsentUrl(authorizationId), new DenyAuthorizationBody(), this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
+        return OAuthRedirect.Require(response);
+    }
+
+    private string AuthorizationConsentUrl(string authorizationId) => $"{this.Url}/oauth/authorizations/{PathSegment.Escape(authorizationId)}/consent";
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<OAuthGrant>> ListGrantsAsync(string jwt, CancellationToken cancellationToken = default)
+    {
+        var grants = await this.MakeRequestAsync<IReadOnlyList<OAuthGrant>>(HttpMethod.Get, $"{this.Url}/user/oauth/grants", null, this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
+        return grants ?? throw new GotrueException("The auth server returned no OAuth grants.");
+    }
+
+    /// <inheritdoc />
+    public Task RevokeGrantAsync(string jwt, Guid clientId, CancellationToken cancellationToken = default) =>
+        this.MakeRequestAsync(HttpMethod.Delete, $"{this.Url}/user/oauth/grants?client_id={clientId}", null, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
 
     /// <inheritdoc />
     public async Task<OAuthClientCredentials> CreateOAuthClientAsync(string jwt, NewOAuthClient client, OAuthClientOptions? options = null, CancellationToken cancellationToken = default)

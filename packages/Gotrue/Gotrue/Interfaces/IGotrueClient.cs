@@ -10,7 +10,9 @@ using Supabase.Gotrue.Claims;
 using Supabase.Gotrue.Common;
 using Supabase.Gotrue.Exceptions;
 using Supabase.Gotrue.GenerateRecoveryCodes;
+using Supabase.Gotrue.GetAuthorizationDetails;
 using Supabase.Gotrue.GetRecoveryCodesStatus;
+using Supabase.Gotrue.ListGrants;
 using Supabase.Gotrue.Mfa;
 using Supabase.Gotrue.Resend;
 using Supabase.Gotrue.Responses;
@@ -1111,6 +1113,114 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     </code>
     /// </example>
     Task UnenrollRecoveryCodesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Reads an OAuth authorization request the signed-in user was sent to the consent page for. The answer carries
+    ///     the details to ask the user about, or, when the user already consented to this client, the redirect to follow.
+    ///     Only relevant when the OAuth 2.1 server is enabled on the project.
+    /// </summary>
+    /// <param name="authorizationId">The id of the authorization request, from the redirect the OAuth server sent to the consent page.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The consent details, or the redirect when consent was already granted.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
+    ///     or the server's rejection of the request, with its <see cref="GotrueException.ErrorCode" />.
+    /// </exception>
+    /// <exception cref="ArgumentException"><paramref name="authorizationId" /> is <c>.</c> or <c>..</c>.</exception>
+    /// <example>
+    ///     <code>
+    ///     var authorization = await client.GetAuthorizationDetailsAsync(authorizationId);
+    ///     if (authorization.Redirect != null)
+    ///     {
+    ///         // the user already consented: send them back to the OAuth client
+    ///     }
+    ///     else
+    ///     {
+    ///         // ask the user to consent to authorization.Details.Scope for authorization.Details.Client
+    ///     }
+    ///     </code>
+    /// </example>
+    Task<OAuthAuthorizationResponse> GetAuthorizationDetailsAsync(string authorizationId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Approves an OAuth authorization request for the signed-in user. The consent is stored and the redirect carries
+    ///     the authorization code. Only relevant when the OAuth 2.1 server is enabled on the project.
+    /// </summary>
+    /// <param name="authorizationId">The id of the authorization request.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The redirect to the OAuth client, carrying the authorization code.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
+    ///     or the server's rejection of the request, with its <see cref="GotrueException.ErrorCode" />.
+    /// </exception>
+    /// <exception cref="ArgumentException"><paramref name="authorizationId" /> is <c>.</c> or <c>..</c>.</exception>
+    /// <example>
+    ///     <code>
+    ///     var redirect = await client.ApproveAuthorizationAsync(authorizationId);
+    ///     </code>
+    /// </example>
+    Task<OAuthRedirect> ApproveAuthorizationAsync(string authorizationId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Denies an OAuth authorization request for the signed-in user. The redirect carries the <c>access_denied</c>
+    ///     error. Only relevant when the OAuth 2.1 server is enabled on the project.
+    /// </summary>
+    /// <param name="authorizationId">The id of the authorization request.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The redirect to the OAuth client, carrying the <c>access_denied</c> error.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
+    ///     or the server's rejection of the request, with its <see cref="GotrueException.ErrorCode" />.
+    /// </exception>
+    /// <exception cref="ArgumentException"><paramref name="authorizationId" /> is <c>.</c> or <c>..</c>.</exception>
+    /// <example>
+    ///     <code>
+    ///     var redirect = await client.DenyAuthorizationAsync(authorizationId);
+    ///     </code>
+    /// </example>
+    Task<OAuthRedirect> DenyAuthorizationAsync(string authorizationId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Lists the OAuth clients the signed-in user authorized, with the scopes granted to each.
+    ///     Only relevant when the OAuth 2.1 server is enabled on the project.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The user's grants. Empty when the user authorized no client.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
+    ///     or the server's rejection of the request, with its <see cref="GotrueException.ErrorCode" />.
+    /// </exception>
+    /// <example>
+    ///     <code>
+    ///     foreach (var grant in await client.ListGrantsAsync())
+    ///     {
+    ///         Console.WriteLine($"{grant.Client.Name}: {string.Join(" ", grant.Scopes)}");
+    ///     }
+    ///     </code>
+    /// </example>
+    Task<IReadOnlyList<OAuthGrant>> ListGrantsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Revokes the authorization the signed-in user gave an OAuth client. The client's active sessions are deleted and
+    ///     its refresh tokens invalidated. Only relevant when the OAuth 2.1 server is enabled on the project.
+    /// </summary>
+    /// <param name="clientId">The id of the OAuth client to revoke.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
+    ///     or the server's rejection of the request, with its <see cref="GotrueException.ErrorCode" />.
+    /// </exception>
+    /// <example>
+    ///     <code>
+    ///     await client.RevokeGrantAsync(clientId);
+    ///     </code>
+    /// </example>
+    Task RevokeGrantAsync(Guid clientId, CancellationToken cancellationToken = default);
 
     #endregion
 

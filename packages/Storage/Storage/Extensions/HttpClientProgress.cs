@@ -173,7 +173,7 @@ internal static class HttpClientProgress
         }
     }
 
-    public static Task<HttpResponseMessage> UploadFileAsync(
+    public static async Task<HttpResponseMessage> UploadFileAsync(
         this HttpClient client,
         Uri uri,
         string filePath,
@@ -183,8 +183,8 @@ internal static class HttpClientProgress
         TracePropagation tracePropagation = TracePropagation.Enabled
     )
     {
-        var fileStream = new FileStream(filePath, mode: FileMode.Open, FileAccess.Read);
-        return UploadAsync(client, uri, fileStream, headers, progress, cancellationToken, tracePropagation);
+        using var fileStream = new FileStream(filePath, mode: FileMode.Open, FileAccess.Read);
+        return await UploadAsync(client, uri, fileStream, headers, progress, cancellationToken, tracePropagation).ConfigureAwait(false);
     }
 
     public static Task<HttpResponseMessage> UploadBytesAsync(
