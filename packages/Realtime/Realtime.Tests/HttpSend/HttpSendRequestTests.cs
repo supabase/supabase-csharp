@@ -1,4 +1,5 @@
 using System;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -194,6 +195,14 @@ public class HttpSendRequestTests
     [TestMethod]
     public void HttpSendAsync_ShouldComplete_GivenCallerBlockingOnContextThatNeverRunsContinuations() =>
         BlockingCaller.Completes(() => this.Channel().HttpSendAsync("cursor", new { x = 1 })).Should().BeTrue("the SDK must not resume on the caller's synchronization context");
+
+    [TestMethod]
+    public async Task HttpSendAsync_ShouldSendThroughTheSuppliedClient_GivenAnHttpClient()
+    {
+        this.clientOptions.HttpClient = new HttpClient { DefaultRequestHeaders = { { "X-Caller", "supplied" } } };
+        await this.Channel().HttpSendAsync("cursor", new { x = 1 });
+        this.SentRequest().Headers!.Should().ContainKey("X-Caller", "the caller's client (proxy, pinning, logging) must carry the broadcast");
+    }
 
     private static BroadcastPersistence Persistence(int? ttlSeconds) =>
         ttlSeconds is { } seconds ? BroadcastPersistence.For(TimeSpan.FromSeconds(seconds)) : BroadcastPersistence.ForMaximumRetention;
