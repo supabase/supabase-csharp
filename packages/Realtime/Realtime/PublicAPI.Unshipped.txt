@@ -1,1 +1,3 @@
 #nullable enable
+Supabase.Realtime.ClientOptions.HttpClient.get -> System.Net.Http.HttpClient?
+Supabase.Realtime.ClientOptions.HttpClient.set -> void

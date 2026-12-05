@@ -223,6 +223,7 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
             Parameters = { ApiKey = this.supabaseKey },
             PostgrestClient = this.postgrest,
             WebSocketFactory = this.options.WebSocketFactory,
+            HttpClient = this.options.HttpClient,
             Logger = this.options.LoggerFor(Supabase.Realtime.RealtimeLogging.Category),
             TimeProvider = this.options.TimeProvider,
             RetrieveAccessToken = ThirdPartyAuthorization.RealtimeAccessToken(thirdPartyAccessToken, this.supabaseKey)

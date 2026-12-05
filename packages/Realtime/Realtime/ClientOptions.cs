@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Attributes;
@@ -124,6 +125,12 @@ public class ClientOptions
     /// </summary>
     [ImplementedCapability("realtime.configuration.custom_websocket_transport")]
     public IWebSocketFactory? WebSocketFactory { get; set; }
+
+    /// <summary>
+    /// An HttpClient to send broadcasts over HTTP through. When null, the client builds and owns its own. The
+    /// WebSocket does not use it, see <see cref="WebSocketFactory"/>.
+    /// </summary>
+    public HttpClient? HttpClient { get; set; }
 
     /// <summary>
     /// Returns the current access token. Called on connect and on every heartbeat, so a refreshed token reaches
