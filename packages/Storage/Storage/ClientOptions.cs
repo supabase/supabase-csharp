@@ -52,8 +52,10 @@ public class ClientOptions
     public Func<CancellationToken, Task<string?>>? RetrieveAccessToken { get; set; }
 
     /// <summary>
-    /// How many times a read (a <c>GET</c>, a <c>HEAD</c> or a listing) that fails transiently is sent, the first attempt
-    /// included; a request that changes something is always sent once.
+    /// How many times a read (a <c>GET</c>, a <c>HEAD</c> or a file listing) that fails transiently is sent, the first attempt
+    /// included. Defaults to 3; 1 or less sends every request once. Transient means a network failure, a timeout, a
+    /// server-side status such as <c>503</c>, or a <c>429</c> that carries <c>Retry-After</c>. A request that changes
+    /// something is always sent once.
     /// </summary>
     /// <example>
     /// <code><![CDATA[

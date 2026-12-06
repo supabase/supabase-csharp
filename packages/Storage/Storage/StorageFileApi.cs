@@ -311,15 +311,13 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         if (body != null)
             body.Add("prefix", string.IsNullOrEmpty(path) ? "" : path);
 
-        var response = await Helpers.MakeRequestAsync<List<FileObject>>(
+        var response = await Helpers.MakeListingRequestAsync<List<FileObject>>(
             this.requestClient,
             this.Options,
-            HttpMethod.Post,
             $"{this.Url}/object/list/{this.BucketId}",
             body,
             this.Headers,
-            cancellationToken,
-            readOnly: true
+            cancellationToken
         ).ConfigureAwait(false);
 
         return response;
@@ -330,15 +328,13 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// </summary>
     [ImplementedCapability("storage.file_buckets.list_files")]
     public Task<SearchV2Result?> ListV2Async(SearchV2Options? options = null, CancellationToken cancellationToken = default) =>
-        Helpers.MakeRequestAsync<SearchV2Result>(
+        Helpers.MakeListingRequestAsync<SearchV2Result>(
             this.requestClient,
             this.Options,
-            HttpMethod.Post,
             $"{this.Url}/object/list-v2/{this.BucketId}",
             options ?? new SearchV2Options(),
             this.Headers,
-            cancellationToken,
-            readOnly: true
+            cancellationToken
         );
 
     /// <summary>

@@ -28,8 +28,13 @@ internal static class RequestRetry
     /// and otherwise the transient-failure rule with the client's attempt count.
     /// </summary>
     /// <param name="options">The client's settings.</param>
-    /// <param name="readOnly">Whether a request sent with a method that usually writes only reads, as a listing sent with <c>POST</c> does.</param>
-    internal static RetryRule For(ClientOptions options, bool readOnly)
+    internal static RetryRule For(ClientOptions options) => WithAttemptsOf(options, Reads);
+
+    /// <summary>The same as <see cref="For"/>, for a listing: a <c>POST</c> that only reads.</summary>
+    /// <param name="options">The client's settings.</param>
+    internal static RetryRule ForListing(ClientOptions options) => WithAttemptsOf(options, Listings);
+
+    private static RetryRule WithAttemptsOf(ClientOptions options, RetryRule rule)
     {
         if (options.MaxAttempts <= 1)
             return RetryRule.None;
@@ -37,6 +42,6 @@ internal static class RequestRetry
         if (options.LegacyRetry.MaxRetries > 0)
             return RetryRule.Of(options.LegacyRetry);
 
-        return (readOnly ? Listings : Reads) with { MaxRetries = options.MaxAttempts - 1 };
+        return rule with { MaxRetries = options.MaxAttempts - 1 };
     }
 }

@@ -69,12 +69,21 @@ internal static class Helpers
     /// <param name="data"></param>
     /// <param name="headers"></param>
     /// <param name="cancellationToken"></param>
-    /// <param name="readOnly">Whether a request sent with a method that usually writes only reads, as a listing sent with <c>POST</c> does.</param>
     /// <returns></returns>
-    public static async Task<T?> MakeRequestAsync<T>(HttpClient httpClient, ClientOptions options, HttpMethod method, string url, object? data,
-        Dictionary<string, string> headers, CancellationToken cancellationToken = default, bool readOnly = false) where T : class
+    public static Task<T?> MakeRequestAsync<T>(HttpClient httpClient, ClientOptions options, HttpMethod method, string url, object? data,
+        Dictionary<string, string> headers, CancellationToken cancellationToken = default) where T : class =>
+        ReadAsync<T>(MakeRequestAsync(httpClient, options, method, url, data, headers, cancellationToken));
+
+    /// <summary>
+    /// Sends a listing and coerces the answer into a model. A listing is a <c>POST</c> that only reads, so it is retried as a read.
+    /// </summary>
+    public static Task<T?> MakeListingRequestAsync<T>(HttpClient httpClient, ClientOptions options, string url, object? data,
+        Dictionary<string, string> headers, CancellationToken cancellationToken = default) where T : class =>
+        ReadAsync<T>(SendAsync(httpClient, options, HttpMethod.Post, url, data, headers, RequestRetry.ForListing(options), cancellationToken));
+
+    private static async Task<T?> ReadAsync<T>(Task<HttpResponseMessage> sending) where T : class
     {
-        var response = await MakeRequestAsync(httpClient, options, method, url, data, headers, cancellationToken, readOnly).ConfigureAwait(false);
+        var response = await sending.ConfigureAwait(false);
         // Stryker disable once Boolean : the body is already buffered and an earlier await left the caller's context
         var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 
@@ -96,9 +105,11 @@ internal static class Helpers
     /// <param name="data"></param>
     /// <param name="headers"></param>
     /// <param name="cancellationToken"></param>
-    /// <param name="readOnly">Whether a request sent with a method that usually writes only reads, as a listing sent with <c>POST</c> does.</param>
     /// <returns></returns>
-    public static async Task<HttpResponseMessage> MakeRequestAsync(HttpClient httpClient, ClientOptions options, HttpMethod method, string url, object? data, Dictionary<string, string> headers, CancellationToken cancellationToken = default, bool readOnly = false)
+    public static Task<HttpResponseMessage> MakeRequestAsync(HttpClient httpClient, ClientOptions options, HttpMethod method, string url, object? data, Dictionary<string, string> headers, CancellationToken cancellationToken = default) =>
+        SendAsync(httpClient, options, method, url, data, headers, RequestRetry.For(options), cancellationToken);
+
+    private static async Task<HttpResponseMessage> SendAsync(HttpClient httpClient, ClientOptions options, HttpMethod method, string url, object? data, Dictionary<string, string> headers, RetryRule retry, CancellationToken cancellationToken)
     {
         var builder = new UriBuilder(url);
         var query = HttpUtility.ParseQueryString(builder.Query);
@@ -142,7 +153,7 @@ internal static class Helpers
 
         try
         {
-            var response = await RetryExecutor.SendAsync(httpClient, CreateRequest, RequestRetry.For(options, readOnly), options.TracePropagation, options.Logger, options.TimeProvider, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
+            var response = await RetryExecutor.SendAsync(httpClient, CreateRequest, retry, options.TracePropagation, options.Logger, options.TimeProvider, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
             statusCode = (int) response.StatusCode;
             activity.SetHttpResponseTags(statusCode.Value);
 

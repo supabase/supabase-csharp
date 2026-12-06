@@ -25,7 +25,7 @@ namespace Storage.Tests.RetryTransientFailures;
 public class RetryBackoffTests
 {
     private const int LimitSeconds = 20;
-    private const int EnoughAttemptsToReachTheCap = 8;
+    private const int EnoughAttemptsToReachTheCap = 20;
 
     private static readonly TimeSpan[] BackoffBounds = [TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(1)];
 

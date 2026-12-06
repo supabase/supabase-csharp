@@ -9,6 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Storage.Tests.Support;
 using Supabase.Storage;
+using Supabase.Storage.AnalyticsBuckets.Iceberg.Common;
 using Supabase.Storage.Exceptions;
 using Supabase.TestSupport;
 using WireMock.RequestBuilders;
@@ -109,6 +110,15 @@ public class TransientFailureRetryTests
         var list = this.Client().From("photos").ListV2Async();
         await this.retries.RunUntilCompleted(list);
         (await list)!.HasNext.Should().BeTrue("listing uses POST but changes nothing");
+    }
+
+    [TestMethod]
+    public async Task NamespaceExists_ShouldRetryUntilSuccess_GivenServiceUnavailable()
+    {
+        this.RespondOnceThen(Request.Create().UsingHead(), Response.Create().WithStatusCode(503), "");
+        var exists = this.Client().Analytics.From("analytics-data").NamespaceExistsAsync(IcebergNamespace.Of("sales"));
+        await this.retries.RunUntilCompleted(exists);
+        (await exists).Should().BeTrue("a HEAD changes nothing, so it is retried like a GET");
     }
 
     [TestMethod]
