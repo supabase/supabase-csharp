@@ -162,7 +162,9 @@ public class StorageTraceIdTests
             new Dictionary<string, string>());
     }
 
+#pragma warning disable CS0618
     private Task UploadOrResume(Client client) => client.From(Bucket).UploadOrResume(Payload, "a.bin", new FileOptions());
+#pragma warning restore CS0618
 
     private Task Run(Client client, string operation) => operation switch
     {

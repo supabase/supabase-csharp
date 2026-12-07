@@ -68,6 +68,7 @@ public class StorageClientInfoTests
         this.SentClientInfo().Should().Equal(SdkValue);
     }
 
+#pragma warning disable CS0618
     [TestMethod]
     public async Task UploadOrResume_ShouldSendTheSdkValueOnEveryRequest()
     {
@@ -75,7 +76,9 @@ public class StorageClientInfoTests
         this.SentClientInfo().Should().HaveCount(this.server.LogEntries.Count()).And.OnlyContain(value => value == SdkValue,
             "each request of a resumable upload identifies the SDK");
     }
+#pragma warning restore CS0618
 
+#pragma warning disable CS0618
     [TestMethod]
     public async Task Storage_ShouldSendTheSuppliedValue_GivenClientHeaderInAnyCasing()
     {
@@ -87,6 +90,7 @@ public class StorageClientInfoTests
         this.SentClientInfo().Should().HaveCount(this.server.LogEntries.Count()).And.OnlyContain(value => value == SuppliedValue,
             "an application-supplied value replaces the SDK's on every request");
     }
+#pragma warning restore CS0618
 
     [TestMethod]
     public async Task ListBuckets_ShouldSendTheSuppliedValue_GivenDynamicHeaders()

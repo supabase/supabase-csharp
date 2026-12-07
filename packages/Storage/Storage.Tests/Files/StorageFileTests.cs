@@ -47,6 +47,7 @@ public class StorageFileTests : StorageE2EFixture
         await this.bucket.RemoveAsync(new List<string> { name });
     }
 
+#pragma warning disable CS0618
     [TestMethod]
     public async Task UploadOrResume_ShouldStoreFileAndReportProgress_GivenLocalFile()
     {
@@ -74,7 +75,9 @@ public class StorageFileTests : StorageE2EFixture
                 File.Delete(tempFilePath);
         }
     }
+#pragma warning restore CS0618
 
+#pragma warning disable CS0618
     [TestMethod]
     public async Task UploadOrResume_ShouldStoreFileAndReportProgress_GivenBytes()
     {
@@ -92,7 +95,9 @@ public class StorageFileTests : StorageE2EFixture
         (await progressed.Task).Should().BeTrue();
         await this.bucket.RemoveAsync(new List<string> { name });
     }
+#pragma warning restore CS0618
 
+#pragma warning disable CS0618
     [TestMethod]
     public async Task UploadOrResume_ShouldOverwriteExistingFile_GivenUpsert()
     {
@@ -112,6 +117,7 @@ public class StorageFileTests : StorageE2EFixture
         (await progressed.Task).Should().BeTrue();
         await this.bucket.RemoveAsync(new List<string> { name });
     }
+#pragma warning restore CS0618
 
     // The interrupt-then-resume scenario is verified deterministically in the inner loop by
     // ResumableUploadContractTests. It cannot be a live E2E: cancelling a real upload mid-flight and
