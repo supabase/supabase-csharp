@@ -54,6 +54,7 @@ Supabase.Gotrue.Api.AdminDeletePasskeyAsync(string! jwt, System.Guid userId, Sys
 Supabase.Gotrue.Api.AdminListPasskeysAsync(string! jwt, System.Guid userId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.Common.Passkey!>!>!
 Supabase.Gotrue.Api.Api(string! url, System.Collections.Generic.Dictionary<string!, string!>? headers = null) -> void
 Supabase.Gotrue.Api.Api(string! url, System.Collections.Generic.Dictionary<string!, string!>? headers = null, System.Net.Http.HttpClient? httpClient = null, Supabase.Core.Http.RetryOptions? retry = null) -> void
+Supabase.Gotrue.Api.ApproveAuthorizationAsync(string! jwt, string! authorizationId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.OAuthRedirect!>!
 Supabase.Gotrue.Api.Challenge(string! jwt, Supabase.Gotrue.Mfa.MfaChallengeParams! mfaChallengeParams) -> System.Threading.Tasks.Task<Supabase.Gotrue.Mfa.MfaChallengeResponse?>!
 Supabase.Gotrue.Api.CreateCustomProviderAsync(string! jwt, Supabase.Gotrue.CreateCustomProvider.NewCustomProvider! provider, Supabase.Gotrue.Common.CustomProviderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.CustomProvider!>!
 Supabase.Gotrue.Api.CreateOAuthClientAsync(string! jwt, Supabase.Gotrue.CreateOAuthClient.NewOAuthClient! client, Supabase.Gotrue.Common.OAuthClientOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.OAuthClientCredentials!>!
@@ -66,10 +67,12 @@ Supabase.Gotrue.Api.DeletePasskeyAsync(string! jwt, System.Guid passkeyId, Syste
 Supabase.Gotrue.Api.DeleteSsoProviderAsync(string! jwt, Supabase.Gotrue.Common.SsoProviderReference! provider, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Supabase.Gotrue.Api.DeleteUser(string! uid, string! jwt) -> System.Threading.Tasks.Task<Supabase.Gotrue.Responses.BaseResponse!>!
 Supabase.Gotrue.Api.DeleteUser(string! uid, string! jwt, bool shouldSoftDelete = false) -> System.Threading.Tasks.Task<Supabase.Gotrue.Responses.BaseResponse!>!
+Supabase.Gotrue.Api.DenyAuthorizationAsync(string! jwt, string! authorizationId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.OAuthRedirect!>!
 Supabase.Gotrue.Api.Enroll(string! jwt, Supabase.Gotrue.Mfa.MfaEnrollParams! mfaEnrollParams) -> System.Threading.Tasks.Task<Supabase.Gotrue.Mfa.MfaEnrollResponse?>!
 Supabase.Gotrue.Api.ExchangeCodeForSession(string! codeVerifier, string! authCode) -> System.Threading.Tasks.Task<Supabase.Gotrue.Session?>!
 Supabase.Gotrue.Api.GenerateLink(string! jwt, Supabase.Gotrue.GenerateLinkOptions! options) -> System.Threading.Tasks.Task<Supabase.Gotrue.Responses.BaseResponse!>!
 Supabase.Gotrue.Api.GenerateRecoveryCodesAsync(string! jwt, Supabase.Gotrue.GenerateRecoveryCodes.GenerateRecoveryCodesOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.RecoveryCodes!>!
+Supabase.Gotrue.Api.GetAuthorizationDetailsAsync(string! jwt, string! authorizationId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse!>!
 Supabase.Gotrue.Api.GetCustomProviderAsync(string! jwt, string! identifier, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.CustomProvider!>!
 Supabase.Gotrue.Api.GetHeaders.get -> System.Func<System.Collections.Generic.Dictionary<string!, string!>!>?
 Supabase.Gotrue.Api.GetHeaders.set -> void
@@ -88,12 +91,14 @@ Supabase.Gotrue.Api.LinkIdentity(string! token, Supabase.Gotrue.Constants.Provid
 Supabase.Gotrue.Api.LinkIdentityWithIdToken(string! token, Supabase.Gotrue.LinkIdentityWithIdTokenOptions! options) -> System.Threading.Tasks.Task<Supabase.Gotrue.Session?>!
 Supabase.Gotrue.Api.ListCustomProvidersAsync(string! jwt, Supabase.Gotrue.Common.CustomProviderType? type = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.Common.CustomProvider!>!>!
 Supabase.Gotrue.Api.ListFactors(string! jwt, Supabase.Gotrue.Mfa.MfaAdminListFactorsParams! listFactorsParams) -> System.Threading.Tasks.Task<Supabase.Gotrue.Responses.BaseResponse!>!
+Supabase.Gotrue.Api.ListGrantsAsync(string! jwt, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.ListGrants.OAuthGrant!>!>!
 Supabase.Gotrue.Api.ListOAuthClientsAsync(string! jwt, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.Common.OAuthClient!>!>!
 Supabase.Gotrue.Api.ListPasskeysAsync(string! jwt, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.Common.Passkey!>!>!
 Supabase.Gotrue.Api.ListSsoProvidersAsync(string! jwt, Supabase.Gotrue.ListSsoProviders.SsoProviderFilter? filter = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.Common.SsoProvider!>!>!
 Supabase.Gotrue.Api.ListUsers(string! jwt, string? filter = null, string? sortBy = null, Supabase.Gotrue.Constants.SortOrder sortOrder = Supabase.Gotrue.Constants.SortOrder.Descending, int? page = null, int? perPage = null) -> System.Threading.Tasks.Task<Supabase.Gotrue.UserList<Supabase.Gotrue.User!>?>!
 Supabase.Gotrue.Api.Reauthenticate(string! userJwt) -> System.Threading.Tasks.Task<Supabase.Gotrue.Responses.BaseResponse!>!
 Supabase.Gotrue.Api.RefreshAccessToken(string! accessToken, string! refreshToken) -> System.Threading.Tasks.Task<Supabase.Gotrue.Session?>!
+Supabase.Gotrue.Api.RefreshAccessToken(string! refreshToken) -> System.Threading.Tasks.Task<Supabase.Gotrue.Session?>!
 Supabase.Gotrue.Api.RegenerateOAuthClientSecretAsync(string! jwt, System.Guid clientId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.OAuthClientCredentials!>!
 Supabase.Gotrue.Api.RegenerateRecoveryCodesAsync(string! jwt, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.RecoveryCodes!>!
 Supabase.Gotrue.Api.RegisterPasskeyAsync(string! jwt, System.Guid challengeId, System.Text.Json.JsonElement credential, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.Passkey!>!
@@ -102,6 +107,7 @@ Supabase.Gotrue.Api.Resend(Supabase.Gotrue.Resend.ResendParameters! resendParame
 Supabase.Gotrue.Api.Resend(Supabase.Gotrue.Resend.ResendParameters! resendParameters, Supabase.Gotrue.Constants.OAuthFlowType flowType) -> System.Threading.Tasks.Task<Supabase.Gotrue.Resend.ResendState!>!
 Supabase.Gotrue.Api.ResetPasswordForEmail(Supabase.Gotrue.ResetPasswordForEmailOptions! options) -> System.Threading.Tasks.Task<Supabase.Gotrue.ResetPasswordForEmailState!>!
 Supabase.Gotrue.Api.ResetPasswordForEmail(string! email) -> System.Threading.Tasks.Task<Supabase.Gotrue.Responses.BaseResponse!>!
+Supabase.Gotrue.Api.RevokeGrantAsync(string! jwt, System.Guid clientId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Supabase.Gotrue.Api.SendMagicLinkEmail(string! email, Supabase.Gotrue.SignInOptions? options = null) -> System.Threading.Tasks.Task<Supabase.Gotrue.Responses.BaseResponse!>!
 Supabase.Gotrue.Api.SendMobileOTP(string! phone) -> System.Threading.Tasks.Task<Supabase.Gotrue.Responses.BaseResponse!>!
 Supabase.Gotrue.Api.Settings() -> System.Threading.Tasks.Task<Supabase.Gotrue.Settings?>!
@@ -219,6 +225,7 @@ Supabase.Gotrue.Claims.JwtHeader.Typ.init -> void
 Supabase.Gotrue.Client
 Supabase.Gotrue.Client.AddDebugListener(System.Action<string!, System.Exception?>! listener) -> void
 Supabase.Gotrue.Client.AddStateChangedListener(Supabase.Gotrue.Interfaces.IGotrueClient<Supabase.Gotrue.User!, Supabase.Gotrue.Session!>.AuthEventHandler! authEventHandler) -> void
+Supabase.Gotrue.Client.ApproveAuthorizationAsync(string! authorizationId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.OAuthRedirect!>!
 Supabase.Gotrue.Client.Challenge(Supabase.Gotrue.Mfa.MfaChallengeParams! mfaChallengeParams) -> System.Threading.Tasks.Task<Supabase.Gotrue.Mfa.MfaChallengeResponse?>!
 Supabase.Gotrue.Client.ChallengeAndVerify(Supabase.Gotrue.Mfa.MfaChallengeAndVerifyParams! mfaChallengeAndVerifyParams) -> System.Threading.Tasks.Task<Supabase.Gotrue.Session?>!
 Supabase.Gotrue.Client.ClearStateChangedListeners() -> void
@@ -227,10 +234,12 @@ Supabase.Gotrue.Client.CurrentSession.get -> Supabase.Gotrue.Session?
 Supabase.Gotrue.Client.CurrentUser.get -> Supabase.Gotrue.User?
 Supabase.Gotrue.Client.Debug(string! message, System.Exception? e = null) -> void
 Supabase.Gotrue.Client.DeletePasskeyAsync(System.Guid passkeyId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Supabase.Gotrue.Client.DenyAuthorizationAsync(string! authorizationId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.OAuthRedirect!>!
 Supabase.Gotrue.Client.Enroll(Supabase.Gotrue.Mfa.MfaEnrollParams! mfaEnrollParams) -> System.Threading.Tasks.Task<Supabase.Gotrue.Mfa.MfaEnrollResponse?>!
 Supabase.Gotrue.Client.ExchangeCodeForSession(string! codeVerifier, string! authCode) -> System.Threading.Tasks.Task<Supabase.Gotrue.Session?>!
 Supabase.Gotrue.Client.GenerateRecoveryCodesAsync(Supabase.Gotrue.GenerateRecoveryCodes.GenerateRecoveryCodesOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.RecoveryCodes!>!
 Supabase.Gotrue.Client.GetAuthenticatorAssuranceLevel() -> System.Threading.Tasks.Task<Supabase.Gotrue.Mfa.MfaGetAuthenticatorAssuranceLevelResponse?>!
+Supabase.Gotrue.Client.GetAuthorizationDetailsAsync(string! authorizationId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse!>!
 Supabase.Gotrue.Client.GetClaimsAsync(string? jwt = null, Supabase.Gotrue.Claims.GetClaimsOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Claims.GetClaimsResponse!>!
 Supabase.Gotrue.Client.GetHeaders.get -> System.Func<System.Collections.Generic.Dictionary<string!, string!>!>?
 Supabase.Gotrue.Client.GetHeaders.set -> void
@@ -241,6 +250,7 @@ Supabase.Gotrue.Client.GetUserIdentitiesAsync(System.Threading.CancellationToken
 Supabase.Gotrue.Client.LinkIdentity(Supabase.Gotrue.Constants.Provider provider, Supabase.Gotrue.SignInOptions! options) -> System.Threading.Tasks.Task<Supabase.Gotrue.ProviderAuthState!>!
 Supabase.Gotrue.Client.LinkIdentityWithIdToken(Supabase.Gotrue.LinkIdentityWithIdTokenOptions! options) -> System.Threading.Tasks.Task<Supabase.Gotrue.Session?>!
 Supabase.Gotrue.Client.ListFactors() -> System.Threading.Tasks.Task<Supabase.Gotrue.Mfa.MfaListFactorsResponse?>!
+Supabase.Gotrue.Client.ListGrantsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.ListGrants.OAuthGrant!>!>!
 Supabase.Gotrue.Client.ListPasskeysAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.Common.Passkey!>!>!
 Supabase.Gotrue.Client.LoadSession() -> void
 Supabase.Gotrue.Client.LoadSessionAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -253,6 +263,7 @@ Supabase.Gotrue.Client.Reauthenticate() -> System.Threading.Tasks.Task<bool>!
 Supabase.Gotrue.Client.RefreshSession() -> System.Threading.Tasks.Task<Supabase.Gotrue.Session?>!
 Supabase.Gotrue.Client.RefreshToken() -> System.Threading.Tasks.Task!
 Supabase.Gotrue.Client.RefreshToken(string! accessToken, string! refreshToken) -> System.Threading.Tasks.Task!
+Supabase.Gotrue.Client.RefreshToken(string! refreshToken) -> System.Threading.Tasks.Task!
 Supabase.Gotrue.Client.RegenerateRecoveryCodesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.RecoveryCodes!>!
 Supabase.Gotrue.Client.RegisterPasskeyAsync(System.Guid challengeId, System.Text.Json.JsonElement credential, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.Passkey!>!
 Supabase.Gotrue.Client.RemoveStateChangedListener(Supabase.Gotrue.Interfaces.IGotrueClient<Supabase.Gotrue.User!, Supabase.Gotrue.Session!>.AuthEventHandler! authEventHandler) -> void
@@ -262,6 +273,7 @@ Supabase.Gotrue.Client.Resend(Supabase.Gotrue.Resend.ResendParameters! resendPar
 Supabase.Gotrue.Client.ResetPasswordForEmail(Supabase.Gotrue.ResetPasswordForEmailOptions! options) -> System.Threading.Tasks.Task<Supabase.Gotrue.ResetPasswordForEmailState!>!
 Supabase.Gotrue.Client.ResetPasswordForEmail(string! email) -> System.Threading.Tasks.Task<bool>!
 Supabase.Gotrue.Client.RetrieveSessionAsync() -> System.Threading.Tasks.Task<Supabase.Gotrue.Session?>!
+Supabase.Gotrue.Client.RevokeGrantAsync(System.Guid clientId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Supabase.Gotrue.Client.SendMagicLink(string! email, Supabase.Gotrue.SignInOptions? options = null) -> System.Threading.Tasks.Task<bool>!
 Supabase.Gotrue.Client.SetPersistence(Supabase.Gotrue.Interfaces.IGotrueSessionPersistence<Supabase.Gotrue.Session!>! persistence) -> void
 Supabase.Gotrue.Client.SetSession(string! accessToken, string! refreshToken, bool forceAccessTokenRefresh = false) -> System.Threading.Tasks.Task<Supabase.Gotrue.Session!>!
@@ -406,6 +418,18 @@ Supabase.Gotrue.Common.CustomProviderOptions.SkipNonceCheck.init -> void
 Supabase.Gotrue.Common.CustomProviderType
 Supabase.Gotrue.Common.CustomProviderType.OAuth2 = 0 -> Supabase.Gotrue.Common.CustomProviderType
 Supabase.Gotrue.Common.CustomProviderType.Oidc = 1 -> Supabase.Gotrue.Common.CustomProviderType
+Supabase.Gotrue.Common.OAuthAuthorizationClient
+Supabase.Gotrue.Common.OAuthAuthorizationClient.<Clone>$() -> Supabase.Gotrue.Common.OAuthAuthorizationClient!
+Supabase.Gotrue.Common.OAuthAuthorizationClient.Equals(Supabase.Gotrue.Common.OAuthAuthorizationClient? other) -> bool
+Supabase.Gotrue.Common.OAuthAuthorizationClient.Id.get -> System.Guid
+Supabase.Gotrue.Common.OAuthAuthorizationClient.Id.init -> void
+Supabase.Gotrue.Common.OAuthAuthorizationClient.LogoUri.get -> System.Uri?
+Supabase.Gotrue.Common.OAuthAuthorizationClient.LogoUri.init -> void
+Supabase.Gotrue.Common.OAuthAuthorizationClient.Name.get -> string?
+Supabase.Gotrue.Common.OAuthAuthorizationClient.Name.init -> void
+Supabase.Gotrue.Common.OAuthAuthorizationClient.OAuthAuthorizationClient() -> void
+Supabase.Gotrue.Common.OAuthAuthorizationClient.Uri.get -> System.Uri?
+Supabase.Gotrue.Common.OAuthAuthorizationClient.Uri.init -> void
 Supabase.Gotrue.Common.OAuthClient
 Supabase.Gotrue.Common.OAuthClient.<Clone>$() -> Supabase.Gotrue.Common.OAuthClient!
 Supabase.Gotrue.Common.OAuthClient.ClientId.get -> System.Guid
@@ -463,6 +487,12 @@ Supabase.Gotrue.Common.OAuthClientTokenEndpointAuthMethod.None = 0 -> Supabase.G
 Supabase.Gotrue.Common.OAuthClientType
 Supabase.Gotrue.Common.OAuthClientType.Confidential = 1 -> Supabase.Gotrue.Common.OAuthClientType
 Supabase.Gotrue.Common.OAuthClientType.Public = 0 -> Supabase.Gotrue.Common.OAuthClientType
+Supabase.Gotrue.Common.OAuthRedirect
+Supabase.Gotrue.Common.OAuthRedirect.<Clone>$() -> Supabase.Gotrue.Common.OAuthRedirect!
+Supabase.Gotrue.Common.OAuthRedirect.Equals(Supabase.Gotrue.Common.OAuthRedirect? other) -> bool
+Supabase.Gotrue.Common.OAuthRedirect.OAuthRedirect() -> void
+Supabase.Gotrue.Common.OAuthRedirect.RedirectUrl.get -> System.Uri!
+Supabase.Gotrue.Common.OAuthRedirect.RedirectUrl.init -> void
 Supabase.Gotrue.Common.OidcDiscoveryDocument
 Supabase.Gotrue.Common.OidcDiscoveryDocument.<Clone>$() -> Supabase.Gotrue.Common.OidcDiscoveryDocument!
 Supabase.Gotrue.Common.OidcDiscoveryDocument.AuthorizationEndpoint.get -> System.Uri!
@@ -709,6 +739,7 @@ Supabase.Gotrue.Exceptions.GotrueException.GotrueException(string? message, Syst
 Supabase.Gotrue.Exceptions.GotrueException.Reason.get -> Supabase.Gotrue.Exceptions.FailureHint.Reason
 Supabase.Gotrue.Exceptions.GotrueException.Response.get -> System.Net.Http.HttpResponseMessage?
 Supabase.Gotrue.Exceptions.GotrueException.StatusCode.get -> int
+Supabase.Gotrue.Exceptions.GotrueException.TraceId.get -> string?
 Supabase.Gotrue.GenerateLinkEmailChangeCurrentOptions
 Supabase.Gotrue.GenerateLinkEmailChangeCurrentOptions.GenerateLinkEmailChangeCurrentOptions(string! email, string! newEmail) -> void
 Supabase.Gotrue.GenerateLinkEmailChangeNewOptions
@@ -740,6 +771,36 @@ Supabase.Gotrue.GenerateRecoveryCodes.GenerateRecoveryCodesOptions.Equals(Supaba
 Supabase.Gotrue.GenerateRecoveryCodes.GenerateRecoveryCodesOptions.FriendlyName.get -> string?
 Supabase.Gotrue.GenerateRecoveryCodes.GenerateRecoveryCodesOptions.FriendlyName.init -> void
 Supabase.Gotrue.GenerateRecoveryCodes.GenerateRecoveryCodesOptions.GenerateRecoveryCodesOptions() -> void
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.<Clone>$() -> Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails!
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.AuthorizationId.get -> string!
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.AuthorizationId.init -> void
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.Client.get -> Supabase.Gotrue.Common.OAuthAuthorizationClient!
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.Client.init -> void
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.Equals(Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails? other) -> bool
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.OAuthAuthorizationDetails() -> void
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.RedirectUri.get -> System.Uri!
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.RedirectUri.init -> void
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.Scopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.Scopes.init -> void
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.User.get -> Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser!
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.User.init -> void
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse.<Clone>$() -> Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse!
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse.Details.get -> Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails?
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse.Details.init -> void
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse.Equals(Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse? other) -> bool
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse.OAuthAuthorizationResponse() -> void
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse.Redirect.get -> Supabase.Gotrue.Common.OAuthRedirect?
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse.Redirect.init -> void
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.<Clone>$() -> Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser!
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.Email.get -> string?
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.Email.init -> void
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.Equals(Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser? other) -> bool
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.Id.get -> System.Guid
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.Id.init -> void
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.OAuthAuthorizationUser() -> void
 Supabase.Gotrue.GetRecoveryCodesStatus.RecoveryCodesStatus
 Supabase.Gotrue.GetRecoveryCodesStatus.RecoveryCodesStatus.<Clone>$() -> Supabase.Gotrue.GetRecoveryCodesStatus.RecoveryCodesStatus!
 Supabase.Gotrue.GetRecoveryCodesStatus.RecoveryCodesStatus.Equals(Supabase.Gotrue.GetRecoveryCodesStatus.RecoveryCodesStatus? other) -> bool
@@ -789,6 +850,7 @@ Supabase.Gotrue.Interfaces.IGotrueAdminClient<TUser>.UpdateUserById(string! user
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.AdminDeletePasskeyAsync(string! jwt, System.Guid userId, System.Guid passkeyId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.AdminListPasskeysAsync(string! jwt, System.Guid userId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.Common.Passkey!>!>!
+Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.ApproveAuthorizationAsync(string! jwt, string! authorizationId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.OAuthRedirect!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.Challenge(string! jwt, Supabase.Gotrue.Mfa.MfaChallengeParams! mfaChallengeParams) -> System.Threading.Tasks.Task<Supabase.Gotrue.Mfa.MfaChallengeResponse?>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.CreateCustomProviderAsync(string! jwt, Supabase.Gotrue.CreateCustomProvider.NewCustomProvider! provider, Supabase.Gotrue.Common.CustomProviderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.CustomProvider!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.CreateOAuthClientAsync(string! jwt, Supabase.Gotrue.CreateOAuthClient.NewOAuthClient! client, Supabase.Gotrue.Common.OAuthClientOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.OAuthClientCredentials!>!
@@ -801,10 +863,12 @@ Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.DeletePasskeyAsync(string
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.DeleteSsoProviderAsync(string! jwt, Supabase.Gotrue.Common.SsoProviderReference! provider, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.DeleteUser(string! uid, string! jwt) -> System.Threading.Tasks.Task<Supabase.Gotrue.Responses.BaseResponse!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.DeleteUser(string! uid, string! jwt, bool shouldSoftDelete = false) -> System.Threading.Tasks.Task<Supabase.Gotrue.Responses.BaseResponse!>!
+Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.DenyAuthorizationAsync(string! jwt, string! authorizationId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.OAuthRedirect!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.Enroll(string! jwt, Supabase.Gotrue.Mfa.MfaEnrollParams! mfaEnrollParams) -> System.Threading.Tasks.Task<Supabase.Gotrue.Mfa.MfaEnrollResponse?>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.ExchangeCodeForSession(string! codeVerifier, string! authCode) -> System.Threading.Tasks.Task<Supabase.Gotrue.Session?>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.GenerateLink(string! jwt, Supabase.Gotrue.GenerateLinkOptions! options) -> System.Threading.Tasks.Task<Supabase.Gotrue.Responses.BaseResponse!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.GenerateRecoveryCodesAsync(string! jwt, Supabase.Gotrue.GenerateRecoveryCodes.GenerateRecoveryCodesOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.RecoveryCodes!>!
+Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.GetAuthorizationDetailsAsync(string! jwt, string! authorizationId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.GetCustomProviderAsync(string! jwt, string! identifier, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.CustomProvider!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.GetJwksAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Claims.Jwks?>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.GetOAuthClientAsync(string! jwt, System.Guid clientId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.OAuthClient!>!
@@ -819,12 +883,14 @@ Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.LinkIdentity(string! toke
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.LinkIdentityWithIdToken(string! token, Supabase.Gotrue.LinkIdentityWithIdTokenOptions! options) -> System.Threading.Tasks.Task<TSession?>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.ListCustomProvidersAsync(string! jwt, Supabase.Gotrue.Common.CustomProviderType? type = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.Common.CustomProvider!>!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.ListFactors(string! jwt, Supabase.Gotrue.Mfa.MfaAdminListFactorsParams! listFactorsParams) -> System.Threading.Tasks.Task<Supabase.Gotrue.Responses.BaseResponse!>!
+Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.ListGrantsAsync(string! jwt, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.ListGrants.OAuthGrant!>!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.ListOAuthClientsAsync(string! jwt, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.Common.OAuthClient!>!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.ListPasskeysAsync(string! jwt, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.Common.Passkey!>!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.ListSsoProvidersAsync(string! jwt, Supabase.Gotrue.ListSsoProviders.SsoProviderFilter? filter = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.Common.SsoProvider!>!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.ListUsers(string! jwt, string? filter = null, string? sortBy = null, Supabase.Gotrue.Constants.SortOrder sortOrder = Supabase.Gotrue.Constants.SortOrder.Descending, int? page = null, int? perPage = null) -> System.Threading.Tasks.Task<Supabase.Gotrue.UserList<TUser!>?>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.Reauthenticate(string! userJwt) -> System.Threading.Tasks.Task<Supabase.Gotrue.Responses.BaseResponse!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.RefreshAccessToken(string! accessToken, string! refreshToken) -> System.Threading.Tasks.Task<TSession?>!
+Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.RefreshAccessToken(string! refreshToken) -> System.Threading.Tasks.Task<TSession?>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.RegenerateOAuthClientSecretAsync(string! jwt, System.Guid clientId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.OAuthClientCredentials!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.RegenerateRecoveryCodesAsync(string! jwt, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.RecoveryCodes!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.RegisterPasskeyAsync(string! jwt, System.Guid challengeId, System.Text.Json.JsonElement credential, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.Passkey!>!
@@ -833,6 +899,7 @@ Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.Resend(Supabase.Gotrue.Re
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.Resend(Supabase.Gotrue.Resend.ResendParameters! resendParameters, Supabase.Gotrue.Constants.OAuthFlowType flowType) -> System.Threading.Tasks.Task<Supabase.Gotrue.Resend.ResendState!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.ResetPasswordForEmail(Supabase.Gotrue.ResetPasswordForEmailOptions! options) -> System.Threading.Tasks.Task<Supabase.Gotrue.ResetPasswordForEmailState!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.ResetPasswordForEmail(string! email) -> System.Threading.Tasks.Task<Supabase.Gotrue.Responses.BaseResponse!>!
+Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.RevokeGrantAsync(string! jwt, System.Guid clientId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.SendMagicLinkEmail(string! email, Supabase.Gotrue.SignInOptions? options = null) -> System.Threading.Tasks.Task<Supabase.Gotrue.Responses.BaseResponse!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.SendMobileOTP(string! phone) -> System.Threading.Tasks.Task<Supabase.Gotrue.Responses.BaseResponse!>!
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.Settings() -> System.Threading.Tasks.Task<Supabase.Gotrue.Settings?>!
@@ -871,6 +938,7 @@ Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.VerifyRecoveryCodeAsync(s
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.VerifyTokenHash(string! tokenHash, Supabase.Gotrue.Constants.EmailOtpType type) -> System.Threading.Tasks.Task<TSession?>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.AddDebugListener(System.Action<string!, System.Exception?>! listener) -> void
+Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.ApproveAuthorizationAsync(string! authorizationId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.OAuthRedirect!>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.AuthEventHandler
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.Challenge(Supabase.Gotrue.Mfa.MfaChallengeParams! mfaChallengeParams) -> System.Threading.Tasks.Task<Supabase.Gotrue.Mfa.MfaChallengeResponse?>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.ChallengeAndVerify(Supabase.Gotrue.Mfa.MfaChallengeAndVerifyParams! mfaChallengeAndVerifyParams) -> System.Threading.Tasks.Task<Supabase.Gotrue.Session?>!
@@ -879,10 +947,12 @@ Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.CurrentSession.get -> 
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.CurrentUser.get -> TUser?
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.Debug(string! message, System.Exception? e = null) -> void
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.DeletePasskeyAsync(System.Guid passkeyId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.DenyAuthorizationAsync(string! authorizationId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.OAuthRedirect!>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.Enroll(Supabase.Gotrue.Mfa.MfaEnrollParams! mfaEnrollParams) -> System.Threading.Tasks.Task<Supabase.Gotrue.Mfa.MfaEnrollResponse?>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.ExchangeCodeForSession(string! codeVerifier, string! authCode) -> System.Threading.Tasks.Task<TSession?>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.GenerateRecoveryCodesAsync(Supabase.Gotrue.GenerateRecoveryCodes.GenerateRecoveryCodesOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.RecoveryCodes!>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.GetAuthenticatorAssuranceLevel() -> System.Threading.Tasks.Task<Supabase.Gotrue.Mfa.MfaGetAuthenticatorAssuranceLevelResponse?>!
+Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.GetAuthorizationDetailsAsync(string! authorizationId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse!>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.GetClaimsAsync(string? jwt = null, Supabase.Gotrue.Claims.GetClaimsOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Claims.GetClaimsResponse!>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.GetRecoveryCodesStatusAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.GetRecoveryCodesStatus.RecoveryCodesStatus?>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.GetSessionFromUrl(System.Uri! uri, bool storeSession = true) -> System.Threading.Tasks.Task<TSession?>!
@@ -891,6 +961,7 @@ Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.GetUserIdentitiesAsync
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.LinkIdentity(Supabase.Gotrue.Constants.Provider provider, Supabase.Gotrue.SignInOptions! options) -> System.Threading.Tasks.Task<Supabase.Gotrue.ProviderAuthState!>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.LinkIdentityWithIdToken(Supabase.Gotrue.LinkIdentityWithIdTokenOptions! options) -> System.Threading.Tasks.Task<TSession?>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.ListFactors() -> System.Threading.Tasks.Task<Supabase.Gotrue.Mfa.MfaListFactorsResponse?>!
+Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.ListGrantsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.ListGrants.OAuthGrant!>!>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.ListPasskeysAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.Common.Passkey!>!>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.LoadSession() -> void
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.LoadSessionAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -903,6 +974,7 @@ Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.Reauthenticate() -> Sy
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.RefreshSession() -> System.Threading.Tasks.Task<TSession?>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.RefreshToken() -> System.Threading.Tasks.Task!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.RefreshToken(string! accessToken, string! refreshToken) -> System.Threading.Tasks.Task!
+Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.RefreshToken(string! refreshToken) -> System.Threading.Tasks.Task!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.RegenerateRecoveryCodesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.RecoveryCodes!>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.RegisterPasskeyAsync(System.Guid challengeId, System.Text.Json.JsonElement credential, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.Passkey!>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.RenamePasskeyAsync(System.Guid passkeyId, string! friendlyName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.Passkey!>!
@@ -911,6 +983,7 @@ Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.Resend(Supabase.Gotrue
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.ResetPasswordForEmail(Supabase.Gotrue.ResetPasswordForEmailOptions! options) -> System.Threading.Tasks.Task<Supabase.Gotrue.ResetPasswordForEmailState!>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.ResetPasswordForEmail(string! email) -> System.Threading.Tasks.Task<bool>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.RetrieveSessionAsync() -> System.Threading.Tasks.Task<TSession?>!
+Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.RevokeGrantAsync(System.Guid clientId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.SendMagicLink(string! email, Supabase.Gotrue.SignInOptions? options = null) -> System.Threading.Tasks.Task<bool>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.SetPersistence(Supabase.Gotrue.Interfaces.IGotrueSessionPersistence<TSession!>! persistence) -> void
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.SetSession(string! accessToken, string! refreshToken, bool forceAccessTokenRefresh = false) -> System.Threading.Tasks.Task<TSession!>!
@@ -977,6 +1050,7 @@ Supabase.Gotrue.Interfaces.IGotrueStatelessClient<TUser, TSession>.InviteUserByE
 Supabase.Gotrue.Interfaces.IGotrueStatelessClient<TUser, TSession>.ListFactors(string! jwt, Supabase.Gotrue.StatelessClient.StatelessClientOptions! options) -> System.Threading.Tasks.Task<Supabase.Gotrue.Mfa.MfaListFactorsResponse?>!
 Supabase.Gotrue.Interfaces.IGotrueStatelessClient<TUser, TSession>.ListUsers(string! serviceRoleToken, Supabase.Gotrue.StatelessClient.StatelessClientOptions! options, string? filter = null, string? sortBy = null, Supabase.Gotrue.Constants.SortOrder sortOrder = Supabase.Gotrue.Constants.SortOrder.Descending, int? page = null, int? perPage = null) -> System.Threading.Tasks.Task<Supabase.Gotrue.UserList<Supabase.Gotrue.User!>?>!
 Supabase.Gotrue.Interfaces.IGotrueStatelessClient<TUser, TSession>.RefreshToken(string! accessToken, string! refreshToken, Supabase.Gotrue.StatelessClient.StatelessClientOptions! options) -> System.Threading.Tasks.Task<TSession?>!
+Supabase.Gotrue.Interfaces.IGotrueStatelessClient<TUser, TSession>.RefreshToken(string! refreshToken, Supabase.Gotrue.StatelessClient.StatelessClientOptions! options) -> System.Threading.Tasks.Task<TSession?>!
 Supabase.Gotrue.Interfaces.IGotrueStatelessClient<TUser, TSession>.ResetPasswordForEmail(string! email, Supabase.Gotrue.StatelessClient.StatelessClientOptions! options) -> System.Threading.Tasks.Task<bool>!
 Supabase.Gotrue.Interfaces.IGotrueStatelessClient<TUser, TSession>.SendMagicLink(string! email, Supabase.Gotrue.StatelessClient.StatelessClientOptions! options, Supabase.Gotrue.SignInOptions? signInOptions = null) -> System.Threading.Tasks.Task<bool>!
 Supabase.Gotrue.Interfaces.IGotrueStatelessClient<TUser, TSession>.Settings(Supabase.Gotrue.StatelessClient.StatelessClientOptions! options) -> System.Threading.Tasks.Task<Supabase.Gotrue.Settings?>!
@@ -1009,6 +1083,16 @@ Supabase.Gotrue.LinkIdentityWithIdTokenOptions.IdToken.get -> string!
 Supabase.Gotrue.LinkIdentityWithIdTokenOptions.LinkIdentityWithIdTokenOptions(Supabase.Gotrue.Constants.Provider provider, string! idToken, string? accessToken = null, string? nonce = null, string? captchaToken = null) -> void
 Supabase.Gotrue.LinkIdentityWithIdTokenOptions.Nonce.get -> string?
 Supabase.Gotrue.LinkIdentityWithIdTokenOptions.Provider.get -> Supabase.Gotrue.Constants.Provider
+Supabase.Gotrue.ListGrants.OAuthGrant
+Supabase.Gotrue.ListGrants.OAuthGrant.<Clone>$() -> Supabase.Gotrue.ListGrants.OAuthGrant!
+Supabase.Gotrue.ListGrants.OAuthGrant.Client.get -> Supabase.Gotrue.Common.OAuthAuthorizationClient!
+Supabase.Gotrue.ListGrants.OAuthGrant.Client.init -> void
+Supabase.Gotrue.ListGrants.OAuthGrant.Equals(Supabase.Gotrue.ListGrants.OAuthGrant? other) -> bool
+Supabase.Gotrue.ListGrants.OAuthGrant.GrantedAt.get -> System.DateTimeOffset
+Supabase.Gotrue.ListGrants.OAuthGrant.GrantedAt.init -> void
+Supabase.Gotrue.ListGrants.OAuthGrant.OAuthGrant() -> void
+Supabase.Gotrue.ListGrants.OAuthGrant.Scopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Supabase.Gotrue.ListGrants.OAuthGrant.Scopes.init -> void
 Supabase.Gotrue.ListSsoProviders.SsoProviderFilter
 Supabase.Gotrue.ListSsoProviders.SsoProviderFilter.<Clone>$() -> Supabase.Gotrue.ListSsoProviders.SsoProviderFilter!
 Supabase.Gotrue.ListSsoProviders.SsoProviderFilter.Equals(Supabase.Gotrue.ListSsoProviders.SsoProviderFilter? other) -> bool
@@ -1354,6 +1438,7 @@ Supabase.Gotrue.StatelessClient.InviteUserByEmail(string! email, string! service
 Supabase.Gotrue.StatelessClient.ListFactors(string! jwt, Supabase.Gotrue.StatelessClient.StatelessClientOptions! options) -> System.Threading.Tasks.Task<Supabase.Gotrue.Mfa.MfaListFactorsResponse?>!
 Supabase.Gotrue.StatelessClient.ListUsers(string! serviceRoleToken, Supabase.Gotrue.StatelessClient.StatelessClientOptions! options, string? filter = null, string? sortBy = null, Supabase.Gotrue.Constants.SortOrder sortOrder = Supabase.Gotrue.Constants.SortOrder.Descending, int? page = null, int? perPage = null) -> System.Threading.Tasks.Task<Supabase.Gotrue.UserList<Supabase.Gotrue.User!>?>!
 Supabase.Gotrue.StatelessClient.RefreshToken(string! accessToken, string! refreshToken, Supabase.Gotrue.StatelessClient.StatelessClientOptions! options) -> System.Threading.Tasks.Task<Supabase.Gotrue.Session?>!
+Supabase.Gotrue.StatelessClient.RefreshToken(string! refreshToken, Supabase.Gotrue.StatelessClient.StatelessClientOptions! options) -> System.Threading.Tasks.Task<Supabase.Gotrue.Session?>!
 Supabase.Gotrue.StatelessClient.ResetPasswordForEmail(string! email, Supabase.Gotrue.StatelessClient.StatelessClientOptions! options) -> System.Threading.Tasks.Task<bool>!
 Supabase.Gotrue.StatelessClient.SendMagicLink(string! email, Supabase.Gotrue.StatelessClient.StatelessClientOptions! options, Supabase.Gotrue.SignInOptions? signInOptions = null) -> System.Threading.Tasks.Task<bool>!
 Supabase.Gotrue.StatelessClient.Settings(Supabase.Gotrue.StatelessClient.StatelessClientOptions! options) -> System.Threading.Tasks.Task<Supabase.Gotrue.Settings?>!
@@ -1570,6 +1655,9 @@ override Supabase.Gotrue.Common.CustomProvider.ToString() -> string!
 override Supabase.Gotrue.Common.CustomProviderOptions.Equals(object? obj) -> bool
 override Supabase.Gotrue.Common.CustomProviderOptions.GetHashCode() -> int
 override Supabase.Gotrue.Common.CustomProviderOptions.ToString() -> string!
+override Supabase.Gotrue.Common.OAuthAuthorizationClient.Equals(object? obj) -> bool
+override Supabase.Gotrue.Common.OAuthAuthorizationClient.GetHashCode() -> int
+override Supabase.Gotrue.Common.OAuthAuthorizationClient.ToString() -> string!
 override Supabase.Gotrue.Common.OAuthClient.Equals(object? obj) -> bool
 override Supabase.Gotrue.Common.OAuthClient.GetHashCode() -> int
 override Supabase.Gotrue.Common.OAuthClient.ToString() -> string!
@@ -1579,6 +1667,9 @@ override Supabase.Gotrue.Common.OAuthClientCredentials.ToString() -> string!
 override Supabase.Gotrue.Common.OAuthClientOptions.Equals(object? obj) -> bool
 override Supabase.Gotrue.Common.OAuthClientOptions.GetHashCode() -> int
 override Supabase.Gotrue.Common.OAuthClientOptions.ToString() -> string!
+override Supabase.Gotrue.Common.OAuthRedirect.Equals(object? obj) -> bool
+override Supabase.Gotrue.Common.OAuthRedirect.GetHashCode() -> int
+override Supabase.Gotrue.Common.OAuthRedirect.ToString() -> string!
 override Supabase.Gotrue.Common.OidcDiscoveryDocument.Equals(object? obj) -> bool
 override Supabase.Gotrue.Common.OidcDiscoveryDocument.GetHashCode() -> int
 override Supabase.Gotrue.Common.OidcDiscoveryDocument.ToString() -> string!
@@ -1618,9 +1709,21 @@ override Supabase.Gotrue.CreateSsoProvider.SsoProviderOptions.ToString() -> stri
 override Supabase.Gotrue.GenerateRecoveryCodes.GenerateRecoveryCodesOptions.Equals(object? obj) -> bool
 override Supabase.Gotrue.GenerateRecoveryCodes.GenerateRecoveryCodesOptions.GetHashCode() -> int
 override Supabase.Gotrue.GenerateRecoveryCodes.GenerateRecoveryCodesOptions.ToString() -> string!
+override Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.Equals(object? obj) -> bool
+override Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.GetHashCode() -> int
+override Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.ToString() -> string!
+override Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse.Equals(object? obj) -> bool
+override Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse.GetHashCode() -> int
+override Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse.ToString() -> string!
+override Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.Equals(object? obj) -> bool
+override Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.GetHashCode() -> int
+override Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.ToString() -> string!
 override Supabase.Gotrue.GetRecoveryCodesStatus.RecoveryCodesStatus.Equals(object? obj) -> bool
 override Supabase.Gotrue.GetRecoveryCodesStatus.RecoveryCodesStatus.GetHashCode() -> int
 override Supabase.Gotrue.GetRecoveryCodesStatus.RecoveryCodesStatus.ToString() -> string!
+override Supabase.Gotrue.ListGrants.OAuthGrant.Equals(object? obj) -> bool
+override Supabase.Gotrue.ListGrants.OAuthGrant.GetHashCode() -> int
+override Supabase.Gotrue.ListGrants.OAuthGrant.ToString() -> string!
 override Supabase.Gotrue.ListSsoProviders.SsoProviderFilter.Equals(object? obj) -> bool
 override Supabase.Gotrue.ListSsoProviders.SsoProviderFilter.GetHashCode() -> int
 override Supabase.Gotrue.ListSsoProviders.SsoProviderFilter.ToString() -> string!
@@ -1665,12 +1768,16 @@ static Supabase.Gotrue.Common.CustomProvider.operator !=(Supabase.Gotrue.Common.
 static Supabase.Gotrue.Common.CustomProvider.operator ==(Supabase.Gotrue.Common.CustomProvider? left, Supabase.Gotrue.Common.CustomProvider? right) -> bool
 static Supabase.Gotrue.Common.CustomProviderOptions.operator !=(Supabase.Gotrue.Common.CustomProviderOptions? left, Supabase.Gotrue.Common.CustomProviderOptions? right) -> bool
 static Supabase.Gotrue.Common.CustomProviderOptions.operator ==(Supabase.Gotrue.Common.CustomProviderOptions? left, Supabase.Gotrue.Common.CustomProviderOptions? right) -> bool
+static Supabase.Gotrue.Common.OAuthAuthorizationClient.operator !=(Supabase.Gotrue.Common.OAuthAuthorizationClient? left, Supabase.Gotrue.Common.OAuthAuthorizationClient? right) -> bool
+static Supabase.Gotrue.Common.OAuthAuthorizationClient.operator ==(Supabase.Gotrue.Common.OAuthAuthorizationClient? left, Supabase.Gotrue.Common.OAuthAuthorizationClient? right) -> bool
 static Supabase.Gotrue.Common.OAuthClient.operator !=(Supabase.Gotrue.Common.OAuthClient? left, Supabase.Gotrue.Common.OAuthClient? right) -> bool
 static Supabase.Gotrue.Common.OAuthClient.operator ==(Supabase.Gotrue.Common.OAuthClient? left, Supabase.Gotrue.Common.OAuthClient? right) -> bool
 static Supabase.Gotrue.Common.OAuthClientCredentials.operator !=(Supabase.Gotrue.Common.OAuthClientCredentials? left, Supabase.Gotrue.Common.OAuthClientCredentials? right) -> bool
 static Supabase.Gotrue.Common.OAuthClientCredentials.operator ==(Supabase.Gotrue.Common.OAuthClientCredentials? left, Supabase.Gotrue.Common.OAuthClientCredentials? right) -> bool
 static Supabase.Gotrue.Common.OAuthClientOptions.operator !=(Supabase.Gotrue.Common.OAuthClientOptions? left, Supabase.Gotrue.Common.OAuthClientOptions? right) -> bool
 static Supabase.Gotrue.Common.OAuthClientOptions.operator ==(Supabase.Gotrue.Common.OAuthClientOptions? left, Supabase.Gotrue.Common.OAuthClientOptions? right) -> bool
+static Supabase.Gotrue.Common.OAuthRedirect.operator !=(Supabase.Gotrue.Common.OAuthRedirect? left, Supabase.Gotrue.Common.OAuthRedirect? right) -> bool
+static Supabase.Gotrue.Common.OAuthRedirect.operator ==(Supabase.Gotrue.Common.OAuthRedirect? left, Supabase.Gotrue.Common.OAuthRedirect? right) -> bool
 static Supabase.Gotrue.Common.OidcDiscoveryDocument.operator !=(Supabase.Gotrue.Common.OidcDiscoveryDocument? left, Supabase.Gotrue.Common.OidcDiscoveryDocument? right) -> bool
 static Supabase.Gotrue.Common.OidcDiscoveryDocument.operator ==(Supabase.Gotrue.Common.OidcDiscoveryDocument? left, Supabase.Gotrue.Common.OidcDiscoveryDocument? right) -> bool
 static Supabase.Gotrue.Common.Passkey.operator !=(Supabase.Gotrue.Common.Passkey? left, Supabase.Gotrue.Common.Passkey? right) -> bool
@@ -1707,11 +1814,19 @@ static Supabase.Gotrue.Exceptions.FailureHint.DetectReason(Supabase.Gotrue.Excep
 static Supabase.Gotrue.Exceptions.FailureHint.ParseErrorCode(string? content) -> string?
 static Supabase.Gotrue.GenerateRecoveryCodes.GenerateRecoveryCodesOptions.operator !=(Supabase.Gotrue.GenerateRecoveryCodes.GenerateRecoveryCodesOptions? left, Supabase.Gotrue.GenerateRecoveryCodes.GenerateRecoveryCodesOptions? right) -> bool
 static Supabase.Gotrue.GenerateRecoveryCodes.GenerateRecoveryCodesOptions.operator ==(Supabase.Gotrue.GenerateRecoveryCodes.GenerateRecoveryCodesOptions? left, Supabase.Gotrue.GenerateRecoveryCodes.GenerateRecoveryCodesOptions? right) -> bool
+static Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.operator !=(Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails? left, Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails? right) -> bool
+static Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.operator ==(Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails? left, Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails? right) -> bool
+static Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse.operator !=(Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse? left, Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse? right) -> bool
+static Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse.operator ==(Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse? left, Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse? right) -> bool
+static Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.operator !=(Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser? left, Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser? right) -> bool
+static Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.operator ==(Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser? left, Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser? right) -> bool
 static Supabase.Gotrue.GetRecoveryCodesStatus.RecoveryCodesStatus.operator !=(Supabase.Gotrue.GetRecoveryCodesStatus.RecoveryCodesStatus? left, Supabase.Gotrue.GetRecoveryCodesStatus.RecoveryCodesStatus? right) -> bool
 static Supabase.Gotrue.GetRecoveryCodesStatus.RecoveryCodesStatus.operator ==(Supabase.Gotrue.GetRecoveryCodesStatus.RecoveryCodesStatus? left, Supabase.Gotrue.GetRecoveryCodesStatus.RecoveryCodesStatus? right) -> bool
 static Supabase.Gotrue.Helpers.GenerateNonce() -> string!
 static Supabase.Gotrue.Helpers.GeneratePKCENonceVerifier(string! codeVerifier) -> string!
 static Supabase.Gotrue.Helpers.GenerateSHA256NonceFromRawNonce(string! rawNonce) -> string!
+static Supabase.Gotrue.ListGrants.OAuthGrant.operator !=(Supabase.Gotrue.ListGrants.OAuthGrant? left, Supabase.Gotrue.ListGrants.OAuthGrant? right) -> bool
+static Supabase.Gotrue.ListGrants.OAuthGrant.operator ==(Supabase.Gotrue.ListGrants.OAuthGrant? left, Supabase.Gotrue.ListGrants.OAuthGrant? right) -> bool
 static Supabase.Gotrue.ListSsoProviders.SsoProviderFilter.ByResourceId(string! resourceId) -> Supabase.Gotrue.ListSsoProviders.SsoProviderFilter!
 static Supabase.Gotrue.ListSsoProviders.SsoProviderFilter.ByResourceIdPrefix(string! prefix) -> Supabase.Gotrue.ListSsoProviders.SsoProviderFilter!
 static Supabase.Gotrue.ListSsoProviders.SsoProviderFilter.operator !=(Supabase.Gotrue.ListSsoProviders.SsoProviderFilter? left, Supabase.Gotrue.ListSsoProviders.SsoProviderFilter? right) -> bool
