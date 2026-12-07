@@ -36,7 +36,7 @@ internal static class StorageInstrumentation
     private static readonly HttpClientRequestDuration RequestDuration = HttpClientRequestDuration.On(Meter);
 
     /// <summary>
-    /// The instrumentation of each attempt of a control-plane request: a client span and an
+    /// The instrumentation of each attempt of a control-plane or download request: a client span and an
     /// <c>http.client.request.duration</c> measurement per attempt.
     /// </summary>
     internal static readonly HttpAttemptTelemetry Attempts = new(Source, RequestDuration);

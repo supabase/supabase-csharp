@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
@@ -143,6 +144,27 @@ public class TransientFailureRetryTests
     }
 
     [TestMethod]
+    public async Task Download_ShouldBeSentOnce_GivenTheBodyBreaksOff()
+    {
+        using var cut = RawHttpServer.CutShort(100, Encoding.UTF8.GetBytes("cut"));
+        var act = () => this.retries.RunUntilCompleted(this.Client(url: cut.Url).From("photos").DownloadAsync("a.png", new DownloadRequestOptions()));
+        await act.Should().ThrowAsync<IOException>();
+        cut.Requests.Should().ContainSingle("retries stop once the response headers arrive, so a broken body is not replayed");
+    }
+
+    [TestMethod]
+    public async Task DownloadStream_ShouldBeSentOnce_GivenTheBodyBreaksOff()
+    {
+        using var cut = RawHttpServer.CutShort(100, Encoding.UTF8.GetBytes("cut"));
+        var download = this.Client(url: cut.Url).From("photos").DownloadStreamAsync("a.png");
+        await this.retries.RunUntilCompleted(download);
+        using var file = await download;
+        var act = () => this.retries.RunUntilCompleted(file.ReadAsBytesAsync());
+        await act.Should().ThrowAsync<HttpRequestException>();
+        cut.Requests.Should().ContainSingle("retries stop once the stream is returned, so a broken body is not replayed");
+    }
+
+    [TestMethod]
     public async Task ListBuckets_ShouldThrowTheLastAnswer_GivenServiceStaysUnavailable()
     {
         this.server.Given(Request.Create().UsingGet()).RespondWith(Response.Create().WithStatusCode(503));
@@ -209,8 +231,8 @@ public class TransientFailureRetryTests
         this.server.LogEntries.Should().ContainSingle("the service may have created the bucket before the connection dropped");
     }
 
-    private Client Client(HttpMessageHandler? handler = null, int maxAttempts = 3) =>
-        new(this.server.Url!, new ClientOptions
+    private Client Client(HttpMessageHandler? handler = null, int maxAttempts = 3, string? url = null) =>
+        new(url ?? this.server.Url!, new ClientOptions
         {
             MaxAttempts = maxAttempts,
             TimeProvider = this.clock,
