@@ -1,3 +1,5 @@
 #nullable enable
 Supabase.Realtime.ClientOptions.HttpClient.get -> System.Net.Http.HttpClient?
 Supabase.Realtime.ClientOptions.HttpClient.set -> void
+Supabase.Realtime.ClientOptions.Proxy.get -> System.Net.IWebProxy?
+Supabase.Realtime.ClientOptions.Proxy.set -> void
