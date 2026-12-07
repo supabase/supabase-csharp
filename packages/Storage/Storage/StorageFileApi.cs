@@ -899,8 +899,9 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.download_specific_version")]
     [ImplementedCapability("storage.file_buckets.transfer_progress")]
-    public Task<byte[]> DownloadSpecificVersionAsync(string supabasePath, string versionId, DownloadRequestOptions options, CancellationToken cancellationToken = default)
+    public Task<byte[]> DownloadSpecificVersionAsync(string supabasePath, string versionId, DownloadRequestOptions? options = null, CancellationToken cancellationToken = default)
     {
+        options ??= new DownloadRequestOptions();
         if (versionId is null)
             throw new ArgumentNullException(nameof(versionId));
         if (options.Transform is { IsEmpty: false })
@@ -924,32 +925,36 @@ public class StorageFileApi : IStorageFileApi<FileObject>
 
     /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.transfer_progress")]
-    public Task<byte[]> DownloadAsync(string supabasePath, DownloadRequestOptions options, CancellationToken cancellationToken = default)
+    public Task<byte[]> DownloadAsync(string supabasePath, DownloadRequestOptions? options = null, CancellationToken cancellationToken = default)
     {
+        options ??= new DownloadRequestOptions();
         var url = this.DownloadUrl(supabasePath, options.Transform);
         return this.DownloadBytes(url, options.Transform, null, cancellationToken, options.CacheNonce, transferProgress: options.Progress);
     }
 
     /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.transfer_progress")]
-    public Task<string> DownloadToFileAsync(string supabasePath, string localPath, DownloadRequestOptions options, CancellationToken cancellationToken = default)
+    public Task<string> DownloadToFileAsync(string supabasePath, string localPath, DownloadRequestOptions? options = null, CancellationToken cancellationToken = default)
     {
+        options ??= new DownloadRequestOptions();
         var url = this.DownloadUrl(supabasePath, options.Transform);
         return this.DownloadFile(url, localPath, options.Transform, null, cancellationToken, options.CacheNonce, options.Progress);
     }
 
     /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.transfer_progress")]
-    public Task<byte[]> DownloadPublicAsync(string supabasePath, DownloadRequestOptions options, CancellationToken cancellationToken = default)
+    public Task<byte[]> DownloadPublicAsync(string supabasePath, DownloadRequestOptions? options = null, CancellationToken cancellationToken = default)
     {
+        options ??= new DownloadRequestOptions();
         var url = this.GetPublicUrl(supabasePath, options.Transform);
         return this.DownloadBytes(url, options.Transform, null, cancellationToken, options.CacheNonce, transferProgress: options.Progress);
     }
 
     /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.transfer_progress")]
-    public Task<string> DownloadPublicToFileAsync(string supabasePath, string localPath, DownloadRequestOptions options, CancellationToken cancellationToken = default)
+    public Task<string> DownloadPublicToFileAsync(string supabasePath, string localPath, DownloadRequestOptions? options = null, CancellationToken cancellationToken = default)
     {
+        options ??= new DownloadRequestOptions();
         var url = this.GetPublicUrl(supabasePath, options.Transform);
         return this.DownloadFile(url, localPath, options.Transform, null, cancellationToken, options.CacheNonce, options.Progress);
     }
