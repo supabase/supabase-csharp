@@ -99,7 +99,7 @@ public class HttpSendTraceContextTests
         {
             this.server.LogEntries.Should().ContainSingle("a replay can deliver the broadcast to subscribers twice");
             exception.StatusCode.Should().Be(ServiceUnavailable, "the caller must see the status the server answered");
-            exception.GetTraceId().Should().Be(this.SentTraceParents().Single().Split('-')[1], "the trace id finds the failed broadcast in the Supabase logs");
+            exception.TraceId.Should().Be(this.SentTraceParents().Single().Split('-')[1], "the trace id finds the failed broadcast in the Supabase logs");
         }
     }
 
