@@ -68,6 +68,8 @@ Supabase.SupabaseOptions.HttpClient.get -> System.Net.Http.HttpClient?
 Supabase.SupabaseOptions.HttpClient.set -> void
 Supabase.SupabaseOptions.LoggerFactory.get -> Microsoft.Extensions.Logging.ILoggerFactory?
 Supabase.SupabaseOptions.LoggerFactory.set -> void
+Supabase.SupabaseOptions.PostgrestAutoRetry.get -> Supabase.Postgrest.RetryTransientFailures.AutoRetry
+Supabase.SupabaseOptions.PostgrestAutoRetry.set -> void
 Supabase.SupabaseOptions.PostgrestRetry.get -> Supabase.Core.Http.RetryOptions!
 Supabase.SupabaseOptions.PostgrestRetry.set -> void
 Supabase.SupabaseOptions.PostgrestTimeout.get -> System.TimeSpan?
@@ -96,6 +98,7 @@ Supabase.SupabaseOptions.WebSocketFactory.get -> Supabase.Realtime.Sockets.IWebS
 Supabase.SupabaseOptions.WebSocketFactory.set -> void
 Supabase.SupabaseTable<TModel>
 Supabase.SupabaseTable<TModel>.On(Supabase.Realtime.PostgresChanges.PostgresChangesOptions.ListenType listenType, Supabase.Realtime.Interfaces.IRealtimeChannel.PostgresChangesHandler! handler) -> System.Threading.Tasks.Task<Supabase.Realtime.RealtimeChannel!>!
+Supabase.SupabaseTable<TModel>.SupabaseTable(Supabase.Postgrest.Interfaces.IPostgrestClient! postgrestClient, Supabase.Realtime.Interfaces.IRealtimeClient<Supabase.Realtime.RealtimeSocket!, Supabase.Realtime.RealtimeChannel!>! realtimeClient) -> void
 Supabase.SupabaseTable<TModel>.SupabaseTable(Supabase.Postgrest.Interfaces.IPostgrestClient! postgrestClient, Supabase.Realtime.Interfaces.IRealtimeClient<Supabase.Realtime.RealtimeSocket!, Supabase.Realtime.RealtimeChannel!>! realtimeClient, string! schema = "public") -> void
 static Supabase.StatelessClient.From<T>(string! supabaseUrl, string! supabaseKey, Supabase.SupabaseOptions? options = null) -> Supabase.SupabaseTable<T!>!
 static Supabase.StatelessClient.Functions(string! supabaseUrl, string! supabaseKey, Supabase.SupabaseOptions? options = null) -> Supabase.Functions.Interfaces.IFunctionsClient!

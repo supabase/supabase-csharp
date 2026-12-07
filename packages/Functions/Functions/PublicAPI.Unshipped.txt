@@ -1,2 +1,1 @@
 #nullable enable
-Supabase.Functions.Exceptions.FunctionsException.TraceId.get -> string?

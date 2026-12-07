@@ -92,6 +92,8 @@ Supabase.Realtime.ClientOptions.EventsPerSecond.get -> int
 Supabase.Realtime.ClientOptions.EventsPerSecond.set -> void
 Supabase.Realtime.ClientOptions.HeartbeatInterval.get -> System.TimeSpan
 Supabase.Realtime.ClientOptions.HeartbeatInterval.set -> void
+Supabase.Realtime.ClientOptions.HttpClient.get -> System.Net.Http.HttpClient?
+Supabase.Realtime.ClientOptions.HttpClient.set -> void
 Supabase.Realtime.ClientOptions.Logger.get -> Microsoft.Extensions.Logging.ILogger?
 Supabase.Realtime.ClientOptions.Logger.set -> void
 Supabase.Realtime.ClientOptions.MonitorsNetworkPath.get -> bool
@@ -103,6 +105,8 @@ Supabase.Realtime.ClientOptions.ProbeTimeout.get -> System.TimeSpan
 Supabase.Realtime.ClientOptions.ProbeTimeout.set -> void
 Supabase.Realtime.ClientOptions.ProtocolVersion.get -> Supabase.Realtime.ProtocolVersion
 Supabase.Realtime.ClientOptions.ProtocolVersion.set -> void
+Supabase.Realtime.ClientOptions.Proxy.get -> System.Net.IWebProxy?
+Supabase.Realtime.ClientOptions.Proxy.set -> void
 Supabase.Realtime.ClientOptions.ReconnectAfterInterval.get -> System.Func<int, System.TimeSpan>!
 Supabase.Realtime.ClientOptions.ReconnectAfterInterval.set -> void
 Supabase.Realtime.ClientOptions.RetrieveAccessToken.get -> System.Func<System.Threading.Tasks.Task<string?>!>?
@@ -111,6 +115,8 @@ Supabase.Realtime.ClientOptions.TimeProvider.get -> System.TimeProvider!
 Supabase.Realtime.ClientOptions.TimeProvider.set -> void
 Supabase.Realtime.ClientOptions.Timeout.get -> System.TimeSpan
 Supabase.Realtime.ClientOptions.Timeout.set -> void
+Supabase.Realtime.ClientOptions.TracePropagation.get -> Supabase.Core.Http.TracePropagation
+Supabase.Realtime.ClientOptions.TracePropagation.set -> void
 Supabase.Realtime.ClientOptions.Transport.get -> string!
 Supabase.Realtime.ClientOptions.Transport.set -> void
 Supabase.Realtime.ClientOptions.WebSocketFactory.get -> Supabase.Realtime.Sockets.IWebSocketFactory?
@@ -177,6 +183,7 @@ Supabase.Realtime.Exceptions.RealtimeException.RealtimeException(string? message
 Supabase.Realtime.Exceptions.RealtimeException.RealtimeException(string? message, System.Exception? innerException) -> void
 Supabase.Realtime.Exceptions.RealtimeException.Reason.get -> Supabase.Realtime.Exceptions.FailureHint.Reason
 Supabase.Realtime.Exceptions.RealtimeException.StatusCode.get -> int
+Supabase.Realtime.Exceptions.RealtimeException.TraceId.get -> string?
 Supabase.Realtime.Interfaces.IRealtimeBroadcast
 Supabase.Realtime.Interfaces.IRealtimeBroadcast.AddBroadcastEventHandler(Supabase.Realtime.Interfaces.IRealtimeBroadcast.BroadcastEventHandler! broadcastEventHandler) -> void
 Supabase.Realtime.Interfaces.IRealtimeBroadcast.BroadcastEventHandler
