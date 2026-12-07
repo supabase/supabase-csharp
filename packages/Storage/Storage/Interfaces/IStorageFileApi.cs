@@ -26,7 +26,7 @@ public interface IStorageFileApi<TFileObject>
         string path,
         int expiresIn,
         TransformOptions? transformOptions = null,
-        DownloadOptions? options = null,
+        DownloadOptions? downloadOptions = null,
         CancellationToken cancellationToken = default
     );
     [Obsolete("Favor CreateSignedUrlsAsync instead. This member will be removed in v9.")]
@@ -41,7 +41,7 @@ public interface IStorageFileApi<TFileObject>
     Task<List<CreateSignedUrlsResponse>?> CreateSignedUrlsAsync(
         List<string> paths,
         int expiresIn,
-        DownloadOptions? options = null,
+        DownloadOptions? downloadOptions = null,
         CancellationToken cancellationToken = default
     );
     Task<byte[]> Download(string supabasePath, EventHandler<float>? onProgress = null, CancellationToken cancellationToken = default, string? cacheNonce = null);
@@ -351,7 +351,7 @@ public interface IStorageFileApi<TFileObject>
     /// </example>
     Task<string> UploadToSignedUrlAsync(
         byte[] data,
-        UploadSignedUrl url,
+        UploadSignedUrl signedUrl,
         FileOptions? options = null,
         EventHandler<float>? onProgress = null,
         bool inferContentType = true,
@@ -370,7 +370,7 @@ public interface IStorageFileApi<TFileObject>
     /// </summary>
     Task<string> UploadToSignedUrlAsync(
         string localFilePath,
-        UploadSignedUrl url,
+        UploadSignedUrl signedUrl,
         FileOptions? options = null,
         EventHandler<float>? onProgress = null,
         bool inferContentType = true,
