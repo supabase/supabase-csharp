@@ -29,6 +29,7 @@ public class TracePropagationWiringTests
             client.Postgrest.Options.TracePropagation.Should().Be(TracePropagation.Disabled);
             ((Supabase.Functions.Client) client.Functions).Options.TracePropagation.Should().Be(TracePropagation.Disabled);
             client.Storage.Options.TracePropagation.Should().Be(TracePropagation.Disabled);
+            client.Realtime.Options.TracePropagation.Should().Be(TracePropagation.Disabled);
         }
     }
 
@@ -42,6 +43,7 @@ public class TracePropagationWiringTests
             client.Postgrest.Options.TracePropagation.Should().Be(TracePropagation.Enabled);
             ((Supabase.Functions.Client) client.Functions).Options.TracePropagation.Should().Be(TracePropagation.Enabled);
             client.Storage.Options.TracePropagation.Should().Be(TracePropagation.Enabled);
+            client.Realtime.Options.TracePropagation.Should().Be(TracePropagation.Enabled);
         }
     }
 
