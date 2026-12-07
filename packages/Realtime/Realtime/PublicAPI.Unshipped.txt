@@ -5,3 +5,4 @@ Supabase.Realtime.ClientOptions.TracePropagation.get -> Supabase.Core.Http.Trace
 Supabase.Realtime.ClientOptions.TracePropagation.set -> void
 Supabase.Realtime.ClientOptions.Proxy.get -> System.Net.IWebProxy?
 Supabase.Realtime.ClientOptions.Proxy.set -> void
+Supabase.Realtime.Exceptions.RealtimeException.TraceId.get -> string?
