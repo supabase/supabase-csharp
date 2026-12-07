@@ -100,6 +100,7 @@ public class StorageHttpClientSharingTests
     }
 
     [TestMethod]
+    [Obsolete("Pins the obsolete ClientOptions.Retry until it is removed in v9.")]
     public void Client_ShouldKeepTheOtherStorageSettings_GivenASharedClient()
     {
         using var shared = new HttpClient();
@@ -114,6 +115,7 @@ public class StorageHttpClientSharingTests
                 HttpDownloadTimeout = TimeSpan.FromSeconds(12),
                 HttpRequestTimeout = TimeSpan.FromSeconds(13),
                 Proxy = proxy,
+                MaxAttempts = 5,
                 Retry = retry,
                 RetrieveAccessToken = _ => System.Threading.Tasks.Task.FromResult<string?>("token"),
             }
@@ -124,6 +126,7 @@ public class StorageHttpClientSharingTests
             storage.HttpDownloadTimeout.Should().Be(TimeSpan.FromSeconds(12));
             storage.HttpRequestTimeout.Should().Be(TimeSpan.FromSeconds(13));
             storage.Proxy.Should().BeSameAs(proxy);
+            storage.MaxAttempts.Should().Be(5);
             storage.Retry.Should().BeSameAs(retry);
             storage.RetrieveAccessToken.Should().NotBeNull("an access token callback set by the caller survives the copy");
         }

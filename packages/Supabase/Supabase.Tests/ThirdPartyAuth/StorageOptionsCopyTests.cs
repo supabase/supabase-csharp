@@ -32,6 +32,7 @@ public class StorageOptionsCopyTests
 
     private static readonly IReadOnlyDictionary<Type, Func<int, object>> NonDefaultValues = new Dictionary<Type, Func<int, object>>
     {
+        [typeof(int)] = position => 1000 + position,
         [typeof(TimeSpan)] = position => TimeSpan.FromSeconds(1000 + position),
         [typeof(HttpClient)] = _ => new HttpClient(),
         [typeof(IWebProxy)] = _ => new WebProxy("http://proxy.example.com"),

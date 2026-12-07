@@ -33,6 +33,12 @@ public class RetryRuleTests
         RetryAfterLimit = RetryAfterLimit
     };
 
+    private static readonly RetryRule RateLimited = Reads with
+    {
+        RetryableStatusCodes = new HashSet<int> { 429, 503 },
+        StatusCodesNeedingRetryAfter = new HashSet<int> { 429 }
+    };
+
     private readonly FakeTimeProvider clock = new(Now);
 
     [TestMethod]
@@ -88,6 +94,20 @@ public class RetryRuleTests
         Reads.DelayBeforeRetry(HttpMethod.Get, Unavailable(retryAfter), 0, this.clock).Should().Be(BaseDelay, "a value with no usable time leaves the backoff in place");
 
     [TestMethod]
+    public void DelayBeforeRetry_ShouldWaitTheRetryAfter_GivenAStatusThatNeedsOne() =>
+        RateLimited.DelayBeforeRetry(HttpMethod.Get, TooManyRequests(retryAfter: "7"), 0, this.clock).Should().Be(TimeSpan.FromSeconds(7));
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("0")]
+    public void DelayBeforeRetry_ShouldEndTheRetries_GivenAStatusThatNeedsARetryAfterWithoutAUsableOne(string? retryAfter) =>
+        RateLimited.DelayBeforeRetry(HttpMethod.Get, TooManyRequests(retryAfter), 0, this.clock).Should().BeNull("without a Retry-After there is no safe time to come back");
+
+    [TestMethod]
+    public void DelayBeforeRetry_ShouldBackOff_GivenAFailureWithoutResponseAndAStatusThatNeedsARetryAfter() =>
+        RateLimited.DelayBeforeRetry(HttpMethod.Get, null, 0, this.clock).Should().Be(BaseDelay, "a network failure has no status to wait on");
+
+    [TestMethod]
     public void DelayBeforeRetry_ShouldIgnoreTheRetryAfter_GivenARuleWithoutALimit() =>
         (Reads with { RetryAfterLimit = null }).DelayBeforeRetry(HttpMethod.Get, Unavailable(retryAfter: "7"), 0, this.clock).Should().Be(BaseDelay);
 
@@ -112,9 +132,13 @@ public class RetryRuleTests
         }, "a caller's policy retries every method, ignores Retry-After and adds no header");
     }
 
-    private static HttpResponseMessage Unavailable(string? retryAfter = null)
+    private static HttpResponseMessage Unavailable(string? retryAfter = null) => Failed(HttpStatusCode.ServiceUnavailable, retryAfter);
+
+    private static HttpResponseMessage TooManyRequests(string? retryAfter) => Failed(HttpStatusCode.TooManyRequests, retryAfter);
+
+    private static HttpResponseMessage Failed(HttpStatusCode status, string? retryAfter)
     {
-        var response = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+        var response = new HttpResponseMessage(status);
         if (retryAfter != null)
             response.Headers.TryAddWithoutValidation("Retry-After", retryAfter);
         return response;

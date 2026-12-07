@@ -52,13 +52,30 @@ public class ClientOptions
     public Func<CancellationToken, Task<string?>>? RetrieveAccessToken { get; set; }
 
     /// <summary>
-    /// Retry policy applied to metadata/API requests (list, create, delete, sign, etc.). Not applied to
-    /// uploads or downloads, where replaying a partially-consumed transfer stream would be unsafe — use
-    /// the resumable upload APIs for interrupted transfers instead. Default (<see cref="RetryOptions.MaxRetries"/> 0)
-    /// sends once, unretried.
+    /// How many times a read (a <c>GET</c>, a <c>HEAD</c> or a file listing) that fails transiently is sent, the first attempt
+    /// included. Defaults to 3; 1 or less sends every request once. Transient means a network failure, a timeout, a
+    /// server-side status such as <c>503</c>, or a <c>429</c> that carries <c>Retry-After</c>. A request that changes
+    /// something is always sent once.
     /// </summary>
-    [ImplementedCapability("storage.configuration.auto_retry", "Applied to bucket and object metadata calls, writes included; uploads and downloads are sent once.")]
-    public RetryOptions Retry { get; set; } = new RetryOptions();
+    /// <example>
+    /// <code><![CDATA[
+    /// var storage = new Client(storageUrl, new ClientOptions { MaxAttempts = 1 });
+    /// ]]></code>
+    /// </example>
+    [PartialCapability("storage.configuration.auto_retry", "Missing: a download is sent once.")]
+    public int MaxAttempts { get; set; } = 3;
+
+    /// <summary>
+    /// Retry policy that, when it allows a retry, replaces the <see cref="MaxAttempts"/> rule for every request, writes included.
+    /// </summary>
+    [Obsolete("Retries follow a fixed rule that never retries a write. Favor MaxAttempts instead. This member will be removed in v9.")]
+    public RetryOptions Retry
+    {
+        get => this.LegacyRetry;
+        set => this.LegacyRetry = value;
+    }
+
+    internal RetryOptions LegacyRetry { get; set; } = new RetryOptions();
 
     /// <summary>
     /// Whether the SDK adds trace context (<c>traceparent</c>, <c>tracestate</c>, <c>baggage</c>) to each
