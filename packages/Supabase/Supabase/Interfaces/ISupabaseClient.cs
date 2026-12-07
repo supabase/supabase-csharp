@@ -84,6 +84,10 @@ public interface ISupabaseClient<TUser, TSession, TSocket, TChannel, TBucket, TF
     /// <param name="procedureName">The function name to call</param>
     /// <param name="parameters">The parameters to pass to the function call</param>
     /// <returns></returns>
+    /// <remarks>
+    /// To filter, order or page the rows a function returns, call <c>Postgrest.CallFunction</c> instead. Rpc stays
+    /// for a function that returns a single value, a type that is not a model, or nothing.
+    /// </remarks>
     Task<BaseResponse> Rpc(string procedureName, object? parameters);
 
     /// <summary>
@@ -93,5 +97,9 @@ public interface ISupabaseClient<TUser, TSession, TSocket, TChannel, TBucket, TF
     /// <param name="parameters">The parameters to pass to the function call</param>
     /// <typeparam name="TModeledResponse">A type used for hydrating the HTTP response content (hydration through System.Text.Json)</typeparam>
     /// <returns>A hydrated model</returns>
+    /// <remarks>
+    /// To filter, order or page the rows a function returns, call <c>Postgrest.CallFunction</c> instead. Rpc stays
+    /// for a function that returns a single value, a type that is not a model, or nothing.
+    /// </remarks>
     Task<TModeledResponse?> Rpc<TModeledResponse>(string procedureName, object? parameters);
 }

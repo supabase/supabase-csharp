@@ -66,6 +66,10 @@ public interface IPostgrestClient : IGettableHeaders
     /// <param name="procedureName">The function name to call</param>
     /// <param name="parameters">The parameters to pass to the function call</param>
     /// <returns></returns>
+    /// <remarks>
+    /// To filter, order or page the rows a function returns, call <see cref="CallFunction{TModel}"/> instead. Rpc
+    /// stays for a function that returns a single value, a type that is not a model, or nothing.
+    /// </remarks>
     Task<BaseResponse> Rpc(string procedureName, object? parameters);
 
     /// <summary>
@@ -75,6 +79,10 @@ public interface IPostgrestClient : IGettableHeaders
     /// <param name="parameters">The parameters to pass to the function call</param>
     /// <typeparam name="TModeledResponse">A type used for hydrating the HTTP response content (hydration through JSON.NET)</typeparam>
     /// <returns>A hydrated model</returns>
+    /// <remarks>
+    /// To filter, order or page the rows a function returns, call <see cref="CallFunction{TModel}"/> instead. Rpc
+    /// stays for a function that returns a single value, a type that is not a model, or nothing.
+    /// </remarks>
     Task<TModeledResponse?> Rpc<TModeledResponse>(string procedureName, object? parameters = null);
 
     /// <summary>
@@ -95,7 +103,8 @@ public interface IPostgrestClient : IGettableHeaders
     /// ]]></code>
     /// </example>
     /// <remarks>
-    /// <see cref="Rpc{TModeledResponse}"/> also reads a typed result, but cannot be filtered; both stay in v8.
+    /// For a function that returns rows of a model. A function that returns a single value, a type that is not a
+    /// model, or nothing is called with <see cref="Rpc{TModeledResponse}"/>, whose result cannot be filtered.
     /// </remarks>
     IPostgrestFunctionCall<TModel> CallFunction<TModel>(string functionName, object? parameters = null)
         where TModel : BaseModel, new();
