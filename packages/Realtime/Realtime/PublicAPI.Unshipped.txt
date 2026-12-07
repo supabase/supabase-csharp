@@ -1,3 +1,5 @@
 #nullable enable
 Supabase.Realtime.ClientOptions.HttpClient.get -> System.Net.Http.HttpClient?
 Supabase.Realtime.ClientOptions.HttpClient.set -> void
+Supabase.Realtime.ClientOptions.TracePropagation.get -> Supabase.Core.Http.TracePropagation
+Supabase.Realtime.ClientOptions.TracePropagation.set -> void

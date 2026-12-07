@@ -34,17 +34,24 @@ internal sealed class HttpBroadcaster
 
     internal async Task SendAsync(RealtimeChannel channel, string eventName, object payload, BroadcastPersistence? persistence, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, this.BuildUrl(channel, eventName, persistence))
-        {
-            Content = BuildContent(payload, channel.Options.SerializerSettings)
-        };
-        foreach (var header in this.BuildHeaders(channel.Options.RetrieveAccessToken()))
-            request.Headers.TryAddWithoutValidation(header.Key, header.Value);
+        var url = this.BuildUrl(channel, eventName, persistence);
+        var headers = this.BuildHeaders(channel.Options.RetrieveAccessToken());
         using var timeoutCts = this.options.TimeProvider.CreateCancellationTokenSource(this.options.Timeout);
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
-        using var response = await Client.Or(this.options.HttpClient).SendAsync(request, linkedCts.Token).ConfigureAwait(false);
+        using var response = await RetryExecutor.SendAsync(Client.Or(this.options.HttpClient), () => BuildRequest(url, payload, channel.Options.SerializerSettings, headers),
+            RetryRule.None, this.options.TracePropagation, this.options.Logger, this.options.TimeProvider, HttpCompletionOption.ResponseContentRead,
+            linkedCts.Token).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
-            throw new RealtimeException(await response.Content.ReadAsStringAsync().ConfigureAwait(false)) { StatusCode = (int) response.StatusCode };
+            throw new RealtimeException(await response.Content.ReadAsStringAsync().ConfigureAwait(false)) { StatusCode = (int) response.StatusCode }
+                .WithTraceIdOf(response.RequestMessage);
+    }
+
+    private static HttpRequestMessage BuildRequest(string url, object payload, JsonSerializerOptions serializerOptions, Dictionary<string, string> headers)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = BuildContent(payload, serializerOptions) };
+        foreach (var header in headers)
+            request.Headers.TryAddWithoutValidation(header.Key, header.Value);
+        return request;
     }
 
     private string BuildUrl(RealtimeChannel channel, string eventName, BroadcastPersistence? persistence)

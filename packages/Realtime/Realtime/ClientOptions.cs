@@ -133,6 +133,16 @@ public class ClientOptions
     public HttpClient? HttpClient { get; set; }
 
     /// <summary>
+    /// Whether the SDK adds trace context (<c>traceparent</c>, <c>tracestate</c>, <c>baggage</c>) to each broadcast sent over
+    /// HTTP: the current activity's, or a new unsampled <c>traceparent</c> when there is none. Defaults to
+    /// <see cref="Supabase.Core.Http.TracePropagation.Enabled"/>. <see cref="Supabase.Core.Http.TracePropagation.ForwardOnly"/>
+    /// forwards the current activity's but originates none, and <see cref="Supabase.Core.Http.TracePropagation.Disabled"/>
+    /// stops the SDK from injecting it; the .NET runtime's own injection is controlled through
+    /// <see cref="System.Diagnostics.DistributedContextPropagator.Current"/>. The WebSocket carries no trace context.
+    /// </summary>
+    public Supabase.Core.Http.TracePropagation TracePropagation { get; set; } = Supabase.Core.Http.TracePropagation.Enabled;
+
+    /// <summary>
     /// Returns the current access token. Called on connect and on every heartbeat, so a refreshed token reaches
     /// the server without calling <c>SetAuth</c>. A null result keeps the current token. A failure on connect
     /// propagates out of <c>ConnectAsync</c>; a failure on a heartbeat is logged and keeps the current token.
