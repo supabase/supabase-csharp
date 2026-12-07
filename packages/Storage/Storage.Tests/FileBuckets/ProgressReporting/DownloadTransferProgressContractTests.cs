@@ -201,6 +201,47 @@ public class DownloadTransferProgressContractTests
     }
 
     [TestMethod]
+    public async Task DownloadAsync_ShouldDownloadTheObject_GivenNoOptions()
+    {
+        var bytes = await this.ServeAndOpen(RawHttpServer.Serving(Payload)).DownloadAsync("a.bin");
+        bytes.Should().HaveCount(PayloadSize);
+    }
+
+    [TestMethod]
+    public async Task DownloadToFileAsync_ShouldSaveTheObject_GivenNoOptions()
+    {
+        var path = Path.Combine(this.directory, "a.bin");
+        await this.ServeAndOpen(RawHttpServer.Serving(Payload)).DownloadToFileAsync("a.bin", path);
+        new FileInfo(path).Length.Should().Be(PayloadSize);
+    }
+
+    [TestMethod]
+    public async Task DownloadPublicAsync_ShouldDownloadTheObject_GivenNoOptions()
+    {
+        var bytes = await this.ServeAndOpen(RawHttpServer.Serving(Payload)).DownloadPublicAsync("a.bin");
+        bytes.Should().HaveCount(PayloadSize);
+    }
+
+    [TestMethod]
+    public async Task DownloadPublicToFileAsync_ShouldSaveTheObject_GivenNoOptions()
+    {
+        var path = Path.Combine(this.directory, "a.bin");
+        await this.ServeAndOpen(RawHttpServer.Serving(Payload)).DownloadPublicToFileAsync("a.bin", path);
+        new FileInfo(path).Length.Should().Be(PayloadSize);
+    }
+
+    [TestMethod]
+    public async Task DownloadSpecificVersionAsync_ShouldDownloadTheVersionWithoutANonce_GivenNoOptions()
+    {
+        var bytes = await this.ServeAndOpen(RawHttpServer.Serving(Payload)).DownloadSpecificVersionAsync("a.bin", VersionId);
+        using (new AssertionScope())
+        {
+            bytes.Should().HaveCount(PayloadSize);
+            this.server.Requests.Should().ContainSingle().Which.Should().Contain($"versionId={VersionId}").And.NotContain("cacheNonce");
+        }
+    }
+
+    [TestMethod]
     public async Task Download_ShouldReportThePercentageToTheLegacyCallback_GivenAContentLength()
     {
         var percentages = new ConcurrentBag<float>();

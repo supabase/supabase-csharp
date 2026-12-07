@@ -106,7 +106,7 @@ public interface IStorageFileApi<TFileObject>
     /// var bytes = await storage.From("videos").DownloadAsync("movies/trailer.mp4", options);
     /// ]]></code>
     /// </example>
-    Task<byte[]> DownloadAsync(string supabasePath, DownloadRequestOptions options, CancellationToken cancellationToken = default);
+    Task<byte[]> DownloadAsync(string supabasePath, DownloadRequestOptions? options = null, CancellationToken cancellationToken = default);
     /// <summary>
     /// Downloads a file from a private bucket to a local path, reporting how many bytes have arrived.
     /// </summary>
@@ -123,15 +123,15 @@ public interface IStorageFileApi<TFileObject>
     /// await storage.From("videos").DownloadToFileAsync("movies/trailer.mp4", "trailer.mp4", options);
     /// ]]></code>
     /// </example>
-    Task<string> DownloadToFileAsync(string supabasePath, string localPath, DownloadRequestOptions options, CancellationToken cancellationToken = default);
+    Task<string> DownloadToFileAsync(string supabasePath, string localPath, DownloadRequestOptions? options = null, CancellationToken cancellationToken = default);
     /// <summary>
     /// Downloads a public file into memory, reporting how many bytes have arrived.
     /// </summary>
-    Task<byte[]> DownloadPublicAsync(string supabasePath, DownloadRequestOptions options, CancellationToken cancellationToken = default);
+    Task<byte[]> DownloadPublicAsync(string supabasePath, DownloadRequestOptions? options = null, CancellationToken cancellationToken = default);
     /// <summary>
     /// Downloads a public file to a local path, reporting how many bytes have arrived.
     /// </summary>
-    Task<string> DownloadPublicToFileAsync(string supabasePath, string localPath, DownloadRequestOptions options, CancellationToken cancellationToken = default);
+    Task<string> DownloadPublicToFileAsync(string supabasePath, string localPath, DownloadRequestOptions? options = null, CancellationToken cancellationToken = default);
     /// <summary>
     /// Downloads a specific version of a file into memory, reporting how many bytes have arrived.
     /// </summary>
@@ -139,10 +139,11 @@ public interface IStorageFileApi<TFileObject>
     /// <example>
     /// <code><![CDATA[
     /// var info = await storage.From("avatars").InfoAsync("folder/avatar.png");
-    /// var bytes = await storage.From("avatars").DownloadSpecificVersionAsync("folder/avatar.png", info!.Version, new DownloadRequestOptions());
+    /// var bytes = await storage.From("avatars").DownloadSpecificVersionAsync("folder/avatar.png", info!.Version);
     /// ]]></code>
     /// </example>
-    Task<byte[]> DownloadSpecificVersionAsync(string supabasePath, string versionId, DownloadRequestOptions options, CancellationToken cancellationToken = default);
+    Task<byte[]> DownloadSpecificVersionAsync(string supabasePath, string versionId, DownloadRequestOptions? options = null, CancellationToken cancellationToken = default);
+
     Task<byte[]> DownloadPublicFile(
         string supabasePath,
         TransformOptions? transformOptions = null,
