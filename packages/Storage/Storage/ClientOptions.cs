@@ -62,7 +62,7 @@ public class ClientOptions
     /// var storage = new Client(storageUrl, new ClientOptions { MaxAttempts = 1 });
     /// ]]></code>
     /// </example>
-    [PartialCapability("storage.configuration.auto_retry", "Missing: a download is sent once.")]
+    [ImplementedCapability("storage.configuration.auto_retry")]
     public int MaxAttempts { get; set; } = 3;
 
     /// <summary>

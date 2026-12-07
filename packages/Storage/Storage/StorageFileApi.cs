@@ -917,7 +917,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         options ??= new DownloadRequestOptions();
         var uri = DownloadUri(this.DownloadUrl(supabasePath, options.Transform), options.Transform, options.CacheNonce);
         var headers = await Helpers.AuthorizeAsync(this.Options, this.Headers, cancellationToken).ConfigureAwait(false);
-        var response = await this.downloadClient.OpenDownloadAsync(uri, headers, cancellationToken, this.Options.TracePropagation).ConfigureAwait(false);
+        var response = await this.downloadClient.OpenDownloadAsync(uri, headers, this.Options, cancellationToken).ConfigureAwait(false);
         // Stryker disable once Boolean : an earlier await left the caller's context
         return new FileDownload(response, await response.Content.ReadAsStreamAsync().ConfigureAwait(false), options.Progress);
     }
@@ -1318,10 +1318,10 @@ public class StorageFileApi : IStorageFileApi<FileObject>
 
         var stream = await this.downloadClient.DownloadDataAsync(
             DownloadUri(url, transformOptions, cacheNonce),
+            this.Options,
             await Helpers.AuthorizeAsync(this.Options, this.Headers, cancellationToken).ConfigureAwait(false),
             progress,
             cancellationToken,
-            this.Options.TracePropagation,
             transferProgress
         ).ConfigureAwait(false);
 
@@ -1353,10 +1353,10 @@ public class StorageFileApi : IStorageFileApi<FileObject>
 
         var stream = await this.downloadClient.DownloadDataAsync(
             DownloadUri(url, transformOptions, cacheNonce, versionId),
+            this.Options,
             await Helpers.AuthorizeAsync(this.Options, this.Headers, cancellationToken).ConfigureAwait(false),
             progress,
             cancellationToken,
-            this.Options.TracePropagation,
             transferProgress
         ).ConfigureAwait(false);
 

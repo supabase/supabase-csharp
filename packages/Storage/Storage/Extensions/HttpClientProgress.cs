@@ -15,6 +15,7 @@ using Supabase.Core.Diagnostics;
 using Supabase.Core.Http;
 using Supabase.Storage.Exceptions;
 using Supabase.Storage.FileBuckets.Common;
+using Supabase.Storage.RetryTransientFailures;
 
 namespace Supabase.Storage.Extensions;
 
@@ -34,30 +35,25 @@ internal static class HttpClientProgress
     public static async Task<MemoryStream> DownloadDataAsync(
         this HttpClient client,
         Uri uri,
+        ClientOptions options,
         Dictionary<string, string>? headers = null,
         IProgress<float>? progress = null,
         CancellationToken cancellationToken = default(CancellationToken),
-        TracePropagation tracePropagation = TracePropagation.Enabled,
         IProgress<TransferProgress>? transferProgress = null
     )
     {
         var destination = new MemoryStream();
         using var activity = StorageInstrumentation.StartHttpActivity(HttpMethod.Get, uri, StorageInstrumentation.DirectionDownload);
-        var message = BuildDownloadRequest(uri, headers, tracePropagation);
+        HttpRequestMessage? sent = null;
         var startTimestamp = Stopwatch.GetTimestamp();
         int? statusCode = null;
         string? errorType = null;
 
         try
         {
-            using (
-                var response = await client.SendAsync(
-                    message,
-                    HttpCompletionOption.ResponseHeadersRead,
-                    cancellationToken
-                ).ConfigureAwait(false)
-            )
+            using (var response = await client.SendDownloadAsync(uri, headers, options, cancellationToken).ConfigureAwait(false))
             {
+                sent = response.RequestMessage;
                 statusCode = (int) response.StatusCode;
                 activity.SetHttpResponseTags(statusCode.Value);
 
@@ -73,7 +69,7 @@ internal static class HttpClientProgress
                         Response = response,
                         StatusCode = resolvedStatus,
                         Code = errorResponse?.Code,
-                    }.WithTraceIdOf(message);
+                    }.WithTraceIdOf(sent);
 
                     e.AddReason();
                     throw e;
@@ -107,7 +103,7 @@ internal static class HttpClientProgress
         catch (Exception e) when (!(e is SupabaseStorageException))
         {
             errorType = e.GetType().FullName;
-            e.WithTraceIdOf(message);
+            e.WithTraceIdOf(sent);
             activity.SetFailure(e);
             throw;
         }
@@ -124,19 +120,20 @@ internal static class HttpClientProgress
         this HttpClient client,
         Uri uri,
         Dictionary<string, string> headers,
-        CancellationToken cancellationToken,
-        TracePropagation tracePropagation
+        ClientOptions options,
+        CancellationToken cancellationToken
     )
     {
         using var activity = StorageInstrumentation.StartHttpActivity(HttpMethod.Get, uri, StorageInstrumentation.DirectionDownload);
-        var message = BuildDownloadRequest(uri, headers, tracePropagation);
+        HttpRequestMessage? sent = null;
         var startTimestamp = Stopwatch.GetTimestamp();
         int? statusCode = null;
         string? errorType = null;
 
         try
         {
-            var response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            var response = await client.SendDownloadAsync(uri, headers, options, cancellationToken).ConfigureAwait(false);
+            sent = response.RequestMessage;
             statusCode = (int) response.StatusCode;
             activity.SetHttpResponseTags(statusCode.Value);
 
@@ -144,14 +141,14 @@ internal static class HttpClientProgress
                 return response;
 
             // Stryker disable once Boolean : an earlier await left the caller's context
-            var error = (await HandleResponseError(response).ConfigureAwait(false)).WithTraceIdOf(message);
+            var error = (await HandleResponseError(response).ConfigureAwait(false)).WithTraceIdOf(sent);
             errorType = error.StatusCode.ToString();
             throw error;
         }
         catch (Exception e) when (!(e is SupabaseStorageException))
         {
             errorType = e.GetType().FullName;
-            e.WithTraceIdOf(message);
+            e.WithTraceIdOf(sent);
             activity.SetFailure(e);
             throw;
         }
@@ -161,7 +158,10 @@ internal static class HttpClientProgress
         }
     }
 
-    private static HttpRequestMessage BuildDownloadRequest(Uri uri, Dictionary<string, string>? headers, TracePropagation tracePropagation)
+    private static Task<HttpResponseMessage> SendDownloadAsync(this HttpClient client, Uri uri, Dictionary<string, string>? headers, ClientOptions options, CancellationToken cancellationToken) =>
+        RetryExecutor.SendAsync(client, () => BuildDownloadRequest(uri, headers), RequestRetry.For(options), options.TracePropagation, options.Logger, options.TimeProvider, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+
+    private static HttpRequestMessage BuildDownloadRequest(Uri uri, Dictionary<string, string>? headers)
     {
         var message = new HttpRequestMessage(HttpMethod.Get, uri);
 
@@ -174,7 +174,6 @@ internal static class HttpClientProgress
         }
 
         message.Headers.AddClientInfo(typeof(Client));
-        TraceContext.Inject(message.Headers, tracePropagation);
         return message;
     }
 

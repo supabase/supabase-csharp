@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -11,6 +12,7 @@ using Storage.Tests.Support;
 using Supabase.Storage;
 using Supabase.Storage.AnalyticsBuckets.Iceberg.Common;
 using Supabase.Storage.Exceptions;
+using Supabase.Storage.FileBuckets.Common;
 using Supabase.TestSupport;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
@@ -119,6 +121,25 @@ public class TransientFailureRetryTests
         var exists = this.Client().Analytics.From("analytics-data").NamespaceExistsAsync(IcebergNamespace.Of("sales"));
         await this.retries.RunUntilCompleted(exists);
         (await exists).Should().BeTrue("a HEAD changes nothing, so it is retried like a GET");
+    }
+
+    [TestMethod]
+    public async Task Download_ShouldRetryUntilSuccess_GivenServiceUnavailable()
+    {
+        this.RespondOnceThen(Request.Create().WithPath("/object/photos/a.png").UsingGet(), Response.Create().WithStatusCode(503), "image");
+        var download = this.Client().From("photos").DownloadAsync("a.png", new DownloadRequestOptions());
+        await this.retries.RunUntilCompleted(download);
+        Encoding.UTF8.GetString(await download).Should().Be("image", "a download is a GET like any other read");
+    }
+
+    [TestMethod]
+    public async Task DownloadStream_ShouldRetryUntilSuccess_GivenServiceUnavailable()
+    {
+        this.RespondOnceThen(Request.Create().WithPath("/object/photos/a.png").UsingGet(), Response.Create().WithStatusCode(503), "image");
+        var download = this.Client().From("photos").DownloadStreamAsync("a.png");
+        await this.retries.RunUntilCompleted(download);
+        using var file = await download;
+        Encoding.UTF8.GetString(await file.ReadAsBytesAsync()).Should().Be("image", "the retries end once the stream is returned");
     }
 
     [TestMethod]
