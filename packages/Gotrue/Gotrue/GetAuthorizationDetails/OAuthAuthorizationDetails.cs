@@ -6,7 +6,7 @@ using Supabase.Gotrue.Common;
 namespace Supabase.Gotrue.GetAuthorizationDetails;
 
 /// <summary>What an OAuth client asks the signed-in user to consent to.</summary>
-public sealed record OAuthAuthorizationDetails : IOAuthAuthorizationResponse
+public sealed record OAuthAuthorizationDetails
 {
     /// <summary>The id to pass to approve or deny the request.</summary>
     [JsonPropertyName("authorization_id")]
