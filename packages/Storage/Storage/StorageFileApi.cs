@@ -892,6 +892,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         this.Download(supabasePath, transformOptions: null, onProgress: onProgress, cancellationToken, cacheNonce);
 
     /// <inheritdoc />
+    [Obsolete("Favor DownloadSpecificVersionAsync instead. This member will be removed in v9.")]
     [ImplementedCapability("storage.file_buckets.download_specific_version")]
     public Task<byte[]> DownloadVersionAsync(string supabasePath, string versionId, CancellationToken cancellationToken = default) =>
         this.DownloadSpecificVersionAsync(supabasePath, versionId, new DownloadRequestOptions(), cancellationToken);

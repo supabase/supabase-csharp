@@ -70,12 +70,7 @@ public interface IStorageFileApi<TFileObject>
     /// <summary>
     /// Downloads a specific version of a file, current or not.
     /// </summary>
-    /// <example>
-    /// <code>
-    /// var info = await storage.From("avatars").InfoAsync("folder/avatar.png");
-    /// var bytes = await storage.From("avatars").DownloadVersionAsync("folder/avatar.png", info!.Version);
-    /// </code>
-    /// </example>
+    [Obsolete("Favor DownloadSpecificVersionAsync instead. This member will be removed in v9.")]
     Task<byte[]> DownloadVersionAsync(string supabasePath, string versionId, CancellationToken cancellationToken = default);
     /// <summary>
     /// Downloads a file as a stream.
@@ -141,6 +136,12 @@ public interface IStorageFileApi<TFileObject>
     /// Downloads a specific version of a file into memory, reporting how many bytes have arrived.
     /// </summary>
     /// <exception cref="ArgumentException">The options carry an image transformation, which a specific version does not support.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var info = await storage.From("avatars").InfoAsync("folder/avatar.png");
+    /// var bytes = await storage.From("avatars").DownloadSpecificVersionAsync("folder/avatar.png", info!.Version, new DownloadRequestOptions());
+    /// ]]></code>
+    /// </example>
     Task<byte[]> DownloadSpecificVersionAsync(string supabasePath, string versionId, DownloadRequestOptions options, CancellationToken cancellationToken = default);
     Task<byte[]> DownloadPublicFile(
         string supabasePath,
