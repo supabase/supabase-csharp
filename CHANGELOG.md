@@ -1,5 +1,66 @@
 # Changelog
 
+## [8.16.0](https://github.com/supabase/supabase-csharp/compare/v8.15.0...v8.16.0) (2026-12-07)
+
+
+### Features
+
+* **auth:** add the OAuth server operations ([#1058](https://github.com/supabase/supabase-csharp/issues/1058)) ([e3fd3d1](https://github.com/supabase/supabase-csharp/commit/e3fd3d11099bdafd7600fdd0bad5cce941f8320f))
+* **auth:** refresh a session with only the refresh token ([#1014](https://github.com/supabase/supabase-csharp/issues/1014)) ([a0804c1](https://github.com/supabase/supabase-csharp/commit/a0804c1cd0c382391d526eae0ccd98e8af7ffb41))
+* **auth:** refresh the client's session with only the refresh token ([#1096](https://github.com/supabase/supabase-csharp/issues/1096)) ([5d76e4d](https://github.com/supabase/supabase-csharp/commit/5d76e4d965e5f974a44b15ab301138ce00e03682))
+* **postgrest:** apply a raw PostgREST filter ([#1010](https://github.com/supabase/supabase-csharp/issues/1010)) ([b7b41c6](https://github.com/supabase/supabase-csharp/commit/b7b41c619ae33127a7a911c551460e370220ca0a))
+* **postgrest:** chain filters and modifiers on a database function call ([#1001](https://github.com/supabase/supabase-csharp/issues/1001)) ([b22c176](https://github.com/supabase/supabase-csharp/commit/b22c176357d22d5733e50fb6c02a2ffe19aac42a))
+* **postgrest:** embed related rows with a typed builder ([#1004](https://github.com/supabase/supabase-csharp/issues/1004)) ([45adcfb](https://github.com/supabase/supabase-csharp/commit/45adcfbd7cd4814c3d1d61106d7abbe11a48c05b))
+* **postgrest:** filter rows matching a regular expression ([#1007](https://github.com/supabase/supabase-csharp/issues/1007)) ([fb810d8](https://github.com/supabase/supabase-csharp/commit/fb810d882419ae1f1263168f3783de4b629fe804))
+* **postgrest:** filter rows matching a regular expression, ignoring case ([#1008](https://github.com/supabase/supabase-csharp/issues/1008)) ([1a99dfd](https://github.com/supabase/supabase-csharp/commit/1a99dfd9aaecf2841e7fe72dee99ffe9c4ab3470))
+* **postgrest:** filter rows matching all of several patterns ([#991](https://github.com/supabase/supabase-csharp/issues/991)) ([63488af](https://github.com/supabase/supabase-csharp/commit/63488af27f8e96b9ae14d2a9e5036de8f4e008b9))
+* **postgrest:** filter rows matching all of several patterns, ignoring case ([#993](https://github.com/supabase/supabase-csharp/issues/993)) ([3fb3cc2](https://github.com/supabase/supabase-csharp/commit/3fb3cc23349becb88a714b8bacbf3b92666ea9e8))
+* **postgrest:** filter rows matching any of several patterns ([#989](https://github.com/supabase/supabase-csharp/issues/989)) ([f4d1828](https://github.com/supabase/supabase-csharp/commit/f4d1828f01cb4d53a1ace49f275d48a7b211f1eb))
+* **postgrest:** filter rows matching any of several patterns, ignoring case ([#992](https://github.com/supabase/supabase-csharp/issues/992)) ([0b63203](https://github.com/supabase/supabase-csharp/commit/0b632035f8056eaaec04a7b9da1df1e51dbab6c3))
+* **postgrest:** filter rows whose column is distinct from a value ([#1009](https://github.com/supabase/supabase-csharp/issues/1009)) ([bf14f6f](https://github.com/supabase/supabase-csharp/commit/bf14f6fe575e42d251cc89ad61e2c21960304020))
+* **postgrest:** query a table in the schema its model declares ([#1030](https://github.com/supabase/supabase-csharp/issues/1030)) ([e99dffd](https://github.com/supabase/supabase-csharp/commit/e99dffdf5c77b3d887ee6eb8174748adc2f896d0))
+* **postgrest:** read rows narrowed to a selection ([#1025](https://github.com/supabase/supabase-csharp/issues/1025)) ([9b6c2a9](https://github.com/supabase/supabase-csharp/commit/9b6c2a9c930a3559b98cc8038eb10835c1978080))
+* **postgrest:** renew a rejected access token from its callback and send the request again ([#1028](https://github.com/supabase/supabase-csharp/issues/1028)) ([8165223](https://github.com/supabase/supabase-csharp/commit/8165223cdef7644aa88796c03807a8421ace1d26))
+* **postgrest:** report an embed without a relationship as UndefinedRelationship ([#1031](https://github.com/supabase/supabase-csharp/issues/1031)) ([45d3d36](https://github.com/supabase/supabase-csharp/commit/45d3d362ad766b7530e629c7e37139488c536a18))
+* **postgrest:** report the schema a table's requests target ([6075bf4](https://github.com/supabase/supabase-csharp/commit/6075bf4cd43f280666dac95ee2c616d30ccbd1ca))
+* **postgrest:** retry reads that fail transiently, with backoff ([#1016](https://github.com/supabase/supabase-csharp/issues/1016)) ([07c917e](https://github.com/supabase/supabase-csharp/commit/07c917e195b425413222e8203459b3c083a68169))
+* **postgrest:** run requests as a user from a client scoped to their access token ([#1024](https://github.com/supabase/supabase-csharp/issues/1024)) ([b942bd8](https://github.com/supabase/supabase-csharp/commit/b942bd87214854ddccd4d201607ca8b0d56f5747))
+* **postgrest:** target another schema from a derived client ([#1022](https://github.com/supabase/supabase-csharp/issues/1022)) ([39bcf46](https://github.com/supabase/supabase-csharp/commit/39bcf465de2bf21b542038472e140ede1eab04ed))
+* **postgrest:** write rows from values that set only some columns ([#1039](https://github.com/supabase/supabase-csharp/issues/1039)) ([8662227](https://github.com/supabase/supabase-csharp/commit/86622277b7687de5223bbdfdf7fa289f8df87199))
+* read the trace id of a failed request and turn trace origination off ([#1082](https://github.com/supabase/supabase-csharp/issues/1082)) ([40dc2f2](https://github.com/supabase/supabase-csharp/commit/40dc2f281f25e8da22d51e828fce2251c5c49ac0))
+* **realtime:** propagate trace context on HTTP broadcasts ([#1087](https://github.com/supabase/supabase-csharp/issues/1087)) ([f053730](https://github.com/supabase/supabase-csharp/commit/f053730a9764dc266b7cd7d38d60ea3c9751324d))
+* **realtime:** read the trace id of a rejected HTTP broadcast from RealtimeException ([#1089](https://github.com/supabase/supabase-csharp/issues/1089)) ([61bdd7d](https://github.com/supabase/supabase-csharp/commit/61bdd7da9cd907e4aa2f4241df9b89003d4a9695))
+* **realtime:** send HTTP broadcasts through the caller's HttpClient ([#1081](https://github.com/supabase/supabase-csharp/issues/1081)) ([aad6bbe](https://github.com/supabase/supabase-csharp/commit/aad6bbe6e6b8258bd8e6e2113e83243f643850d0))
+* **storage:** cancel a request in flight ([#1066](https://github.com/supabase/supabase-csharp/issues/1066)) ([63ffab8](https://github.com/supabase/supabase-csharp/commit/63ffab854640a9acdf846e550186ebfab75a7587))
+* **storage:** delete a specific version of a file ([#1046](https://github.com/supabase/supabase-csharp/issues/1046)) ([6062217](https://github.com/supabase/supabase-csharp/commit/6062217cdca48774ec702cdbfafdcc77458f5019))
+* **storage:** download a file as a stream ([#1062](https://github.com/supabase/supabase-csharp/issues/1062)) ([8fea5a9](https://github.com/supabase/supabase-csharp/commit/8fea5a9946f7ac73d784a19d3b9ee02fe403a7b8))
+* **storage:** parity exists route ([#821](https://github.com/supabase/supabase-csharp/issues/821)) ([4b9d77c](https://github.com/supabase/supabase-csharp/commit/4b9d77c4da7386a9bcfbc9f67295c016afde0df2))
+* **storage:** report how many bytes an upload or a download has moved ([#1072](https://github.com/supabase/supabase-csharp/issues/1072)) ([4b45bb1](https://github.com/supabase/supabase-csharp/commit/4b45bb12e7bd65f04e0bd8f560172405da76d613))
+* **storage:** retrieve the details of a specific version of a file ([#1019](https://github.com/supabase/supabase-csharp/issues/1019)) ([ea87098](https://github.com/supabase/supabase-csharp/commit/ea8709848452ac43869f6b23a1fcf651ba2e628d))
+* **storage:** retry reads that fail transiently, with backoff ([#1080](https://github.com/supabase/supabase-csharp/issues/1080)) ([50df501](https://github.com/supabase/supabase-csharp/commit/50df50116a762a90ac87c3f9b60e24252e49747e))
+* **storage:** source version id on move and copy  ([#941](https://github.com/supabase/supabase-csharp/issues/941)) ([505c807](https://github.com/supabase/supabase-csharp/commit/505c807ccd5184b9e4de8e5c3117290d086bebe2))
+* **storage:** upload a large file in chunks that can be paused, resumed and recovered ([#1076](https://github.com/supabase/supabase-csharp/issues/1076)) ([42a5a7f](https://github.com/supabase/supabase-csharp/commit/42a5a7fd1f69f1b79e38dc1975d92196c4349a68))
+
+
+### Bug Fixes
+
+* **auth:** read the OAuth consent scopes as a list and the user id as a Guid ([#1095](https://github.com/supabase/supabase-csharp/issues/1095)) ([dd78798](https://github.com/supabase/supabase-csharp/commit/dd78798e1c602921e2e89fece4ff969ff10fc817))
+* avoid startup HttpClients and background-thread work ([#923](https://github.com/supabase/supabase-csharp/issues/923)) ([2107903](https://github.com/supabase/supabase-csharp/commit/21079033493f57a07c06d0a1c244bc7273ef40d9))
+* **core:** send W3C baggage on every runtime, whatever propagator the app configured ([#965](https://github.com/supabase/supabase-csharp/issues/965)) ([8ea981b](https://github.com/supabase/supabase-csharp/commit/8ea981bd53c5ba502203446d784b1ba963f64f8a))
+* **postgrest:** count rows in the configured schema ([#1021](https://github.com/supabase/supabase-csharp/issues/1021)) ([71eb62e](https://github.com/supabase/supabase-csharp/commit/71eb62ee33a351e681c87b5d3edaa0f5444b0520))
+* **postgrest:** keep the cache of a table separate per schema ([#1029](https://github.com/supabase/supabase-csharp/issues/1029)) ([5706729](https://github.com/supabase/supabase-csharp/commit/5706729fdfc392d1af96b55740985442d7eac149))
+* **postgrest:** name the lowercase diagnostics source in the obsolete debug handler messages ([#1088](https://github.com/supabase/supabase-csharp/issues/1088)) ([40f928e](https://github.com/supabase/supabase-csharp/commit/40f928e0ce98252c3a08fbc12d13b36f99524b4c))
+* **postgrest:** stop sending the API key in the query string ([#1036](https://github.com/supabase/supabase-csharp/issues/1036)) ([6a7938e](https://github.com/supabase/supabase-csharp/commit/6a7938e500153f881e329ed95192b207e59117c3))
+* **realtime:** send HTTP broadcasts through SupabaseOptions.Proxy ([#1086](https://github.com/supabase/supabase-csharp/issues/1086)) ([bf78c5e](https://github.com/supabase/supabase-csharp/commit/bf78c5ecc66f2bb34624e925fa3fda182e3edd69))
+* record a client span and a duration per retry attempt ([#1085](https://github.com/supabase/supabase-csharp/issues/1085)) ([73a4ae0](https://github.com/supabase/supabase-csharp/commit/73a4ae09e3f27ab82f516be5edec6ff8c1ea83ba))
+* single thread hosts can hang ([#1032](https://github.com/supabase/supabase-csharp/issues/1032)) ([18b0c51](https://github.com/supabase/supabase-csharp/commit/18b0c5157756b43f39a2a0f43beb545ee7fa055b))
+* **storage:** close the local file after a failed upload ([#1067](https://github.com/supabase/supabase-csharp/issues/1067)) ([e186514](https://github.com/supabase/supabase-csharp/commit/e186514a405e89caf096ba91f29afac929835a08))
+* **storage:** make the options of the new download members optional ([#1092](https://github.com/supabase/supabase-csharp/issues/1092)) ([d92b7ee](https://github.com/supabase/supabase-csharp/commit/d92b7ee26e6d91e6cace71e9830f7f0e1253d3fc))
+* **storage:** name the parameters of the new Async members the same on the interface and the client ([#1091](https://github.com/supabase/supabase-csharp/issues/1091)) ([8ccbc40](https://github.com/supabase/supabase-csharp/commit/8ccbc406b0d3b02207480d21c288a77d6564ac6f))
+* **storage:** render the image when downloading bytes with transform options ([#1063](https://github.com/supabase/supabase-csharp/issues/1063)) ([fb2219e](https://github.com/supabase/supabase-csharp/commit/fb2219eebfd2801fea5015ded8a3510b542d2b38))
+* **supabase:** keep a developer-set Authorization header on the Realtime handshake ([#1055](https://github.com/supabase/supabase-csharp/issues/1055)) ([b32c826](https://github.com/supabase/supabase-csharp/commit/b32c8261e693b6f07f98f81807ae8c7ea7355df5))
+* **supabase:** subscribe to changes in the table's schema ([6075bf4](https://github.com/supabase/supabase-csharp/commit/6075bf4cd43f280666dac95ee2c616d30ccbd1ca))
+
 ## [8.15.0](https://github.com/supabase/supabase-csharp/compare/v8.14.0...v8.15.0) (2026-11-30)
 
 
