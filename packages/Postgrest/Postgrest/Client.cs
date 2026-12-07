@@ -49,17 +49,17 @@ public class Client : IPostgrestClient
         Hooks.Instance.ClearRequestPreparedHandlers();
 
     /// <inheritdoc />
-    [Obsolete("The debug handler is replaced by OpenTelemetry-compatible diagnostics: subscribe to the ActivitySource and Meter named \"Supabase.Postgrest\". This member will be removed in a future major version.")]
+    [Obsolete("The debug handler is replaced by OpenTelemetry-compatible diagnostics: subscribe to the ActivitySource and Meter named \"supabase.postgrest\". This member will be removed in a future major version.")]
     public void AddDebugHandler(IPostgrestDebugger.DebugEventHandler handler) =>
         Debugger.Instance.AddDebugHandler(handler);
 
     /// <inheritdoc />
-    [Obsolete("The debug handler is replaced by OpenTelemetry-compatible diagnostics: subscribe to the ActivitySource and Meter named \"Supabase.Postgrest\". This member will be removed in a future major version.")]
+    [Obsolete("The debug handler is replaced by OpenTelemetry-compatible diagnostics: subscribe to the ActivitySource and Meter named \"supabase.postgrest\". This member will be removed in a future major version.")]
     public void RemoveDebugHandler(IPostgrestDebugger.DebugEventHandler handler) =>
         Debugger.Instance.RemoveDebugHandler(handler);
 
     /// <inheritdoc />
-    [Obsolete("The debug handler is replaced by OpenTelemetry-compatible diagnostics: subscribe to the ActivitySource and Meter named \"Supabase.Postgrest\". This member will be removed in a future major version.")]
+    [Obsolete("The debug handler is replaced by OpenTelemetry-compatible diagnostics: subscribe to the ActivitySource and Meter named \"supabase.postgrest\". This member will be removed in a future major version.")]
     public void ClearDebugHandlers() => Debugger.Instance.ClearDebugHandlers();
 
     /// <summary>
