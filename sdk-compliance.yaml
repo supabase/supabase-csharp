@@ -1220,10 +1220,10 @@ features:
       - IStorageAnalyticsApi.From
 
   storage.configuration.auto_retry:
-    status: implemented
-    note: "Applied to bucket and object metadata calls, writes included; uploads and downloads are sent once."
+    status: partially_implemented
+    note: "Missing: a download is sent once."
     symbols:
-      - ClientOptions.Retry
+      - ClientOptions.MaxAttempts
 
   storage.errors.error_codes:
     status: implemented
