@@ -163,6 +163,7 @@ public class UploadTransferProgressContractTests
         (await act.Should().ThrowAsync<Exception>()).Which.ToString().Should().Contain(CallbackFailure, "an exception thrown by the callback stops the upload");
     }
 
+#pragma warning disable CS0618
     [TestMethod]
     public async Task UploadOrResume_ShouldReportTheServerOffsetAfterEachChunk_GivenBytes()
     {
@@ -170,7 +171,9 @@ public class UploadTransferProgressContractTests
         await this.client.From(Bucket).UploadOrResume(Payload, "a.bin", this.Options());
         this.reports.Should().Equal(new[] { Report(PayloadSize, PayloadSize) }, "a resumable upload counts the server-confirmed offset");
     }
+#pragma warning restore CS0618
 
+#pragma warning disable CS0618
     [TestMethod]
     public async Task UploadOrResume_ShouldReportOnceWithZeroBytes_GivenAnEmptyBody()
     {
@@ -178,7 +181,9 @@ public class UploadTransferProgressContractTests
         await this.client.From(Bucket).UploadOrResume(Array.Empty<byte>(), "a.bin", this.Options());
         this.reports.Should().Equal(new[] { Report(0, 0) }, "a zero-byte body gets exactly one report");
     }
+#pragma warning restore CS0618
 
+#pragma warning disable CS0618
     [TestMethod]
     public async Task UploadOrResume_ShouldReportTheServerOffsetAfterEachChunk_GivenAFile()
     {
@@ -189,6 +194,7 @@ public class UploadTransferProgressContractTests
         File.Delete(path);
         this.reports.Should().Equal(new[] { Report(PayloadSize, PayloadSize) });
     }
+#pragma warning restore CS0618
 
     private FileOptions Options() => new() { Progress = ProgressRecording.Into(this.reports) };
 

@@ -27,7 +27,7 @@ public class RefreshTests : AuthClientFixture
     {
         var signedUp = await this.SignUpNewUser();
         var refreshed = await this.Client.RefreshSession();
-        await VerifyRotatedSession(signedUp, refreshed);
+        await this.VerifyRotatedSession(signedUp, refreshed);
     }
 
     [TestMethod]
@@ -36,7 +36,15 @@ public class RefreshTests : AuthClientFixture
         var signedUp = await this.SignUpNewUser();
         this.Client.CurrentSession!.CreatedAt = DateTime.UtcNow.AddDays(-1);
         var refreshed = await this.Client.RefreshSession();
-        await VerifyRotatedSession(signedUp, refreshed);
+        await this.VerifyRotatedSession(signedUp, refreshed);
+    }
+
+    [TestMethod]
+    public async Task RefreshToken_ShouldRotateRefreshTokenAndKeepTheUser_GivenOnlyTheRefreshToken()
+    {
+        var signedUp = await this.SignUpNewUser();
+        await this.Client.RefreshToken(signedUp.RefreshToken!);
+        await this.VerifyRotatedSession(signedUp, this.Client.CurrentSession);
     }
 
     [TestMethod]

@@ -889,6 +889,26 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     Task RefreshToken(string accessToken, string refreshToken);
 
     /// <summary>
+    ///     Refreshes a Token using only the provided refresh token, replacing the current session
+    ///     with the result. Same as <see cref="RefreshToken(string, string)" />, without the access
+    ///     token: no user access token is needed or sent, so a session can be resumed from a stored
+    ///     refresh token alone.
+    ///     If the server rejects the refresh token, a <see cref="Exceptions.GotrueException" /> is
+    ///     thrown and the session is destroyed if it is still the current one.
+    /// </summary>
+    /// <param name="refreshToken">The refresh token to exchange for a new session.</param>
+    /// <exception cref="Exceptions.GotrueException">
+    ///     The refresh token is empty, the client is offline, or the server rejected the refresh.
+    /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     await client.RefreshToken(storedRefreshToken);
+    ///     var session = client.CurrentSession;
+    ///     ]]></code>
+    /// </example>
+    Task RefreshToken(string refreshToken);
+
+    /// <summary>
     /// Resends a confirmation code to a user's email or phone.
     /// </summary>
     /// <param name="resendParameters"></param>

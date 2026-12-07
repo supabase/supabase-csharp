@@ -39,6 +39,7 @@ Supabase.Gotrue.Client.ApproveAuthorizationAsync(string! authorizationId, System
 Supabase.Gotrue.Client.DenyAuthorizationAsync(string! authorizationId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.OAuthRedirect!>!
 Supabase.Gotrue.Client.GetAuthorizationDetailsAsync(string! authorizationId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse!>!
 Supabase.Gotrue.Client.ListGrantsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.ListGrants.OAuthGrant!>!>!
+Supabase.Gotrue.Client.RefreshToken(string! refreshToken) -> System.Threading.Tasks.Task!
 Supabase.Gotrue.Client.RevokeGrantAsync(System.Guid clientId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Supabase.Gotrue.Common.OAuthAuthorizationClient
 Supabase.Gotrue.Common.OAuthAuthorizationClient.<Clone>$() -> Supabase.Gotrue.Common.OAuthAuthorizationClient!
@@ -99,6 +100,7 @@ Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.ApproveAuthorizationAs
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.DenyAuthorizationAsync(string! authorizationId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.OAuthRedirect!>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.GetAuthorizationDetailsAsync(string! authorizationId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse!>!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.ListGrantsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Supabase.Gotrue.ListGrants.OAuthGrant!>!>!
+Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.RefreshToken(string! refreshToken) -> System.Threading.Tasks.Task!
 Supabase.Gotrue.Interfaces.IGotrueClient<TUser, TSession>.RevokeGrantAsync(System.Guid clientId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Supabase.Gotrue.Interfaces.IGotrueStatelessClient<TUser, TSession>.RefreshToken(string! refreshToken, Supabase.Gotrue.StatelessClient.StatelessClientOptions! options) -> System.Threading.Tasks.Task<TSession?>!
 Supabase.Gotrue.ListGrants.OAuthGrant
