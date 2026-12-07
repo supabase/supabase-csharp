@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Net.Http;
@@ -20,6 +21,9 @@ internal static class FunctionsInstrumentation
     /// <summary>Tag key carrying the invoked function name (OpenTelemetry FaaS convention).</summary>
     internal const string FunctionNameTag = "faas.invoked_name";
 
+    /// <summary>The header the Edge Functions relay sets on an error it returns in place of the function.</summary>
+    internal const string RelayErrorHeader = "x-relay-error";
+
     internal static readonly ActivitySource Source =
         Instrumentation.CreateActivitySource(typeof(FunctionsInstrumentation).Assembly, FunctionsDiagnostics.SourceName);
 
@@ -29,15 +33,15 @@ internal static class FunctionsInstrumentation
     private static readonly HttpClientRequestDuration RequestDuration = HttpClientRequestDuration.On(Meter);
 
     /// <summary>
-    /// Starts the client span for a function invocation, tagged per OpenTelemetry HTTP
-    /// conventions with the sanitized (query-less) URL. Returns null when nothing is listening.
+    /// Starts the span of an invocation, which parents the client span of each attempt and carries the outcome the caller
+    /// sees, tagged per OpenTelemetry HTTP conventions with the sanitized (query-less) URL. Returns null when nothing is listening.
     /// </summary>
     /// <param name="method">The HTTP method of the request.</param>
     /// <param name="uri">The request URI, sanitized before tagging.</param>
     /// <param name="functionName">The invoked function name.</param>
     internal static Activity? StartInvokeActivity(HttpMethod method, Uri uri, string functionName)
     {
-        var activity = Source.StartActivity($"{method.Method} {uri.AbsolutePath}", ActivityKind.Client)
+        var activity = Source.StartActivity($"{method.Method} {uri.AbsolutePath}", ActivityKind.Internal)
             .SetHttpRequestTags(method.Method, uri);
 
         activity?.SetTag(FunctionNameTag, functionName);
@@ -45,24 +49,18 @@ internal static class FunctionsInstrumentation
     }
 
     /// <summary>
-    /// Records the invocation duration histogram for a request outcome.
+    /// The instrumentation of each attempt of an invocation: a client span and an <c>http.client.request.duration</c>
+    /// measurement per attempt, tagged with the invoked function name. A relayed error counts as a failure even on a
+    /// success status.
     /// </summary>
-    /// <param name="method">The HTTP method of the request.</param>
-    /// <param name="uri">The request URI; only its scheme, host and port are recorded.</param>
     /// <param name="functionName">The invoked function name.</param>
-    /// <param name="statusCode">The HTTP response status code, or null if the request never got one.</param>
-    /// <param name="errorType">The error classification, or null on success.</param>
-    /// <param name="startTimestamp">The <see cref="Stopwatch.GetTimestamp"/> value captured before the request.</param>
-    internal static void RecordInvoke(HttpMethod method, Uri uri, string functionName, int? statusCode, string? errorType, long startTimestamp)
-    {
-        if (RequestDuration.Enabled)
-            RequestDuration.Record(startTimestamp, InvokeTags(method, uri, functionName, statusCode, errorType));
-    }
+    internal static HttpAttemptTelemetry AttemptsOf(string functionName) =>
+        new(Source, RequestDuration)
+        {
+            Tags = [new KeyValuePair<string, object?>(FunctionNameTag, functionName)],
+            ErrorTypeOf = ErrorTypeOf
+        };
 
-    private static TagList InvokeTags(HttpMethod method, Uri uri, string functionName, int? statusCode, string? errorType)
-    {
-        var tags = HttpClientRequestDuration.TagsOf(method, uri, statusCode, errorType);
-        tags.Add(FunctionNameTag, functionName);
-        return tags;
-    }
+    private static string? ErrorTypeOf(HttpResponseMessage response) =>
+        response.Headers.Contains(RelayErrorHeader) ? RelayErrorHeader : HttpAttemptTelemetry.StatusCodeErrorType(response);
 }

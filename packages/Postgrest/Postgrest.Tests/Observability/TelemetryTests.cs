@@ -5,6 +5,7 @@ using System.Diagnostics.Metrics;
 using System.Linq;
 using System.Threading.Tasks;
 using FluentAssertions;
+using FluentAssertions.Execution;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Postgrest.Tests.Support;
@@ -145,7 +146,7 @@ public class TelemetryTests
         this.server.Given(Request.Create().WithPath("/todos").UsingPatch())
             .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("[]"));
         await this.client.Table<Todo>().Filter("id", Operator.Equals, 1).UpdateAsync(new TodoChanges(new Dictionary<string, object?> { ["name"] = "a" }));
-        this.activities.Single(span => span.OperationName == "PATCH /todos").GetTagItem("supabase.postgrest.operation")
+        this.HttpSpan("PATCH /todos").GetTagItem("supabase.postgrest.operation")
             .Should().Be("update");
     }
 
@@ -154,7 +155,7 @@ public class TelemetryTests
     {
         this.MockRpcOk();
         await this.client.Rpc("get_scores", null);
-        var span = this.activities.Single(a => a.OperationName == "POST /rpc/get_scores");
+        var span = this.HttpSpan("POST /rpc/get_scores");
         span.GetTagItem("supabase.postgrest.operation").Should().Be("rpc");
         span.GetTagItem("supabase.postgrest.function").Should().Be("get_scores");
         span.GetTagItem("supabase.postgrest.table").Should().BeNull();
@@ -166,7 +167,7 @@ public class TelemetryTests
         this.server.Given(Request.Create().WithPath("/todos").UsingHead())
             .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Range", "0-0/1"));
         await this.client.Table<Todo>().Count(CountType.Exact);
-        this.activities.Single(a => a.OperationName == "HEAD /todos")
+        this.HttpSpan("HEAD /todos")
             .GetTagItem("supabase.postgrest.operation").Should().Be("select");
     }
 
@@ -303,7 +304,51 @@ public class TelemetryTests
             .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("[]"));
 
     [TestMethod]
-    public async Task HttpSpan_ShouldCoverTheRetriesWithTheFinalStatus_GivenARetriedRead()
+    public async Task HttpSpan_ShouldBeEmittedPerAttempt_GivenARetriedRead()
+    {
+        await this.GetRetriedOnce();
+        this.activities.Where(a => a.Kind == ActivityKind.Client).Select(a => a.GetTagItem("http.response.status_code"))
+            .Should().Equal([503, 200], "OpenTelemetry describes each physical HTTP request with a client span of its own");
+    }
+
+    [TestMethod]
+    public async Task HttpSpan_ShouldCountTheResend_GivenARetriedRead()
+    {
+        await this.GetRetriedOnce();
+        this.activities.Where(a => a.Kind == ActivityKind.Client).Select(a => a.GetTagItem("http.request.resend_count"))
+            .Should().Equal([null, 1], "OpenTelemetry sets http.request.resend_count on a resend only");
+    }
+
+    [TestMethod]
+    public async Task HttpSpan_ShouldCarryTheRedactedUrlAndTheTable_GivenAnyAttempt()
+    {
+        await this.GetRetriedOnce(SecretFilterValue);
+        this.activities.Where(a => a.Kind == ActivityKind.Client).Select(a => (a.GetTagItem("url.full"), a.GetTagItem("supabase.postgrest.table")))
+            .Should().AllBeEquivalentTo(($"{this.server.Url}/todos?name=REDACTED", "todos"), "a resend is redacted and tagged like the first attempt");
+    }
+
+    [TestMethod]
+    public async Task CallSpan_ShouldParentTheAttemptsWithTheFinalStatus_GivenARetriedRead()
+    {
+        await this.GetRetriedOnce();
+        var call = this.activities.Single(a => a.Kind == ActivityKind.Internal);
+        using (new AssertionScope())
+        {
+            call.OperationName.Should().Be("GET /todos");
+            call.GetTagItem("http.response.status_code").Should().Be(200, "the call span carries the outcome the caller sees");
+            this.activities.Where(a => a.Kind == ActivityKind.Client).Select(a => a.ParentSpanId).Should().AllBeEquivalentTo(call.SpanId);
+        }
+    }
+
+    [TestMethod]
+    public async Task DurationHistogram_ShouldRecordEachAttempt_GivenARetriedRead()
+    {
+        await this.GetRetriedOnce();
+        this.measurements.Select(m => m.Value["http.response.status_code"])
+            .Should().Equal([503, 200], "http.client.request.duration measures each physical request, so no backoff is in it");
+    }
+
+    private async Task GetRetriedOnce(string? filterValue = null)
     {
         var clock = new FakeTimeProvider();
         var logs = new LogCapture();
@@ -312,10 +357,13 @@ public class TelemetryTests
         this.server.Given(Request.Create().WithPath("/todos").UsingGet()).InScenario("retry").WhenStateIs("retried")
             .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("[]"));
         var client = new Client(this.server.Url!, new ClientOptions { TimeProvider = clock, Logger = logs.Logger });
-        await new ScheduledRetries(clock, logs).RunUntilCompleted(client.Table<Todo>().Get());
-        this.SingleHttpSpan().GetTagItem("http.response.status_code").Should().Be(200, "one span covers the logical call, retries included");
+        var table = client.Table<Todo>();
+        var request = filterValue == null ? table.Get() : table.Filter("name", Operator.Equals, filterValue).Get();
+        await new ScheduledRetries(clock, logs).RunUntilCompleted(request);
     }
 
-    private Activity SingleHttpSpan() =>
-        this.activities.Single(a => a.OperationName == "GET /todos");
+    private Activity SingleHttpSpan() => this.HttpSpan("GET /todos");
+
+    private Activity HttpSpan(string operationName) =>
+        this.activities.Single(a => a.OperationName == operationName && a.Kind == ActivityKind.Client);
 }

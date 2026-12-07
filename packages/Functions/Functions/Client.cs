@@ -212,19 +212,16 @@ public partial class Client : IFunctionsClient
         var uri = BuildUri(url);
 
         using var activity = FunctionsInstrumentation.StartInvokeActivity(options.HttpMethod, uri, functionName);
-        var startTimestamp = Stopwatch.GetTimestamp();
-        int? statusCode = null;
-        string? errorType = null;
 
         using var timeoutCts = this.Options.TimeProvider.CreateCancellationTokenSource(options.HttpTimeout);
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
 
         try
         {
-            var response = await RetryExecutor.SendAsync(this.httpClient, () => BuildRequestMessage(options, headers, uri), this.Options.Retry, this.Options.TracePropagation, this.Options.Logger, this.Options.TimeProvider, completionOption, linkedCts.Token).ConfigureAwait(false);
-            statusCode = (int) response.StatusCode;
-            var isRelayError = response.Headers.Contains("x-relay-error");
-            activity.SetHttpResponseTags(statusCode.Value);
+            var response = await RetryExecutor.SendAsync(this.httpClient, () => BuildRequestMessage(options, headers, uri), RetryRule.Of(this.Options.Retry), null,
+                FunctionsInstrumentation.AttemptsOf(functionName), this.Options.TracePropagation, this.Options.Logger, this.Options.TimeProvider, completionOption, linkedCts.Token).ConfigureAwait(false);
+            var isRelayError = response.Headers.Contains(FunctionsInstrumentation.RelayErrorHeader);
+            activity.SetHttpResponseTags((int) response.StatusCode);
 
             if (response.IsSuccessStatusCode && !isRelayError)
                 return response;
@@ -233,13 +230,8 @@ public partial class Client : IFunctionsClient
             // covered by SetHttpResponseTags' status-code check above.
             if (isRelayError)
             {
-                errorType = "x-relay-error";
-                activity?.SetTag("error.type", errorType);
+                activity?.SetTag("error.type", FunctionsInstrumentation.RelayErrorHeader);
                 activity?.SetStatus(ActivityStatusCode.Error);
-            }
-            else
-            {
-                errorType = statusCode.Value.ToString();
             }
 
             var content = completionOption == HttpCompletionOption.ResponseContentRead
@@ -258,20 +250,14 @@ public partial class Client : IFunctionsClient
         catch (OperationCanceledException e) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
             var timeoutException = new TimeoutException($"The request timed out after {options.HttpTimeout}.");
-            errorType = timeoutException.GetType().FullName;
             activity.SetFailure(timeoutException);
             throw new TaskCanceledException(timeoutException.Message, timeoutException, cancellationToken).WithTraceId(e.GetTraceId());
         }
         catch (Exception e) when (e is not FunctionsException)
         {
             // Transport-level failures (no response); Functions surfaces these raw, so tag and rethrow.
-            errorType = e.GetType().FullName;
             activity.SetFailure(e);
             throw;
-        }
-        finally
-        {
-            FunctionsInstrumentation.RecordInvoke(options.HttpMethod, uri, functionName, statusCode, errorType, startTimestamp);
         }
     }
 

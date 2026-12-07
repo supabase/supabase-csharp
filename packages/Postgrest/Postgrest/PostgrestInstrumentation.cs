@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Net.Http;
@@ -52,54 +53,41 @@ internal static class PostgrestInstrumentation
     }
 
     /// <summary>
-    /// Starts the client span for an outgoing HTTP request, tagged per OpenTelemetry HTTP
-    /// conventions with the URL's query values redacted. Returns null when nothing is listening.
+    /// Starts the span of a call, which parents the client span of each attempt and carries the outcome the caller sees,
+    /// tagged per OpenTelemetry HTTP conventions with the URL's query values redacted. Returns null when nothing is listening.
     /// </summary>
     /// <param name="method">The HTTP method of the request.</param>
     /// <param name="uri">The request URI; its query values are redacted before tagging.</param>
     /// <param name="call">What the request is about.</param>
-    internal static Activity? StartHttpActivity(HttpMethod method, Uri uri, PostgrestCall call)
+    internal static Activity? StartCallActivity(HttpMethod method, Uri uri, PostgrestCall call)
     {
-        var activity = Source.StartActivity($"{method.Method} {uri.AbsolutePath}", ActivityKind.Client)
+        var activity = Source.StartActivity($"{method.Method} {uri.AbsolutePath}", ActivityKind.Internal)
             .SetHttpRequestTags(method.Method, uri);
 
         activity?.SetTag("url.full", RedactedUrl.Of(uri));
-        activity?.SetTag(OperationTag, call.Operation);
-
-        if (call.Table != null)
-            activity?.SetTag(TableTag, call.Table);
-
-        if (call.Function != null)
-            activity?.SetTag(FunctionTag, call.Function);
+        foreach (var tag in CallTags(call))
+            activity?.SetTag(tag.Key, tag.Value);
 
         return activity;
     }
 
     /// <summary>
-    /// Records the request duration histogram for an HTTP request outcome.
+    /// The instrumentation of each attempt of a call: a client span and an <c>http.client.request.duration</c>
+    /// measurement per attempt, both tagged with what the call is about, the span URL's query values redacted.
     /// </summary>
-    /// <param name="method">The HTTP method of the request.</param>
-    /// <param name="uri">The request URI; only its scheme, host and port are recorded.</param>
     /// <param name="call">What the request is about.</param>
-    /// <param name="statusCode">The HTTP response status code, or null if the request never got one.</param>
-    /// <param name="errorType">The error classification, or null on success.</param>
-    /// <param name="startTimestamp">The <see cref="Stopwatch.GetTimestamp"/> value captured before the request.</param>
-    internal static void RecordRequest(HttpMethod method, Uri uri, PostgrestCall call, int? statusCode, string? errorType, long startTimestamp)
-    {
-        if (RequestDuration.Enabled)
-            RequestDuration.Record(startTimestamp, RequestTags(method, uri, call, statusCode, errorType));
-    }
+    internal static HttpAttemptTelemetry AttemptsOf(PostgrestCall call) =>
+        new(Source, RequestDuration) { Tags = CallTags(call), FullUrlOf = RedactedUrl.Of };
 
-    private static TagList RequestTags(HttpMethod method, Uri uri, PostgrestCall call, int? statusCode, string? errorType)
+    private static List<KeyValuePair<string, object?>> CallTags(PostgrestCall call)
     {
-        var tags = HttpClientRequestDuration.TagsOf(method, uri, statusCode, errorType);
-        tags.Add(OperationTag, call.Operation);
+        var tags = new List<KeyValuePair<string, object?>> { new(OperationTag, call.Operation) };
 
         if (call.Table != null)
-            tags.Add(TableTag, call.Table);
+            tags.Add(new KeyValuePair<string, object?>(TableTag, call.Table));
 
         if (call.Function != null)
-            tags.Add(FunctionTag, call.Function);
+            tags.Add(new KeyValuePair<string, object?>(FunctionTag, call.Function));
 
         return tags;
     }

@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using Supabase.Core.Diagnostics;
 using Supabase.Core.Logging;
 
 namespace Supabase.Core.Http;
@@ -37,14 +38,19 @@ public static class RetryExecutor
         RetryRule rule, TracePropagation tracePropagation, ILogger? logger, TimeProvider timeProvider, HttpCompletionOption completionOption, CancellationToken cancellationToken) =>
         SendAsync(client, requestFactory, rule, null, tracePropagation, logger, timeProvider, completionOption, cancellationToken);
 
+    internal static Task<HttpResponseMessage> SendAsync(HttpClient client, Func<HttpRequestMessage> requestFactory,
+        RetryRule rule, CredentialRenewal? renewal, TracePropagation tracePropagation, ILogger? logger, TimeProvider timeProvider, HttpCompletionOption completionOption, CancellationToken cancellationToken) =>
+        SendAsync(client, requestFactory, rule, renewal, null, tracePropagation, logger, timeProvider, completionOption, cancellationToken);
+
     internal static async Task<HttpResponseMessage> SendAsync(HttpClient client, Func<HttpRequestMessage> requestFactory,
-        RetryRule rule, CredentialRenewal? renewal, TracePropagation tracePropagation, ILogger? logger, TimeProvider timeProvider, HttpCompletionOption completionOption, CancellationToken cancellationToken)
+        RetryRule rule, CredentialRenewal? renewal, HttpAttemptTelemetry? telemetry, TracePropagation tracePropagation, ILogger? logger, TimeProvider timeProvider, HttpCompletionOption completionOption, CancellationToken cancellationToken)
     {
         var retries = 0;
         var traceId = OriginatedTraceIds.NewTraceId();
         while (true)
         {
-            var outcome = await Attempt(client, requestFactory, rule, retries, tracePropagation, traceId, logger, completionOption, cancellationToken).ConfigureAwait(false);
+            var attempt = new AttemptContext(rule, retries, telemetry, tracePropagation, traceId, logger, completionOption);
+            var outcome = await Attempt(client, requestFactory, attempt, cancellationToken).ConfigureAwait(false);
             if (await RenewsCredential(outcome, rule, renewal, retries, cancellationToken).ConfigureAwait(false))
             {
                 retries++;
@@ -65,27 +71,30 @@ public static class RetryExecutor
         }
     }
 
-    private static async Task<AttemptOutcome> Attempt(HttpClient client, Func<HttpRequestMessage> requestFactory, RetryRule rule, int retries,
-        TracePropagation tracePropagation, ActivityTraceId traceId, ILogger? logger, HttpCompletionOption completionOption, CancellationToken cancellationToken)
+    private static async Task<AttemptOutcome> Attempt(HttpClient client, Func<HttpRequestMessage> requestFactory, AttemptContext attempt, CancellationToken cancellationToken)
     {
         using var request = requestFactory();
-        TraceContext.Inject(request.Headers, tracePropagation, traceId);
-        CountRetry(request, rule, retries);
         var sent = new SentRequest(request.Method, request.RequestUri!);
+        using var span = attempt.Telemetry?.StartAttempt(sent.Method, sent.Uri, attempt.Retries);
+        TraceContext.Inject(request.Headers, attempt.TracePropagation, attempt.TraceId);
+        CountRetry(request, attempt.Rule, attempt.Retries);
         var startTimestamp = Stopwatch.GetTimestamp();
         try
         {
-            var response = await client.SendAsync(request, completionOption, cancellationToken).ConfigureAwait(false);
-            logger.RequestCompleted(sent.Method, sent.Uri, (int) response.StatusCode, ElapsedSince(startTimestamp));
+            var response = await client.SendAsync(request, attempt.CompletionOption, cancellationToken).ConfigureAwait(false);
+            attempt.Logger.RequestCompleted(sent.Method, sent.Uri, (int) response.StatusCode, ElapsedSince(startTimestamp));
+            attempt.Telemetry?.EndAttempt(span, sent.Method, sent.Uri, response, startTimestamp);
             return new AttemptOutcome(sent, KeepSentRequest(response, request), null);
         }
-        catch (Exception e) when (e is HttpRequestException || IsTimedOutAttempt(e, rule, cancellationToken))
+        catch (Exception e) when (e is HttpRequestException || IsTimedOutAttempt(e, attempt.Rule, cancellationToken))
         {
-            logger.RequestFailed(sent.Method, sent.Uri, e, ElapsedSince(startTimestamp));
+            attempt.Logger.RequestFailed(sent.Method, sent.Uri, e, ElapsedSince(startTimestamp));
+            attempt.Telemetry?.EndAttempt(span, sent.Method, sent.Uri, e, startTimestamp);
             return new AttemptOutcome(sent, null, e.WithTraceIdOf(request));
         }
         catch (Exception e)
         {
+            attempt.Telemetry?.EndAttempt(span, sent.Method, sent.Uri, e, startTimestamp);
             e.WithTraceIdOf(request);
             throw;
         }
@@ -133,6 +142,9 @@ public static class RetryExecutor
         outcome.Exception is null ? ((int) outcome.Response!.StatusCode).ToString(CultureInfo.InvariantCulture) : outcome.Exception.GetType().Name;
 
     private sealed record SentRequest(HttpMethod Method, Uri Uri);
+
+    private sealed record AttemptContext(RetryRule Rule, int Retries, HttpAttemptTelemetry? Telemetry, TracePropagation TracePropagation,
+        ActivityTraceId TraceId, ILogger? Logger, HttpCompletionOption CompletionOption);
 
     private sealed record AttemptOutcome(SentRequest Sent, HttpResponseMessage? Response, Exception? Exception);
 }
