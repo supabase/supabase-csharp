@@ -43,7 +43,7 @@ internal static class HttpClientProgress
     )
     {
         var destination = new MemoryStream();
-        using var activity = StorageInstrumentation.StartHttpActivity(HttpMethod.Get, uri, StorageInstrumentation.DirectionDownload);
+        using var activity = StorageInstrumentation.StartCallActivity(HttpMethod.Get, uri, StorageInstrumentation.DirectionDownload);
         HttpRequestMessage? sent = null;
         var startTimestamp = Stopwatch.GetTimestamp();
         int? statusCode = null;
@@ -124,7 +124,7 @@ internal static class HttpClientProgress
         CancellationToken cancellationToken
     )
     {
-        using var activity = StorageInstrumentation.StartHttpActivity(HttpMethod.Get, uri, StorageInstrumentation.DirectionDownload);
+        using var activity = StorageInstrumentation.StartCallActivity(HttpMethod.Get, uri, StorageInstrumentation.DirectionDownload);
         HttpRequestMessage? sent = null;
         var startTimestamp = Stopwatch.GetTimestamp();
         int? statusCode = null;
@@ -159,7 +159,7 @@ internal static class HttpClientProgress
     }
 
     private static Task<HttpResponseMessage> SendDownloadAsync(this HttpClient client, Uri uri, Dictionary<string, string>? headers, ClientOptions options, CancellationToken cancellationToken) =>
-        RetryExecutor.SendAsync(client, () => BuildDownloadRequest(uri, headers), RequestRetry.For(options), options.TracePropagation, options.Logger, options.TimeProvider, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        RetryExecutor.SendAsync(client, () => BuildDownloadRequest(uri, headers), RequestRetry.For(options), null, StorageInstrumentation.Attempts, options.TracePropagation, options.Logger, options.TimeProvider, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 
     private static HttpRequestMessage BuildDownloadRequest(Uri uri, Dictionary<string, string>? headers)
     {

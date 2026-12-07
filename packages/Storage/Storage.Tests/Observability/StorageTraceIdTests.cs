@@ -2,11 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
-using System.IO;
 using System.Linq;
-using System.Net;
 using System.Net.Http;
-using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using FluentAssertions.Execution;
@@ -149,11 +146,12 @@ public class StorageTraceIdTests
     }
 
     [TestMethod]
-    [DataRow("Download", HttpStatusCode.OK)]
-    [DataRow("DownloadStream", HttpStatusCode.BadRequest)]
-    public async Task Download_ShouldThrowWithATraceId_GivenTheBodyBreaksOff(string operation, HttpStatusCode status)
+    [DataRow("Download", "200 OK")]
+    [DataRow("DownloadStream", "400 Bad Request")]
+    public async Task Download_ShouldThrowWithATraceId_GivenTheBodyBreaksOff(string operation, string status)
     {
-        var client = this.Client(new HttpClient(new BodyBreaksOff(status)));
+        using var cut = RawHttpServer.Answering($"HTTP/1.1 {status}\r\nContent-Length: 100\r\n\r\ncut");
+        var client = this.Client(url: cut.Url);
         (await FailureOf<Exception>(() => Run(client, operation))).GetTraceId().Should().MatchRegex(TraceIdFormat,
             "a response that breaks off after its headers still names its trace");
     }
@@ -167,10 +165,10 @@ public class StorageTraceIdTests
             "a request sent without a traceparent has no trace id to report");
     }
 
-    private Client Client(HttpClient? http = null, TracePropagation propagation = TracePropagation.Enabled)
+    private Client Client(HttpClient? http = null, TracePropagation propagation = TracePropagation.Enabled, string? url = null)
     {
         http ??= new HttpClient();
-        return new($"{this.server.Url}/storage/v1",
+        return new($"{url ?? this.server.Url}/storage/v1",
             new ClientOptions { MaxAttempts = 1, TracePropagation = propagation, HttpRequestClient = http, HttpUploadClient = http, HttpDownloadClient = http },
             new Dictionary<string, string>());
     }
@@ -213,22 +211,4 @@ public class StorageTraceIdTests
 
     private static async Task<TException> FailureOf<TException>(Func<Task> call) where TException : Exception =>
         (await call.Should().ThrowAsync<TException>()).Which;
-
-    private sealed class BodyBreaksOff(HttpStatusCode status) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(status) { RequestMessage = request, Content = new BrokenBody() });
-    }
-
-    private sealed class BrokenBody : HttpContent
-    {
-        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
-            throw new IOException("connection reset");
-
-        protected override bool TryComputeLength(out long length)
-        {
-            length = 0;
-            return false;
-        }
-    }
 }
