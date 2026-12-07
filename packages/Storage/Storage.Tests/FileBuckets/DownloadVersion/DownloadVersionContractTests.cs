@@ -16,6 +16,7 @@ namespace Storage.Tests.FileBuckets.DownloadVersion;
 /// Contract tests for <c>DownloadVersionAsync</c>: the request it sends to
 /// <c>GET /object/{bucket}/{path}</c> and how the route's answers reach the caller.
 /// </summary>
+#pragma warning disable CS0618
 [TestClass]
 [TestCategory("Contract")]
 public class DownloadVersionContractTests
@@ -64,3 +65,4 @@ public class DownloadVersionContractTests
         }
     }
 }
+#pragma warning restore CS0618

@@ -133,7 +133,9 @@ public class DownloadTransferProgressContractTests
     [TestMethod]
     public async Task DownloadVersionAsync_ShouldDownloadTheVersionWithoutANonce_GivenNoOptions()
     {
+#pragma warning disable CS0618
         var bytes = await this.ServeAndOpen(RawHttpServer.Serving(Payload)).DownloadVersionAsync("a.bin", VersionId);
+#pragma warning restore CS0618
         using (new AssertionScope())
         {
             bytes.Should().HaveCount(PayloadSize);
