@@ -481,7 +481,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request, or answered with no authorization.</exception>
     /// <exception cref="ArgumentException"><paramref name="authorizationId" /> is <c>.</c> or <c>..</c>.</exception>
-    Task<IOAuthAuthorizationResponse> GetAuthorizationDetailsAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default);
+    Task<OAuthAuthorizationResponse> GetAuthorizationDetailsAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default);
 
     /// <summary>Approves an OAuth authorization request on behalf of a user.</summary>
     /// <param name="jwt">The access token of the user the request is for.</param>

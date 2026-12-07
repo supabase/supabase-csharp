@@ -1364,7 +1364,7 @@ public class Client : IGotrueClient<User, Session>
 
     /// <inheritdoc />
     [ImplementedCapability("auth.oauth_server.get_authorization_details")]
-    public Task<IOAuthAuthorizationResponse> GetAuthorizationDetailsAsync(string authorizationId, CancellationToken cancellationToken = default) =>
+    public Task<OAuthAuthorizationResponse> GetAuthorizationDetailsAsync(string authorizationId, CancellationToken cancellationToken = default) =>
         this.AsSignedInUserAsync(GotrueInstrumentation.Spans.GetAuthorizationDetails, accessToken => this.api.GetAuthorizationDetailsAsync(accessToken, authorizationId, cancellationToken));
 
     /// <inheritdoc />
