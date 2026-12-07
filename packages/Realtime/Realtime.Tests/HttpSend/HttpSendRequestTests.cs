@@ -1,4 +1,5 @@
 using System;
+using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -204,11 +205,29 @@ public class HttpSendRequestTests
         this.SentRequest().Headers!.Should().ContainKey("X-Caller", "the caller's client (proxy, pinning, logging) must carry the broadcast");
     }
 
+    [TestMethod]
+    public async Task HttpSendAsync_ShouldSendThroughTheProxy_GivenAProxy()
+    {
+        this.clientOptions.Proxy = new WebProxy(this.server.Url);
+        await this.Channel(socketUrl: "ws://realtime.example.com/realtime/v1").HttpSendAsync("cursor", new { x = 1 });
+        this.SentRequest().Headers!["Host"].Should().ContainSingle().Which.Should().Be("realtime.example.com", "the broadcast must reach its host through the configured proxy");
+    }
+
+    [TestMethod]
+    public async Task HttpSendAsync_ShouldSendThroughTheSuppliedClient_GivenAnHttpClientAndAProxy()
+    {
+        using var httpClient = new HttpClient();
+        this.clientOptions.HttpClient = httpClient;
+        this.clientOptions.Proxy = new WebProxy("http://realtime-proxy.example.com");
+        await this.Channel().HttpSendAsync("cursor", new { x = 1 });
+        this.SentRequest().Headers!["Host"].Should().ContainSingle().Which.Should().Be($"localhost:{this.server.Port}", "the caller's client decides how to reach the host, so the proxy is ignored");
+    }
+
     private static BroadcastPersistence Persistence(int? ttlSeconds) =>
         ttlSeconds is { } seconds ? BroadcastPersistence.For(TimeSpan.FromSeconds(seconds)) : BroadcastPersistence.ForMaximumRetention;
 
-    private RealtimeChannel Channel(string topic = "realtime:room", ChannelOptions? options = null) =>
-        new(new RealtimeSocket(this.SocketUrl, this.clientOptions), topic, options ?? Wire.PublicOptions());
+    private RealtimeChannel Channel(string topic = "realtime:room", ChannelOptions? options = null, string? socketUrl = null) =>
+        new(new RealtimeSocket(socketUrl ?? this.SocketUrl, this.clientOptions), topic, options ?? Wire.PublicOptions());
 
     private string SocketUrl => $"{this.server.Url!.Replace("http", "ws")}/realtime/v1";
 

@@ -225,6 +225,7 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
             WebSocketFactory = this.options.WebSocketFactory,
             HttpClient = this.options.HttpClient,
             TracePropagation = this.options.TracePropagation,
+            Proxy = this.options.Proxy,
             Logger = this.options.LoggerFor(Supabase.Realtime.RealtimeLogging.Category),
             TimeProvider = this.options.TimeProvider,
             RetrieveAccessToken = ThirdPartyAuthorization.RealtimeAccessToken(thirdPartyAccessToken, this.supabaseKey)
