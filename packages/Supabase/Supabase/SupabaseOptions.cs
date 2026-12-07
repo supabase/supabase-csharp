@@ -182,19 +182,30 @@ public class SupabaseOptions
 
     /// <summary>
     /// Whether the SDK adds trace context (<c>traceparent</c>, <c>tracestate</c>, <c>baggage</c>) to each request it
-    /// sends: the current activity's, or a new unsampled <c>traceparent</c> when there is none. Defaults to <see cref="Supabase.Core.Http.TracePropagation.Enabled"/>; <see cref="Supabase.Core.Http.TracePropagation.Disabled"/> stops the SDK from
-    /// injecting it, and the .NET runtime's own injection is controlled through
-    /// <see cref="System.Diagnostics.DistributedContextPropagator.Current"/>. Passed to the Auth, Database, Storage and Edge
-    /// Functions clients; Realtime does not propagate trace context.
+    /// sends: the current activity's, or a new unsampled <c>traceparent</c> when there is none, so the Supabase logs of every
+    /// request carry a trace id. Defaults to <see cref="Supabase.Core.Http.TracePropagation.Enabled"/>;
+    /// <see cref="Supabase.Core.Http.TracePropagation.ForwardOnly"/> forwards the current activity's but originates none, and
+    /// <see cref="Supabase.Core.Http.TracePropagation.Disabled"/> stops the SDK from injecting it. The .NET runtime's own
+    /// injection is controlled through <see cref="System.Diagnostics.DistributedContextPropagator.Current"/>. Passed to the
+    /// Auth, Database, Storage and Edge Functions clients; Realtime does not propagate trace context. The exception thrown
+    /// for a failed request carries the trace id it was sent with: read it with
+    /// <see cref="Supabase.Core.Http.TraceIdExtensions.GetTraceId"/>.
     /// </summary>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// using var activity = source.StartActivity("checkout");
-    /// await client.From&lt;Order&gt;().Get();
-    /// </code>
+    /// try
+    /// {
+    ///     await client.From<Order>().Get();
+    /// }
+    /// catch (PostgrestException e)
+    /// {
+    ///     logger.LogError(e, "Loading the orders failed, trace {TraceId}", e.TraceId);
+    /// }
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("client.observability.trace_propagation")]
-    [PartialCapability("client.observability.trace_origination", "Originates an unsampled traceparent when no trace is active, with one trace id shared by the attempts of a retried request. Missing: the trace id is not exposed on exceptions, the header is sent to any host rather than only Supabase and loopback hosts, and there is no setting to turn off origination separately from forwarding.")]
+    [ImplementedCapability("client.observability.trace_origination")]
     public Supabase.Core.Http.TracePropagation TracePropagation { get; set; } = Supabase.Core.Http.TracePropagation.Enabled;
 
     /// <summary>

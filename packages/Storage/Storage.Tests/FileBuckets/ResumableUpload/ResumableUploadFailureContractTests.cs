@@ -6,6 +6,7 @@ using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
+using Supabase.Core.Http;
 using Supabase.Storage;
 using Supabase.Storage.Exceptions;
 using Supabase.Storage.FileBuckets.Common;
@@ -35,6 +36,15 @@ public class ResumableUploadFailureContractTests : ResumableUploadContractFixtur
             thrown.Should().BeOfType<SupabaseStorageException>().Which.Should().Match<SupabaseStorageException>(error => error.Reason == reason && error.StatusCode == status && error.Content == message && error.Message == message);
             this.Server.Requests.Select(request => request.Method).Should().Equal(new[] { "POST" }, "a rejected creation is not retried and not restarted");
         }
+    }
+
+    [TestMethod]
+    public async Task Completion_ShouldFailWithTheTraceIdOfTheUpload_GivenARejectedChunk()
+    {
+        this.Server.ReplyNext("PATCH", 403, "forbidden");
+        var thrown = await FailureOf(this.Start().Completion);
+        thrown.GetTraceId().Should().Be(this.Server.Requests.Select(request => request.Headers["traceparent"].Split('-')[1]).Distinct().Single(),
+            "the requests of one upload share a trace, which its error names (client.observability.trace_origination)");
     }
 
     [TestMethod]

@@ -33,6 +33,7 @@ static Supabase.Storage.FileBuckets.ResumableUpload.ResumableUploadSource.implic
 Supabase.Storage.ClientOptions.ResumableUploadStore.get -> Supabase.Storage.FileBuckets.ResumableUpload.IResumableUploadStore?
 Supabase.Storage.ClientOptions.ResumableUploadStore.set -> void
 Supabase.Storage.Exceptions.FailureHint.Reason.UploadNotCommitted = 7 -> Supabase.Storage.Exceptions.FailureHint.Reason
+Supabase.Storage.Exceptions.SupabaseStorageException.TraceId.get -> string?
 Supabase.Storage.FileBuckets.Common.DownloadRequestOptions
 Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.<Clone>$() -> Supabase.Storage.FileBuckets.Common.DownloadRequestOptions!
 Supabase.Storage.FileBuckets.Common.DownloadRequestOptions.CacheNonce.get -> string?

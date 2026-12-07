@@ -223,7 +223,7 @@ public static class Helpers
         {
             Response = response.ResponseMessage,
             StatusCode = (int) (response.ResponseMessage?.StatusCode ?? 0)
-        });
+        }.WithTraceIdOf(response.ResponseMessage?.RequestMessage));
 
     /// <summary>
     /// Helper to make a request using the defined parameters to an API Endpoint.
@@ -265,7 +265,7 @@ public static class Helpers
                     Content = content,
                     Response = response,
                     StatusCode = (int) response.StatusCode
-                };
+                }.WithTraceIdOf(response.RequestMessage);
                 e.AddReason();
                 throw e;
             }
@@ -275,7 +275,7 @@ public static class Helpers
         {
             errorType = hre.GetType().FullName;
             activity.SetFailure(hre);
-            throw new GotrueException(hre.Message, FailureHint.Reason.Offline, hre);
+            throw new GotrueException(hre.Message, FailureHint.Reason.Offline, hre).WithTraceId(hre.GetTraceId());
         }
         finally
         {

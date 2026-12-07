@@ -59,6 +59,7 @@ Supabase.Postgrest.Constants.Operator.RegexIMatch = 30 -> Supabase.Postgrest.Con
 Supabase.Postgrest.Constants.Operator.RegexMatch = 29 -> Supabase.Postgrest.Constants.Operator
 Supabase.Postgrest.Exceptions.FailureHint.Reason.InvalidSchema = 12 -> Supabase.Postgrest.Exceptions.FailureHint.Reason
 Supabase.Postgrest.Exceptions.FailureHint.Reason.UndefinedRelationship = 13 -> Supabase.Postgrest.Exceptions.FailureHint.Reason
+Supabase.Postgrest.Exceptions.PostgrestException.TraceId.get -> string?
 Supabase.Postgrest.Interfaces.IPostgrestClient.CallFunction<TModel>(string! functionName, object? parameters = null) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
 Supabase.Postgrest.Interfaces.IPostgrestClient.WithAccessToken(string! accessToken) -> Supabase.Postgrest.Interfaces.IPostgrestClient!
 Supabase.Postgrest.Interfaces.IPostgrestClient.WithAccessToken(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<string?>!>! retrieveAccessToken) -> Supabase.Postgrest.Interfaces.IPostgrestClient!

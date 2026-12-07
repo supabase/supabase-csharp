@@ -58,6 +58,7 @@ Supabase.Gotrue.Common.OAuthRedirect.Equals(Supabase.Gotrue.Common.OAuthRedirect
 Supabase.Gotrue.Common.OAuthRedirect.OAuthRedirect() -> void
 Supabase.Gotrue.Common.OAuthRedirect.RedirectUrl.get -> System.Uri!
 Supabase.Gotrue.Common.OAuthRedirect.RedirectUrl.init -> void
+Supabase.Gotrue.Exceptions.GotrueException.TraceId.get -> string?
 Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails
 Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.<Clone>$() -> Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails!
 Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.AuthorizationId.get -> string!

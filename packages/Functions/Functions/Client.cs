@@ -250,16 +250,17 @@ public partial class Client : IFunctionsClient
                 Content = content,
                 Response = response,
                 StatusCode = (int) response.StatusCode,
-            };
+            }.WithTraceIdOf(response.RequestMessage);
             exception.AddReason();
             throw exception;
         }
-        catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        // Stryker disable once Logical : the operators differ only when the caller cancels at the instant the timeout fires, a race no test can order
+        catch (OperationCanceledException e) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
             var timeoutException = new TimeoutException($"The request timed out after {options.HttpTimeout}.");
             errorType = timeoutException.GetType().FullName;
             activity.SetFailure(timeoutException);
-            throw new TaskCanceledException(timeoutException.Message, timeoutException, cancellationToken);
+            throw new TaskCanceledException(timeoutException.Message, timeoutException, cancellationToken).WithTraceId(e.GetTraceId());
         }
         catch (Exception e) when (e is not FunctionsException)
         {

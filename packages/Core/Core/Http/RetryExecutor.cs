@@ -41,7 +41,7 @@ public static class RetryExecutor
         RetryRule rule, CredentialRenewal? renewal, TracePropagation tracePropagation, ILogger? logger, TimeProvider timeProvider, HttpCompletionOption completionOption, CancellationToken cancellationToken)
     {
         var retries = 0;
-        var traceId = ActivityTraceId.CreateRandom();
+        var traceId = OriginatedTraceIds.NewTraceId();
         while (true)
         {
             var outcome = await Attempt(client, requestFactory, rule, retries, tracePropagation, traceId, logger, completionOption, cancellationToken).ConfigureAwait(false);
@@ -77,13 +77,24 @@ public static class RetryExecutor
         {
             var response = await client.SendAsync(request, completionOption, cancellationToken).ConfigureAwait(false);
             logger.RequestCompleted(sent.Method, sent.Uri, (int) response.StatusCode, ElapsedSince(startTimestamp));
-            return new AttemptOutcome(sent, response, null);
+            return new AttemptOutcome(sent, KeepSentRequest(response, request), null);
         }
         catch (Exception e) when (e is HttpRequestException || IsTimedOutAttempt(e, rule, cancellationToken))
         {
             logger.RequestFailed(sent.Method, sent.Uri, e, ElapsedSince(startTimestamp));
-            return new AttemptOutcome(sent, null, e);
+            return new AttemptOutcome(sent, null, e.WithTraceIdOf(request));
         }
+        catch (Exception e)
+        {
+            e.WithTraceIdOf(request);
+            throw;
+        }
+    }
+
+    private static HttpResponseMessage KeepSentRequest(HttpResponseMessage response, HttpRequestMessage request)
+    {
+        response.RequestMessage ??= request;
+        return response;
     }
 
     private static async Task<bool> RenewsCredential(AttemptOutcome outcome, RetryRule rule, CredentialRenewal? renewal, int retries, CancellationToken cancellationToken)
