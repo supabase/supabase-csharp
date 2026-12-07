@@ -28,6 +28,7 @@ namespace Storage.Tests.Files
     /// upload mid-flight then resuming races the server-side committed offset, which cannot be made
     /// deterministic against a live server.
     /// </summary>
+#pragma warning disable CS0618
     [TestClass]
     [TestCategory("Contract")]
     public class ResumableUploadContractTests
@@ -253,4 +254,5 @@ namespace Storage.Tests.Files
         private string SentUploadMetadata() =>
             this.server.LogEntries.Single(entry => entry.RequestMessage!.Method == "POST").RequestMessage!.Headers!["Upload-Metadata"].ToString();
     }
+#pragma warning restore CS0618
 }

@@ -306,6 +306,7 @@ public interface IStorageFileApi<TFileObject>
         bool inferContentType = true,
         CancellationToken cancellationToken = default
     );
+    [Obsolete("Favor StartResumableUpload instead. This member will be removed in v9.")]
     Task UploadOrResume(
         string localPath,
         string fileName,
@@ -313,6 +314,7 @@ public interface IStorageFileApi<TFileObject>
         EventHandler<float>? onProgress = null,
         CancellationToken cancellationToken = default
     );
+    [Obsolete("Favor StartResumableUpload instead. This member will be removed in v9.")]
     Task UploadOrResume(
         byte[] data,
         string fileName,

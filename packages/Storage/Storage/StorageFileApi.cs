@@ -661,6 +661,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="onProgress">An optional event handler for tracking and reporting upload progress as a percentage.</param>
     /// <param name="cancellationToken">Cancellation token to observe while waiting for the task to complete.</param>
     /// <returns>Returns a task that resolves to a string representing the URL or path of the uploaded file in the storage.</returns>
+    [Obsolete("Favor StartResumableUpload instead. This member will be removed in v9.")]
     [ImplementedCapability("storage.file_buckets.upload", "File-path and byte[] overloads; onProgress + FileOptions (content-type, cache-control, upsert).")]
     public Task UploadOrResume(
         string localPath,
@@ -690,6 +691,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <param name="onProgress">An optional event handler for monitoring the upload progress, reporting it as a percentage.</param>
     /// <param name="cancellationToken">A cancellation token to observe while awaiting the task, allowing the operation to be canceled.</param>
     /// <returns>A task representing the asynchronous operation, resolving to the path of the uploaded file upon successful completion.</returns>
+    [Obsolete("Favor StartResumableUpload instead. This member will be removed in v9.")]
     public Task UploadOrResume(
         byte[] data,
         string fileName,
