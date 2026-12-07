@@ -118,12 +118,21 @@ builder.Services.AddOpenTelemetry()
         .AddOtlpExporter());
 ```
 
-- Control-plane requests and downloads have a call span with one child span per HTTP attempt.
-  An upload has one span across all its chunks. Span URLs omit query strings to protect signed URL tokens.
-- `http.client.request.duration` measures each control-plane or download attempt in seconds.
-  For downloads, it stops when the response headers arrive.
-- `supabase.storage.transfer.duration` records seconds and `supabase.storage.transfer.size` records
-  bytes when known. For `DownloadStreamAsync`, duration ends when the stream opens and size is omitted.
+Once subscribed you get:
+
+- A call span parenting a client span per attempt for control-plane requests and downloads (one
+  client span for uploads), named `{METHOD} {path}` and following OpenTelemetry HTTP conventions
+  (method, status code, and a sanitized URL). The query string is **never** recorded — Storage signed
+  URLs carry a `token` there. Upload and download spans additionally carry a
+  `storage.transfer.direction` tag (`upload` / `download`). The resumable (TUS) upload is reported as
+  a single operation span covering the whole transfer, rather than one span per underlying chunk
+  request.
+- The standard `http.client.request.duration` histogram (seconds) on the `supabase.storage` meter for
+  control-plane and download attempts (through response headers for downloads), tagged with method,
+  server address and port, scheme, status code and error type. It carries no URL.
+- `supabase.storage.transfer.duration` (seconds) and `supabase.storage.transfer.size` (bytes) for
+  uploads and downloads, tagged by direction — because a duration alone does not describe a file
+  transfer.
 
 If you are not using the OpenTelemetry SDK, a raw listener works too:
 
