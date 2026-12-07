@@ -169,8 +169,8 @@ public class SupabaseOptions
     public HttpClient? HttpClient { get; set; }
 
     /// <summary>
-    /// A proxy shared by the Auth, Postgrest, and Functions clients. Only used when <see cref="HttpClient"/>
-    /// is not supplied.
+    /// A proxy shared by the Auth, Postgrest, Storage and Functions clients and by Realtime's HTTP broadcasts.
+    /// Only used when <see cref="HttpClient"/> is not supplied. The Realtime WebSocket does not use it.
     /// </summary>
     public IWebProxy? Proxy { get; set; }
 

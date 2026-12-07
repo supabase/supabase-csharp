@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -20,6 +22,8 @@ internal sealed class HttpBroadcaster
     private const string TopicPrefix = "realtime:";
 
     private static readonly FallbackHttpClient Client = new();
+
+    private static readonly ConditionalWeakTable<IWebProxy, HttpClient> ProxyClients = new();
 
     private readonly string endpoint;
     private readonly ClientOptions options;
@@ -42,10 +46,15 @@ internal sealed class HttpBroadcaster
             request.Headers.TryAddWithoutValidation(header.Key, header.Value);
         using var timeoutCts = this.options.TimeProvider.CreateCancellationTokenSource(this.options.Timeout);
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
-        using var response = await Client.Or(this.options.HttpClient).SendAsync(request, linkedCts.Token).ConfigureAwait(false);
+        using var response = await Client.Or(this.ResolveHttpClient()).SendAsync(request, linkedCts.Token).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
             throw new RealtimeException(await response.Content.ReadAsStringAsync().ConfigureAwait(false)) { StatusCode = (int) response.StatusCode };
     }
+
+    private HttpClient? ResolveHttpClient() =>
+        this.options.HttpClient ?? (this.options.Proxy != null
+            ? ProxyClients.GetValue(this.options.Proxy, proxy => DefaultHttpClientFactory.Create(proxy: proxy))
+            : null);
 
     private string BuildUrl(RealtimeChannel channel, string eventName, BroadcastPersistence? persistence)
     {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Net.Http;
 using FluentAssertions;
 using FluentAssertions.Execution;
@@ -36,6 +37,21 @@ public class ClientHttpInjectionTests
             client.Postgrest.Options.HttpClient.Should().BeSameAs(httpClient, "Postgrest must send through the shared injected client");
             ((Supabase.Functions.Client) client.Functions).Options.HttpClient.Should().BeSameAs(httpClient,
                 "Functions must send through the shared injected client");
+        }
+    }
+
+    [TestMethod]
+    public void Client_ShouldMirrorHttpClientAndProxyToRealtime()
+    {
+        using var httpClient = new HttpClient();
+        var proxy = new WebProxy("http://proxy.example.com");
+
+        var client = new Client("http://localhost:54321", "test-key", new SupabaseOptions { HttpClient = httpClient, Proxy = proxy });
+
+        using (new AssertionScope())
+        {
+            client.Realtime.Options.HttpClient.Should().BeSameAs(httpClient, "Realtime must send HTTP broadcasts through the shared injected client");
+            client.Realtime.Options.Proxy.Should().BeSameAs(proxy, "Realtime must send HTTP broadcasts through the shared proxy when no client is injected");
         }
     }
 
