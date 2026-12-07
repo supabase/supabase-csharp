@@ -68,6 +68,13 @@ public class SharedHttpClientRequestsTests
     }
 
     [TestMethod]
+    public async Task Client_ShouldSendRealtimeHttpBroadcastsThroughTheSharedClient()
+    {
+        var (handler, _) = await UseSharedClient(ApiKey, client => client.Realtime.Channel("room").HttpSendAsync("cursor", new { x = 1 }));
+        handler.Requests.Single().RequestUri!.AbsolutePath.Should().Be("/realtime/v1/api/broadcast/room/events/cursor", "a broadcast over HTTP is a request like any other (#247)");
+    }
+
+    [TestMethod]
     public async Task Client_ShouldKeepProjectsApartOnOneSharedClient_GivenTwoApiKeys()
     {
         var handler = new RecordingHandler();

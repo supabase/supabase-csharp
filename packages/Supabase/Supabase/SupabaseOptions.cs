@@ -150,8 +150,8 @@ public class SupabaseOptions
     /// <summary>
     /// The HttpClient every Database, Auth, Storage and Edge Functions request is sent through. The SDK sets the
     /// <c>apikey</c> and <c>Authorization</c> headers on each request and never changes the client, so one client can
-    /// serve several Supabase clients. When null, each sub-client builds and owns its own. Realtime has no HTTP
-    /// transport here (see <see cref="WebSocketFactory"/>).
+    /// serve several Supabase clients. When null, each sub-client builds and owns its own. Realtime broadcasts over
+    /// HTTP use it too, the WebSocket does not (see <see cref="WebSocketFactory"/>).
     /// </summary>
     /// <remarks>
     /// Storage uses this client for requests, uploads and downloads alike, unless

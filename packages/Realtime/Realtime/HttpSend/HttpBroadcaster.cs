@@ -42,7 +42,7 @@ internal sealed class HttpBroadcaster
             request.Headers.TryAddWithoutValidation(header.Key, header.Value);
         using var timeoutCts = this.options.TimeProvider.CreateCancellationTokenSource(this.options.Timeout);
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
-        using var response = await Client.Value.SendAsync(request, linkedCts.Token).ConfigureAwait(false);
+        using var response = await Client.Or(this.options.HttpClient).SendAsync(request, linkedCts.Token).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
             throw new RealtimeException(await response.Content.ReadAsStringAsync().ConfigureAwait(false)) { StatusCode = (int) response.StatusCode };
     }
