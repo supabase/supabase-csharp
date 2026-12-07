@@ -1157,7 +1157,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     }
     ///     else
     ///     {
-    ///         // ask the user to consent to authorization.Details.Scope for authorization.Details.Client
+    ///         // ask the user to consent to authorization.Details.Scopes for authorization.Details.Client
     ///     }
     ///     </code>
     /// </example>

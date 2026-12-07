@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.Json.Serialization;
 using Supabase.Gotrue.Common;
 
@@ -23,7 +24,8 @@ public sealed record OAuthAuthorizationDetails
     [JsonPropertyName("user")]
     public OAuthAuthorizationUser User { get; init; } = null!;
 
-    /// <summary>The requested scopes, separated by spaces.</summary>
+    /// <summary>The scopes the OAuth client asks the user to grant.</summary>
     [JsonPropertyName("scope")]
-    public string Scope { get; init; } = null!;
+    [JsonConverter(typeof(SpaceSeparatedScopesConverter))]
+    public IReadOnlyList<string> Scopes { get; init; } = Array.Empty<string>();
 }

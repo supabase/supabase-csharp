@@ -70,8 +70,8 @@ Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.Equals(Supabas
 Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.OAuthAuthorizationDetails() -> void
 Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.RedirectUri.get -> System.Uri!
 Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.RedirectUri.init -> void
-Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.Scope.get -> string!
-Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.Scope.init -> void
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.Scopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.Scopes.init -> void
 Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.User.get -> Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser!
 Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationDetails.User.init -> void
 Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationResponse
@@ -87,7 +87,7 @@ Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.<Clone>$() -> Sup
 Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.Email.get -> string?
 Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.Email.init -> void
 Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.Equals(Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser? other) -> bool
-Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.Id.get -> string!
+Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.Id.get -> System.Guid
 Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.Id.init -> void
 Supabase.Gotrue.GetAuthorizationDetails.OAuthAuthorizationUser.OAuthAuthorizationUser() -> void
 Supabase.Gotrue.Interfaces.IGotrueApi<TUser, TSession>.ApproveAuthorizationAsync(string! jwt, string! authorizationId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Gotrue.Common.OAuthRedirect!>!
