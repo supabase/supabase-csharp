@@ -174,16 +174,17 @@ internal static class Helpers
                 Content = content,
                 Response = response,
                 StatusCode = (int) response.StatusCode
-            };
+            }.WithTraceIdOf(response.RequestMessage);
             exception.AddReason();
             throw exception;
         }
-        catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        // Stryker disable once Logical : the operators differ only when the caller cancels at the instant the timeout fires, a race no test can order
+        catch (OperationCanceledException e) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
             var timeoutException = new TimeoutException($"The request timed out after {clientOptions.Timeout}.");
             errorType = timeoutException.GetType().FullName;
             activity.SetFailure(timeoutException);
-            throw new TaskCanceledException(timeoutException.Message, timeoutException, cancellationToken);
+            throw new TaskCanceledException(timeoutException.Message, timeoutException, cancellationToken).WithTraceId(e.GetTraceId());
         }
         catch (Exception e) when (e is not PostgrestException)
         {
@@ -207,7 +208,7 @@ internal static class Helpers
             Content = response.Content,
             Response = response.ResponseMessage,
             StatusCode = (int) (response.ResponseMessage?.StatusCode ?? 0)
-        });
+        }.WithTraceIdOf(response.ResponseMessage?.RequestMessage));
 
     /// <summary>
     /// Prepares the request with appropriate HTTP headers expected by Postgrest.

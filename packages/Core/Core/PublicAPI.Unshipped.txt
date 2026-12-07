@@ -1,1 +1,4 @@
 #nullable enable
+static Supabase.Core.Http.TraceIdExtensions.GetTraceId(this System.Exception! exception) -> string?
+Supabase.Core.Http.TraceIdExtensions
+Supabase.Core.Http.TracePropagation.ForwardOnly = 2 -> Supabase.Core.Http.TracePropagation

@@ -26,7 +26,10 @@ internal sealed class ResumableUploadWire(
     Func<CancellationToken, Task<IReadOnlyDictionary<string, string>>> headers,
     TracePropagation tracePropagation)
 {
-    private readonly ActivityTraceId traceId = ActivityTraceId.CreateRandom();
+    private readonly ActivityTraceId traceId = OriginatedTraceIds.NewTraceId();
+
+    /// <summary>The trace id of the <c>traceparent</c> the last request of the upload was sent with, or null when it had none.</summary>
+    public string? SentTraceId { get; private set; }
 
     public async Task<CreatedUpload> CreateAsync(long size, IReadOnlyDictionary<string, string> metadata, CancellationToken cancellationToken)
     {
@@ -91,6 +94,7 @@ internal sealed class ResumableUploadWire(
             preSend.HttpRequestMsg.Headers.TryAddWithoutValidation(header.Key, header.Value);
 
         preSend.HttpRequestMsg.Headers.AddClientInfo(typeof(Client));
-        TraceContext.Inject(preSend.HttpRequestMsg.Headers, tracePropagation, this.traceId);
+        TraceContext.Inject(preSend.HttpRequestMsg, endpoint, tracePropagation, this.traceId);
+        this.SentTraceId = preSend.HttpRequestMsg.Headers.TraceId();
     };
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -214,6 +215,21 @@ public class ResumableUploadWireContractTests : ResumableUploadContractFixture
         var bucket = this.BucketWith(options => options.TracePropagation = Supabase.Core.Http.TracePropagation.Disabled);
         await bucket.StartResumableUpload(Payload, ObjectPath, this.Options(), this.Quick).Completion;
         this.Server.Requests.Should().NotContain(request => request.Headers.ContainsKey("traceparent"));
+    }
+
+    [TestMethod]
+    public async Task StartResumableUpload_ShouldNotTraceTheUploadUrl_GivenItIsOnAThirdPartyHost()
+    {
+        var storage = new Uri(this.Server.StorageUrl);
+        this.Server.UploadUrlAuthority = $"http://uploads.example.net:{storage.Port}";
+        var bucket = this.BucketWith(options => options.HttpUploadClient = new HttpClient(new ThirdPartyHostRoute("uploads.example.net", storage)));
+        await bucket.StartResumableUpload(Payload, ObjectPath, this.Options(), this.Quick).Completion;
+        using (new AssertionScope())
+        {
+            this.Server.Of("POST").Should().OnlyContain(request => request.Headers.ContainsKey("traceparent"), "the creation goes to the project's Storage URL");
+            this.Server.Of("PATCH").Should().NotContain(request => request.Headers.ContainsKey("traceparent"),
+                "a trace never reaches a third party, even at a URL the server returned");
+        }
     }
 
     [TestMethod]

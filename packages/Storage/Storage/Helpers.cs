@@ -81,7 +81,7 @@ internal static class Helpers
             Content = content,
             Response = response,
             StatusCode = (int) response.StatusCode,
-        });
+        }.WithTraceIdOf(response.RequestMessage));
     }
 
     /// <summary>
@@ -157,7 +157,7 @@ internal static class Helpers
                     Response = response,
                     StatusCode = resolvedStatus,
                     Code = errorResponse?.Code,
-                };
+                }.WithTraceIdOf(response.RequestMessage);
 
                 e.AddReason();
                 throw e;

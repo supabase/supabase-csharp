@@ -144,6 +144,53 @@ public class TraceContextTests
         sent.Headers.GetValues("traceparent").Single().Should().EndWith("-01", "a trace that already exists keeps its sampling decision");
     }
 
+    [TestMethod]
+    public async Task SendAsync_ShouldSendNoTraceContext_GivenForwardOnlyAndNoActivity()
+    {
+        Activity.Current = null;
+        (await SentThrough(TracePropagation.ForwardOnly)).Headers.Contains("traceparent").Should().BeFalse(
+            "with origination off, a request without an active trace carries no trace headers");
+    }
+
+    [TestMethod]
+    public async Task SendAsync_ShouldSendTheCurrentTraceContext_GivenForwardOnly()
+    {
+        using var activity = Source.StartActivity("operation")!;
+        (await SentThrough(TracePropagation.ForwardOnly)).Headers.GetValues("traceparent").Should().ContainSingle().Which.Should().Be(activity.Id,
+            "with origination off, the SDK still forwards an active trace");
+    }
+
+    [TestMethod]
+    [DataRow("https://api.example.com/storage/v1/upload/resumable/id")]
+    [DataRow("https://API.EXAMPLE.COM/storage/v1/upload/resumable/id")]
+    [DataRow("https://abcdefgh.supabase.co/storage/v1/upload/resumable/id")]
+    [DataRow("https://abcdefgh.storage.supabase.co/storage/v1/upload/resumable/id")]
+    [DataRow("https://abcdefgh.SUPABASE.IN/storage/v1/upload/resumable/id")]
+    [DataRow("http://localhost:54321/storage/v1/upload/resumable/id")]
+    [DataRow("http://127.0.0.1:54321/storage/v1/upload/resumable/id")]
+    [DataRow("http://[::1]:54321/storage/v1/upload/resumable/id")]
+    public void Inject_ShouldAddTheTraceContext_GivenASupabaseHost(string requestUrl)
+    {
+        Activity.Current = null;
+        using var request = new HttpRequestMessage(HttpMethod.Patch, requestUrl);
+        TraceContext.Inject(request, new Uri("https://api.example.com/storage/v1"), TracePropagation.Enabled);
+        request.Headers.Contains("traceparent").Should().BeTrue("the project host, a Supabase platform host and a loopback host get trace headers");
+    }
+
+    [TestMethod]
+    [DataRow("https://uploads.example.net/resumable/id")]
+    [DataRow("https://supabase.co/resumable/id")]
+    [DataRow("https://notsupabase.co/resumable/id")]
+    [DataRow("https://abcdefgh.supabase.co.example.net/resumable/id")]
+    [DataRow("http://127.0.0.2/resumable/id")]
+    public void Inject_ShouldAddNoTraceContext_GivenAThirdPartyHost(string requestUrl)
+    {
+        using var activity = Source.StartActivity("operation")!;
+        using var request = new HttpRequestMessage(HttpMethod.Patch, requestUrl);
+        TraceContext.Inject(request, new Uri("https://api.example.com/storage/v1"), TracePropagation.Enabled);
+        request.Headers.Contains("traceparent").Should().BeFalse("a trace never reaches a third party");
+    }
+
     private static string TraceIdOf(string traceParent) => traceParent.Split('-')[1];
 
     private static string SpanIdOf(string traceParent) => traceParent.Split('-')[2];

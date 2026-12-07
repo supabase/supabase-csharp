@@ -44,6 +44,8 @@ public sealed class TusServer : IDisposable
 
     public bool CommitsObjects { get; set; } = true;
 
+    public string? UploadUrlAuthority { get; set; }
+
     public bool AnnouncesCompletion { get; set; } = true;
 
     public TaskCompletionSource<bool>? HoldsChunksUntil { get; set; }
@@ -98,7 +100,7 @@ public sealed class TusServer : IDisposable
         var id = $"upload-{Interlocked.Increment(ref this.created)}";
         this.uploads[id] = new Upload(length);
         var response = Tus(201);
-        response.AddHeader("Location", $"{this.server.Url}/storage/v1/upload/resumable/{id}");
+        response.AddHeader("Location", $"{this.UploadUrlAuthority ?? this.server.Url}/storage/v1/upload/resumable/{id}");
         if (length == 0)
             this.Commit(response);
 

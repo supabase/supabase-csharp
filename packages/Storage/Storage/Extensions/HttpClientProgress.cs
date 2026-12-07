@@ -73,7 +73,7 @@ internal static class HttpClientProgress
                         Response = response,
                         StatusCode = resolvedStatus,
                         Code = errorResponse?.Code,
-                    };
+                    }.WithTraceIdOf(message);
 
                     e.AddReason();
                     throw e;
@@ -107,6 +107,7 @@ internal static class HttpClientProgress
         catch (Exception e) when (!(e is SupabaseStorageException))
         {
             errorType = e.GetType().FullName;
+            e.WithTraceIdOf(message);
             activity.SetFailure(e);
             throw;
         }
@@ -143,13 +144,14 @@ internal static class HttpClientProgress
                 return response;
 
             // Stryker disable once Boolean : an earlier await left the caller's context
-            var error = await HandleResponseError(response).ConfigureAwait(false);
+            var error = (await HandleResponseError(response).ConfigureAwait(false)).WithTraceIdOf(message);
             errorType = error.StatusCode.ToString();
             throw error;
         }
         catch (Exception e) when (!(e is SupabaseStorageException))
         {
             errorType = e.GetType().FullName;
+            e.WithTraceIdOf(message);
             activity.SetFailure(e);
             throw;
         }
@@ -297,7 +299,7 @@ internal static class HttpClientProgress
                     Response = response,
                     StatusCode = resolvedStatus,
                     Code = errorResponse?.Code,
-                };
+                }.WithTraceIdOf(request);
 
                 e.AddReason();
                 throw e;
@@ -308,6 +310,7 @@ internal static class HttpClientProgress
         catch (Exception e) when (!(e is SupabaseStorageException))
         {
             errorType = e.GetType().FullName;
+            e.WithTraceIdOf(request);
             activity.SetFailure(e);
             throw;
         }
@@ -406,7 +409,8 @@ internal static class HttpClientProgress
         // per underlying request.
         var bytes = fileStream.CanSeek ? fileStream.Length : (long?) null;
         var reporter = new TransferReporter(transferProgress, bytes);
-        var traceId = ActivityTraceId.CreateRandom();
+        var traceId = OriginatedTraceIds.NewTraceId();
+        string? sentTraceId = null;
         using var activity = StorageInstrumentation.StartHttpActivity(HttpMethod.Post, uri, StorageInstrumentation.DirectionUpload);
         var startTimestamp = Stopwatch.GetTimestamp();
         int? statusCode = null;
@@ -456,7 +460,7 @@ internal static class HttpClientProgress
                     statusCode = (int) error.OriginHttpResponse.StatusCode;
                     errorType = statusCode.Value.ToString();
                     activity.SetHttpResponseTags(statusCode.Value);
-                    throw await HandleResponseError(error).ConfigureAwait(false);
+                    throw (await HandleResponseError(error).ConfigureAwait(false)).WithTraceId(sentTraceId);
                 }
             }
 
@@ -498,16 +502,17 @@ internal static class HttpClientProgress
                 return responsePatch.OriginResponseMessage;
 
             errorType = statusCode.Value.ToString();
-            throw await HandleResponseError(responsePatch.OriginResponseMessage).ConfigureAwait(false);
+            throw (await HandleResponseError(responsePatch.OriginResponseMessage).ConfigureAwait(false)).WithTraceId(sentTraceId);
         }
         catch (Exception e) when (!(e is SupabaseStorageException))
         {
             errorType = e.GetType().FullName;
+            e.WithTraceId(sentTraceId);
             activity.SetFailure(e);
             // BirdMessenger reports a missing header, such as Location on the create reply, with a
             // TusException that has no response.
             if (e is TusException tus)
-                throw new SupabaseStorageException($"The resumable upload failed: {tus.Message}.", tus);
+                throw new SupabaseStorageException($"The resumable upload failed: {tus.Message}.", tus).WithTraceId(sentTraceId);
             throw;
         }
         finally
@@ -520,7 +525,8 @@ internal static class HttpClientProgress
             foreach (var header in uploadHeaders)
                 preSend.HttpRequestMsg.Headers.Add(header.Key, header.Value);
             preSend.HttpRequestMsg.Headers.AddClientInfo(typeof(Client));
-            TraceContext.Inject(preSend.HttpRequestMsg.Headers, tracePropagation, traceId);
+            TraceContext.Inject(preSend.HttpRequestMsg, uri, tracePropagation, traceId);
+            sentTraceId = preSend.HttpRequestMsg.Headers.TraceId();
 
             return Task.CompletedTask;
         }

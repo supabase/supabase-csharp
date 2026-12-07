@@ -7,6 +7,7 @@ using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Diagnostics;
+using Supabase.Core.Http;
 using Supabase.Storage.Exceptions;
 using Supabase.Storage.FileBuckets.Common;
 
@@ -389,7 +390,7 @@ internal sealed class ResumableUploadSession : IResumableUpload
         }
 
         this.Settle(ResumableUploadState.Failed);
-        this.completion.TrySetException(error);
+        this.completion.TrySetException(error.WithTraceId(this.wire.SentTraceId));
     }
 
     private bool IsCancelling()
