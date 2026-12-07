@@ -5,7 +5,9 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using Gotrue.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Supabase.Gotrue.Common;
 using Supabase.Gotrue.Exceptions;
+using Supabase.Gotrue.GetAuthorizationDetails;
 
 #endregion
 
@@ -26,17 +28,13 @@ public class GetAuthorizationDetailsTests : OAuthServerFixture
         var clientId = await this.RegisterOAuthClient();
         var authorizationId = await this.StartAuthorization(clientId, "state-details");
         var authorization = await this.Client.GetAuthorizationDetailsAsync(authorizationId);
-        authorization.Should().BeEquivalentTo(new
+        authorization.Should().BeOfType<OAuthAuthorizationDetails>().Which.Should().BeEquivalentTo(new
         {
-            Details = new
-            {
-                AuthorizationId = authorizationId,
-                RedirectUri = new Uri(RedirectUri),
-                Client = new { Id = clientId },
-                User = new { Id = session.User!.Id, Email = session.User.Email },
-                Scope = "openid email profile",
-            },
-            Redirect = (object?) null,
+            AuthorizationId = authorizationId,
+            RedirectUri = new Uri(RedirectUri),
+            Client = new { Id = clientId },
+            User = new { Id = Guid.Parse(session.User!.Id!), Email = session.User.Email },
+            Scopes = new[] { "openid", "email", "profile" },
         }, "a user who never consented to the client is asked to");
     }
 
@@ -47,8 +45,8 @@ public class GetAuthorizationDetailsTests : OAuthServerFixture
         var clientId = await this.RegisterOAuthClient();
         await this.ApproveNewAuthorization(clientId, "state-first");
         var authorization = await this.Client.GetAuthorizationDetailsAsync(await this.StartAuthorization(clientId, "state-again"));
-        authorization.Should().BeEquivalentTo(new { Details = (object?) null, Redirect = new { } }, "a user who already consented to the client is sent straight back");
-        authorization.Redirect!.RedirectUrl.Query.Should().Contain("code=").And.Contain("state=state-again");
+        authorization.Should().BeOfType<OAuthRedirect>("a user who already consented to the client is sent straight back")
+            .Which.RedirectUrl.Query.Should().Contain("code=").And.Contain("state=state-again");
     }
 
     [TestMethod]

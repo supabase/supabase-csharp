@@ -1121,7 +1121,10 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// </summary>
     /// <param name="authorizationId">The id of the authorization request, from the redirect the OAuth server sent to the consent page.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    /// <returns>The consent details, or the redirect when consent was already granted.</returns>
+    /// <returns>
+    ///     An <see cref="OAuthAuthorizationDetails" /> to ask the user to consent to, or an <see cref="OAuthRedirect" />
+    ///     when consent was already granted.
+    /// </returns>
     /// <exception cref="GotrueException">
     ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
     ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
@@ -1129,19 +1132,19 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// </exception>
     /// <exception cref="ArgumentException"><paramref name="authorizationId" /> is <c>.</c> or <c>..</c>.</exception>
     /// <example>
-    ///     <code>
-    ///     var authorization = await client.GetAuthorizationDetailsAsync(authorizationId);
-    ///     if (authorization.Redirect != null)
-    ///     {
-    ///         // the user already consented: send them back to the OAuth client
-    ///     }
-    ///     else
-    ///     {
-    ///         // ask the user to consent to authorization.Details.Scope for authorization.Details.Client
-    ///     }
-    ///     </code>
+    ///     <code><![CDATA[
+    /// switch (await client.GetAuthorizationDetailsAsync(authorizationId))
+    /// {
+    ///     case OAuthAuthorizationDetails details:
+    ///         ShowConsentPage(details.Client, details.Scopes);
+    ///         break;
+    ///     case OAuthRedirect redirect:
+    ///         SendUserTo(redirect.RedirectUrl);
+    ///         break;
+    /// }
+    /// ]]></code>
     /// </example>
-    Task<OAuthAuthorizationResponse> GetAuthorizationDetailsAsync(string authorizationId, CancellationToken cancellationToken = default);
+    Task<IOAuthAuthorizationResponse> GetAuthorizationDetailsAsync(string authorizationId, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Approves an OAuth authorization request for the signed-in user. The consent is stored and the redirect carries

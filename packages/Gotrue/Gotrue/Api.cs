@@ -1216,10 +1216,10 @@ public class Api : IGotrueApi<User, Session>
     }
 
     /// <inheritdoc />
-    public async Task<OAuthAuthorizationResponse> GetAuthorizationDetailsAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default)
+    public async Task<IOAuthAuthorizationResponse> GetAuthorizationDetailsAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default)
     {
-        var response = await this.MakeRequestAsync<OAuthAuthorizationResponse>(HttpMethod.Get, $"{this.Url}/oauth/authorizations/{PathSegment.Escape(authorizationId)}", null, this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
-        return OAuthAuthorizationResponse.Require(response);
+        var response = await this.MakeRequestAsync<IOAuthAuthorizationResponse>(HttpMethod.Get, $"{this.Url}/oauth/authorizations/{PathSegment.Escape(authorizationId)}", null, this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
+        return response ?? throw new GotrueException("The auth server returned no OAuth authorization.");
     }
 
     /// <inheritdoc />

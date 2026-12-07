@@ -43,22 +43,19 @@ public class GetAuthorizationDetailsContractTests : OAuthServerContractFixture
     public async Task GetAuthorizationDetailsAsync_ShouldReturnDetails_GivenConsentIsRequired()
     {
         this.Answer(Request.Create().WithPath(Route).UsingGet(), HttpStatusCode.OK, OAuthAuthorizationResponses.Details);
-        (await this.Client.GetAuthorizationDetailsAsync("authorization-id")).Should().BeEquivalentTo(new OAuthAuthorizationResponse
+        (await this.Client.GetAuthorizationDetailsAsync("authorization-id")).Should().BeOfType<OAuthAuthorizationDetails>().Which.Should().BeEquivalentTo(new OAuthAuthorizationDetails
         {
-            Details = new OAuthAuthorizationDetails
+            AuthorizationId = "authorization-id",
+            RedirectUri = new Uri("https://app.example/callback"),
+            Client = new OAuthAuthorizationClient
             {
-                AuthorizationId = "authorization-id",
-                RedirectUri = new Uri("https://app.example/callback"),
-                Client = new OAuthAuthorizationClient
-                {
-                    Id = Guid.Parse("6ea7e0b6-ee41-4791-802c-ea0625ee8d6b"),
-                    Name = "Example app",
-                    Uri = new Uri("https://app.example"),
-                    LogoUri = new Uri("https://app.example/logo.png"),
-                },
-                User = new OAuthAuthorizationUser { Id = "user-id", Email = "user@example.com" },
-                Scope = "openid profile email",
+                Id = Guid.Parse("6ea7e0b6-ee41-4791-802c-ea0625ee8d6b"),
+                Name = "Example app",
+                Uri = new Uri("https://app.example"),
+                LogoUri = new Uri("https://app.example/logo.png"),
             },
+            User = new OAuthAuthorizationUser { Id = Guid.Parse("0b8f5d4c-3b8e-4f1a-9a52-2f3c1d7e6a90"), Email = "user@example.com" },
+            Scopes = ["openid", "profile", "email"],
         }, "the auth server answers with the details when the user has to consent");
     }
 
@@ -66,10 +63,9 @@ public class GetAuthorizationDetailsContractTests : OAuthServerContractFixture
     public async Task GetAuthorizationDetailsAsync_ShouldReturnRedirect_GivenConsentWasAlreadyGranted()
     {
         this.Answer(Request.Create().WithPath(Route).UsingGet(), HttpStatusCode.OK, OAuthAuthorizationResponses.Redirect);
-        (await this.Client.GetAuthorizationDetailsAsync("authorization-id")).Should().BeEquivalentTo(new OAuthAuthorizationResponse
-        {
-            Redirect = new OAuthRedirect { RedirectUrl = new Uri("https://app.example/callback?code=auth-code&state=state") },
-        }, "the auth server answers with the redirect when the user already consented to this client");
+        (await this.Client.GetAuthorizationDetailsAsync("authorization-id")).Should().BeOfType<OAuthRedirect>().Which.Should().BeEquivalentTo(
+            new OAuthRedirect { RedirectUrl = new Uri("https://app.example/callback?code=auth-code&state=state") },
+            "the auth server answers with the redirect when the user already consented to this client");
     }
 
     [TestMethod]
