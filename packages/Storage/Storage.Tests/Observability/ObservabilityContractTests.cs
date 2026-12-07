@@ -7,8 +7,11 @@ using System.Text;
 using System.Threading.Tasks;
 using FluentAssertions;
 using FluentAssertions.Execution;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Storage.Tests.Support;
 using Supabase.Storage;
+using Supabase.TestSupport;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;
@@ -226,6 +229,56 @@ public class ObservabilityContractTests
         }
     }
 
+    [TestMethod]
+    public async Task ControlPlaneRequest_ShouldEmitAClientSpanPerAttempt_GivenARetriedRead()
+    {
+        await this.ListBucketsRetriedOnce();
+        this.activities.Where(a => a.Kind == ActivityKind.Client).Select(a => a.GetTagItem("http.response.status_code"))
+            .Should().Equal([503, 200], "OpenTelemetry describes each physical HTTP request with a client span of its own");
+    }
+
+    [TestMethod]
+    public async Task ControlPlaneRequest_ShouldCountTheResend_GivenARetriedRead()
+    {
+        await this.ListBucketsRetriedOnce();
+        this.activities.Where(a => a.Kind == ActivityKind.Client).Select(a => a.GetTagItem("http.request.resend_count"))
+            .Should().Equal([null, 1], "OpenTelemetry sets http.request.resend_count on a resend only");
+    }
+
+    [TestMethod]
+    public async Task ControlPlaneRequest_ShouldParentTheAttemptsWithOneCallSpan_GivenARetriedRead()
+    {
+        await this.ListBucketsRetriedOnce();
+        var call = this.activities.Single(a => a.Kind == ActivityKind.Internal);
+        using (new AssertionScope())
+        {
+            call.OperationName.Should().Be("GET /storage/v1/bucket");
+            call.GetTagItem("http.response.status_code").Should().Be(200, "the call span carries the outcome the caller sees");
+            this.activities.Where(a => a.Kind == ActivityKind.Client).Select(a => a.ParentSpanId).Should().AllBeEquivalentTo(call.SpanId);
+        }
+    }
+
+    [TestMethod]
+    public async Task ControlPlaneRequest_ShouldRecordADurationPerAttempt_GivenARetriedRead()
+    {
+        await this.ListBucketsRetriedOnce();
+        this.measurements.Where(m => m.Name == "http.client.request.duration").Select(m => m.Tags["http.response.status_code"])
+            .Should().Equal([503, 200], "http.client.request.duration measures each physical request, so no backoff is in it");
+    }
+
+    private async Task ListBucketsRetriedOnce()
+    {
+        var clock = new FakeTimeProvider();
+        var logs = new LogCapture();
+        this.server.Given(Request.Create().WithPath("/storage/v1/bucket").UsingGet()).InScenario("retry").WillSetStateTo("retried")
+            .RespondWith(Response.Create().WithStatusCode(503));
+        this.server.Given(Request.Create().WithPath("/storage/v1/bucket").UsingGet()).InScenario("retry").WhenStateIs("retried")
+            .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("[]"));
+        var retrying = new Client($"{this.server.Url}/storage/v1", new ClientOptions { TimeProvider = clock, Logger = logs.Logger },
+            new Dictionary<string, string> { { "Authorization", "Bearer test-key" } });
+        await new ScheduledRetries(clock, logs).RunUntilCompleted(retrying.ListBucketsAsync());
+    }
+
     private void Capture(string name, double value, ReadOnlySpan<KeyValuePair<string, object?>> tags)
     {
         var tagValues = new Dictionary<string, object?>();
@@ -240,5 +293,5 @@ public class ObservabilityContractTests
                 .WithHeader("Content-Type", "application/json").WithBody(body));
 
     private Activity SingleSpan(string operationName) =>
-        this.activities.Single(a => a.OperationName == operationName);
+        this.activities.Single(a => a.OperationName == operationName && a.Kind == ActivityKind.Client);
 }

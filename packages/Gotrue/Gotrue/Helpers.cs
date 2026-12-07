@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Runtime.CompilerServices;
@@ -244,22 +243,18 @@ public static class Helpers
     {
         var uri = BuildUri(url, method, data);
 
-        using var activity = GotrueInstrumentation.StartHttpActivity(method, uri);
-        var startTimestamp = Stopwatch.GetTimestamp();
-        int? statusCode = null;
-        string? errorType = null;
+        using var activity = GotrueInstrumentation.StartCallActivity(method, uri);
 
         try
         {
             using var response = await RetryExecutor.SendAsync(Client.Or(httpClient), () => BuildRequestMessage(method, uri, data, headers),
-                retry ?? new RetryOptions(), tracePropagation, logger, timeProvider ?? TimeProvider.System, cancellationToken).ConfigureAwait(false);
-            statusCode = (int) response.StatusCode;
-            activity.SetHttpResponseTags(statusCode.Value);
+                RetryRule.Of(retry ?? new RetryOptions()), null, GotrueInstrumentation.Attempts, tracePropagation, logger, timeProvider ?? TimeProvider.System,
+                HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
+            activity.SetHttpResponseTags((int) response.StatusCode);
 
             var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                errorType = statusCode.Value.ToString();
                 var e = new GotrueException(content ?? "Request Failed")
                 {
                     Content = content,
@@ -273,13 +268,8 @@ public static class Helpers
         }
         catch (HttpRequestException hre)
         {
-            errorType = hre.GetType().FullName;
             activity.SetFailure(hre);
             throw new GotrueException(hre.Message, FailureHint.Reason.Offline, hre).WithTraceId(hre.GetTraceId());
-        }
-        finally
-        {
-            GotrueInstrumentation.RecordRequest(method, uri, statusCode, errorType, startTimestamp);
         }
     }
 

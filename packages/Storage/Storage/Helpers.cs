@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Net.Http;
 using System.Runtime.CompilerServices;
@@ -146,16 +145,12 @@ internal static class Helpers
             return requestMessage;
         }
 
-        using var activity = StorageInstrumentation.StartHttpActivity(method, builder.Uri);
-        var startTimestamp = Stopwatch.GetTimestamp();
-        int? statusCode = null;
-        string? errorType = null;
+        using var activity = StorageInstrumentation.StartCallActivity(method, builder.Uri);
 
         try
         {
-            var response = await RetryExecutor.SendAsync(httpClient, CreateRequest, retry, options.TracePropagation, options.Logger, options.TimeProvider, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
-            statusCode = (int) response.StatusCode;
-            activity.SetHttpResponseTags(statusCode.Value);
+            var response = await RetryExecutor.SendAsync(httpClient, CreateRequest, retry, null, StorageInstrumentation.Attempts, options.TracePropagation, options.Logger, options.TimeProvider, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
+            activity.SetHttpResponseTags((int) response.StatusCode);
 
             // Stryker disable once Boolean : the body is already buffered and an earlier await left the caller's context
             var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
@@ -164,7 +159,6 @@ internal static class Helpers
             {
                 var errorResponse = ErrorResponse.TryParse(content);
                 var resolvedStatus = errorResponse?.StatusCode is > 0 ? errorResponse.StatusCode : (int) response.StatusCode;
-                errorType = resolvedStatus.ToString();
                 var e = new SupabaseStorageException(errorResponse?.Message ?? content)
                 {
                     Content = content,
@@ -182,13 +176,8 @@ internal static class Helpers
         catch (Exception e) when (!(e is SupabaseStorageException))
         {
             // Transport-level failures (no response); Storage surfaces these raw, so tag and rethrow.
-            errorType = e.GetType().FullName;
             activity.SetFailure(e);
             throw;
-        }
-        finally
-        {
-            StorageInstrumentation.RecordRequest(method, builder.Uri, statusCode, errorType, startTimestamp);
         }
     }
 

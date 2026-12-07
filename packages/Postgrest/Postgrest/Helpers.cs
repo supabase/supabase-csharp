@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Runtime.CompilerServices;
@@ -149,26 +148,21 @@ internal static class Helpers
             return requestMessage;
         }
 
-        using var activity = PostgrestInstrumentation.StartHttpActivity(method, builder.Uri, call);
-        var startTimestamp = Stopwatch.GetTimestamp();
-        int? statusCode = null;
-        string? errorType = null;
+        using var activity = PostgrestInstrumentation.StartCallActivity(method, builder.Uri, call);
 
         using var timeoutCts = clientOptions.TimeProvider.CreateCancellationTokenSource(clientOptions.Timeout ?? Timeout.InfiniteTimeSpan);
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
 
         try
         {
-            using var response = await RetryExecutor.SendAsync(Client.Or(httpClient), CreateRequest, RequestRetry.For(clientOptions, requestedRetry), authorization.Renewal, clientOptions.TracePropagation, clientOptions.Logger, clientOptions.TimeProvider, HttpCompletionOption.ResponseContentRead, linkedCts.Token).ConfigureAwait(false);
-            statusCode = (int) response.StatusCode;
-            activity.SetHttpResponseTags(statusCode.Value);
+            using var response = await RetryExecutor.SendAsync(Client.Or(httpClient), CreateRequest, RequestRetry.For(clientOptions, requestedRetry), authorization.Renewal, PostgrestInstrumentation.AttemptsOf(call), clientOptions.TracePropagation, clientOptions.Logger, clientOptions.TimeProvider, HttpCompletionOption.ResponseContentRead, linkedCts.Token).ConfigureAwait(false);
+            activity.SetHttpResponseTags((int) response.StatusCode);
 
             var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 
             if (response.IsSuccessStatusCode)
                 return new BaseResponse(clientOptions, response, content);
 
-            errorType = statusCode.Value.ToString();
             var exception = new PostgrestException(content)
             {
                 Content = content,
@@ -182,20 +176,14 @@ internal static class Helpers
         catch (OperationCanceledException e) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
             var timeoutException = new TimeoutException($"The request timed out after {clientOptions.Timeout}.");
-            errorType = timeoutException.GetType().FullName;
             activity.SetFailure(timeoutException);
             throw new TaskCanceledException(timeoutException.Message, timeoutException, cancellationToken).WithTraceId(e.GetTraceId());
         }
         catch (Exception e) when (e is not PostgrestException)
         {
             // Transport-level failures (no response); Postgrest surfaces these raw, so tag and rethrow.
-            errorType = e.GetType().FullName;
             activity.SetFailure(e);
             throw;
-        }
-        finally
-        {
-            PostgrestInstrumentation.RecordRequest(method, builder.Uri, call, statusCode, errorType, startTimestamp);
         }
     }
 

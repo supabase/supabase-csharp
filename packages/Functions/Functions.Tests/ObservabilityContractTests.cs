@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
@@ -6,6 +7,7 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Supabase.Core.Http;
 using Supabase.Functions;
 using Supabase.Functions.Exceptions;
 using WireMock.RequestBuilders;
@@ -206,6 +208,70 @@ public class ObservabilityContractTests
             "no span name, tag, or metric dimension may contain the request body");
     }
 
+    [TestMethod]
+    public async Task InvokeSpan_ShouldBeEmittedPerAttempt_GivenARetriedInvocation()
+    {
+        await this.InvokeRetriedOnce();
+        this.activities.Where(a => a.Kind == ActivityKind.Client).Select(a => a.GetTagItem("http.response.status_code"))
+            .Should().Equal([503, 200], "OpenTelemetry describes each physical HTTP request with a client span of its own");
+    }
+
+    [TestMethod]
+    public async Task InvokeSpan_ShouldCountTheResend_GivenARetriedInvocation()
+    {
+        await this.InvokeRetriedOnce();
+        this.activities.Where(a => a.Kind == ActivityKind.Client).Select(a => a.GetTagItem("http.request.resend_count"))
+            .Should().Equal([null, 1], "OpenTelemetry sets http.request.resend_count on a resend only");
+    }
+
+    [TestMethod]
+    public async Task CallSpan_ShouldParentTheAttemptsWithTheFinalStatus_GivenARetriedInvocation()
+    {
+        await this.InvokeRetriedOnce();
+        var call = this.activities.Single(a => a.Kind == ActivityKind.Internal);
+        using (new AssertionScope())
+        {
+            call.GetTagItem("faas.invoked_name").Should().Be(FunctionName);
+            call.GetTagItem("http.response.status_code").Should().Be(200, "the call span carries the outcome the caller sees");
+            this.activities.Where(a => a.Kind == ActivityKind.Client).Select(a => a.ParentSpanId).Should().AllBeEquivalentTo(call.SpanId);
+        }
+    }
+
+    [TestMethod]
+    public async Task InvokeDuration_ShouldRecordEachAttempt_GivenARetriedInvocation()
+    {
+        await this.InvokeRetriedOnce();
+        this.measurements.Select(m => (m.Value["http.response.status_code"], m.Value["faas.invoked_name"]))
+            .Should().Equal([(503, FunctionName), (200, FunctionName)], "http.client.request.duration measures each physical request");
+    }
+
+    [TestMethod]
+    public async Task InvokeDuration_ShouldTagTheRelayError_GivenRelayErrorOnSuccessStatus()
+    {
+        this.server.Given(Request.Create().WithPath($"/functions/v1/{FunctionName}").UsingPost())
+            .RespondWith(Response.Create().WithStatusCode(200).WithHeader("x-relay-error", "true").WithBody("relayed"));
+        var act = this.Invoke;
+        await act.Should().ThrowAsync<FunctionsException>();
+        this.measurements.Should().ContainSingle().Which.Value["error.type"].Should().Be("x-relay-error");
+    }
+
+    private async Task InvokeRetriedOnce()
+    {
+        this.server.Given(Request.Create().WithPath($"/functions/v1/{FunctionName}").UsingPost()).InScenario("retry").WillSetStateTo("retried")
+            .RespondWith(Response.Create().WithStatusCode(503));
+        this.server.Given(Request.Create().WithPath($"/functions/v1/{FunctionName}").UsingPost()).InScenario("retry").WhenStateIs("retried")
+            .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("{\"message\":\"ok\"}"));
+        var retrying = new Client($"{this.server.Url}/functions/v1", options: new ClientOptions { Retry = RetryOnce });
+        await retrying.Invoke(FunctionName);
+    }
+
+    private static readonly RetryOptions RetryOnce = new()
+    {
+        MaxRetries = 1,
+        BaseDelay = TimeSpan.FromMilliseconds(1),
+        MaxDelay = TimeSpan.FromMilliseconds(1)
+    };
+
     private Task<string> Invoke() =>
         this.client.Invoke(FunctionName, options: new Client.InvokeFunctionOptions
         {
@@ -219,5 +285,5 @@ public class ObservabilityContractTests
                 .WithHeader("Content-Type", "application/json")
                 .WithBody("{\"message\":\"ok\"}"));
 
-    private Activity InvokeSpan() => this.activities.Single(a => a.OperationName == $"POST /functions/v1/{FunctionName}");
+    private Activity InvokeSpan() => this.activities.Single(a => a.OperationName == $"POST /functions/v1/{FunctionName}" && a.Kind == ActivityKind.Client);
 }

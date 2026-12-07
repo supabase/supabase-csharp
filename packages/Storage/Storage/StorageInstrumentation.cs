@@ -35,6 +35,12 @@ internal static class StorageInstrumentation
 
     private static readonly HttpClientRequestDuration RequestDuration = HttpClientRequestDuration.On(Meter);
 
+    /// <summary>
+    /// The instrumentation of each attempt of a control-plane request: a client span and an
+    /// <c>http.client.request.duration</c> measurement per attempt.
+    /// </summary>
+    internal static readonly HttpAttemptTelemetry Attempts = new(Source, RequestDuration);
+
     private static readonly Histogram<double> TransferDuration = Meter.CreateHistogram<double>(
         "supabase.storage.transfer.duration", "s", "Duration of file upload/download transfers.");
 
@@ -60,18 +66,14 @@ internal static class StorageInstrumentation
     }
 
     /// <summary>
-    /// Records the control-plane request duration histogram for an HTTP request outcome.
+    /// Starts the span of a control-plane call, which parents the client span of each attempt and carries the outcome the
+    /// caller sees. Returns null when nothing is listening.
     /// </summary>
     /// <param name="method">The HTTP method of the request.</param>
-    /// <param name="uri">The request URI; only its scheme, host and port are recorded.</param>
-    /// <param name="statusCode">The HTTP response status code, or null if the request never got one.</param>
-    /// <param name="errorType">The error classification, or null on success.</param>
-    /// <param name="startTimestamp">The <see cref="Stopwatch.GetTimestamp"/> value captured before the request.</param>
-    internal static void RecordRequest(HttpMethod method, Uri uri, int? statusCode, string? errorType, long startTimestamp)
-    {
-        if (RequestDuration.Enabled)
-            RequestDuration.Record(startTimestamp, HttpClientRequestDuration.TagsOf(method, uri, statusCode, errorType));
-    }
+    /// <param name="uri">The request URI, sanitized before tagging.</param>
+    internal static Activity? StartCallActivity(HttpMethod method, Uri uri) =>
+        Source.StartActivity($"{method.Method} {uri.AbsolutePath}", ActivityKind.Internal)
+            .SetHttpRequestTags(method.Method, uri);
 
     /// <summary>
     /// Records the transfer duration and (when known) size histograms for an upload/download outcome.

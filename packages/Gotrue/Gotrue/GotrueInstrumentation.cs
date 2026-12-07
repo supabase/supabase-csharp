@@ -30,21 +30,19 @@ internal static class GotrueInstrumentation
     private static readonly HttpClientRequestDuration RequestDuration = HttpClientRequestDuration.On(Meter);
 
     /// <summary>
-    ///     Starts the client span for an outgoing HTTP request, tagged per OpenTelemetry HTTP
-    ///     conventions with the sanitized (query-less) URL. Returns null when nothing is listening.
+    ///     The instrumentation of each attempt of a request: a client span and an <c>http.client.request.duration</c>
+    ///     measurement per attempt.
     /// </summary>
-    internal static Activity? StartHttpActivity(HttpMethod method, Uri uri) =>
-        Source.StartActivity($"{method.Method} {uri.AbsolutePath}", ActivityKind.Client)
-            .SetHttpRequestTags(method.Method, uri);
+    internal static readonly HttpAttemptTelemetry Attempts = new(Source, RequestDuration);
 
     /// <summary>
-    ///     Records the request duration histogram for an HTTP request outcome.
+    ///     Starts the span of a request, which parents the client span of each attempt and carries the outcome the caller
+    ///     sees, tagged per OpenTelemetry HTTP conventions with the sanitized (query-less) URL. Returns null when nothing is
+    ///     listening.
     /// </summary>
-    internal static void RecordRequest(HttpMethod method, Uri uri, int? statusCode, string? errorType, long startTimestamp)
-    {
-        if (RequestDuration.Enabled)
-            RequestDuration.Record(startTimestamp, HttpClientRequestDuration.TagsOf(method, uri, statusCode, errorType));
-    }
+    internal static Activity? StartCallActivity(HttpMethod method, Uri uri) =>
+        Source.StartActivity($"{method.Method} {uri.AbsolutePath}", ActivityKind.Internal)
+            .SetHttpRequestTags(method.Method, uri);
 
     /// <summary>Names of the domain spans emitted for the public GoTrue operations.</summary>
     internal static class Spans

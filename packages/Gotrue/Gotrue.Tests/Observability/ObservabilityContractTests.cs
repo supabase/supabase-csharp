@@ -12,6 +12,7 @@ using FluentAssertions;
 using FluentAssertions.Execution;
 using Gotrue.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Supabase.Core.Http;
 using Supabase.Gotrue;
 using Supabase.Gotrue.SignInWithWeb3;
 using WireMock.RequestBuilders;
@@ -129,7 +130,7 @@ public class ObservabilityContractTests
         this.MockTokenSuccess();
         await this.Refresh();
         var domainSpan = this.activities.Should().ContainSingle(a => a.OperationName == "gotrue.refresh_token").Which;
-        this.HttpTokenSpan().ParentSpanId.Should().Be(domainSpan.SpanId);
+        this.CallSpan("POST /token").ParentSpanId.Should().Be(domainSpan.SpanId);
     }
 
     [TestMethod]
@@ -140,7 +141,7 @@ public class ObservabilityContractTests
         this.MockUserSuccess();
         await this.client.GetUserIdentitiesAsync();
         var domainSpan = this.activities.Should().ContainSingle(a => a.OperationName == "gotrue.get_user_identities").Which;
-        this.activities.Should().ContainSingle(a => a.OperationName == "GET /user").Which.ParentSpanId.Should().Be(domainSpan.SpanId);
+        this.CallSpan("GET /user").ParentSpanId.Should().Be(domainSpan.SpanId);
     }
 
     [TestMethod]
@@ -151,7 +152,7 @@ public class ObservabilityContractTests
         this.MockPasskeysSuccess();
         await this.client.ListPasskeysAsync();
         var domainSpan = this.activities.Should().ContainSingle(a => a.OperationName == "gotrue.list_passkeys").Which;
-        this.activities.Should().ContainSingle(a => a.OperationName == "GET /passkeys").Which.ParentSpanId.Should().Be(domainSpan.SpanId);
+        this.CallSpan("GET /passkeys").ParentSpanId.Should().Be(domainSpan.SpanId);
     }
 
     [TestMethod]
@@ -162,7 +163,7 @@ public class ObservabilityContractTests
         this.MockPasskeyDeletionSuccess();
         await this.client.DeletePasskeyAsync(PasskeyId);
         var domainSpan = this.activities.Should().ContainSingle(a => a.OperationName == "gotrue.delete_passkey").Which;
-        this.activities.Should().ContainSingle(a => a.OperationName == $"DELETE /passkeys/{PasskeyId}").Which.ParentSpanId.Should().Be(domainSpan.SpanId);
+        this.CallSpan($"DELETE /passkeys/{PasskeyId}").ParentSpanId.Should().Be(domainSpan.SpanId);
     }
 
     [TestMethod]
@@ -173,7 +174,7 @@ public class ObservabilityContractTests
         this.MockPasskeyRenameSuccess();
         await this.client.RenamePasskeyAsync(PasskeyId, "Work laptop");
         var domainSpan = this.activities.Should().ContainSingle(a => a.OperationName == "gotrue.rename_passkey").Which;
-        this.activities.Should().ContainSingle(a => a.OperationName == $"PATCH /passkeys/{PasskeyId}").Which.ParentSpanId.Should().Be(domainSpan.SpanId);
+        this.CallSpan($"PATCH /passkeys/{PasskeyId}").ParentSpanId.Should().Be(domainSpan.SpanId);
     }
 
     [TestMethod]
@@ -182,7 +183,7 @@ public class ObservabilityContractTests
         this.MockPasskeySignInSuccess("options", "sign_in_challenge.json");
         await this.client.StartPasskeySignInAsync();
         var domainSpan = this.activities.Should().ContainSingle(a => a.OperationName == "gotrue.start_passkey_sign_in").Which;
-        this.activities.Should().ContainSingle(a => a.OperationName == "POST /passkeys/authentication/options").Which.ParentSpanId.Should().Be(domainSpan.SpanId);
+        this.CallSpan("POST /passkeys/authentication/options").ParentSpanId.Should().Be(domainSpan.SpanId);
     }
 
     [TestMethod]
@@ -191,7 +192,7 @@ public class ObservabilityContractTests
         this.MockPasskeySignInSuccess("verify", "signed_in_session.json");
         await this.client.SignInWithPasskeyAsync(Guid.NewGuid(), JsonDocument.Parse("{}").RootElement);
         var domainSpan = this.activities.Should().ContainSingle(a => a.OperationName == "gotrue.sign_in.passkey").Which;
-        this.activities.Should().ContainSingle(a => a.OperationName == "POST /passkeys/authentication/verify").Which.ParentSpanId.Should().Be(domainSpan.SpanId);
+        this.CallSpan("POST /passkeys/authentication/verify").ParentSpanId.Should().Be(domainSpan.SpanId);
     }
 
     [TestMethod]
@@ -200,7 +201,7 @@ public class ObservabilityContractTests
         this.MockWeb3SignInSuccess();
         await this.client.SignInWithWeb3Async(Web3Credentials.ForSolana("a-sign-in-message", new byte[64]));
         var domainSpan = this.activities.Should().ContainSingle(a => a.OperationName == "gotrue.sign_in.web3").Which;
-        this.activities.Should().ContainSingle(a => a.OperationName == "POST /token").Which.ParentSpanId.Should().Be(domainSpan.SpanId);
+        this.CallSpan("POST /token").ParentSpanId.Should().Be(domainSpan.SpanId);
     }
 
     [TestMethod]
@@ -224,7 +225,7 @@ public class ObservabilityContractTests
         this.MockPasskeyRegistrationSuccess("options", "registration_challenge.json");
         await this.client.StartPasskeyRegistrationAsync();
         var domainSpan = this.activities.Should().ContainSingle(a => a.OperationName == "gotrue.start_passkey_registration").Which;
-        this.activities.Should().ContainSingle(a => a.OperationName == "POST /passkeys/registration/options").Which.ParentSpanId.Should().Be(domainSpan.SpanId);
+        this.CallSpan("POST /passkeys/registration/options").ParentSpanId.Should().Be(domainSpan.SpanId);
     }
 
     [TestMethod]
@@ -235,7 +236,7 @@ public class ObservabilityContractTests
         this.MockPasskeyRegistrationSuccess("verify", "registered_passkey.json");
         await this.client.RegisterPasskeyAsync(Guid.NewGuid(), JsonDocument.Parse("{}").RootElement);
         var domainSpan = this.activities.Should().ContainSingle(a => a.OperationName == "gotrue.register_passkey").Which;
-        this.activities.Should().ContainSingle(a => a.OperationName == "POST /passkeys/registration/verify").Which.ParentSpanId.Should().Be(domainSpan.SpanId);
+        this.CallSpan("POST /passkeys/registration/verify").ParentSpanId.Should().Be(domainSpan.SpanId);
     }
 
     [TestMethod]
@@ -246,7 +247,7 @@ public class ObservabilityContractTests
         this.MockRecoveryCodesStatusSuccess();
         await this.client.GetRecoveryCodesStatusAsync();
         var domainSpan = this.activities.Should().ContainSingle(a => a.OperationName == "gotrue.get_recovery_codes_status").Which;
-        this.activities.Should().ContainSingle(a => a.OperationName == "GET /factors/recovery-codes").Which.ParentSpanId.Should().Be(domainSpan.SpanId);
+        this.CallSpan("GET /factors/recovery-codes").ParentSpanId.Should().Be(domainSpan.SpanId);
     }
 
     [TestMethod]
@@ -257,7 +258,7 @@ public class ObservabilityContractTests
         this.MockRecoveryCodesGenerationSuccess();
         await this.client.GenerateRecoveryCodesAsync();
         var domainSpan = this.activities.Should().ContainSingle(a => a.OperationName == "gotrue.generate_recovery_codes").Which;
-        this.activities.Should().ContainSingle(a => a.OperationName == "POST /factors/recovery-codes").Which.ParentSpanId.Should().Be(domainSpan.SpanId);
+        this.CallSpan("POST /factors/recovery-codes").ParentSpanId.Should().Be(domainSpan.SpanId);
     }
 
     [TestMethod]
@@ -268,7 +269,7 @@ public class ObservabilityContractTests
         this.MockRecoveryCodesUnenrollmentSuccess();
         await this.client.UnenrollRecoveryCodesAsync();
         var domainSpan = this.activities.Should().ContainSingle(a => a.OperationName == "gotrue.unenroll_recovery_codes").Which;
-        this.activities.Should().ContainSingle(a => a.OperationName == "DELETE /factors/recovery-codes").Which.ParentSpanId.Should().Be(domainSpan.SpanId);
+        this.CallSpan("DELETE /factors/recovery-codes").ParentSpanId.Should().Be(domainSpan.SpanId);
     }
 
     [TestMethod]
@@ -279,7 +280,7 @@ public class ObservabilityContractTests
         this.MockRecoveryCodesRegenerationSuccess();
         await this.client.RegenerateRecoveryCodesAsync();
         var domainSpan = this.activities.Should().ContainSingle(a => a.OperationName == "gotrue.regenerate_recovery_codes").Which;
-        this.activities.Should().ContainSingle(a => a.OperationName == "POST /factors/recovery-codes/regenerate").Which.ParentSpanId.Should().Be(domainSpan.SpanId);
+        this.CallSpan("POST /factors/recovery-codes/regenerate").ParentSpanId.Should().Be(domainSpan.SpanId);
     }
 
     [TestMethod]
@@ -290,7 +291,7 @@ public class ObservabilityContractTests
         this.MockRecoveryCodeVerificationSuccess();
         await this.client.VerifyRecoveryCodeAsync("K4M9-X7QP-2AB8-HT3Z");
         var domainSpan = this.activities.Should().ContainSingle(a => a.OperationName == "gotrue.verify_recovery_code").Which;
-        this.activities.Should().ContainSingle(a => a.OperationName == "POST /factors/recovery-codes/verify").Which.ParentSpanId.Should().Be(domainSpan.SpanId);
+        this.CallSpan("POST /factors/recovery-codes/verify").ParentSpanId.Should().Be(domainSpan.SpanId);
     }
 
     [TestMethod]
@@ -397,10 +398,66 @@ public class ObservabilityContractTests
             "debug output must never contain the session's access or refresh token");
     }
 
+    [TestMethod]
+    public async Task HttpSpan_ShouldBeEmittedPerAttempt_GivenARetriedRequest()
+    {
+        await this.RefreshRetriedOnce();
+        this.activities.Where(a => a.Kind == ActivityKind.Client).Select(a => a.GetTagItem("http.response.status_code"))
+            .Should().Equal([503, 200], "OpenTelemetry describes each physical HTTP request with a client span of its own");
+    }
+
+    [TestMethod]
+    public async Task HttpSpan_ShouldCountTheResend_GivenARetriedRequest()
+    {
+        await this.RefreshRetriedOnce();
+        this.activities.Where(a => a.Kind == ActivityKind.Client).Select(a => a.GetTagItem("http.request.resend_count"))
+            .Should().Equal([null, 1], "OpenTelemetry sets http.request.resend_count on a resend only");
+    }
+
+    [TestMethod]
+    public async Task CallSpan_ShouldParentTheAttemptsWithTheFinalStatus_GivenARetriedRequest()
+    {
+        await this.RefreshRetriedOnce();
+        var call = this.CallSpan("POST /token");
+        using (new AssertionScope())
+        {
+            call.GetTagItem("http.response.status_code").Should().Be(200, "the call span carries the outcome the caller sees");
+            this.activities.Where(a => a.Kind == ActivityKind.Client).Select(a => a.ParentSpanId).Should().AllBeEquivalentTo(call.SpanId);
+        }
+    }
+
+    [TestMethod]
+    public async Task RequestDuration_ShouldRecordEachAttempt_GivenARetriedRequest()
+    {
+        await this.RefreshRetriedOnce();
+        this.measurements.Where(m => m.Instrument == "http.client.request.duration").Select(m => m.Tags["http.response.status_code"])
+            .Should().Equal([503, 200], "http.client.request.duration measures each physical request");
+    }
+
+    private async Task RefreshRetriedOnce()
+    {
+        this.server.Given(Request.Create().WithPath("/token").UsingPost()).InScenario("retry").WillSetStateTo("retried")
+            .RespondWith(Response.Create().WithStatusCode(503));
+        this.server.Given(Request.Create().WithPath("/token").UsingPost()).InScenario("retry").WhenStateIs("retried")
+            .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json")
+                .WithBody(File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TokenRefresh", "Fixtures", "token_success.json"))));
+        var retrying = new Client(new ClientOptions
+        {
+            Url = this.server.Url,
+            Headers = new Dictionary<string, string> { { "apikey", MockGotrueServer.ApiKey } },
+            Retry = new RetryOptions { MaxRetries = 1, BaseDelay = TimeSpan.FromMilliseconds(1), MaxDelay = TimeSpan.FromMilliseconds(1) }
+        });
+        await retrying.RefreshToken(AccessToken, RefreshTokenValue);
+        retrying.Shutdown();
+    }
+
     private Task Refresh() => this.client.RefreshToken(AccessToken, RefreshTokenValue);
 
     private Activity HttpTokenSpan() =>
-        this.activities.Should().ContainSingle(a => a.OperationName == "POST /token").Which;
+        this.activities.Should().ContainSingle(a => a.OperationName == "POST /token" && a.Kind == ActivityKind.Client).Which;
+
+    private Activity CallSpan(string operationName) =>
+        this.activities.Should().ContainSingle(a => a.OperationName == operationName && a.Kind == ActivityKind.Internal).Which;
 
     private void MockTokenSuccess() =>
         this.server
