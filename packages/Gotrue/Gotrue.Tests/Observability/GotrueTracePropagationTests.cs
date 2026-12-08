@@ -35,7 +35,7 @@ public class GotrueTracePropagationTests
     public async Task AdminRequest_ShouldSendTheTraceContext()
     {
         using var activity = Source.StartActivity("operation")!;
-        await new AdminClient("service-key", this.OptionsWith(TracePropagation.Enabled)).ListUsers();
+        await new AdminClient("service-key", this.OptionsWith(TracePropagation.Enabled)).ListUsersAsync();
         this.sentTraceParents.Should().ContainSingle().Which.Should().Equal([activity.Id], "the admin client propagates too");
     }
 
@@ -73,7 +73,7 @@ public class GotrueTracePropagationTests
     public async Task AdminRequest_ShouldSendNoTraceContext_GivenPropagationDisabled()
     {
         using var activity = Source.StartActivity("operation")!;
-        await new AdminClient("service-key", this.OptionsWith(TracePropagation.Disabled)).ListUsers();
+        await new AdminClient("service-key", this.OptionsWith(TracePropagation.Disabled)).ListUsersAsync();
         this.sentTraceParents.Should().ContainSingle().Which.Should().BeEmpty("Disabled reaches the admin client");
     }
 

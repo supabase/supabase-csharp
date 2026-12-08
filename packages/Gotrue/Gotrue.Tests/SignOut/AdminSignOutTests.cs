@@ -27,7 +27,7 @@ public class AdminSignOutTests : AdminFixture
     {
         var accessToken = await SignUpUser();
         await this.Admin.SignOutAsync(accessToken);
-        var lookup = () => this.Admin.GetUser(accessToken);
+        var lookup = () => this.Admin.GetUserAsync(accessToken);
         await lookup.Should().ThrowAsync<GotrueException>()
             .Where(failure => failure.ErrorCode == "session_not_found",
                 "the auth server deletes the token's session on a global sign-out, so the token no longer authenticates");

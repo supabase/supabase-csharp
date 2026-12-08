@@ -150,6 +150,44 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task DeleteUserAsync(string uid, string jwt, bool shouldSoftDelete = false, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sends an invite link to <paramref name="email" />.
+    /// </summary>
+    /// <param name="email">The email to invite.</param>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="options">The URL the link redirects to and the new user's metadata.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The invited user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<TUser?> InviteUserByEmailAsync(string email, string jwt, InviteUserByEmailOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Generates an email link and its one-time password, to send through a custom email provider.
+    /// </summary>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="options">The kind of link, the user's email and the URL the link redirects to.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<BaseResponse> GenerateLinkAsync(string jwt, GenerateLinkOptions options, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists the MFA factors of the user who has <see cref="MfaAdminListFactorsParams.UserId" />.
+    /// </summary>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="listFactorsParams">The user's id.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<BaseResponse> ListFactorsAsync(string jwt, MfaAdminListFactorsParams listFactorsParams, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes one of a user's MFA factors.
+    /// </summary>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="deleteFactorParams">The user's id and the factor's id.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<MfaAdminDeleteFactorResponse?> DeleteFactorAsync(string jwt, MfaAdminDeleteFactorParams deleteFactorParams, CancellationToken cancellationToken = default);
     Task<BaseResponse> GenerateLink(string jwt, GenerateLinkOptions options);
     Task<MfaEnrollResponse?> Enroll(string jwt, MfaEnrollParams mfaEnrollParams);
     Task<MfaChallengeResponse?> Challenge(string jwt, MfaChallengeParams mfaChallengeParams);

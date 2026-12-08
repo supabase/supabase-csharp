@@ -74,11 +74,20 @@ public class AdminClient : IGotrueAdminClient<User>
     private readonly string serviceKey;
 
     /// <inheritdoc />
-    [ImplementedCapability("auth.admin.get_user")]
-    public Task<User?> GetUserById(string userId) => this.api.GetUserById(this.serviceKey, userId);
+    [Obsolete("Favor GetUserByIdAsync instead. This member will be removed in v9.")]
+    public Task<User?> GetUserById(string userId) => this.GetUserByIdAsync(userId);
 
     /// <inheritdoc />
-    public Task<User?> GetUser(string jwt) => this.api.GetUser(jwt);
+    [ImplementedCapability("auth.admin.get_user")]
+    public Task<User?> GetUserByIdAsync(string userId, CancellationToken cancellationToken = default) =>
+        this.api.GetUserByIdAsync(this.serviceKey, userId, cancellationToken);
+
+    /// <inheritdoc />
+    [Obsolete("Favor GetUserAsync instead. This member will be removed in v9.")]
+    public Task<User?> GetUser(string jwt) => this.GetUserAsync(jwt);
+
+    /// <inheritdoc />
+    public Task<User?> GetUserAsync(string jwt, CancellationToken cancellationToken = default) => this.api.GetUserAsync(jwt, cancellationToken);
 
     /// <inheritdoc />
     [ImplementedCapability("auth.admin.sign_out")]
@@ -86,50 +95,85 @@ public class AdminClient : IGotrueAdminClient<User>
         this.api.SignOutAsync(RequireAccessToken(accessToken), scope, cancellationToken);
 
     /// <inheritdoc />
-    [ImplementedCapability("auth.admin.invite_user")]
+    [Obsolete("Favor InviteUserByEmailAsync instead. This member will be removed in v9.")]
     public async Task<bool> InviteUserByEmail(string email, InviteUserByEmailOptions? options = null)
     {
-        var response = await this.api.InviteUserByEmail(email, this.serviceKey, options).ConfigureAwait(false);
-        response.ResponseMessage?.EnsureSuccessStatusCode();
+        await this.InviteUserByEmailAsync(email, options).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <inheritdoc />
+    [ImplementedCapability("auth.admin.invite_user")]
+    public Task<User?> InviteUserByEmailAsync(string email, InviteUserByEmailOptions? options = null, CancellationToken cancellationToken = default) =>
+        this.api.InviteUserByEmailAsync(email, this.serviceKey, options, cancellationToken);
+
+    /// <inheritdoc />
+    [Obsolete("Favor DeleteUserAsync instead. This member will be removed in v9.")]
+    public async Task<bool> DeleteUser(string uid, bool shouldSoftDelete = false)
+    {
+        await this.DeleteUserAsync(uid, shouldSoftDelete).ConfigureAwait(false);
         return true;
     }
 
     /// <inheritdoc />
     [ImplementedCapability("auth.admin.delete_user")]
-    public async Task<bool> DeleteUser(string uid, bool shouldSoftDelete = false)
-    {
-        var result = await this.api.DeleteUser(uid, this.serviceKey, shouldSoftDelete).ConfigureAwait(false);
-        result.ResponseMessage?.EnsureSuccessStatusCode();
-        return true;
-    }
+    public Task DeleteUserAsync(string uid, bool shouldSoftDelete = false, CancellationToken cancellationToken = default) =>
+        this.api.DeleteUserAsync(uid, this.serviceKey, shouldSoftDelete, cancellationToken);
 
     /// <inheritdoc />
+    [Obsolete("Favor CreateUserAsync instead. This member will be removed in v9.")]
+    public Task<User?> CreateUser(string email, string password, AdminUserAttributes? attributes = null) => this.CreateUserAsync(email, password, attributes);
+
+    /// <inheritdoc />
+    [Obsolete("Favor CreateUserAsync instead. This member will be removed in v9.")]
+    public Task<User?> CreateUser(AdminUserAttributes attributes) => this.CreateUserAsync(attributes);
+
+#pragma warning disable RS0026 // the overloads differ in their first parameter
+    /// <inheritdoc />
     [ImplementedCapability("auth.admin.create_user")]
-    public Task<User?> CreateUser(string email, string password, AdminUserAttributes? attributes = null)
+    public Task<User?> CreateUserAsync(string email, string password, AdminUserAttributes? attributes = null, CancellationToken cancellationToken = default)
     {
         attributes ??= new AdminUserAttributes();
         attributes.Email = email;
         attributes.Password = password;
 
-        return this.CreateUser(attributes);
+        return this.CreateUserAsync(attributes, cancellationToken);
     }
 
     /// <inheritdoc />
-    public Task<User?> CreateUser(AdminUserAttributes attributes) => this.api.CreateUser(this.serviceKey, attributes);
+    public Task<User?> CreateUserAsync(AdminUserAttributes attributes, CancellationToken cancellationToken = default) =>
+        this.api.CreateUserAsync(this.serviceKey, attributes, cancellationToken);
+#pragma warning restore RS0026
+
+    /// <inheritdoc />
+    [Obsolete("Favor ListUsersAsync instead. This member will be removed in v9.")]
+    public Task<UserList<User>?> ListUsers(string? filter = null, string? sortBy = null, Constants.SortOrder sortOrder = Constants.SortOrder.Descending, int? page = null, int? perPage = null) =>
+        this.ListUsersAsync(filter, sortBy, sortOrder, page, perPage);
 
     /// <inheritdoc />
     [ImplementedCapability("auth.admin.list_users")]
-    public Task<UserList<User>?> ListUsers(string? filter = null, string? sortBy = null, Constants.SortOrder sortOrder = Constants.SortOrder.Descending, int? page = null, int? perPage = null) => this.api.ListUsers(this.serviceKey, filter, sortBy, sortOrder, page, perPage);
+    public Task<UserList<User>?> ListUsersAsync(string? filter = null, string? sortBy = null, Constants.SortOrder sortOrder = Constants.SortOrder.Descending, int? page = null, int? perPage = null,
+        CancellationToken cancellationToken = default) =>
+        this.api.ListUsersAsync(this.serviceKey, filter, sortBy, sortOrder, page, perPage, cancellationToken);
+
+    /// <inheritdoc />
+    [Obsolete("Favor UpdateUserByIdAsync instead. This member will be removed in v9.")]
+    public Task<User?> UpdateUserById(string userId, AdminUserAttributes userData) => this.UpdateUserByIdAsync(userId, userData);
 
     /// <inheritdoc />
     [ImplementedCapability("auth.admin.update_user")]
-    public Task<User?> UpdateUserById(string userId, AdminUserAttributes userData) => this.api.UpdateUserById(this.serviceKey, userId, userData);
+    public Task<User?> UpdateUserByIdAsync(string userId, AdminUserAttributes userData, CancellationToken cancellationToken = default) =>
+        this.api.UpdateUserByIdAsync(this.serviceKey, userId, userData, cancellationToken);
+
+    /// <inheritdoc />
+    [Obsolete("Favor GenerateLinkAsync instead. This member will be removed in v9.")]
+    public Task<GenerateLinkResponse?> GenerateLink(GenerateLinkOptions options) => this.GenerateLinkAsync(options);
 
     /// <inheritdoc />
     [ImplementedCapability("auth.admin.generate_link")]
-    public async Task<GenerateLinkResponse?> GenerateLink(GenerateLinkOptions options)
+    public async Task<GenerateLinkResponse?> GenerateLinkAsync(GenerateLinkOptions options, CancellationToken cancellationToken = default)
     {
-        var response = await this.api.GenerateLink(this.serviceKey, options).ConfigureAwait(false);
+        var response = await this.api.GenerateLinkAsync(this.serviceKey, options, cancellationToken).ConfigureAwait(false);
         response.ResponseMessage?.EnsureSuccessStatusCode();
 
         if (response.Content is null)
@@ -139,10 +183,14 @@ public class AdminClient : IGotrueAdminClient<User>
     }
 
     /// <inheritdoc />
+    [Obsolete("Favor ListFactorsAsync instead. This member will be removed in v9.")]
+    public Task<MfaAdminListFactorsResponse?> ListFactors(MfaAdminListFactorsParams listFactorsParams) => this.ListFactorsAsync(listFactorsParams);
+
+    /// <inheritdoc />
     [ImplementedCapability("auth.admin.list_mfa_factors")]
-    public async Task<MfaAdminListFactorsResponse?> ListFactors(MfaAdminListFactorsParams listFactorsParams)
+    public async Task<MfaAdminListFactorsResponse?> ListFactorsAsync(MfaAdminListFactorsParams listFactorsParams, CancellationToken cancellationToken = default)
     {
-        var response = await this.api.ListFactors(this.serviceKey, listFactorsParams).ConfigureAwait(false);
+        var response = await this.api.ListFactorsAsync(this.serviceKey, listFactorsParams, cancellationToken).ConfigureAwait(false);
         response.ResponseMessage?.EnsureSuccessStatusCode();
 
         if (response.Content is null)
@@ -157,8 +205,15 @@ public class AdminClient : IGotrueAdminClient<User>
         return listFactorsResponse;
     }
 
+    /// <inheritdoc />
+    [Obsolete("Favor DeleteFactorAsync instead. This member will be removed in v9.")]
+    public async Task<MfaAdminDeleteFactorResponse?> DeleteFactor(MfaAdminDeleteFactorParams deleteFactorParams) =>
+        await this.DeleteFactorAsync(deleteFactorParams).ConfigureAwait(false);
+
+    /// <inheritdoc />
     [ImplementedCapability("auth.admin.delete_mfa_factor")]
-    public async Task<MfaAdminDeleteFactorResponse?> DeleteFactor(MfaAdminDeleteFactorParams deleteFactorParams) => await this.api.DeleteFactor(this.serviceKey, deleteFactorParams).ConfigureAwait(false);
+    public Task<MfaAdminDeleteFactorResponse?> DeleteFactorAsync(MfaAdminDeleteFactorParams deleteFactorParams, CancellationToken cancellationToken = default) =>
+        this.api.DeleteFactorAsync(this.serviceKey, deleteFactorParams, cancellationToken);
 
     /// <inheritdoc />
     [ImplementedCapability("auth.admin.update_mfa_factor")]

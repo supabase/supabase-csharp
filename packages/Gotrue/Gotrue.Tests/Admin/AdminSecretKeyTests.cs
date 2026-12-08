@@ -19,5 +19,5 @@ public class AdminSecretKeyTests
 {
     [TestMethod]
     public async Task ListUsers_ShouldReturnTheUsers_GivenSecretKey() =>
-        (await TestClients.AdminAgainstCliStack(TestClients.CliSecretKey).ListUsers()).Should().NotBeNull("the gateway grants the service role to a secret key sent as apikey");
+        (await TestClients.AdminAgainstCliStack(TestClients.CliSecretKey).ListUsersAsync()).Should().NotBeNull("the gateway grants the service role to a secret key sent as apikey");
 }

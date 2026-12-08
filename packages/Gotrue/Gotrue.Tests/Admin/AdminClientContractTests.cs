@@ -40,15 +40,22 @@ public class AdminClientContractTests
     public async Task InviteUserByEmail_ShouldPostTheEmailToInvite_GivenAnEmail()
     {
         this.server.StubJson(Request.Create().WithPath("/invite").UsingPost(), "{}");
-        (await this.admin.InviteUserByEmail("invited@example.com")).Should().BeTrue();
+        await this.admin.InviteUserByEmailAsync("invited@example.com");
         this.server.VerifySingleReceivedRequest().WithPath("/invite").WithExactJsonBody("email", "invited@example.com").WithHeader("Authorization", $"Bearer {ServiceKey}");
+    }
+
+    [TestMethod]
+    public async Task InviteUserByEmail_ShouldReturnTheInvitedUser_GivenAnEmail()
+    {
+        this.server.StubJson(Request.Create().WithPath("/invite").UsingPost(), """{ "id": "user-1", "email": "invited@example.com" }""");
+        (await this.admin.InviteUserByEmailAsync("invited@example.com"))!.Id.Should().Be("user-1", "the server answers an invite with the user it created");
     }
 
     [TestMethod]
     public async Task GenerateLink_ShouldPostTheOptionsAndReturnTheLink_GivenAMagicLink()
     {
         this.server.StubJson(Request.Create().WithPath("/admin/generate_link").UsingPost(), """{ "id": "user-1", "action_link": "https://example.com/verify?token=abc", "email_otp": "123456" }""");
-        var link = await this.admin.GenerateLink(new GenerateLinkOptions(GenerateLinkOptions.LinkType.MagicLink, "link@example.com"));
+        var link = await this.admin.GenerateLinkAsync(new GenerateLinkOptions(GenerateLinkOptions.LinkType.MagicLink, "link@example.com"));
         using var scope = new AssertionScope();
         link!.ActionLink.Should().Be("https://example.com/verify?token=abc");
         this.server.VerifySingleReceivedRequest().WithPath("/admin/generate_link").WithExactJsonBody("type", "magiclink").WithExactJsonBody("email", "link@example.com").WithHeader("Authorization", $"Bearer {ServiceKey}");
