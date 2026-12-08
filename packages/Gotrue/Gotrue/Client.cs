@@ -88,20 +88,10 @@ public class Client : IGotrueClient<User, Session>
     /// <summary>
     ///     Initializes the GoTrue stateful client.
     ///     You will likely want to at least specify a
-    ///     <see>
-    ///         <cref>ClientOptions.Url</cref>
-    ///     </see>
+    ///     <see cref="ClientOptions.Url"/>.
     ///     Sessions are not automatically retrieved when this object is created.
-    ///     If you want to load the session from your persistence store,
-    ///     <see>
-    ///         <cref>GotrueSessionPersistence</cref>
-    ///     </see>
-    ///     .
-    ///     If you want to load/refresh the session,
-    ///     <see>
-    ///         <cref>RetrieveSessionAsync</cref>
-    ///     </see>
-    ///     .
+    ///     If you want to load the session from your persistence store, see <see cref="LoadSession"/>.
+    ///     If you want to load/refresh the session, see <see cref="RetrieveSessionAsync"/>.
     ///     For a typical client application, you'll want to load the session from persistence
     ///     and then refresh it. If your application is listening for session changes, a valid
     ///     persisted session raises UserUpdated when it is loaded from disk, and TokenRefreshed
