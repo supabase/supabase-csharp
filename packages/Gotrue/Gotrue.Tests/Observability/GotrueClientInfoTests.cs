@@ -67,7 +67,7 @@ public class GotrueClientInfoTests
     [TestMethod]
     public async Task StatelessRequest_ShouldSendTheSdkValue()
     {
-        await new StatelessClient().Settings(new StatelessClient.StatelessClientOptions { Url = this.server.Url });
+        await new StatelessClient().SettingsAsync(new StatelessClient.StatelessClientOptions { Url = this.server.Url });
         this.server.VerifySingleReceivedRequest().WithHeader("X-Client-Info", SdkValue);
     }
 

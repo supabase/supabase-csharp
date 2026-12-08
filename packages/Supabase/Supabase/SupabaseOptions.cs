@@ -169,8 +169,8 @@ public class SupabaseOptions
     public HttpClient? HttpClient { get; set; }
 
     /// <summary>
-    /// A proxy shared by the Auth, Postgrest, and Functions clients. Only used when <see cref="HttpClient"/>
-    /// is not supplied.
+    /// A proxy shared by the Auth, Postgrest, Storage and Functions clients and by Realtime's HTTP broadcasts.
+    /// Only used when <see cref="HttpClient"/> is not supplied. The Realtime WebSocket does not use it.
     /// </summary>
     public IWebProxy? Proxy { get; set; }
 
@@ -187,7 +187,8 @@ public class SupabaseOptions
     /// <see cref="Supabase.Core.Http.TracePropagation.ForwardOnly"/> forwards the current activity's but originates none, and
     /// <see cref="Supabase.Core.Http.TracePropagation.Disabled"/> stops the SDK from injecting it. The .NET runtime's own
     /// injection is controlled through <see cref="System.Diagnostics.DistributedContextPropagator.Current"/>. Passed to the
-    /// Auth, Database, Storage and Edge Functions clients; Realtime does not propagate trace context. The exception thrown
+    /// Auth, Database, Storage and Edge Functions clients and to Realtime broadcasts over HTTP; the Realtime WebSocket carries
+    /// no trace context. The exception thrown
     /// for a failed request carries the trace id it was sent with: read it with
     /// <see cref="Supabase.Core.Http.TraceIdExtensions.GetTraceId"/>.
     /// </summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -131,6 +132,22 @@ public class ClientOptions
     /// WebSocket does not use it, see <see cref="WebSocketFactory"/>.
     /// </summary>
     public HttpClient? HttpClient { get; set; }
+
+    /// <summary>
+    /// Whether the SDK adds trace context (<c>traceparent</c>, <c>tracestate</c>, <c>baggage</c>) to each broadcast sent over
+    /// HTTP: the current activity's, or a new unsampled <c>traceparent</c> when there is none. Defaults to
+    /// <see cref="Supabase.Core.Http.TracePropagation.Enabled"/>. <see cref="Supabase.Core.Http.TracePropagation.ForwardOnly"/>
+    /// forwards the current activity's but originates none, and <see cref="Supabase.Core.Http.TracePropagation.Disabled"/>
+    /// stops the SDK from injecting it; the .NET runtime's own injection is controlled through
+    /// <see cref="System.Diagnostics.DistributedContextPropagator.Current"/>. The WebSocket carries no trace context.
+    /// </summary>
+    public Supabase.Core.Http.TracePropagation TracePropagation { get; set; } = Supabase.Core.Http.TracePropagation.Enabled;
+
+    /// <summary>
+    /// The proxy HTTP broadcasts go through when <see cref="HttpClient"/> is null. Ignored when
+    /// <see cref="HttpClient"/> is set. The WebSocket does not use it, see <see cref="WebSocketFactory"/>.
+    /// </summary>
+    public IWebProxy? Proxy { get; set; }
 
     /// <summary>
     /// Returns the current access token. Called on connect and on every heartbeat, so a refreshed token reaches

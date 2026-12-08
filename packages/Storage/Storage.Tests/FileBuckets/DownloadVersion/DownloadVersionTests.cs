@@ -9,6 +9,7 @@ namespace Storage.Tests.FileBuckets.DownloadVersion;
 /// <summary>
 /// Unit tests for the checks made before the wire when downloading a specific version of a file.
 /// </summary>
+#pragma warning disable CS0618
 [TestClass]
 [TestCategory("Unit")]
 public class DownloadVersionTests
@@ -21,3 +22,4 @@ public class DownloadVersionTests
             .Should().ThrowAsync<ArgumentNullException>("without a version the current one would be downloaded"))
             .Which.ParamName.Should().Be("versionId");
 }
+#pragma warning restore CS0618

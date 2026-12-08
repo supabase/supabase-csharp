@@ -129,7 +129,6 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           add-paths: |
             packages/*/PublicAPI.*.txt
-            packages/**/CompatibilitySuppressions.xml
             Directory.Build.targets
           base: master
           branch: automation/mark-api-shipped

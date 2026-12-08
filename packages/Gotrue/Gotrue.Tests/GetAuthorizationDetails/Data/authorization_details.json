@@ -8,7 +8,7 @@
     "logo_uri": "https://app.example/logo.png"
   },
   "user": {
-    "id": "user-id",
+    "id": "0b8f5d4c-3b8e-4f1a-9a52-2f3c1d7e6a90",
     "email": "user@example.com"
   },
   "scope": "openid profile email"

@@ -13,6 +13,7 @@ namespace Storage.Tests.FileBuckets.DownloadVersion;
 /// End-to-end tests for <c>DownloadVersionAsync</c> against the local stack, on a uniquely named private bucket
 /// that <see cref="StorageE2EFixture"/> tears down.
 /// </summary>
+#pragma warning disable CS0618
 [TestClass]
 [TestCategory("E2E")]
 public class FileVersionDownloadTests : StorageE2EFixture
@@ -44,3 +45,4 @@ public class FileVersionDownloadTests : StorageE2EFixture
         (await bucket.DownloadVersionAsync(name, version)).Should().Equal(original);
     }
 }
+#pragma warning restore CS0618

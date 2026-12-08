@@ -84,6 +84,7 @@ public class StorageTracePropagationTests
         this.TraceParents().Should().Equal([activity.Id], "downloads carry the active operation's trace context");
     }
 
+#pragma warning disable CS0618
     [TestMethod]
     public async Task UploadOrResume_ShouldSendTheTraceContextOnEveryRequest()
     {
@@ -92,7 +93,9 @@ public class StorageTracePropagationTests
         this.TraceParents().Should().OnlyContain(traceParent => traceParent == activity.Id).And.HaveCount(this.sentTraceParents.Count,
             "each request of a resumable upload carries the operation's trace context");
     }
+#pragma warning restore CS0618
 
+#pragma warning disable CS0618
     [TestMethod]
     public async Task Storage_ShouldSendNoTraceContext_GivenPropagationDisabled()
     {
@@ -104,6 +107,7 @@ public class StorageTracePropagationTests
         await files.From(Bucket).UploadOrResume(Payload, "a.bin", new FileOptions());
         this.TraceParents().Should().BeEmpty("Disabled means the SDK injects nothing itself");
     }
+#pragma warning restore CS0618
 
     [TestMethod]
     public async Task Upload_ShouldKeepTheCallersTraceParent_GivenOneInTheFileOptionsHeaders()

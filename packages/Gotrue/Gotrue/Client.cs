@@ -87,20 +87,10 @@ public class Client : IGotrueClient<User, Session>
     /// <summary>
     ///     Initializes the GoTrue stateful client.
     ///     You will likely want to at least specify a
-    ///     <see>
-    ///         <cref>ClientOptions.Url</cref>
-    ///     </see>
+    ///     <see cref="ClientOptions.Url"/>.
     ///     Sessions are not automatically retrieved when this object is created.
-    ///     If you want to load the session from your persistence store,
-    ///     <see>
-    ///         <cref>GotrueSessionPersistence</cref>
-    ///     </see>
-    ///     .
-    ///     If you want to load/refresh the session,
-    ///     <see>
-    ///         <cref>RetrieveSessionAsync</cref>
-    ///     </see>
-    ///     .
+    ///     If you want to load the session from your persistence store, see <see cref="LoadSession"/>.
+    ///     If you want to load/refresh the session, see <see cref="RetrieveSessionAsync"/>.
     ///     For a typical client application, you'll want to load the session from persistence
     ///     and then refresh it. If your application is listening for session changes, a valid
     ///     persisted session raises UserUpdated when it is loaded from disk, and TokenRefreshed
@@ -926,17 +916,28 @@ public class Client : IGotrueClient<User, Session>
 
     /// <inheritdoc />
     [ImplementedCapability("auth.session.refresh_session")]
-    public async Task RefreshToken(string accessToken, string refreshToken)
+    public Task RefreshToken(string accessToken, string refreshToken) =>
+        this.RefreshSuppliedSession([accessToken, refreshToken], refreshToken,
+            () => this.api.RefreshAccessToken(accessToken, refreshToken));
+
+    /// <inheritdoc />
+    [ImplementedCapability("auth.session.refresh_session")]
+    public Task RefreshToken(string refreshToken) =>
+        this.RefreshSuppliedSession([refreshToken], refreshToken,
+            () => this.api.RefreshAccessToken(refreshToken));
+
+    private async Task RefreshSuppliedSession(IReadOnlyList<string> suppliedTokens, string refreshToken,
+        Func<Task<Session?>> exchangeRefreshToken)
     {
         using var activity = GotrueInstrumentation.Source.StartActivity(GotrueInstrumentation.Spans.RefreshToken);
         this.ThrowWhenOffline();
-        if (string.IsNullOrEmpty(accessToken) || string.IsNullOrEmpty(refreshToken))
+        if (suppliedTokens.Any(string.IsNullOrEmpty))
         {
             throw new GotrueException("No token provided", NoSessionFound);
         }
         try
         {
-            var result = await this.api.RefreshAccessToken(accessToken, refreshToken).ConfigureAwait(false);
+            var result = await exchangeRefreshToken().ConfigureAwait(false);
             if (result == null || string.IsNullOrEmpty(result.AccessToken))
             {
                 throw new GotrueException("Could not refresh token from provided session.", NoSessionFound);

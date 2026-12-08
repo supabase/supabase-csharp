@@ -33,8 +33,8 @@ public class GetAuthorizationDetailsTests : OAuthServerFixture
                 AuthorizationId = authorizationId,
                 RedirectUri = new Uri(RedirectUri),
                 Client = new { Id = clientId },
-                User = new { Id = session.User!.Id, Email = session.User.Email },
-                Scope = "openid email profile",
+                User = new { Id = Guid.Parse(session.User!.Id!), Email = session.User.Email },
+                Scopes = new[] { "openid", "email", "profile" },
             },
             Redirect = (object?) null,
         }, "a user who never consented to the client is asked to");

@@ -125,7 +125,7 @@ public class ObservabilityContractTests
         using (new AssertionScope())
         {
             bytes.Length.Should().Be(payload.Length);
-            this.SingleSpan($"GET /storage/v1/object/{Bucket}/file.txt")
+            this.CallSpan($"GET /storage/v1/object/{Bucket}/file.txt")
                 .GetTagItem("storage.transfer.direction").Should().Be("download");
             size.Value.Should().Be(payload.Length);
             size.Tags["storage.transfer.direction"].Should().Be("download");
@@ -157,7 +157,7 @@ public class ObservabilityContractTests
         using var download = await this.client.From(Bucket).DownloadStreamAsync("file.txt");
         using (new AssertionScope())
         {
-            var span = this.SingleSpan($"GET /storage/v1/object/{Bucket}/file.txt");
+            var span = this.CallSpan($"GET /storage/v1/object/{Bucket}/file.txt");
             span.GetTagItem("storage.transfer.direction").Should().Be("download");
             span.GetTagItem("http.response.status_code").Should().Be(200);
             this.measurements.Should().ContainSingle(m => m.Name == "supabase.storage.transfer.duration");
@@ -259,6 +259,14 @@ public class ObservabilityContractTests
     }
 
     [TestMethod]
+    public async Task Download_ShouldEmitAClientSpanPerAttempt_GivenARetriedDownload()
+    {
+        await this.RetriedOnce($"/storage/v1/object/{Bucket}/file.txt", client => client.From(Bucket).Download("file.txt", (EventHandler<float>?) null));
+        this.activities.Where(a => a.Kind == ActivityKind.Client).Select(a => a.GetTagItem("http.response.status_code"))
+            .Should().Equal([503, 200], "a retried download shows each attempt, like any other read");
+    }
+
+    [TestMethod]
     public async Task ControlPlaneRequest_ShouldRecordADurationPerAttempt_GivenARetriedRead()
     {
         await this.ListBucketsRetriedOnce();
@@ -266,17 +274,19 @@ public class ObservabilityContractTests
             .Should().Equal([503, 200], "http.client.request.duration measures each physical request, so no backoff is in it");
     }
 
-    private async Task ListBucketsRetriedOnce()
+    private Task ListBucketsRetriedOnce() => this.RetriedOnce("/storage/v1/bucket", client => client.ListBucketsAsync());
+
+    private async Task RetriedOnce(string path, Func<Client, Task> call)
     {
         var clock = new FakeTimeProvider();
         var logs = new LogCapture();
-        this.server.Given(Request.Create().WithPath("/storage/v1/bucket").UsingGet()).InScenario("retry").WillSetStateTo("retried")
+        this.server.Given(Request.Create().WithPath(path).UsingGet()).InScenario("retry").WillSetStateTo("retried")
             .RespondWith(Response.Create().WithStatusCode(503));
-        this.server.Given(Request.Create().WithPath("/storage/v1/bucket").UsingGet()).InScenario("retry").WhenStateIs("retried")
+        this.server.Given(Request.Create().WithPath(path).UsingGet()).InScenario("retry").WhenStateIs("retried")
             .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("[]"));
         var retrying = new Client($"{this.server.Url}/storage/v1", new ClientOptions { TimeProvider = clock, Logger = logs.Logger },
             new Dictionary<string, string> { { "Authorization", "Bearer test-key" } });
-        await new ScheduledRetries(clock, logs).RunUntilCompleted(retrying.ListBucketsAsync());
+        await new ScheduledRetries(clock, logs).RunUntilCompleted(call(retrying));
     }
 
     private void Capture(string name, double value, ReadOnlySpan<KeyValuePair<string, object?>> tags)
@@ -294,4 +304,7 @@ public class ObservabilityContractTests
 
     private Activity SingleSpan(string operationName) =>
         this.activities.Single(a => a.OperationName == operationName && a.Kind == ActivityKind.Client);
+
+    private Activity CallSpan(string operationName) =>
+        this.activities.Single(a => a.OperationName == operationName && a.Kind == ActivityKind.Internal);
 }

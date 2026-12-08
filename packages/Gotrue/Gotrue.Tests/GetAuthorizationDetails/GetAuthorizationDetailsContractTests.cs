@@ -56,8 +56,8 @@ public class GetAuthorizationDetailsContractTests : OAuthServerContractFixture
                     Uri = new Uri("https://app.example"),
                     LogoUri = new Uri("https://app.example/logo.png"),
                 },
-                User = new OAuthAuthorizationUser { Id = "user-id", Email = "user@example.com" },
-                Scope = "openid profile email",
+                User = new OAuthAuthorizationUser { Id = Guid.Parse("0b8f5d4c-3b8e-4f1a-9a52-2f3c1d7e6a90"), Email = "user@example.com" },
+                Scopes = ["openid", "profile", "email"],
             },
         }, "the auth server answers with the details when the user has to consent");
     }

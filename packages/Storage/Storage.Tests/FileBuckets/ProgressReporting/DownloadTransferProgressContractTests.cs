@@ -133,7 +133,9 @@ public class DownloadTransferProgressContractTests
     [TestMethod]
     public async Task DownloadVersionAsync_ShouldDownloadTheVersionWithoutANonce_GivenNoOptions()
     {
+#pragma warning disable CS0618
         var bytes = await this.ServeAndOpen(RawHttpServer.Serving(Payload)).DownloadVersionAsync("a.bin", VersionId);
+#pragma warning restore CS0618
         using (new AssertionScope())
         {
             bytes.Should().HaveCount(PayloadSize);
@@ -196,6 +198,47 @@ public class DownloadTransferProgressContractTests
     {
         var bytes = await this.ServeAndOpen(RawHttpServer.Serving(Payload)).DownloadAsync("a.bin", new DownloadRequestOptions());
         bytes.Should().HaveCount(PayloadSize);
+    }
+
+    [TestMethod]
+    public async Task DownloadAsync_ShouldDownloadTheObject_GivenNoOptions()
+    {
+        var bytes = await this.ServeAndOpen(RawHttpServer.Serving(Payload)).DownloadAsync("a.bin");
+        bytes.Should().HaveCount(PayloadSize);
+    }
+
+    [TestMethod]
+    public async Task DownloadToFileAsync_ShouldSaveTheObject_GivenNoOptions()
+    {
+        var path = Path.Combine(this.directory, "a.bin");
+        await this.ServeAndOpen(RawHttpServer.Serving(Payload)).DownloadToFileAsync("a.bin", path);
+        new FileInfo(path).Length.Should().Be(PayloadSize);
+    }
+
+    [TestMethod]
+    public async Task DownloadPublicAsync_ShouldDownloadTheObject_GivenNoOptions()
+    {
+        var bytes = await this.ServeAndOpen(RawHttpServer.Serving(Payload)).DownloadPublicAsync("a.bin");
+        bytes.Should().HaveCount(PayloadSize);
+    }
+
+    [TestMethod]
+    public async Task DownloadPublicToFileAsync_ShouldSaveTheObject_GivenNoOptions()
+    {
+        var path = Path.Combine(this.directory, "a.bin");
+        await this.ServeAndOpen(RawHttpServer.Serving(Payload)).DownloadPublicToFileAsync("a.bin", path);
+        new FileInfo(path).Length.Should().Be(PayloadSize);
+    }
+
+    [TestMethod]
+    public async Task DownloadSpecificVersionAsync_ShouldDownloadTheVersionWithoutANonce_GivenNoOptions()
+    {
+        var bytes = await this.ServeAndOpen(RawHttpServer.Serving(Payload)).DownloadSpecificVersionAsync("a.bin", VersionId);
+        using (new AssertionScope())
+        {
+            bytes.Should().HaveCount(PayloadSize);
+            this.server.Requests.Should().ContainSingle().Which.Should().Contain($"versionId={VersionId}").And.NotContain("cacheNonce");
+        }
     }
 
     [TestMethod]

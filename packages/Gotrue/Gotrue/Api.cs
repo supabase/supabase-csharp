@@ -625,10 +625,13 @@ public class Api : IGotrueApi<User, Session>
     /// <summary>
     /// Create a temporary object with all configured headers and adds the Authorization token to be used on request methods
     /// </summary>
-    /// <param name="jwt">JWT</param>
+    /// <param name="jwt">A user's access token, or the key the request is made with.</param>
     /// <returns></returns>
     private Dictionary<string, string> CreateAuthedRequestHeaders(string jwt)
     {
+        if (IsNewApiKey(jwt))
+            return this.CreateApiKeyRequestHeaders(jwt);
+
         var headers = new Dictionary<string, string>(this.Headers)
         {
             ["Authorization"] = $"Bearer {jwt}"
@@ -641,6 +644,26 @@ public class Api : IGotrueApi<User, Session>
 
         return headers;
     }
+
+    /// <summary>
+    /// Creates the headers of a request made with a publishable or secret key. The API gateway takes the role from the
+    /// <c>apikey</c> header and ignores such a key as a bearer token, so the key replaces any configured <c>apikey</c>
+    /// and no <c>Authorization</c> is sent.
+    /// </summary>
+    private Dictionary<string, string> CreateApiKeyRequestHeaders(string apiKey)
+    {
+        var headers = this.Headers
+            .Where(header => !IsCredentialHeader(header.Key))
+            .ToDictionary(header => header.Key, header => header.Value);
+        headers["apikey"] = apiKey;
+        return headers;
+    }
+
+    private static bool IsCredentialHeader(string name) =>
+        string.Equals(name, "apikey", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "Authorization", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsNewApiKey(string key) =>
+        key.StartsWith("sb_publishable_", StringComparison.Ordinal) || key.StartsWith("sb_secret_", StringComparison.Ordinal);
 
     /// <inheritdoc />
     public ProviderAuthState GetUriForProvider(Provider provider, SignInOptions? options = null) =>
@@ -1010,11 +1033,14 @@ public class Api : IGotrueApi<User, Session>
     /// <param name="jwt">A valid JWT. Must be a full-access API key (e.g. service_role key).</param>
     /// <param name="userId">userID</param>
     /// <returns></returns>
-    public Task<User?> GetUserById(string jwt, string userId)
+    public Task<User?> GetUserById(string jwt, string userId) => this.GetUserByIdAsync(jwt, userId);
+
+    /// <inheritdoc />
+    public Task<User?> GetUserByIdAsync(string jwt, string userId, CancellationToken cancellationToken = default)
     {
         var data = new Dictionary<string, string>();
 
-        return this.MakeRequestAsync<User>(HttpMethod.Get, $"{this.Url}/admin/users/{PathSegment.Escape(userId)}", data, this.CreateAuthedRequestHeaders(jwt));
+        return this.MakeRequestAsync<User>(HttpMethod.Get, $"{this.Url}/admin/users/{PathSegment.Escape(userId)}", data, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
     }
 
     /// <summary>
@@ -1035,11 +1061,16 @@ public class Api : IGotrueApi<User, Session>
     /// <param name="page">page to show for pagination</param>
     /// <param name="perPage">items per page for pagination</param>
     /// <returns></returns>
-    public Task<UserList<User>?> ListUsers(string jwt, string? filter = null, string? sortBy = null, SortOrder sortOrder = SortOrder.Descending, int? page = null, int? perPage = null)
+    public Task<UserList<User>?> ListUsers(string jwt, string? filter = null, string? sortBy = null, SortOrder sortOrder = SortOrder.Descending, int? page = null, int? perPage = null) =>
+        this.ListUsersAsync(jwt, filter, sortBy, sortOrder, page, perPage);
+
+    /// <inheritdoc />
+    public Task<UserList<User>?> ListUsersAsync(string jwt, string? filter = null, string? sortBy = null, SortOrder sortOrder = SortOrder.Descending, int? page = null, int? perPage = null,
+        CancellationToken cancellationToken = default)
     {
         var data = this.TransformListUsersParams(filter, sortBy, sortOrder, page, perPage);
 
-        return this.MakeRequestAsync<UserList<User>>(HttpMethod.Get, $"{this.Url}/admin/users", data, this.CreateAuthedRequestHeaders(jwt));
+        return this.MakeRequestAsync<UserList<User>>(HttpMethod.Get, $"{this.Url}/admin/users", data, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
     }
 
     private Dictionary<string, string> TransformListUsersParams(string? filter = null, string? sortBy = null, SortOrder sortOrder = SortOrder.Descending, int? page = null, int? perPage = null)
@@ -1076,11 +1107,14 @@ public class Api : IGotrueApi<User, Session>
     /// <param name="jwt">A valid JWT. Must be a full-access API key (e.g. service_role key).</param>
     /// <param name="attributes">Additional administrative details</param>
     /// <returns></returns>
-    public Task<User?> CreateUser(string jwt, AdminUserAttributes? attributes = null)
+    public Task<User?> CreateUser(string jwt, AdminUserAttributes? attributes = null) => this.CreateUserAsync(jwt, attributes);
+
+    /// <inheritdoc />
+    public Task<User?> CreateUserAsync(string jwt, AdminUserAttributes? attributes = null, CancellationToken cancellationToken = default)
     {
         attributes ??= new AdminUserAttributes();
 
-        return this.MakeRequestAsync<User>(HttpMethod.Post, $"{this.Url}/admin/users", attributes, this.CreateAuthedRequestHeaders(jwt));
+        return this.MakeRequestAsync<User>(HttpMethod.Post, $"{this.Url}/admin/users", attributes, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
     }
 
     /// <summary>
@@ -1090,7 +1124,11 @@ public class Api : IGotrueApi<User, Session>
     /// <param name="userId">userID</param>
     /// <param name="userData">User attributes e.g. email, password, etc.</param>
     /// <returns></returns>
-    public Task<User?> UpdateUserById(string jwt, string userId, UserAttributes userData) => this.MakeRequestAsync<User>(HttpMethod.Put, $"{this.Url}/admin/users/{PathSegment.Escape(userId)}", userData, this.CreateAuthedRequestHeaders(jwt));
+    public Task<User?> UpdateUserById(string jwt, string userId, UserAttributes userData) => this.UpdateUserByIdAsync(jwt, userId, userData);
+
+    /// <inheritdoc />
+    public Task<User?> UpdateUserByIdAsync(string jwt, string userId, UserAttributes userData, CancellationToken cancellationToken = default) =>
+        this.MakeRequestAsync<User>(HttpMethod.Put, $"{this.Url}/admin/users/{PathSegment.Escape(userId)}", userData, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
 
     /// <summary>
     /// Sends a re-authentication request, used for password changes.
@@ -1108,10 +1146,16 @@ public class Api : IGotrueApi<User, Session>
     /// <param name="jwt">A valid JWT. Must be a full-access API key (e.g. service_role key).</param>
     /// <param name="shouldSoftDelete">When true, the user is soft-deleted (identifiable by the hashed user id but not reversible) instead of hard-deleted. Defaults to a hard delete.</param>
     /// <returns></returns>
-    public Task<BaseResponse> DeleteUser(string uid, string jwt, bool shouldSoftDelete = false)
+    public Task<BaseResponse> DeleteUser(string uid, string jwt, bool shouldSoftDelete = false) => this.SendDeleteUser(uid, jwt, shouldSoftDelete, CancellationToken.None);
+
+    /// <inheritdoc />
+    public Task DeleteUserAsync(string uid, string jwt, bool shouldSoftDelete = false, CancellationToken cancellationToken = default) =>
+        this.SendDeleteUser(uid, jwt, shouldSoftDelete, cancellationToken);
+
+    private Task<BaseResponse> SendDeleteUser(string uid, string jwt, bool shouldSoftDelete, CancellationToken cancellationToken)
     {
         var data = new Dictionary<string, object> { { "should_soft_delete", shouldSoftDelete } };
-        return this.MakeRequestAsync(HttpMethod.Delete, $"{this.Url}/admin/users/{PathSegment.Escape(uid)}", data, this.CreateAuthedRequestHeaders(jwt));
+        return this.MakeRequestAsync(HttpMethod.Delete, $"{this.Url}/admin/users/{PathSegment.Escape(uid)}", data, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
     }
 
     /// <summary>
@@ -1119,7 +1163,11 @@ public class Api : IGotrueApi<User, Session>
     /// </summary>
     /// <returns>mpose up -d
     /// </returns>
-    public Task<Settings?> Settings() => this.MakeRequestAsync<Settings>(HttpMethod.Get, $"{this.Url}/settings", null, this.Headers);
+    public Task<Settings?> Settings() => this.SettingsAsync();
+
+    /// <inheritdoc />
+    public Task<Settings?> SettingsAsync(CancellationToken cancellationToken = default) =>
+        this.MakeRequestAsync<Settings>(HttpMethod.Get, $"{this.Url}/settings", null, this.Headers, cancellationToken);
 
     /// <summary>
     /// Gets the server's public keys for verifying JWT signatures.

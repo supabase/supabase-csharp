@@ -38,13 +38,13 @@ public class StatelessApiKeyHeaderContractTests
     public void TestCleanup() => this.server.Dispose();
 
     [TestMethod]
-    public async Task DeleteUser_ShouldSendApiKeyHeader_GivenNoApiKeyConfigured()
+    public async Task DeleteUser_ShouldSendTheKeyAsApiKeyOnly_GivenSecretKey()
     {
         var options = new StatelessClientOptions { Url = this.server.Url };
-        await new StatelessClient().DeleteUser(UserId, ServiceKey, options);
+        await new StatelessClient().DeleteUserAsync(UserId, ServiceKey, options);
         this.server.VerifySingleReceivedRequest()
-            .WithHeader("Authorization", $"Bearer {ServiceKey}")
-            .WithHeader("apikey", ServiceKey);
+            .WithHeader("apikey", ServiceKey)
+            .WithoutHeader("Authorization");
     }
 
     [TestMethod]
@@ -61,7 +61,7 @@ public class StatelessApiKeyHeaderContractTests
     public async Task DeleteUser_ShouldSendApiKeyHeader_GivenKeyThatIsNotJwtShaped(string serviceKey)
     {
         var options = new StatelessClientOptions { Url = this.server.Url };
-        await new StatelessClient().DeleteUser(UserId, serviceKey, options);
+        await new StatelessClient().DeleteUserAsync(UserId, serviceKey, options);
         this.server.VerifySingleReceivedRequest().WithHeader("apikey", serviceKey);
     }
 
@@ -75,7 +75,7 @@ public class StatelessApiKeyHeaderContractTests
     public async Task DeleteUser_ShouldOmitApiKeyHeader_GivenJwtShapedKey(string serviceKey)
     {
         var options = new StatelessClientOptions { Url = this.server.Url };
-        await new StatelessClient().DeleteUser(UserId, serviceKey, options);
+        await new StatelessClient().DeleteUserAsync(UserId, serviceKey, options);
         this.server.VerifySingleReceivedRequest().WithoutHeader("apikey");
     }
 }

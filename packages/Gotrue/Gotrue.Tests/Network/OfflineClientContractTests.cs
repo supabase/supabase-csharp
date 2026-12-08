@@ -66,6 +66,7 @@ public class OfflineClientContractTests
             Operation("Reauthenticate", client => client.Reauthenticate()),
             Operation("RefreshSession", client => client.RefreshSession()),
             Operation("RefreshTokenWithTokens", client => client.RefreshToken("an-access-token", "a-refresh-token")),
+            Operation("RefreshTokenWithRefreshTokenOnly", client => client.RefreshToken("a-refresh-token")),
             Operation("RefreshToken", client => client.RefreshToken()),
             Operation("Enroll", client => client.Enroll(new MfaEnrollParams())),
             Operation("Challenge", client => client.Challenge(new MfaChallengeParams())),

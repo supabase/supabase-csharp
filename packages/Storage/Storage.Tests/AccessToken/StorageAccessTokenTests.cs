@@ -149,13 +149,16 @@ public class StorageAccessTokenTests
         this.AuthorizationOf("POST").Should().Equal(["Bearer signed-token"], "a signed upload URL authorizes with its own token");
     }
 
+#pragma warning disable CS0618
     [TestMethod]
     public async Task UploadOrResume_ShouldSendTheRetrievedToken_GivenBytes()
     {
         await this.client.From(Bucket).UploadOrResume(Payload, "a.bin", new FileOptions());
         this.AuthorizationOf("POST").Should().Equal(RetrievedBearer);
     }
+#pragma warning restore CS0618
 
+#pragma warning disable CS0618
     [TestMethod]
     public async Task UploadOrResume_ShouldSendTheRetrievedToken_GivenLocalFile()
     {
@@ -171,6 +174,7 @@ public class StorageAccessTokenTests
             File.Delete(localPath);
         }
     }
+#pragma warning restore CS0618
 
     [TestMethod]
     public async Task Download_ShouldSendTheRetrievedToken_GivenBytesTarget()
@@ -220,10 +224,13 @@ public class StorageAccessTokenTests
         }
     }
 
+#pragma warning disable CS0618
     [TestMethod]
     public void UploadOrResume_ShouldComplete_GivenBytesAndCallerBlockingAndTokenRetrievedLater() =>
         this.CompletesWhileCallerBlocks(() => this.client.From(Bucket).UploadOrResume(Payload, "a.bin", new FileOptions()), RetrievedLater);
+#pragma warning restore CS0618
 
+#pragma warning disable CS0618
     [TestMethod]
     public void UploadOrResume_ShouldComplete_GivenLocalFileAndCallerBlockingAndTokenRetrievedLater()
     {
@@ -238,6 +245,7 @@ public class StorageAccessTokenTests
             File.Delete(localPath);
         }
     }
+#pragma warning restore CS0618
 
     [TestMethod]
     public void Download_ShouldComplete_GivenBytesTargetAndCallerBlockingAndTokenRetrievedLater() =>

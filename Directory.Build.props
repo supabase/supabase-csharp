@@ -57,15 +57,19 @@
     raw sockets or System.Net networking, notably Unity WebGL, and with callbacks that must stay on one thread.
     BannedSymbols.txt bans the APIs that assume otherwise, so a contributor learns at compile time, in their own
     PR, that a change would break Unity. The few platform defaults (DefaultHttpClientFactory,
-    DefaultWebSocketFactory) opt out locally. Tests, tooling and test support may use these APIs freely.
+    DefaultWebSocketFactory) opt out locally. Tests, tooling and test support may use these APIs freely, and so
+    may Typegen, a dotnet CLI tool that never runs inside a host such as Unity.
   -->
   <PropertyGroup Condition="$(MSBuildProjectFullPath.Replace('\', '/').Contains('/packages/')) And !$(MSBuildProjectName.EndsWith('.Tests')) And '$(MSBuildProjectName)' != 'CapabilityMatrix' And '$(MSBuildProjectName)' != 'Supabase.TestSupport'">
-    <SupabaseBannedApis>true</SupabaseBannedApis>
+    <SupabaseShippedSdk>true</SupabaseShippedSdk>
+    <SupabaseBannedApis Condition="'$(MSBuildProjectName)' != 'Typegen'">true</SupabaseBannedApis>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisMode>None</AnalysisMode>
   </PropertyGroup>
-  <ItemGroup Condition="'$(SupabaseBannedApis)' == 'true'">
+  <ItemGroup Condition="'$(SupabaseShippedSdk)' == 'true'">
     <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)ShippedSdk.globalconfig" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(SupabaseBannedApis)' == 'true'">
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" Visible="false" />
   </ItemGroup>

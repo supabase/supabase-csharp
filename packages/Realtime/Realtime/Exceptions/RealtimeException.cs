@@ -1,4 +1,5 @@
 using System;
+using Supabase.Core.Http;
 using Websocket.Client;
 
 namespace Supabase.Realtime.Exceptions;
@@ -27,6 +28,13 @@ public class RealtimeException : Exception
     /// The HTTP status code of a rejected <c>HttpSendAsync</c>.
     /// </summary>
     public int StatusCode { get; internal set; }
+
+    /// <summary>
+    /// The trace id of the W3C <c>traceparent</c> a rejected <c>HttpSendAsync</c> was sent with, originated by the SDK or
+    /// forwarded from the active trace, to find the request in the Supabase logs. Null when the request carried no
+    /// <c>traceparent</c>, or the exception was not thrown for an HTTP request.
+    /// </summary>
+    public string? TraceId => this.GetTraceId();
 
     /// <summary>
     /// Creates exception from a <see cref="DisconnectionInfo"/> instance.

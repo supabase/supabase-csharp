@@ -23,7 +23,7 @@ namespace Gotrue.Tests.Stateless;
 [TestCategory("Contract")]
 public class StatelessAdminContractTests
 {
-    private const string ServiceKey = "sb_secret_service_role_key";
+    private const string ServiceKey = "service-role-jwt";
     private const string UserJson = """{ "id": "user-1", "email": "managed@example.com" }""";
 
     private MockGotrueServer server = null!;
@@ -53,7 +53,7 @@ public class StatelessAdminContractTests
     public async Task ListUsers_ShouldGetAdminUsersWithThePaging_GivenPageAndPerPage()
     {
         this.server.StubJson(Request.Create().WithPath("/admin/users").UsingGet(), $$"""{ "users": [ {{UserJson}} ] }""");
-        var users = await this.client.ListUsers(ServiceKey, this.options, page: 2, perPage: 5);
+        var users = await this.client.ListUsersAsync(ServiceKey, this.options, page: 2, perPage: 5);
         using var scope = new AssertionScope();
         users!.Users.Should().ContainSingle().Which.Id.Should().Be("user-1");
         this.server.VerifySingleReceivedRequest().WithPath("/admin/users").WithQueryParam("page", "2").WithQueryParam("per_page", "5").WithHeader("Authorization", $"Bearer {ServiceKey}");
@@ -63,7 +63,7 @@ public class StatelessAdminContractTests
     public async Task GetUserById_ShouldGetTheAdminUser_GivenAUserId()
     {
         this.server.StubJson(Request.Create().WithPath("/admin/users/user-1").UsingGet(), UserJson);
-        var user = await this.client.GetUserById(ServiceKey, this.options, "user-1");
+        var user = await this.client.GetUserByIdAsync(ServiceKey, this.options, "user-1");
         using var scope = new AssertionScope();
         user!.Email.Should().Be("managed@example.com");
         this.server.VerifySingleReceivedRequest().WithPath("/admin/users/user-1").WithHeader("Authorization", $"Bearer {ServiceKey}");
@@ -83,7 +83,7 @@ public class StatelessAdminContractTests
     public async Task CreateUser_ShouldPostTheEmailAndPasswordToAdminUsers_GivenCredentials()
     {
         this.server.StubJson(Request.Create().WithPath("/admin/users").UsingPost(), UserJson);
-        var user = await this.client.CreateUser(ServiceKey, this.options, "managed@example.com", "a-password");
+        var user = await this.client.CreateUserAsync(ServiceKey, this.options, "managed@example.com", "a-password");
         using var scope = new AssertionScope();
         user!.Id.Should().Be("user-1");
         this.server.VerifySingleReceivedRequest().WithPath("/admin/users").WithExactJsonBody("email", "managed@example.com").WithExactJsonBody("password", "a-password");
@@ -93,7 +93,7 @@ public class StatelessAdminContractTests
     public async Task UpdateUserById_ShouldPutTheAttributesToTheAdminUser_GivenAUserId()
     {
         this.server.StubJson(Request.Create().WithPath("/admin/users/user-1").UsingPut(), UserJson);
-        var user = await this.client.UpdateUserById(ServiceKey, this.options, "user-1", new AdminUserAttributes { Email = "managed@example.com" });
+        var user = await this.client.UpdateUserByIdAsync(ServiceKey, this.options, "user-1", new AdminUserAttributes { Email = "managed@example.com" });
         using var scope = new AssertionScope();
         user!.Id.Should().Be("user-1");
         this.server.VerifySingleReceivedRequest().WithPath("/admin/users/user-1").WithMethod(HttpMethod.Put).WithExactJsonBody("email", "managed@example.com");

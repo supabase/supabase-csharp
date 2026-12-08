@@ -11,7 +11,7 @@ namespace Postgrest.Tests.Support;
 ///     at assembly start rather than cleaning up at the end is deliberate — a run that crashes mid-way never
 ///     reaches an end-of-run cleanup, so each run instead heals whatever state the previous one left behind
 ///     (accumulated rows, or a value that poisons later reads). The reset truncates every table in the
-///     <c>public</c>/<c>personal</c> schemas and replays the exact seed statements the CLI recorded for the
+///     <c>public</c>/<c>personal</c>/<c>typegen</c> schemas and replays the exact seed statements the CLI recorded for the
 ///     dummy_data migration, so there is no second copy of the seed to drift from the migration.
 /// </summary>
 [TestClass]
@@ -25,7 +25,7 @@ public static class DatabaseFixture
         DO $$
         DECLARE r RECORD;
         BEGIN
-            FOR r IN SELECT schemaname, tablename FROM pg_tables WHERE schemaname IN ('public', 'personal') LOOP
+            FOR r IN SELECT schemaname, tablename FROM pg_tables WHERE schemaname IN ('public', 'personal', 'typegen') LOOP
                 EXECUTE format('TRUNCATE TABLE %I.%I RESTART IDENTITY CASCADE', r.schemaname, r.tablename);
             END LOOP;
         END $$;

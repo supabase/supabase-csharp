@@ -122,6 +122,110 @@ public class RefreshContractTests
         stateChanges.Should().NotContain(SignedOut);
     }
 
+    [TestMethod]
+    public async Task RefreshToken_ShouldPostTheGrantWithoutAuthorization_GivenOnlyTheRefreshToken()
+    {
+        this.MockSuccessResponse();
+        await this.client.RefreshToken(RefreshTokenValue);
+        this.server.VerifySingleReceivedRequest()
+            .WithMethod(HttpMethod.Post)
+            .WithPath("/token")
+            .WithQueryParam("grant_type", "refresh_token")
+            .WithoutHeader("Authorization")
+            .WithHeader("apikey", MockGotrueServer.ApiKey)
+            .WithJsonContentType()
+            .WithExactJsonBody("refresh_token", RefreshTokenValue);
+    }
+
+    [TestMethod]
+    public async Task RefreshToken_ShouldBecomeTheCurrentSession_GivenOnlyTheRefreshToken()
+    {
+        this.MockSuccessResponse();
+        await this.client.RefreshToken(RefreshTokenValue);
+        this.client.CurrentSession.Should().BeEquivalentTo(new
+        {
+            AccessToken = "new-access-token",
+            RefreshToken = "new-refresh-token",
+            ExpiresIn = 3600L,
+            User = new { Id = "user-id-123" },
+        });
+    }
+
+    [TestMethod]
+    public async Task RefreshToken_ShouldNotifyTokenRefreshed_GivenOnlyTheRefreshToken()
+    {
+        var stateChanges = new List<Constants.AuthState>();
+        this.client.AddStateChangedListener((_, state) => stateChanges.Add(state));
+        this.MockSuccessResponse();
+        await this.client.RefreshToken(RefreshTokenValue);
+        stateChanges.Should().Equal(TokenRefreshed);
+    }
+
+    [TestMethod]
+    [DataRow("token_not_found_error.json", DisplayName = "unknown token (refresh_token_not_found)")]
+    [DataRow("malformed_token_error.json", DisplayName = "malformed token (validation_failed)")]
+    public async Task RefreshToken_ShouldThrowAndDestroySession_GivenTheServerRejectsTheOnlyRefreshToken(string fixture)
+    {
+        this.MockErrorResponse(400, Fixture(fixture));
+        var refresh = () => this.client.RefreshToken(RefreshTokenValue);
+        await refresh.Should().ThrowAsync<GotrueException>();
+        this.client.CurrentSession.Should().BeNull("a definitive (4xx) refresh rejection destroys the session it was issued for");
+    }
+
+    [TestMethod]
+    public async Task RefreshToken_ShouldNotifySignedOut_GivenTheOnlyRefreshTokenIsRejected()
+    {
+        var stateChanges = new List<Constants.AuthState>();
+        this.client.AddStateChangedListener((_, state) => stateChanges.Add(state));
+        this.MockErrorResponse(400, Fixture("token_not_found_error.json"));
+        var refresh = () => this.client.RefreshToken(RefreshTokenValue);
+        await refresh.Should().ThrowAsync<GotrueException>();
+        stateChanges.Should().ContainSingle(state => state == SignedOut, "a rejected refresh must notify listeners the session ended (issue #91)");
+    }
+
+    [TestMethod]
+    public async Task RefreshToken_ShouldThrowUnknownAndKeepSession_GivenUnrecognizedErrorForOnlyTheRefreshToken()
+    {
+        this.MockErrorResponse(500, Fixture("unclassified_error.json"));
+        var refresh = () => this.client.RefreshToken(RefreshTokenValue);
+        var exception = await refresh.Should().ThrowAsync<GotrueException>();
+        exception.Which.Reason.Should().Be(Unknown);
+        this.client.CurrentSession.Should().NotBeNull();
+    }
+
+    [TestMethod]
+    public async Task RefreshToken_ShouldKeepTheCurrentSession_GivenAForeignOnlyRefreshTokenIsRejected()
+    {
+        var stateChanges = new List<Constants.AuthState>();
+        this.client.AddStateChangedListener((_, state) => stateChanges.Add(state));
+        this.MockErrorResponse(400, Fixture("token_not_found_error.json"));
+        var refresh = () => this.client.RefreshToken("another-refresh-token");
+        await refresh.Should().ThrowAsync<GotrueException>();
+        this.client.CurrentSession!.RefreshToken.Should().Be(RefreshTokenValue,
+            "a refresh rejected for another session must not sign the current one out (issue #396)");
+        stateChanges.Should().NotContain(SignedOut);
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow(null)]
+    public async Task RefreshToken_ShouldThrowNoSessionFoundWithoutRequest_GivenNoRefreshToken(string? refreshToken)
+    {
+        var refresh = () => this.client.RefreshToken(refreshToken!);
+        (await refresh.Should().ThrowAsync<GotrueException>()).Which.Reason.Should().Be(NoSessionFound);
+        this.server.CountReceivedRequests().Should().Be(0);
+    }
+
+    [TestMethod]
+    [DataRow("", RefreshTokenValue)]
+    [DataRow(AccessToken, "")]
+    public async Task RefreshToken_ShouldThrowNoSessionFoundWithoutRequest_GivenAMissingToken(string accessToken, string refreshToken)
+    {
+        var refresh = () => this.client.RefreshToken(accessToken, refreshToken);
+        (await refresh.Should().ThrowAsync<GotrueException>()).Which.Reason.Should().Be(NoSessionFound);
+        this.server.CountReceivedRequests().Should().Be(0);
+    }
+
     private void MockSuccessResponse() =>
         this.server
             .Given(Request.Create().WithPath("/token").UsingPost())

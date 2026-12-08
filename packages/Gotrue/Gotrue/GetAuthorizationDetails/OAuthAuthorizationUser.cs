@@ -1,3 +1,4 @@
+using System;
 using System.Text.Json.Serialization;
 
 namespace Supabase.Gotrue.GetAuthorizationDetails;
@@ -7,7 +8,7 @@ public sealed record OAuthAuthorizationUser
 {
     /// <summary>The id of the user.</summary>
     [JsonPropertyName("id")]
-    public string Id { get; init; } = null!;
+    public Guid Id { get; init; }
 
     /// <summary>The email of the user, when the user has one.</summary>
     [JsonPropertyName("email")]

@@ -56,36 +56,39 @@ await new StatelessClient().SignUp("new-user@example.com", "password", options);
 
 ## Sessions: persist, retrieve, destroy
 
-The client is agnostic about where sessions are stored. `ClientOptions` exposes callbacks for saving,
-loading, and destroying a session; when they are set together with `AutoRefreshToken`, the client
-restores and refreshes an existing session as it initializes.
+The client is agnostic about where sessions are stored. Implement `IGotrueSessionPersistence<Session>`
+and pass it to `SetPersistence`: the client saves the session when it changes and destroys it on sign
+out. On the next start, `LoadSession` restores it and `RetrieveSessionAsync` tries to refresh it. On a
+device, keep the session in the platform's secure storage (for example MAUI `SecureStorage`); an
+async-only store overrides the `Async` members.
 
 ```csharp
-async void Initialize()
+var client = new Client(new ClientOptions
 {
-    var persistence = new GotrueSessionPersistence(SaveSession, LoadSession, DestroySession);
-    var client = new Client(new ClientOptions
-    {
-        Url = GOTRUE_URL,
-        AllowUnconfirmedUserSessions = true,
-        SessionPersistence = persistence
-    });
+    Url = GOTRUE_URL,
+    Headers = new Dictionary<string, string> { { "apikey", SUPABASE_PUBLIC_KEY } }
+});
+client.SetPersistence(new FileSessionPersistence());
 
-    // Listen to token-refresh problems and auth-state changes.
-    client.AddDebugListener(LogDebug);
-    client.AddStateChangedListener(AuthStateListener);
+// Listen to auth-state changes.
+client.AddStateChangedListener(AuthStateListener);
 
-    // Restore a persisted session and refresh it.
-    client.LoadSession();
-    await client.RetrieveSessionAsync();
-}
+// Restore a persisted session and refresh it.
+client.LoadSession();
+await client.RetrieveSessionAsync();
 
-// Example: persist the session to the user's cache folder.
-bool SaveSession(Session session)
+// Example: persist the session to a file in the app's data folder.
+class FileSessionPersistence : IGotrueSessionPersistence<Session>
 {
-    var path = Path.Join(FileSystem.CacheDirectory, ".gotrue.cache");
-    File.WriteAllText(path, JsonSerializer.Serialize(session));
-    return true;
+    private readonly string path =
+        Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ".gotrue.cache");
+
+    public void SaveSession(Session session) => File.WriteAllText(path, JsonSerializer.Serialize(session));
+
+    public void DestroySession() => File.Delete(path);
+
+    public Session? LoadSession() =>
+        File.Exists(path) ? JsonSerializer.Deserialize<Session>(File.ReadAllText(path)) : null;
 }
 ```
 

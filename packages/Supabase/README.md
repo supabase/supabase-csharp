@@ -101,7 +101,15 @@ Pass a `SupabaseOptions` to the constructor:
 
 By default the client does not persist the auth session, so the user is signed out when the process
 ends. Provide a `SessionHandler` to save, load, and destroy the session — for example to a file or to
-the platform's secure storage.
+the platform's secure storage. `InitializeAsync` restores the saved session and tries to refresh it.
+
+```csharp
+var options = new SupabaseOptions { SessionHandler = new FileSessionPersistence() };
+var supabase = new Supabase.Client(url, key, options);
+await supabase.InitializeAsync();
+```
+
+`FileSessionPersistence` is the example in the [Gotrue README](../Gotrue/README.md#sessions-persist-retrieve-destroy).
 
 > **A note on keys:** some APIs (user administration, bypassing RLS, etc.) require an elevated key
 > rather than the public/publishable one. Never expose an elevated key in client-side code, and use a

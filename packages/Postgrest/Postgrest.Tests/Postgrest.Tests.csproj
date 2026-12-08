@@ -28,6 +28,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<Compile Include="..\..\Typegen\Typegen.Tests\Golden\Generated.verified.cs" Link="TypedQueries\Generated.cs" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\Postgrest\Postgrest.csproj" />
 		<ProjectReference Include="..\..\Supabase.TestSupport\Supabase.TestSupport\Supabase.TestSupport.csproj" />
 	</ItemGroup>

@@ -12,7 +12,7 @@ namespace Supabase.Postgrest.CallFunction;
 
 /// <summary>
 /// A call to a database function that returns rows, on which filters and modifiers can be chained before the
-/// request is sent. Obtained from <see cref="IPostgrestClient.CallFunction{TModel}"/>.
+/// request is sent. Obtained from <see cref="IPostgrestClient.CallFunction{TModel}(string, object)"/>.
 /// </summary>
 /// <typeparam name="TModel">The model the rows returned by the function are read into.</typeparam>
 /// <example>

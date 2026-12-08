@@ -16,6 +16,7 @@
         "packages/Realtime/Realtime/Realtime.csproj",
         "packages/Storage/Storage/Storage.csproj",
         "packages/Supabase/Supabase/Supabase.csproj",
+        "packages/Typegen/Typegen/Typegen.csproj",
         "packages/extensions/DependencyInjection/DependencyInjection/DependencyInjection.csproj"
       ]
     }

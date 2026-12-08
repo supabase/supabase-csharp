@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Gotrue.Mfa;
 using static Supabase.Gotrue.Constants;
@@ -24,7 +25,20 @@ public interface IGotrueStatelessClient<TUser, TSession>
     /// <param name="options"></param>
     /// <param name="attributes"></param>
     /// <returns></returns>
+    [Obsolete("Favor CreateUserAsync instead. This member will be removed in v9.")]
     Task<TUser?> CreateUser(string serviceRoleToken, StatelessClientOptions options, AdminUserAttributes attributes);
+
+#pragma warning disable RS0026 // the overloads differ in their third parameter
+    /// <summary>
+    /// Creates a user.
+    /// </summary>
+    /// <param name="serviceRoleToken">A full-access API key, such as the service role key.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="attributes">The new user's details.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The created user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<TUser?> CreateUserAsync(string serviceRoleToken, StatelessClientOptions options, AdminUserAttributes attributes, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Create a user
@@ -35,7 +49,23 @@ public interface IGotrueStatelessClient<TUser, TSession>
     /// <param name="password"></param>
     /// <param name="attributes"></param>
     /// <returns></returns>
+    [Obsolete("Favor CreateUserAsync instead. This member will be removed in v9.")]
     Task<TUser?> CreateUser(string serviceRoleToken, StatelessClientOptions options, string email, string password, AdminUserAttributes? attributes = null);
+
+    /// <summary>
+    /// Creates a user who signs in with <paramref name="email" /> and <paramref name="password" />.
+    /// </summary>
+    /// <param name="serviceRoleToken">A full-access API key, such as the service role key.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="email">The new user's email.</param>
+    /// <param name="password">The new user's password.</param>
+    /// <param name="attributes">The new user's other details.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The created user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<TUser?> CreateUserAsync(string serviceRoleToken, StatelessClientOptions options, string email, string password, AdminUserAttributes? attributes = null,
+        CancellationToken cancellationToken = default);
+#pragma warning restore RS0026
 
     /// <summary>
     /// Deletes a User.
@@ -45,7 +75,19 @@ public interface IGotrueStatelessClient<TUser, TSession>
     /// <param name="options"></param>
     /// <param name="shouldSoftDelete">When true, the user is soft-deleted (identifiable by the hashed user id but not reversible) instead of hard-deleted. Defaults to a hard delete.</param>
     /// <returns></returns>
+    [Obsolete("Favor DeleteUserAsync instead. This member will be removed in v9.")]
     Task<bool> DeleteUser(string uid, string serviceRoleToken, StatelessClientOptions options, bool shouldSoftDelete = false);
+
+    /// <summary>
+    /// Deletes the user who has <paramref name="uid" />.
+    /// </summary>
+    /// <param name="uid">The user's id.</param>
+    /// <param name="serviceRoleToken">A full-access API key, such as the service role key.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="shouldSoftDelete">When true, the user is soft-deleted (identifiable by the hashed user id but not reversible) instead of hard-deleted. Defaults to a hard delete.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task DeleteUserAsync(string uid, string serviceRoleToken, StatelessClientOptions options, bool shouldSoftDelete = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Logs in an existing user via a third-party provider.
@@ -86,7 +128,19 @@ public interface IGotrueStatelessClient<TUser, TSession>
     /// <param name="options"></param>
     /// <param name="userId"></param>
     /// <returns></returns>
+    [Obsolete("Favor GetUserByIdAsync instead. This member will be removed in v9.")]
     Task<TUser?> GetUserById(string serviceRoleToken, StatelessClientOptions options, string userId);
+
+    /// <summary>
+    /// Gets the user who has <paramref name="userId" />.
+    /// </summary>
+    /// <param name="serviceRoleToken">A full-access API key, such as the service role key.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="userId">The user's id.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<TUser?> GetUserByIdAsync(string serviceRoleToken, StatelessClientOptions options, string userId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sends an invite email link to the specified email.
@@ -109,7 +163,24 @@ public interface IGotrueStatelessClient<TUser, TSession>
     /// <param name="page">page to show for pagination</param>
     /// <param name="perPage">items per page for pagination</param>
     /// <returns></returns>
+    [Obsolete("Favor ListUsersAsync instead. This member will be removed in v9.")]
     Task<UserList<User>?> ListUsers(string serviceRoleToken, StatelessClientOptions options, string? filter = null, string? sortBy = null, SortOrder sortOrder = SortOrder.Descending, int? page = null, int? perPage = null);
+
+    /// <summary>
+    /// Lists the project's users.
+    /// </summary>
+    /// <param name="serviceRoleToken">A full-access API key, such as the service role key.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="filter">A string the users must match, for example part of an email.</param>
+    /// <param name="sortBy">The snake case name of the column to sort by. Only <c>created_at</c> is supported.</param>
+    /// <param name="sortOrder">The direction of the sort.</param>
+    /// <param name="page">The page to return.</param>
+    /// <param name="perPage">The number of users in a page.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The users of the page.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<UserList<User>?> ListUsersAsync(string serviceRoleToken, StatelessClientOptions options, string? filter = null, string? sortBy = null, SortOrder sortOrder = SortOrder.Descending, int? page = null,
+        int? perPage = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Refreshes a Token
@@ -253,7 +324,20 @@ public interface IGotrueStatelessClient<TUser, TSession>
     /// <param name="userId"></param>
     /// <param name="userData"></param>
     /// <returns></returns>
+    [Obsolete("Favor UpdateUserByIdAsync instead. This member will be removed in v9.")]
     Task<TUser?> UpdateUserById(string serviceRoleToken, StatelessClientOptions options, string userId, AdminUserAttributes userData);
+
+    /// <summary>
+    /// Updates the user who has <paramref name="userId" />.
+    /// </summary>
+    /// <param name="serviceRoleToken">A full-access API key, such as the service role key.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="userId">The user's id.</param>
+    /// <param name="userData">The details to change, such as the email or the password.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The updated user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<TUser?> UpdateUserByIdAsync(string serviceRoleToken, StatelessClientOptions options, string userId, AdminUserAttributes userData, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Log in a user given a User supplied OTP received via mobile.
@@ -289,7 +373,17 @@ public interface IGotrueStatelessClient<TUser, TSession>
     /// </summary>
     /// <param name="options"></param>
     /// <returns></returns>
+    [Obsolete("Favor SettingsAsync instead. This member will be removed in v9.")]
     Task<Settings?> Settings(StatelessClientOptions options);
+
+    /// <summary>
+    /// Gets the settings of the auth server.
+    /// </summary>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The server's settings.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<Settings?> SettingsAsync(StatelessClientOptions options, CancellationToken cancellationToken = default);
 
 
     /// <summary>

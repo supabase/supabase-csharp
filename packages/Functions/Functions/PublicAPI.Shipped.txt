@@ -59,6 +59,7 @@ Supabase.Functions.Exceptions.FunctionsException.FunctionsException(string? mess
 Supabase.Functions.Exceptions.FunctionsException.Reason.get -> Supabase.Functions.Exceptions.FailureHint.Reason
 Supabase.Functions.Exceptions.FunctionsException.Response.get -> System.Net.Http.HttpResponseMessage?
 Supabase.Functions.Exceptions.FunctionsException.StatusCode.get -> int
+Supabase.Functions.Exceptions.FunctionsException.TraceId.get -> string?
 Supabase.Functions.FunctionsDiagnostics
 Supabase.Functions.Interfaces.IFunctionsClient
 Supabase.Functions.Interfaces.IFunctionsClient.Invoke(string! url, string? token = null, Supabase.Functions.Client.InvokeFunctionOptions? options = null) -> System.Threading.Tasks.Task<string!>!
