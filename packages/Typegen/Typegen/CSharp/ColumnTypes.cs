@@ -6,6 +6,9 @@ internal sealed class ColumnTypes(IReadOnlyDictionary<(string Schema, string Nam
 {
     private const string Catalog = "pg_catalog";
     private const string JsonElement = "global::System.Text.Json.JsonElement";
+    private const string ServerTimeOr = "global::Supabase.Postgrest.WriteServerTime.ServerTimeOr";
+
+    private static readonly HashSet<string> ServerTimes = new(StringComparer.Ordinal) { "date", "time", "timestamp", "timestamptz" };
 
     private static readonly Dictionary<string, (string Name, bool IsValueType)> Builtins = new()
     {
@@ -51,6 +54,11 @@ internal sealed class ColumnTypes(IReadOnlyDictionary<(string Schema, string Nam
             ? CSharpType.Of($"global::System.Collections.Generic.IReadOnlyList<{element}>", false, isNullable)
             : CSharpType.Of(element, isValueType, isNullable);
     }
+
+    internal CSharpType WrittenOf(Relation relation, Column column) =>
+        column.Type is { Schema: Catalog, IsArray: false } type && ServerTimes.Contains(type.Name)
+            ? CSharpType.Of($"{ServerTimeOr}<{Builtins[type.Name].Name}>", true, column.IsNullable)
+            : this.Of(relation, column);
 
     private (string Name, bool IsValueType) ElementOf(string owner, PostgresType type)
     {

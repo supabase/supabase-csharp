@@ -51,6 +51,8 @@ Notes go to standard error, the code to standard output.
 - The insert record takes a constructor parameter for each column of a table that is `NOT NULL` without a default.
   Every other column is an `init` property: a column left out takes its default, and `null` writes SQL `NULL`.
   Generated and `GENERATED ALWAYS` identity columns are left out of both records.
+- In both records, a `date`, `time`, `timestamp` or `timestamptz` column is a `ServerTimeOr<T>`: assign a time, or
+  `ServerTime.Now` to write the database server's time (sent as `"now"`). The row class keeps the plain type.
 - Objects of `public` are named after themselves (`books` becomes `Books`); objects of another schema carry it as a
   prefix (`inventory.books` becomes `InventoryBooks`) and their row class targets that schema.
 - When two foreign keys join the same tables, each relation property is named after its columns:
