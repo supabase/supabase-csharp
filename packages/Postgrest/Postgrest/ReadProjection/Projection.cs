@@ -17,7 +17,7 @@ internal sealed class Projection<TModel, TResult>
 
     internal static Projection<TModel, TResult> Of(Expression<Func<TModel, TResult>>? selection)
     {
-        var value = SelectionValue.Of((selection ?? throw new ArgumentNullException(nameof(selection))).Body);
+        var value = SelectionValue.Of(selection ?? throw new ArgumentNullException(nameof(selection)));
         return new Projection<TModel, TResult>(SelectedRelation.SelectOf(typeof(TModel), value.Reads), value.Evaluate);
     }
 

@@ -184,28 +184,37 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// relations the selection reads are requested: a property marked <see cref="Attributes.ColumnAttribute"/> or
     /// <see cref="Attributes.PrimaryKeyAttribute"/> is a column, and one marked
     /// <see cref="Attributes.ReferenceAttribute"/> embeds the related rows, through its foreign key when it names
-    /// one. Selecting the row itself requests every column. The selection replaces any earlier
+    /// one. A to-one relation is read column by column; a to-many relation is read whole, unless the selection
+    /// maps each of its rows with <c>Select</c>, which requests only what that mapping reads. Selecting the row
+    /// itself requests every column. The selection replaces any earlier
     /// <c>Select</c> or <c>Embed</c>; the filters, ordering and paging apply as for <c>Get</c>. A related row the
     /// server leaves empty reads as <c>null</c>, or as the default of a value type.
     /// </summary>
     /// <param name="selection">
     /// Builds the result from a row: anonymous types, constructors, object and array initializers, conversions and
-    /// constants, over columns and relations of the row. Method calls and operators are not supported.
+    /// constants, over columns and relations of the row, and <c>Select</c> over a to-many relation. Other method
+    /// calls and operators are not supported.
     /// </param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <typeparam name="TResult">The type the selection builds.</typeparam>
     /// <returns>One value per row, in the order the server returns the rows.</returns>
     /// <exception cref="ArgumentNullException">The selection is null.</exception>
     /// <exception cref="ArgumentException">
-    /// The selection reads no column or relation, reads a member that is neither, or contains an expression other
-    /// than the ones listed above.
+    /// The selection reads no column or relation, reads a member that is neither, contains an expression other
+    /// than the ones listed above, or reads the row from inside a <c>Select</c> over one of its relations.
     /// </exception>
     /// <exception cref="Exceptions.PostgrestException">The server rejects the query.</exception>
     /// <example>
     /// <code><![CDATA[
     /// var titles = await client.Table<Book>()
     ///     .Where(book => book.PublishedOn != null)
-    ///     .GetAsync(book => new { book.Id, book.Title, Author = book.Author!.Name });
+    ///     .GetAsync(book => new
+    ///     {
+    ///         book.Id,
+    ///         book.Title,
+    ///         Author = book.Author!.Name,
+    ///         Reviews = book.Reviews.Select(review => new { review.Rating, review.Body })
+    ///     });
     /// ]]></code>
     /// </example>
     Task<IReadOnlyList<TResult>> GetAsync<TResult>(Expression<Func<TModel, TResult>> selection,
