@@ -11,7 +11,8 @@ internal sealed record GeneratorMetadata(
     [property: JsonRequired] IReadOnlyList<MetadataColumn> Columns,
     [property: JsonRequired, JsonPropertyName("primaryKeys")] IReadOnlyList<MetadataPrimaryKey> PrimaryKeys,
     [property: JsonRequired] IReadOnlyList<MetadataRelationship> Relationships,
-    [property: JsonRequired] IReadOnlyList<MetadataType> Types);
+    [property: JsonRequired] IReadOnlyList<MetadataType> Types,
+    [property: JsonPropertyName("rpcFunctions")] IReadOnlyList<MetadataRpcFunction>? RpcFunctions = null);
 
 internal sealed record MetadataSchema([property: JsonRequired] string Name);
 
@@ -51,3 +52,36 @@ internal sealed record MetadataType(
     [property: JsonRequired] string Schema,
     [property: JsonRequired] string Name,
     [property: JsonRequired] IReadOnlyList<string> Enums);
+
+internal sealed record MetadataRpcFunction(
+    [property: JsonRequired] string Schema,
+    [property: JsonRequired] string Name,
+    [property: JsonRequired] IReadOnlyList<MetadataOverload> Overloads);
+
+internal sealed record MetadataOverload(
+    [property: JsonRequired] IReadOnlyList<MetadataArgument> Args,
+    [property: JsonRequired] MetadataReturns Returns,
+    [property: JsonRequired] bool IsSetReturning,
+    string? Error = null,
+    MetadataSetofOptions? SetofOptions = null);
+
+internal sealed record MetadataArgument(
+    [property: JsonRequired] string Name,
+    [property: JsonRequired] string Format,
+    [property: JsonRequired] string TypeSchema,
+    [property: JsonRequired] bool HasDefault,
+    long? RelationId = null);
+
+internal sealed record MetadataReturns(
+    [property: JsonRequired] string Format,
+    [property: JsonRequired] string TypeSchema,
+    long? RelationId = null,
+    IReadOnlyList<MetadataReturnColumn>? Columns = null);
+
+internal sealed record MetadataReturnColumn(
+    [property: JsonRequired] string Name,
+    [property: JsonRequired] string Format,
+    [property: JsonRequired] string TypeSchema,
+    bool? IsNullable = null);
+
+internal sealed record MetadataSetofOptions([property: JsonRequired] string To);

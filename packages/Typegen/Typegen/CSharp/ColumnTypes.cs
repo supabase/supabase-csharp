@@ -41,23 +41,26 @@ internal sealed class ColumnTypes(IReadOnlyDictionary<(string Schema, string Nam
         ["tsvector"] = ("string", false)
     };
 
-    internal CSharpType Of(Relation relation, Column column)
+    internal CSharpType Of(Relation relation, Column column) =>
+        this.Of($"{relation.Schema}.{relation.Name}.{column.Name}", column.Type, column.IsNullable);
+
+    internal CSharpType Of(string owner, PostgresType type, bool isNullable)
     {
-        var (element, isValueType) = this.ElementOf(relation, column);
-        return column.Type.IsArray
-            ? CSharpType.Of($"global::System.Collections.Generic.IReadOnlyList<{element}>", false, column.IsNullable)
-            : CSharpType.Of(element, isValueType, column.IsNullable);
+        var (element, isValueType) = this.ElementOf(owner, type);
+        return type.IsArray
+            ? CSharpType.Of($"global::System.Collections.Generic.IReadOnlyList<{element}>", false, isNullable)
+            : CSharpType.Of(element, isValueType, isNullable);
     }
 
-    private (string Name, bool IsValueType) ElementOf(Relation relation, Column column)
+    private (string Name, bool IsValueType) ElementOf(string owner, PostgresType type)
     {
-        if (enums.TryGetValue((column.Type.Schema, column.Type.Name), out var enumName))
+        if (enums.TryGetValue((type.Schema, type.Name), out var enumName))
             return (enumName, true);
 
-        if (column.Type.Schema == Catalog && Builtins.TryGetValue(column.Type.Name, out var builtin))
+        if (type.Schema == Catalog && Builtins.TryGetValue(type.Name, out var builtin))
             return builtin;
 
-        notes.Add($"{relation.Schema}.{relation.Name}.{column.Name}: type {column.Type.Schema}.{column.Type.Name} is read as JsonElement.");
+        notes.Add($"{owner}: type {type.Schema}.{type.Name} is read as JsonElement.");
         return (JsonElement, true);
     }
 }

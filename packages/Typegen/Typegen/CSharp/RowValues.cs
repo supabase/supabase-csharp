@@ -7,12 +7,6 @@ internal static class RowValues
     private const string Dictionary = "global::System.Collections.Generic.Dictionary<string, object?>";
     private const string ReadOnlyDictionary = "global::System.Collections.Generic.IReadOnlyDictionary<string, object?>";
 
-    private static readonly string[] RecordMembers =
-    {
-        "EqualityContract", "Equals", "GetHashCode", "ToString", "PrintMembers", "Deconstruct",
-        "GetType", "MemberwiseClone", "ReferenceEquals", "Finalize"
-    };
-
     internal static void WriteInsert(SourceText text, Relation relation, TypeNames names, ColumnTypes types) =>
         Write(text, relation, types, names.InsertOf(relation),
             $"global::Supabase.Postgrest.WriteRowValues.IPostgrestInsert<{names.RowOf(relation)}>",
@@ -26,7 +20,7 @@ internal static class RowValues
     private static void Write(SourceText text, Relation relation, ColumnTypes types, string name, string contract,
         Func<Column, bool> isRequired)
     {
-        var scope = new NameScope(new[] { name }.Concat(RecordMembers));
+        var scope = new NameScope(new[] { name }.Concat(Reserved.RecordMembers));
         var columns = relation.Columns.Where(column => column.IsWritable && !column.IsGenerated)
             .Select(column => WrittenColumn.Of(relation, column, types, scope, isRequired(column)))
             .ToList();

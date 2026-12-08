@@ -144,6 +144,7 @@ public class Client : IPostgrestClient
             SerializerSettings(this.Options), this.Options, this.GetHeaders);
 
     /// <inheritdoc />
+    [PartialCapability("database.generated_types.typed_rpc", "Generate with `supabase gen types --lang json | dotnet tool run supabase-typegen` until the CLI registers `--lang csharp`. Overloads PostgREST cannot resolve, functions that take a row or an unnamed json body, and functions that return a single row are not generated.")]
     public IPostgrestFunctionCall<TModel> CallFunction<TModel>(IPostgrestRowsFunction<TModel> function)
         where TModel : BaseModel, new()
     {
@@ -154,6 +155,7 @@ public class Client : IPostgrestClient
     }
 
     /// <inheritdoc />
+    [PartialCapability("database.generated_types.typed_rpc", "Generate with `supabase gen types --lang json | dotnet tool run supabase-typegen` until the CLI registers `--lang csharp`. Overloads PostgREST cannot resolve, functions that take a row or an unnamed json body, and functions that return a single row are not generated.")]
     public async Task<TResult> CallFunctionAsync<TResult>(IPostgrestFunction<TResult> function,
         CancellationToken cancellationToken = default)
     {
@@ -165,6 +167,7 @@ public class Client : IPostgrestClient
     }
 
     /// <inheritdoc />
+    [PartialCapability("database.generated_types.typed_rpc", "Generate with `supabase gen types --lang json | dotnet tool run supabase-typegen` until the CLI registers `--lang csharp`. Overloads PostgREST cannot resolve, functions that take a row or an unnamed json body, and functions that return a single row are not generated.")]
     public Task ExecuteFunctionAsync(IPostgrestFunction function, CancellationToken cancellationToken = default) =>
         this.Send(TypedFunction.Of(function), cancellationToken);
 

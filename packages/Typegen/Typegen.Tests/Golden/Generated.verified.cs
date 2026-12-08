@@ -923,6 +923,155 @@ namespace Postgrest.Tests.TypedQueries.Database
         }
     }
 
+    public sealed record TypegenBookIdsFunction(long AuthorId) : global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction<global::System.Collections.Generic.IReadOnlyList<long?>>
+    {
+        string global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Name => "book_ids";
+
+        string? global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Schema => "typegen";
+
+        global::System.Collections.Generic.IReadOnlyDictionary<string, object?> global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Arguments
+        {
+            get
+            {
+                var arguments = new global::System.Collections.Generic.Dictionary<string, object?>
+                {
+                    ["author_id"] = this.AuthorId,
+                };
+                return arguments;
+            }
+        }
+    }
+
+    public sealed record TypegenCountBooksFunction(long AuthorId, TypegenGenre? Genre = null) : global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction<long?>
+    {
+        string global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Name => "count_books";
+
+        string? global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Schema => "typegen";
+
+        global::System.Collections.Generic.IReadOnlyDictionary<string, object?> global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Arguments
+        {
+            get
+            {
+                var arguments = new global::System.Collections.Generic.Dictionary<string, object?>
+                {
+                    ["author_id"] = this.AuthorId,
+                };
+                if (this.Genre is not null)
+                    arguments["genre"] = this.Genre;
+                return arguments;
+            }
+        }
+    }
+
+    public sealed record TypegenRenameBookFunction(long BookId, string Title) : global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction
+    {
+        string global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Name => "rename_book";
+
+        string? global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Schema => "typegen";
+
+        global::System.Collections.Generic.IReadOnlyDictionary<string, object?> global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Arguments
+        {
+            get
+            {
+                var arguments = new global::System.Collections.Generic.Dictionary<string, object?>
+                {
+                    ["book_id"] = this.BookId,
+                    ["title"] = this.Title,
+                };
+                return arguments;
+            }
+        }
+    }
+
+    public sealed record TypegenSearchBooksFunction(string Query) : global::Supabase.Postgrest.CallTypedFunction.IPostgrestRowsFunction<TypegenBooks>
+    {
+        string global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Name => "search_books";
+
+        string? global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Schema => "typegen";
+
+        global::System.Collections.Generic.IReadOnlyDictionary<string, object?> global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Arguments
+        {
+            get
+            {
+                var arguments = new global::System.Collections.Generic.Dictionary<string, object?>
+                {
+                    ["query"] = this.Query,
+                };
+                return arguments;
+            }
+        }
+    }
+
+    public sealed record TypegenSearchBooksFunction2(int MaxLength, string Query) : global::Supabase.Postgrest.CallTypedFunction.IPostgrestRowsFunction<TypegenBooks>
+    {
+        string global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Name => "search_books";
+
+        string? global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Schema => "typegen";
+
+        global::System.Collections.Generic.IReadOnlyDictionary<string, object?> global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Arguments
+        {
+            get
+            {
+                var arguments = new global::System.Collections.Generic.Dictionary<string, object?>
+                {
+                    ["max_length"] = this.MaxLength,
+                    ["query"] = this.Query,
+                };
+                return arguments;
+            }
+        }
+    }
+
+    [global::Supabase.Postgrest.Attributes.Table("titles_of", Schema = "typegen")]
+    public sealed class TypegenTitlesOfRow : global::Supabase.Postgrest.Models.BaseModel
+    {
+        [global::Supabase.Postgrest.Attributes.Column("published_on")]
+        public global::System.DateTime? PublishedOn { get; init; }
+
+        [global::Supabase.Postgrest.Attributes.Column("title")]
+        public string? Title { get; init; }
+    }
+
+    public sealed record TypegenTitlesOfFunction(long AuthorId) : global::Supabase.Postgrest.CallTypedFunction.IPostgrestRowsFunction<TypegenTitlesOfRow>
+    {
+        string global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Name => "titles_of";
+
+        string? global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Schema => "typegen";
+
+        global::System.Collections.Generic.IReadOnlyDictionary<string, object?> global::Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Arguments
+        {
+            get
+            {
+                var arguments = new global::System.Collections.Generic.Dictionary<string, object?>
+                {
+                    ["author_id"] = this.AuthorId,
+                };
+                return arguments;
+            }
+        }
+    }
+
+    public static class TypegenFunctions
+    {
+        public static TypegenBookIdsFunction BookIds(long authorId) =>
+            new(authorId);
+
+        public static TypegenCountBooksFunction CountBooks(long authorId, TypegenGenre? genre = null) =>
+            new(authorId, genre);
+
+        public static TypegenRenameBookFunction RenameBook(long bookId, string title) =>
+            new(bookId, title);
+
+        public static TypegenSearchBooksFunction SearchBooks(string query) =>
+            new(query);
+
+        public static TypegenSearchBooksFunction2 SearchBooks(int maxLength, string query) =>
+            new(maxLength, query);
+
+        public static TypegenTitlesOfFunction TitlesOf(long authorId) =>
+            new(authorId);
+    }
+
     [global::System.Text.Json.Serialization.JsonConverter(typeof(global::Supabase.Postgrest.Converters.PostgrestStringEnumConverter))]
     public enum TypegenGenre
     {
