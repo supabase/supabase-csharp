@@ -1220,8 +1220,7 @@ features:
       - IStorageAnalyticsApi.From
 
   storage.configuration.auto_retry:
-    status: partially_implemented
-    note: "Missing: a download is sent once."
+    status: implemented
     symbols:
       - ClientOptions.MaxAttempts
 
