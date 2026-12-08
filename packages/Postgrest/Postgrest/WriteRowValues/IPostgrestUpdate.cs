@@ -11,6 +11,9 @@ namespace Supabase.Postgrest.WriteRowValues;
 /// Check that <see cref="Values"/> is empty before calling when that matters.
 /// </summary>
 /// <typeparam name="TModel">The model of the table the rows belong to.</typeparam>
+/// <remarks>
+/// Implemented by code that supabase-typegen generates. A release may add members; regenerate after upgrading.
+/// </remarks>
 public interface IPostgrestUpdate<TModel> where TModel : BaseModel, new()
 {
     /// <summary>

@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Interfaces;
 using Supabase.Postgrest.CallFunction;
+using Supabase.Postgrest.CallTypedFunction;
 using Supabase.Postgrest.Models;
 using Supabase.Postgrest.Responses;
 
@@ -67,7 +68,7 @@ public interface IPostgrestClient : IGettableHeaders
     /// <param name="parameters">The parameters to pass to the function call</param>
     /// <returns></returns>
     /// <remarks>
-    /// To filter, order or page the rows a function returns, call <see cref="CallFunction{TModel}"/> instead. Rpc
+    /// To filter, order or page the rows a function returns, call <see cref="CallFunction{TModel}(string, object)"/> instead. Rpc
     /// stays for a function that returns a single value, a type that is not a model, or nothing.
     /// </remarks>
     Task<BaseResponse> Rpc(string procedureName, object? parameters);
@@ -80,7 +81,7 @@ public interface IPostgrestClient : IGettableHeaders
     /// <typeparam name="TModeledResponse">A type used for hydrating the HTTP response content (hydration through JSON.NET)</typeparam>
     /// <returns>A hydrated model</returns>
     /// <remarks>
-    /// To filter, order or page the rows a function returns, call <see cref="CallFunction{TModel}"/> instead. Rpc
+    /// To filter, order or page the rows a function returns, call <see cref="CallFunction{TModel}(string, object)"/> instead. Rpc
     /// stays for a function that returns a single value, a type that is not a model, or nothing.
     /// </remarks>
     Task<TModeledResponse?> Rpc<TModeledResponse>(string procedureName, object? parameters = null);
@@ -108,6 +109,67 @@ public interface IPostgrestClient : IGettableHeaders
     /// </remarks>
     IPostgrestFunctionCall<TModel> CallFunction<TModel>(string functionName, object? parameters = null)
         where TModel : BaseModel, new();
+
+    /// <summary>
+    /// Starts a call to a database function that returns rows, described by a typed function call, on which filters
+    /// and modifiers can be chained before the request is sent. The call targets the function's schema, unless this
+    /// client was returned by <see cref="WithSchema"/>.
+    /// </summary>
+    /// <param name="function">The function and the arguments the call sets.</param>
+    /// <typeparam name="TModel">The model the returned rows are read into.</typeparam>
+    /// <returns>The call, sent by <c>Get</c>, <c>Single</c>, <c>SingleOrThrowAsync</c> or <c>Count</c>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="function"/> or its arguments are null.</exception>
+    /// <exception cref="ArgumentException">The function name is empty, whitespace, <c>.</c> or <c>..</c>.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var books = await client.CallFunction(new SearchBooksFunction(query: "dune"))
+    ///     .Order(book => book.Title, Ordering.Ascending)
+    ///     .Limit(10)
+    ///     .Get();
+    /// ]]></code>
+    /// </example>
+    IPostgrestFunctionCall<TModel> CallFunction<TModel>(IPostgrestRowsFunction<TModel> function)
+        where TModel : BaseModel, new();
+
+    /// <summary>
+    /// Calls a database function described by a typed function call and reads its result as
+    /// <typeparamref name="TResult"/>: a value, a set of values, or anything else the function returns. The call
+    /// targets the function's schema, unless this client was returned by <see cref="WithSchema"/>.
+    /// </summary>
+    /// <param name="function">The function and the arguments the call sets.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <typeparam name="TResult">The type the result is read as.</typeparam>
+    /// <returns>The result, or the default of <typeparamref name="TResult"/> when the function returns no content.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="function"/> or its arguments are null.</exception>
+    /// <exception cref="ArgumentException">The function name is empty, whitespace, <c>.</c> or <c>..</c>.</exception>
+    /// <exception cref="Exceptions.PostgrestException">
+    /// The server rejects the call, with <see cref="Exceptions.FailureHint.Reason.UndefinedFunction"/> when no function
+    /// takes these arguments.
+    /// </exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// long? count = await client.CallFunctionAsync(new CountBooksFunction(genre: Genre.SciFi));
+    /// ]]></code>
+    /// </example>
+    Task<TResult> CallFunctionAsync<TResult>(IPostgrestFunction<TResult> function,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Calls a database function described by a typed function call without reading its result, as for a function
+    /// that returns <c>void</c>. The call targets the function's schema, unless this client was returned by
+    /// <see cref="WithSchema"/>.
+    /// </summary>
+    /// <param name="function">The function and the arguments the call sets.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="function"/> or its arguments are null.</exception>
+    /// <exception cref="ArgumentException">The function name is empty, whitespace, <c>.</c> or <c>..</c>.</exception>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the call.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// await client.ExecuteFunctionAsync(new ArchiveBooksFunction(olderThan: cutoff));
+    /// ]]></code>
+    /// </example>
+    Task ExecuteFunctionAsync(IPostgrestFunction function, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Returns a client whose table queries and function calls target <paramref name="schema"/> instead of

@@ -9,6 +9,9 @@ namespace Supabase.Postgrest.WriteRowValues;
 /// <c>NULL</c>. Types generated from the database schema implement it; a caller can too, with any dictionary.
 /// </summary>
 /// <typeparam name="TModel">The model of the table the row goes to.</typeparam>
+/// <remarks>
+/// Implemented by code that supabase-typegen generates. A release may add members; regenerate after upgrading.
+/// </remarks>
 public interface IPostgrestInsert<TModel> where TModel : BaseModel, new()
 {
     /// <summary>
