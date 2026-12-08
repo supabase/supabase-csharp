@@ -120,15 +120,16 @@ builder.Services.AddOpenTelemetry()
 
 Once subscribed you get:
 
-- A client span per request, named `{METHOD} {path}` and following OpenTelemetry HTTP conventions
+- A call span parenting a client span per attempt for control-plane requests and downloads (one
+  client span for uploads), named `{METHOD} {path}` and following OpenTelemetry HTTP conventions
   (method, status code, and a sanitized URL). The query string is **never** recorded — Storage signed
   URLs carry a `token` there. Upload and download spans additionally carry a
   `storage.transfer.direction` tag (`upload` / `download`). The resumable (TUS) upload is reported as
   a single operation span covering the whole transfer, rather than one span per underlying chunk
   request.
 - The standard `http.client.request.duration` histogram (seconds) on the `supabase.storage` meter for
-  control-plane requests, tagged with method, server address and port, scheme, status code and error
-  type. It carries no URL.
+  control-plane and download attempts (through response headers for downloads), tagged with method,
+  server address and port, scheme, status code and error type. It carries no URL.
 - `supabase.storage.transfer.duration` (seconds) and `supabase.storage.transfer.size` (bytes) for
   uploads and downloads, tagged by direction — because a duration alone does not describe a file
   transfer.

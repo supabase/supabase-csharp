@@ -36,7 +36,7 @@ internal static class StorageInstrumentation
     private static readonly HttpClientRequestDuration RequestDuration = HttpClientRequestDuration.On(Meter);
 
     /// <summary>
-    /// The instrumentation of each attempt of a control-plane request: a client span and an
+    /// The instrumentation of each attempt of a control-plane or download request: a client span and an
     /// <c>http.client.request.duration</c> measurement per attempt.
     /// </summary>
     internal static readonly HttpAttemptTelemetry Attempts = new(Source, RequestDuration);
@@ -66,14 +66,22 @@ internal static class StorageInstrumentation
     }
 
     /// <summary>
-    /// Starts the span of a control-plane call, which parents the client span of each attempt and carries the outcome the
+    /// Starts the span of a retried call, which parents the client span of each attempt and carries the outcome the
     /// caller sees. Returns null when nothing is listening.
     /// </summary>
     /// <param name="method">The HTTP method of the request.</param>
     /// <param name="uri">The request URI, sanitized before tagging.</param>
-    internal static Activity? StartCallActivity(HttpMethod method, Uri uri) =>
-        Source.StartActivity($"{method.Method} {uri.AbsolutePath}", ActivityKind.Internal)
+    /// <param name="direction">The transfer direction, or null for control-plane requests.</param>
+    internal static Activity? StartCallActivity(HttpMethod method, Uri uri, string? direction = null)
+    {
+        var activity = Source.StartActivity($"{method.Method} {uri.AbsolutePath}", ActivityKind.Internal)
             .SetHttpRequestTags(method.Method, uri);
+
+        if (direction != null)
+            activity?.SetTag(DirectionTag, direction);
+
+        return activity;
+    }
 
     /// <summary>
     /// Records the transfer duration and (when known) size histograms for an upload/download outcome.

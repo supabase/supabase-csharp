@@ -146,6 +146,17 @@ public class StorageTraceIdTests
     }
 
     [TestMethod]
+    [DataRow("Download", "200 OK")]
+    [DataRow("DownloadStream", "400 Bad Request")]
+    public async Task Download_ShouldThrowWithATraceId_GivenTheBodyBreaksOff(string operation, string status)
+    {
+        using var cut = RawHttpServer.Answering($"HTTP/1.1 {status}\r\nContent-Length: 100\r\n\r\ncut");
+        var client = this.Client(url: cut.Url);
+        (await FailureOf<Exception>(() => Run(client, operation))).GetTraceId().Should().MatchRegex(TraceIdFormat,
+            "a response that breaks off after its headers still names its trace");
+    }
+
+    [TestMethod]
     public async Task Upload_ShouldThrowWithoutATraceId_GivenTheRequestCarriedNoTraceParent()
     {
         this.RespondWith(Response.Create().WithStatusCode(400).WithBody(Rejection));
@@ -154,11 +165,11 @@ public class StorageTraceIdTests
             "a request sent without a traceparent has no trace id to report");
     }
 
-    private Client Client(HttpClient? http = null, TracePropagation propagation = TracePropagation.Enabled)
+    private Client Client(HttpClient? http = null, TracePropagation propagation = TracePropagation.Enabled, string? url = null)
     {
         http ??= new HttpClient();
-        return new($"{this.server.Url}/storage/v1",
-            new ClientOptions { TracePropagation = propagation, HttpRequestClient = http, HttpUploadClient = http, HttpDownloadClient = http },
+        return new($"{url ?? this.server.Url}/storage/v1",
+            new ClientOptions { MaxAttempts = 1, TracePropagation = propagation, HttpRequestClient = http, HttpUploadClient = http, HttpDownloadClient = http },
             new Dictionary<string, string>());
     }
 
