@@ -41,7 +41,7 @@ public class StatelessApiKeyHeaderContractTests
     public async Task DeleteUser_ShouldSendApiKeyHeader_GivenNoApiKeyConfigured()
     {
         var options = new StatelessClientOptions { Url = this.server.Url };
-        await new StatelessClient().DeleteUser(UserId, ServiceKey, options);
+        await new StatelessClient().DeleteUserAsync(UserId, ServiceKey, options);
         this.server.VerifySingleReceivedRequest()
             .WithHeader("Authorization", $"Bearer {ServiceKey}")
             .WithHeader("apikey", ServiceKey);

@@ -43,7 +43,7 @@ public class StatelessAuthenticationContractTests
     public async Task Settings_ShouldGetSettings_GivenOptions()
     {
         this.server.StubJson(Request.Create().WithPath("/settings").UsingGet(), """{ "disable_signup": true }""");
-        var settings = await this.client.Settings(this.options);
+        var settings = await this.client.SettingsAsync(this.options);
         using var scope = new AssertionScope();
         settings!.DisableSignup.Should().BeTrue();
         this.server.VerifySingleReceivedRequest().WithPath("/settings");

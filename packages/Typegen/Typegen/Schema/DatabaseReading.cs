@@ -9,7 +9,8 @@ internal static class DatabaseReading
     internal static Database From(GeneratorMetadata metadata, ICollection<string> notes)
     {
         var relations = RelationsOf(metadata);
-        return new Database(relations, EnumsOf(metadata, relations), LinksOf(metadata, relations, notes));
+        var functions = FunctionReading.From(metadata, relations, notes);
+        return new Database(relations, EnumsOf(metadata, relations, functions), LinksOf(metadata, relations, notes), functions);
     }
 
     private static List<Relation> RelationsOf(GeneratorMetadata metadata)
@@ -18,7 +19,7 @@ internal static class DatabaseReading
         var columns = metadata.Columns.ToLookup(column => column.TableId);
 
         Relation RelationOf(MetadataRelation relation, RelationKind kind) =>
-            new(relation.Schema, relation.Name, kind,
+            new(relation.Id, relation.Schema, relation.Name, kind,
                 columns[relation.Id].OrderBy(column => column.OrdinalPosition)
                     .Select(column => ColumnOf(column, primaryKeys.Contains((relation.Id, column.Name)))).ToList(),
                 IsInsertable(relation, kind), IsUpdatable(relation, kind));
@@ -37,10 +38,12 @@ internal static class DatabaseReading
             column.IsGenerated || column.IdentityGeneration == AlwaysGenerated,
             column.IsUpdatable);
 
-    private static PostgresType TypeOf(MetadataColumn column) =>
-        column.Format.StartsWith('_')
-            ? new PostgresType(column.TypeSchema, column.Format[1..], true)
-            : new PostgresType(column.TypeSchema, column.Format, false);
+    private static PostgresType TypeOf(MetadataColumn column) => TypeOf(column.TypeSchema, column.Format);
+
+    internal static PostgresType TypeOf(string schema, string format) =>
+        format.StartsWith('_')
+            ? new PostgresType(schema, format[1..], true)
+            : new PostgresType(schema, format, false);
 
     private static bool IsInsertable(MetadataRelation relation, RelationKind kind) =>
         kind switch
@@ -58,11 +61,13 @@ internal static class DatabaseReading
             _ => false
         };
 
-    private static List<PostgresEnum> EnumsOf(GeneratorMetadata metadata, IReadOnlyList<Relation> relations)
+    private static List<PostgresEnum> EnumsOf(GeneratorMetadata metadata, IReadOnlyList<Relation> relations,
+        IReadOnlyList<DatabaseFunction> functions)
     {
         var schemas = metadata.Schemas.Select(schema => schema.Name).ToHashSet();
-        var used = relations.SelectMany(relation => relation.Columns)
-            .Select(column => (column.Type.Schema, column.Type.Name)).ToHashSet();
+        var used = relations.SelectMany(relation => relation.Columns).Select(column => column.Type)
+            .Concat(functions.SelectMany(TypesOf))
+            .Select(type => (type.Schema, type.Name)).ToHashSet();
         return metadata.Types
             .Where(type => type.Enums.Count > 0 && (schemas.Contains(type.Schema) || used.Contains((type.Schema, type.Name))))
             .Select(type => new PostgresEnum(type.Schema, type.Name, type.Enums))
@@ -70,6 +75,11 @@ internal static class DatabaseReading
             .ThenBy(type => type.Name, StringComparer.Ordinal)
             .ToList();
     }
+
+    private static IEnumerable<PostgresType> TypesOf(DatabaseFunction function) =>
+        function.Arguments.Select(argument => argument.Type)
+            .Concat(function.Result.Rows?.Columns.Select(column => column.Type) ?? Enumerable.Empty<PostgresType>())
+            .Concat(function.Result.Type is { } type ? new[] { type } : Enumerable.Empty<PostgresType>());
 
     private static List<RelationLink> LinksOf(GeneratorMetadata metadata, IReadOnlyList<Relation> relations, ICollection<string> notes)
     {

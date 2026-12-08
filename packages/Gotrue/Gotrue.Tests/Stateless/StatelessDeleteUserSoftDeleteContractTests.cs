@@ -41,7 +41,7 @@ public class StatelessDeleteUserSoftDeleteContractTests
     public async Task DeleteUser_ShouldSendShouldSoftDeleteTrue_GivenSoftDeleteRequested()
     {
         var options = new StatelessClientOptions { Url = this.server.Url };
-        await new StatelessClient().DeleteUser(UserId, ServiceKey, options, shouldSoftDelete: true);
+        await new StatelessClient().DeleteUserAsync(UserId, ServiceKey, options, shouldSoftDelete: true);
         this.server.VerifySingleReceivedRequest()
             .WithMethod(HttpMethod.Delete)
             .WithBooleanJsonBody("should_soft_delete", true);

@@ -666,6 +666,19 @@ features:
     symbols:
       - ClientOptions.Timeout
 
+  database.generated_types.typed_queries:
+    status: partially_implemented
+    note: "Generate with `supabase gen types --lang json | dotnet tool run supabase-typegen` until the CLI registers `--lang csharp`. Computed fields and computed relationships are not generated yet."
+    symbols:
+      - Client.Table
+  database.generated_types.typed_rpc:
+    status: partially_implemented
+    note: "Generate with `supabase gen types --lang json | dotnet tool run supabase-typegen` until the CLI registers `--lang csharp`. Overloads PostgREST cannot resolve, functions that take a row or an unnamed json body, and functions that return a single row are not generated."
+    symbols:
+      - Client.CallFunction
+      - Client.CallFunctionAsync
+      - Client.ExecuteFunctionAsync
+
   # ── Edge Functions ─────────────────────────────────────────────────────────
 
   functions.invocation.invoke:

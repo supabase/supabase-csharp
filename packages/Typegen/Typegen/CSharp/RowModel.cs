@@ -6,17 +6,11 @@ internal static class RowModel
 {
     private const string Attributes = "global::Supabase.Postgrest.Attributes";
 
-    private static readonly string[] BaseModelMembers =
-    {
-        "BaseUrl", "RequestClientOptions", "Update", "Delete", "TableName", "PrimaryKey",
-        "Equals", "GetHashCode", "ToString", "GetType", "MemberwiseClone", "ReferenceEquals", "Finalize"
-    };
-
     internal static void Write(SourceText text, Relation relation, TypeNames names, ColumnTypes types,
         IEnumerable<RelationProperty> relations)
     {
         var name = names.RowOf(relation);
-        var scope = new NameScope(new[] { name }.Concat(BaseModelMembers));
+        var scope = new NameScope(new[] { name }.Concat(Reserved.BaseModelMembers));
         var members = relation.Columns.Select(column => ColumnMember(relation, column, types, scope))
             .Concat(relations.Select(property => RelationMember(property, names, scope)))
             .ToList();

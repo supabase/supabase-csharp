@@ -7,6 +7,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
 using Supabase.Core.Http;
@@ -22,11 +23,12 @@ namespace Supabase.Gotrue;
 public class StatelessClient : IGotrueStatelessClient<User, Session>
 {
     /// <inheritdoc />
-    public async Task<Settings?> Settings(StatelessClientOptions options)
-    {
-        var api = this.GetApi(options);
-        return await api.Settings().ConfigureAwait(false);
-    }
+    [Obsolete("Favor SettingsAsync instead. This member will be removed in v9.")]
+    public Task<Settings?> Settings(StatelessClientOptions options) => this.SettingsAsync(options);
+
+    /// <inheritdoc />
+    public Task<Settings?> SettingsAsync(StatelessClientOptions options, CancellationToken cancellationToken = default) =>
+        this.GetApi(options).SettingsAsync(cancellationToken);
 
     /// <inheritdoc />
     public async Task<MfaEnrollResponse?> Enroll(string jwt, MfaEnrollParams mfaEnrollParams, StatelessClientOptions options) => await this.GetApi(options).Enroll(jwt, mfaEnrollParams).ConfigureAwait(false);
@@ -254,38 +256,71 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
     }
 
     /// <inheritdoc />
-    public async Task<UserList<User>?> ListUsers(string serviceRoleToken, StatelessClientOptions options, string? filter = null, string? sortBy = null, SortOrder sortOrder = SortOrder.Descending,
-        int? page = null, int? perPage = null) => await this.GetApi(options).ListUsers(serviceRoleToken, filter, sortBy, sortOrder, page, perPage).ConfigureAwait(false);
+    [Obsolete("Favor ListUsersAsync instead. This member will be removed in v9.")]
+    public Task<UserList<User>?> ListUsers(string serviceRoleToken, StatelessClientOptions options, string? filter = null, string? sortBy = null, SortOrder sortOrder = SortOrder.Descending,
+        int? page = null, int? perPage = null) => this.ListUsersAsync(serviceRoleToken, options, filter, sortBy, sortOrder, page, perPage);
 
     /// <inheritdoc />
-    public async Task<User?> GetUserById(string serviceRoleToken, StatelessClientOptions options, string userId) => await this.GetApi(options).GetUserById(serviceRoleToken, userId).ConfigureAwait(false);
+    public Task<UserList<User>?> ListUsersAsync(string serviceRoleToken, StatelessClientOptions options, string? filter = null, string? sortBy = null, SortOrder sortOrder = SortOrder.Descending,
+        int? page = null, int? perPage = null, CancellationToken cancellationToken = default) =>
+        this.GetApi(options).ListUsersAsync(serviceRoleToken, filter, sortBy, sortOrder, page, perPage, cancellationToken);
+
+    /// <inheritdoc />
+    [Obsolete("Favor GetUserByIdAsync instead. This member will be removed in v9.")]
+    public Task<User?> GetUserById(string serviceRoleToken, StatelessClientOptions options, string userId) => this.GetUserByIdAsync(serviceRoleToken, options, userId);
+
+    /// <inheritdoc />
+    public Task<User?> GetUserByIdAsync(string serviceRoleToken, StatelessClientOptions options, string userId, CancellationToken cancellationToken = default) =>
+        this.GetApi(options).GetUserByIdAsync(serviceRoleToken, userId, cancellationToken);
 
     /// <inheritdoc />
     public async Task<User?> GetUser(string serviceRoleToken, StatelessClientOptions options) => await this.GetApi(options).GetUser(serviceRoleToken).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<User?> CreateUser(string serviceRoleToken, StatelessClientOptions options, string email, string password, AdminUserAttributes? attributes = null)
+    [Obsolete("Favor CreateUserAsync instead. This member will be removed in v9.")]
+    public Task<User?> CreateUser(string serviceRoleToken, StatelessClientOptions options, string email, string password, AdminUserAttributes? attributes = null) =>
+        this.CreateUserAsync(serviceRoleToken, options, email, password, attributes);
+
+    /// <inheritdoc />
+    [Obsolete("Favor CreateUserAsync instead. This member will be removed in v9.")]
+    public Task<User?> CreateUser(string serviceRoleToken, StatelessClientOptions options, AdminUserAttributes attributes) => this.CreateUserAsync(serviceRoleToken, options, attributes);
+
+#pragma warning disable RS0026 // the overloads differ in their third parameter
+    /// <inheritdoc />
+    public Task<User?> CreateUserAsync(string serviceRoleToken, StatelessClientOptions options, string email, string password, AdminUserAttributes? attributes = null,
+        CancellationToken cancellationToken = default)
     {
         attributes ??= new AdminUserAttributes();
         attributes.Email = email;
         attributes.Password = password;
-        return this.CreateUser(serviceRoleToken, options, attributes);
+        return this.CreateUserAsync(serviceRoleToken, options, attributes, cancellationToken);
     }
 
     /// <inheritdoc />
-    public async Task<User?> CreateUser(string serviceRoleToken, StatelessClientOptions options, AdminUserAttributes attributes) => await this.GetApi(options).CreateUser(serviceRoleToken, attributes).ConfigureAwait(false);
+    public Task<User?> CreateUserAsync(string serviceRoleToken, StatelessClientOptions options, AdminUserAttributes attributes, CancellationToken cancellationToken = default) =>
+        this.GetApi(options).CreateUserAsync(serviceRoleToken, attributes, cancellationToken);
+#pragma warning restore RS0026
 
     /// <inheritdoc />
-    public async Task<User?> UpdateUserById(string serviceRoleToken, StatelessClientOptions options, string userId, AdminUserAttributes userData) =>
-        await this.GetApi(options).UpdateUserById(serviceRoleToken, userId, userData).ConfigureAwait(false);
+    [Obsolete("Favor UpdateUserByIdAsync instead. This member will be removed in v9.")]
+    public Task<User?> UpdateUserById(string serviceRoleToken, StatelessClientOptions options, string userId, AdminUserAttributes userData) =>
+        this.UpdateUserByIdAsync(serviceRoleToken, options, userId, userData);
 
     /// <inheritdoc />
+    public Task<User?> UpdateUserByIdAsync(string serviceRoleToken, StatelessClientOptions options, string userId, AdminUserAttributes userData, CancellationToken cancellationToken = default) =>
+        this.GetApi(options).UpdateUserByIdAsync(serviceRoleToken, userId, userData, cancellationToken);
+
+    /// <inheritdoc />
+    [Obsolete("Favor DeleteUserAsync instead. This member will be removed in v9.")]
     public async Task<bool> DeleteUser(string uid, string serviceRoleToken, StatelessClientOptions options, bool shouldSoftDelete = false)
     {
-        var result = await this.GetApi(options).DeleteUser(uid, serviceRoleToken, shouldSoftDelete).ConfigureAwait(false);
-        result.ResponseMessage?.EnsureSuccessStatusCode();
+        await this.DeleteUserAsync(uid, serviceRoleToken, options, shouldSoftDelete).ConfigureAwait(false);
         return true;
     }
+
+    /// <inheritdoc />
+    public Task DeleteUserAsync(string uid, string serviceRoleToken, StatelessClientOptions options, bool shouldSoftDelete = false, CancellationToken cancellationToken = default) =>
+        this.GetApi(options).DeleteUserAsync(uid, serviceRoleToken, shouldSoftDelete, cancellationToken);
 
     /// <inheritdoc />
     public async Task<Session?> ExchangeCodeForSession(string codeVerifier, string authCode, StatelessClientOptions options) => await this.GetApi(options).ExchangeCodeForSession(codeVerifier, authCode).ConfigureAwait(false);
