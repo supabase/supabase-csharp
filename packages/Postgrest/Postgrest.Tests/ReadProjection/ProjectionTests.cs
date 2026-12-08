@@ -41,6 +41,13 @@ public class ProjectionTests
         .OnlyContain(movie => movie.People.All(person => !string.IsNullOrEmpty(person.Id)));
 
     [TestMethod]
+    public async Task GetAsync_ShouldReadTheSelectedColumnsOfEachRelatedRow_GivenASelectionOverAToManyRelation() =>
+        (await LocalStack.Client().Table<Movie>()
+            .GetAsync(movie => new { movie.Name, People = movie.People.Select(person => new { person.FirstName }) }))
+        .Should().Contain(movie => movie.People.Any()).And
+        .OnlyContain(movie => movie.People.All(person => !string.IsNullOrEmpty(person.FirstName)));
+
+    [TestMethod]
     public async Task GetAsync_ShouldReadEachRelationUnderItsForeignKey_GivenTwoKeysToOneTable() =>
         (await LocalStack.Client().Table<ForeignKeyTestModel>()
             .GetAsync(row => new { First = row.MovieFK1.Name, Second = row.MovieFK2.Name }))

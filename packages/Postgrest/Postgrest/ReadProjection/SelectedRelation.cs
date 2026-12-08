@@ -58,7 +58,7 @@ internal sealed class SelectedRelation
     {
         var relation = this.RelationThrough(member, reference);
 
-        if (IsToOne(member, reference))
+        if (IsToOne(member, reference) || ReadsAMemberOfEachRow(reference, path, depth + 1))
             relation.Read(path, depth + 1);
         else
             relation.readsEveryColumn = true;
@@ -92,6 +92,9 @@ internal sealed class SelectedRelation
 
     private static string? ColumnOf(MemberInfo member) =>
         member.GetCustomAttribute<ColumnAttribute>()?.ColumnName ?? member.GetCustomAttribute<PrimaryKeyAttribute>()?.ColumnName;
+
+    private static bool ReadsAMemberOfEachRow(ReferenceAttribute reference, IReadOnlyList<MemberInfo> path, int depth) =>
+        depth < path.Count && path[depth].DeclaringType!.IsAssignableFrom(reference.Model);
 
     private static bool IsToOne(MemberInfo member, ReferenceAttribute reference) =>
         ((PropertyInfo) member).PropertyType == reference.Model;
