@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -25,6 +26,8 @@ public class ProjectionResultTests
         """[{"id":7,"title":"Dune","pages":412,"rating":4,"authors":{"id":3,"name":"Frank Herbert"},"reviews":[{"id":1},{"id":2}]}]""";
 
     private const string BookWithoutAuthor = """[{"id":8,"title":"Anonymous","pages":90,"authors":null,"reviews":[]}]""";
+
+    private const string BookWithoutReviews = """[{"id":9,"title":"Draft","pages":1,"authors":null,"reviews":null}]""";
 
     private const string UnknownColumnBody =
         """{"code":"42703","details":null,"hint":null,"message":"column books.nope does not exist"}""";
@@ -200,6 +203,29 @@ public class ProjectionResultTests
     {
         this.RespondWith(200, BookWithAuthor);
         (await this.Books(book => book.Reviews.Count)).Should().Equal(2);
+    }
+
+    [TestMethod]
+    public async Task GetAsync_ShouldBuildAValuePerRelatedRow_GivenASelectionOverAToManyRelation()
+    {
+        this.RespondWith(200, BookWithAuthor);
+        (await this.Books(book => book.Reviews.Select(review => new { review.Id }))).Should().ContainSingle()
+            .Which.Should().Equal(new { Id = 1 }, new { Id = 2 });
+    }
+
+    [TestMethod]
+    public async Task GetAsync_ShouldReadNoValue_GivenASelectionOverAToManyRelationWithoutRows()
+    {
+        this.RespondWith(200, BookWithoutAuthor);
+        (await this.Books(book => book.Reviews.Select(review => review.Id))).Should().ContainSingle()
+            .Which.Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public async Task GetAsync_ShouldReadNull_GivenASelectionOverAMissingToManyRelation()
+    {
+        this.RespondWith(200, BookWithoutReviews);
+        (await this.Books(book => book.Reviews.Select(review => review.Id))).Should().ContainSingle().Which.Should().BeNull();
     }
 
     [TestMethod]

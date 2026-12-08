@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -27,20 +28,7 @@ internal sealed class SelectionValue
     internal IEnumerable<IReadOnlyList<MemberInfo>> Reads =>
         this.rowPath is null ? this.closedReads : new[] { this.rowPath };
 
-    internal static SelectionValue Of(Expression node) =>
-        node switch
-        {
-            ParameterExpression => new SelectionValue(row => row, Enumerable.Empty<IReadOnlyList<MemberInfo>>(), TheRow),
-            ConstantExpression constant => Computed(_ => constant.Value),
-            MemberExpression { Expression: { } owner } member => MemberOf(Of(owner), member.Member),
-            MemberExpression staticMember => Computed(_ => ValueOf(staticMember.Member, null)),
-            UnaryExpression { NodeType: ExpressionType.Convert or ExpressionType.ConvertChecked } conversion =>
-                Converted(Of(conversion.Operand), conversion.Type),
-            NewExpression creation => Created(creation),
-            MemberInitExpression initialization => Initialized(initialization),
-            NewArrayExpression { NodeType: ExpressionType.NewArrayInit } array => Filled(array),
-            _ => throw Unsupported($"{node.NodeType} expression")
-        };
+    internal static SelectionValue Of(LambdaExpression selection) => new Reading(selection.Parameters[0]).Of(selection.Body);
 
     private static SelectionValue Computed(Func<object, object?> evaluate) =>
         new(evaluate, Enumerable.Empty<IReadOnlyList<MemberInfo>>());
@@ -52,37 +40,23 @@ internal sealed class SelectionValue
     private static SelectionValue Converted(SelectionValue operand, Type type) =>
         new(row => ConvertedTo(type, operand.Evaluate(row)), operand.Reads);
 
-    private static SelectionValue Created(NewExpression creation)
+    private static SelectionValue EachOf(SelectionValue relation, LambdaExpression selection)
     {
-        var arguments = creation.Arguments.Select(Of).ToList();
-        var constructor = creation.Constructor;
-        Func<object, object?> evaluate = constructor is null
-            ? _ => Activator.CreateInstance(creation.Type)
-            : row => constructor.Invoke(arguments.Select(argument => argument.Evaluate(row)).ToArray());
-        return new SelectionValue(evaluate, arguments.SelectMany(argument => argument.Reads));
-    }
-
-    private static SelectionValue Initialized(MemberInitExpression initialization)
-    {
-        var creation = Created(initialization.NewExpression);
-        var assignments = initialization.Bindings.Select(AssignmentOf).ToList();
+        var path = relation.rowPath ?? throw Unsupported("selection over a value that is not a relation of the row");
+        var element = Of(selection);
+        var reads = element.Reads.Select(read => (IReadOnlyList<MemberInfo>) path.Concat(read).ToList()).DefaultIfEmpty(path);
         return new SelectionValue(
-            row => assignments.Aggregate(creation.Evaluate(row)!, (target, assignment) => Assigned(target, assignment, row)),
-            creation.Reads.Concat(assignments.SelectMany(assignment => assignment.Value.Reads)));
+            row => relation.Evaluate(row) is IEnumerable rows ? ArrayOf(selection.ReturnType, EachEvaluated(element, rows)) : null,
+            reads);
     }
 
-    private static SelectionValue Filled(NewArrayExpression array)
-    {
-        var elements = array.Expressions.Select(Of).ToList();
-        var elementType = array.Type.GetElementType()!;
-        return new SelectionValue(row => ArrayOf(elementType, elements.Select(element => element.Evaluate(row)).ToList()),
-            elements.SelectMany(element => element.Reads));
-    }
+    private static IReadOnlyList<object?> EachEvaluated(SelectionValue element, IEnumerable rows) =>
+        rows.Cast<object>().Select(element.Evaluate).ToList();
 
-    private static (MemberInfo Member, SelectionValue Value) AssignmentOf(MemberBinding binding) =>
-        binding is MemberAssignment assignment
-            ? (assignment.Member, Of(assignment.Expression))
-            : throw Unsupported($"{binding.BindingType} binding");
+    private static bool IsSelectionOfEachRow(MethodCallExpression call) =>
+        call.Method.DeclaringType == typeof(Enumerable) &&
+        call.Method.Name == nameof(Enumerable.Select) &&
+        call.Arguments[1] is LambdaExpression { Parameters.Count: 1 };
 
     private static object Assigned(object target, (MemberInfo Member, SelectionValue Value) assignment, object row)
     {
@@ -117,4 +91,62 @@ internal sealed class SelectionValue
     private static ArgumentException Unsupported(string what) =>
         new($"The selection can only read columns and relations of the row and build a value from them: a {what} is not supported.",
             "selection");
+
+    private sealed class Reading
+    {
+        private readonly ParameterExpression row;
+
+        internal Reading(ParameterExpression row) => this.row = row;
+
+        internal SelectionValue Of(Expression node) =>
+            node switch
+            {
+                ParameterExpression parameter when parameter == this.row =>
+                    new SelectionValue(value => value, Enumerable.Empty<IReadOnlyList<MemberInfo>>(), TheRow),
+                ParameterExpression => throw Unsupported("read of the row of an enclosing selection"),
+                ConstantExpression constant => Computed(_ => constant.Value),
+                MemberExpression { Expression: { } owner } member => MemberOf(this.Of(owner), member.Member),
+                MemberExpression staticMember => Computed(_ => ValueOf(staticMember.Member, null)),
+                UnaryExpression { NodeType: ExpressionType.Convert or ExpressionType.ConvertChecked } conversion =>
+                    Converted(this.Of(conversion.Operand), conversion.Type),
+                MethodCallExpression call when IsSelectionOfEachRow(call) =>
+                    EachOf(this.Of(call.Arguments[0]), (LambdaExpression) call.Arguments[1]),
+                NewExpression creation => this.Created(creation),
+                MemberInitExpression initialization => this.Initialized(initialization),
+                NewArrayExpression { NodeType: ExpressionType.NewArrayInit } array => this.Filled(array),
+                _ => throw Unsupported($"{node.NodeType} expression")
+            };
+
+        private SelectionValue Created(NewExpression creation)
+        {
+            var arguments = creation.Arguments.Select(this.Of).ToList();
+            var constructor = creation.Constructor;
+            Func<object, object?> evaluate = constructor is null
+                ? _ => Activator.CreateInstance(creation.Type)
+                : value => constructor.Invoke(arguments.Select(argument => argument.Evaluate(value)).ToArray());
+            return new SelectionValue(evaluate, arguments.SelectMany(argument => argument.Reads));
+        }
+
+        private SelectionValue Initialized(MemberInitExpression initialization)
+        {
+            var creation = this.Created(initialization.NewExpression);
+            var assignments = initialization.Bindings.Select(this.AssignmentOf).ToList();
+            return new SelectionValue(
+                value => assignments.Aggregate(creation.Evaluate(value)!, (target, assignment) => Assigned(target, assignment, value)),
+                creation.Reads.Concat(assignments.SelectMany(assignment => assignment.Value.Reads)));
+        }
+
+        private SelectionValue Filled(NewArrayExpression array)
+        {
+            var elements = array.Expressions.Select(this.Of).ToList();
+            var elementType = array.Type.GetElementType()!;
+            return new SelectionValue(value => ArrayOf(elementType, elements.Select(element => element.Evaluate(value)).ToList()),
+                elements.SelectMany(element => element.Reads));
+        }
+
+        private (MemberInfo Member, SelectionValue Value) AssignmentOf(MemberBinding binding) =>
+            binding is MemberAssignment assignment
+                ? (assignment.Member, this.Of(assignment.Expression))
+                : throw Unsupported($"{binding.BindingType} binding");
+    }
 }
