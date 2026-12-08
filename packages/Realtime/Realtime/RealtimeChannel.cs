@@ -160,6 +160,7 @@ public class RealtimeChannel : IRealtimeChannel
     private readonly HandlerCollection<StateChangedHandler> stateChangedHandlers = new();
     private readonly HandlerCollection<MessageReceivedHandler> messageReceivedHandlers = new();
     private readonly HandlerCollection<ErrorEventHandler> errorEventHandlers = new();
+    private readonly HandlerCollection<SystemMessageHandler> systemMessageHandlers = new();
 
     private bool CanPush => this.IsJoined && this.Socket.IsConnected;
     private bool hasJoinedOnce;
@@ -418,6 +419,21 @@ public class RealtimeChannel : IRealtimeChannel
     /// </summary>
     public void ClearErrorHandlers() =>
         this.errorEventHandlers.Clear();
+
+    /// <inheritdoc />
+    public void AddSystemMessageHandler(SystemMessageHandler handler) => this.systemMessageHandlers.Add(handler);
+
+    /// <inheritdoc />
+    public void RemoveSystemMessageHandler(SystemMessageHandler handler) => this.systemMessageHandlers.Remove(handler);
+
+    /// <inheritdoc />
+    public void ClearSystemMessageHandlers() => this.systemMessageHandlers.Clear();
+
+    private void NotifySystemMessage(SystemMessage message)
+    {
+        foreach (var handler in this.systemMessageHandlers.Snapshot())
+            Debugger.Instance.Guard(this, () => handler.Invoke(this, message));
+    }
 
     private void NotifyErrorOccurred(RealtimeException exception)
     {
@@ -902,18 +918,19 @@ public class RealtimeChannel : IRealtimeChannel
             // If a channel is subscribed to postgres changes then we have a special case to account for:
             // A system event is emitted after the normal join ACK that says:
             // {"event":"system","payload":{"channel":"public:todos","extension":"postgres_changes","message":"Subscribed to PostgreSQL","status":"ok"}}
-            // This switch case emits the join event after this has been received.
+            // This switch case emits the join event after this has been received. Other extensions' ok, such as
+            // replication ready, do not complete the join.
             case EventType.System:
+                if (message.Payload == null) return;
+
+                this.NotifySystemMessage(new SystemMessage(message.Payload.Extension, message.Payload.Status,
+                    message.Payload.Message, message.Payload.Channel));
+
                 if (!this.IsJoining) return;
 
-                var obj = JsonSerializer.Deserialize<SocketResponse<PhoenixResponse>>(message.Json!,
-                    this.Options.SerializerSettings);
-
-                if (obj?.Payload == null) return;
-
-                switch (obj.Payload.Status)
+                switch (message.Payload.Status)
                 {
-                    case PhoenixStatusOk:
+                    case PhoenixStatusOk when message.Payload.Extension == ChannelEventPostgresChanges:
                         this.NotifyJoined();
                         break;
                     case PhoenixStatusError:

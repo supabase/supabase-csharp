@@ -54,6 +54,16 @@ public class JoinPushConfigTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ForPublicChannel_ShouldSendReplicationReady_GivenSet(bool replicationReady) =>
+        Config(JoinPush.ForPublicChannel(new BroadcastOptions { ReplicationReady = replicationReady }))["broadcast"]!["replication_ready"]!.GetValue<bool>().Should().Be(replicationReady);
+
+    [TestMethod]
+    public void ForPublicChannel_ShouldOmitReplicationReady_GivenUnset() =>
+        Config(JoinPush.ForPublicChannel(new BroadcastOptions()))["broadcast"]!.AsObject().ContainsKey("replication_ready").Should().BeFalse("the server owns the default");
+
+    [TestMethod]
     public void ForPublicChannel_ShouldSerialisePresenceKey_GivenProvided()
     {
         var config = Config(JoinPush.ForPublicChannel(presenceOptions: PresenceOptions.WithPresence("client-1")));
