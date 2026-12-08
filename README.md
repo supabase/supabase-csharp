@@ -146,6 +146,9 @@ dotnet build Supabase.sln --configuration Release
 dotnet test  Supabase.sln --configuration Release
 ```
 
+The build also produces each package's `.nupkg` in its `bin/Release` folder. Build before you run `dotnet pack`;
+on a clean checkout, `dotnet pack` fails.
+
 Some test suites are end-to-end and need a local Supabase stack via the
 [Supabase CLI](https://supabase.com/docs/guides/cli) (`supabase start`, which requires Docker).
 
