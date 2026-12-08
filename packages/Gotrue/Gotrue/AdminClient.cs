@@ -34,7 +34,11 @@ public class AdminClient : IGotrueAdminClient<User>
     /// <summary>
     /// Initialize the client with a service key. 
     /// </summary>
-    /// <param name="serviceKey">A valid JWT. Must be a full-access API key (e.g. 'service_role' or 'supabase_admin'). </param>
+    /// <param name="serviceKey">
+    /// A secret key (<c>sb_secret_</c>) or the legacy <c>service_role</c> JWT. A secret key is sent as the
+    /// <c>apikey</c> header, in place of any <c>apikey</c> or <c>Authorization</c> header set in
+    /// <paramref name="options" />. A legacy key is sent as the bearer token.
+    /// </param>
     /// <param name="options"></param>
     public AdminClient(string serviceKey, ClientOptions? options = null)
     {

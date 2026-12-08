@@ -23,7 +23,7 @@ namespace Gotrue.Tests.Stateless;
 [TestCategory("Contract")]
 public class StatelessAdminContractTests
 {
-    private const string ServiceKey = "sb_secret_service_role_key";
+    private const string ServiceKey = "service-role-jwt";
     private const string UserJson = """{ "id": "user-1", "email": "managed@example.com" }""";
 
     private MockGotrueServer server = null!;

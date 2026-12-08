@@ -26,6 +26,9 @@ internal static class TestClients
         Environment.GetEnvironmentVariable("SUPABASE_CLI_ANON_KEY") ??
         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0";
 
+    internal static readonly string CliSecretKey =
+        Environment.GetEnvironmentVariable("SUPABASE_CLI_SECRET_KEY") ?? "sb_secret_N7UND0UgjKTVK-Uodkm0Hg_xSvEMPvz";
+
     internal static readonly string CliJwtSecret =
         Environment.GetEnvironmentVariable("SUPABASE_CLI_JWT_SECRET") ??
         "super-secret-jwt-token-with-at-least-32-characters-long";
