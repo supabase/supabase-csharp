@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "package": "Typegen",
+  "project": "Typegen/Typegen.csproj",
+  "testProject": "Typegen.Tests/Typegen.Tests.csproj",
+  "warnings": {
+    "total": 0,
+    "byCode": {}
+  },
+  "updated": "2026-12-08T12:00:00Z"
+}

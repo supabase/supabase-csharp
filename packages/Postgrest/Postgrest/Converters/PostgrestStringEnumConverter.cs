@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.Serialization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Supabase.Postgrest.Attributes;
 
 namespace Supabase.Postgrest.Converters;
 
@@ -60,6 +61,7 @@ internal sealed class EnumMemberConverter<T> : JsonConverter<T> where T : struct
     private readonly bool writeAsString;
     private readonly Dictionary<T, string> toWire = new();
     private readonly Dictionary<string, T> fromWire = new(StringComparer.OrdinalIgnoreCase);
+    private readonly T? unknown;
 
     public EnumMemberConverter(bool writeAsString)
     {
@@ -67,11 +69,18 @@ internal sealed class EnumMemberConverter<T> : JsonConverter<T> where T : struct
         foreach (var name in Enum.GetNames(typeof(T)))
         {
             var value = (T) Enum.Parse(typeof(T), name);
-            var member = typeof(T).GetField(name)?.GetCustomAttribute<EnumMemberAttribute>();
-            var wire = member?.Value ?? name;
-            this.toWire[value] = wire;
-            this.fromWire[wire] = value;
+            var field = typeof(T).GetField(name)!;
+            if (field.IsDefined(typeof(UnknownLabelAttribute)))
+                this.unknown = value;
+            else
+                this.Map(value, field.GetCustomAttribute<EnumMemberAttribute>()?.Value ?? name);
         }
+    }
+
+    private void Map(T value, string wire)
+    {
+        this.toWire[value] = wire;
+        this.fromWire[wire] = value;
     }
 
     public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
@@ -80,14 +89,20 @@ internal sealed class EnumMemberConverter<T> : JsonConverter<T> where T : struct
             return (T) Enum.ToObject(typeof(T), reader.GetInt64());
 
         var text = reader.GetString();
-        if (text != null && this.fromWire.TryGetValue(text, out var value))
+        if (text is null)
+            return default;
+
+        if (this.fromWire.TryGetValue(text, out var value))
             return value;
 
-        return text != null && Enum.TryParse<T>(text, true, out var parsed) ? parsed : default;
+        return Enum.TryParse<T>(text, true, out var parsed) ? parsed : this.unknown ?? default;
     }
 
     public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
     {
+        if (value.Equals(this.unknown))
+            throw new ArgumentException($"{typeof(T).Name}.{value} stands for a label {typeof(T).Name} doesn't list, so it can't be written.", nameof(value));
+
         if (this.writeAsString)
             writer.WriteStringValue(this.toWire.TryGetValue(value, out var wire) ? wire : value.ToString());
         else
