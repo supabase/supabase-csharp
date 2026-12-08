@@ -1,1 +1,13 @@
 #nullable enable
+Supabase.Postgrest.CallTypedFunction.IPostgrestFunction
+Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Arguments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Name.get -> string!
+Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Schema.get -> string?
+Supabase.Postgrest.CallTypedFunction.IPostgrestFunction<TResult>
+Supabase.Postgrest.CallTypedFunction.IPostgrestRowsFunction<TModel>
+Supabase.Postgrest.Client.CallFunction<TModel>(Supabase.Postgrest.CallTypedFunction.IPostgrestRowsFunction<TModel!>! function) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
+Supabase.Postgrest.Client.CallFunctionAsync<TResult>(Supabase.Postgrest.CallTypedFunction.IPostgrestFunction<TResult>! function, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
+Supabase.Postgrest.Client.ExecuteFunctionAsync(Supabase.Postgrest.CallTypedFunction.IPostgrestFunction! function, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Supabase.Postgrest.Interfaces.IPostgrestClient.CallFunction<TModel>(Supabase.Postgrest.CallTypedFunction.IPostgrestRowsFunction<TModel!>! function) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
+Supabase.Postgrest.Interfaces.IPostgrestClient.CallFunctionAsync<TResult>(Supabase.Postgrest.CallTypedFunction.IPostgrestFunction<TResult>! function, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
+Supabase.Postgrest.Interfaces.IPostgrestClient.ExecuteFunctionAsync(Supabase.Postgrest.CallTypedFunction.IPostgrestFunction! function, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

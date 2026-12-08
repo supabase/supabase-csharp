@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Supabase.Core.Attributes;
 using Supabase.Core.Extensions;
 using Supabase.Postgrest.CallFunction;
+using Supabase.Postgrest.CallTypedFunction;
 using Supabase.Postgrest.Common;
 using Supabase.Postgrest.Interfaces;
 using Supabase.Postgrest.Models;
@@ -142,6 +143,47 @@ public class Client : IPostgrestClient
             SerializerSettings(this.Options), this.Options, this.GetHeaders);
 
     /// <inheritdoc />
+    public IPostgrestFunctionCall<TModel> CallFunction<TModel>(IPostgrestRowsFunction<TModel> function)
+        where TModel : BaseModel, new()
+    {
+        var called = TypedFunction.Of(function);
+        var options = called.OptionsFrom(this.Options);
+        return new FunctionCall<TModel>(called.Name, called.Arguments, this.BaseUrl, this.httpClient,
+            SerializerSettings(options), options, this.GetHeaders);
+    }
+
+    /// <inheritdoc />
+    public async Task<TResult> CallFunctionAsync<TResult>(IPostgrestFunction<TResult> function,
+        CancellationToken cancellationToken = default)
+    {
+        var called = TypedFunction.Of(function);
+        var response = await this.Send(called, cancellationToken).ConfigureAwait(false);
+        return string.IsNullOrEmpty(response.Content)
+            ? default!
+            : Helpers.DeserializeBody<TResult>(response, SerializerSettings(called.OptionsFrom(this.Options)))!;
+    }
+
+    /// <inheritdoc />
+    public Task ExecuteFunctionAsync(IPostgrestFunction function, CancellationToken cancellationToken = default) =>
+        this.Send(TypedFunction.Of(function), cancellationToken);
+
+    private Task<BaseResponse> Send(TypedFunction function, CancellationToken cancellationToken)
+    {
+        var options = function.OptionsFrom(this.Options);
+        var serializerSettings = SerializerSettings(options);
+        return Helpers.MakeRequestAsync(options, this.httpClient, HttpMethod.Post,
+            PostgrestCall.ToTypedFunction(function.Name.Value), null, $"{this.BaseUrl}/rpc/{function.Name.Segment}",
+            serializerSettings, FunctionArguments.From(function.Arguments, serializerSettings),
+            this.FunctionHeaders(options), cancellationToken);
+    }
+
+    private Dictionary<string, string> FunctionHeaders(ClientOptions options)
+    {
+        var headers = Helpers.PrepareRequestHeaders(HttpMethod.Post, new Dictionary<string, string>(options.Headers), options);
+        return this.GetHeaders == null ? headers : this.GetHeaders().MergeLeft(headers);
+    }
+
+    /// <inheritdoc />
     public async Task<TModeledResponse?> Rpc<TModeledResponse>(string procedureName, object? parameters = null)
     {
         var response = await this.Invoke(procedureName, parameters, PostgrestCall.ToTypedFunction(procedureName)).ConfigureAwait(false);
@@ -165,16 +207,10 @@ public class Client : IPostgrestClient
         // Prepare parameters
         var data = FunctionArguments.From(parameters, serializerSettings);
 
-        // Prepare headers
-        var headers = Helpers.PrepareRequestHeaders(HttpMethod.Post,
-            new Dictionary<string, string>(this.Options.Headers), this.Options);
-
-        if (this.GetHeaders != null)
-            headers = this.GetHeaders().MergeLeft(headers);
-
         // Send request
         var request =
-            Helpers.MakeRequestAsync(this.Options, this.httpClient, HttpMethod.Post, call, null, canonicalUri, serializerSettings, data, headers);
+            Helpers.MakeRequestAsync(this.Options, this.httpClient, HttpMethod.Post, call, null, canonicalUri, serializerSettings, data,
+                this.FunctionHeaders(this.Options));
         return request;
     }
 }
