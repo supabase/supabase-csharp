@@ -111,4 +111,28 @@ public class RowValuesTests
     public async Task WriteInsert_ShouldNumberTheProperty_GivenAColumnNamedLikeTheFieldOfAnother() =>
         (await CodeOf(new MetadataBuilder().Table("notes", new ColumnSpec("2", "text", Nullable: true), new ColumnSpec("2_value", "text", Nullable: true))))
         .Should().Contain("public string? _2Value2\n");
+
+    [TestMethod]
+    [DataRow("date", "global::System.DateTime")]
+    [DataRow("time", "global::System.TimeSpan")]
+    [DataRow("timestamp", "global::System.DateTime")]
+    [DataRow("timestamptz", "global::System.DateTimeOffset")]
+    public async Task WriteInsert_ShouldTakeTheServerTimeOrATime_GivenADateOrTimeColumn(string format, string type) =>
+        (await CodeOf(new MetadataBuilder().Table("events", new ColumnSpec("at", format)))).Should()
+            .Contain($"public sealed record EventsInsert(global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<{type}> At) :")
+            .And.Contain($"public {type} At {{ get; init; }}\n", "the row type is unchanged");
+
+    [TestMethod]
+    public async Task WriteUpdate_ShouldTakeTheServerTimeOrATimeOrNull_GivenANullableDateColumn() =>
+        (await CodeOf(new MetadataBuilder().Table("events", new ColumnSpec("at", "timestamptz", Nullable: true)))).Should()
+            .Contain("public global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTimeOffset>? At\n")
+            .And.Contain("private global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTimeOffset>? atValue;\n");
+
+    [TestMethod]
+    [DataRow("_date", "pg_catalog", "global::System.Collections.Generic.IReadOnlyList<global::System.DateTime>")]
+    [DataRow("timetz", "pg_catalog", "string")]
+    [DataRow("date", "public", "global::System.Text.Json.JsonElement")]
+    public async Task WriteInsert_ShouldTakeTheColumnType_GivenAColumnThatIsNotADateOrTime(string format, string schema, string type) =>
+        (await CodeOf(new MetadataBuilder().Table("events", new ColumnSpec("at", format, TypeSchema: schema))))
+        .Should().Contain($"public sealed record EventsInsert({type} At) :");
 }

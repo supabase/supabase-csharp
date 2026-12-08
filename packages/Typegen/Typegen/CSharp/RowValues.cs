@@ -88,8 +88,8 @@ internal static class RowValues
             var property = scope.Claim(Identifier.Pascal(column.Name));
             var field = Identifier.Camel(property);
             return isRequired
-                ? new WrittenColumn(column.Name, types.Of(relation, column), property, true, null, null)
-                : new WrittenColumn(column.Name, types.Of(relation, column), property, false, scope.Claim($"{field}Value"), scope.Claim($"{field}IsSet"));
+                ? new WrittenColumn(column.Name, types.WrittenOf(relation, column), property, true, null, null)
+                : new WrittenColumn(column.Name, types.WrittenOf(relation, column), property, false, scope.Claim($"{field}Value"), scope.Claim($"{field}IsSet"));
         }
     }
 }

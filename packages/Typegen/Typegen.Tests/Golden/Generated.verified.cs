@@ -136,10 +136,10 @@ namespace Postgrest.Tests.TypedQueries.Database
 
     public sealed record TypegenAuthorsInsert(string Name) : global::Supabase.Postgrest.WriteRowValues.IPostgrestInsert<TypegenAuthors>
     {
-        private global::System.DateTime? bornOnValue;
+        private global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTime>? bornOnValue;
         private bool bornOnIsSet;
 
-        public global::System.DateTime? BornOn
+        public global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTime>? BornOn
         {
             get => this.bornOnValue;
             init
@@ -194,10 +194,10 @@ namespace Postgrest.Tests.TypedQueries.Database
             }
         }
 
-        private global::System.DateTime? bornOnValue;
+        private global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTime>? bornOnValue;
         private bool bornOnIsSet;
 
-        public global::System.DateTime? BornOn
+        public global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTime>? BornOn
         {
             get => this.bornOnValue;
             init
@@ -449,10 +449,10 @@ namespace Postgrest.Tests.TypedQueries.Database
             }
         }
 
-        private global::System.DateTime? publishedOnValue;
+        private global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTime>? publishedOnValue;
         private bool publishedOnIsSet;
 
-        public global::System.DateTime? PublishedOn
+        public global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTime>? PublishedOn
         {
             get => this.publishedOnValue;
             init
@@ -462,10 +462,10 @@ namespace Postgrest.Tests.TypedQueries.Database
             }
         }
 
-        private global::System.DateTimeOffset createdAtValue;
+        private global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTimeOffset> createdAtValue;
         private bool createdAtIsSet;
 
-        public global::System.DateTimeOffset CreatedAt
+        public global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTimeOffset> CreatedAt
         {
             get => this.createdAtValue;
             init
@@ -475,10 +475,10 @@ namespace Postgrest.Tests.TypedQueries.Database
             }
         }
 
-        private global::System.DateTime? updatedAtValue;
+        private global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTime>? updatedAtValue;
         private bool updatedAtIsSet;
 
-        public global::System.DateTime? UpdatedAt
+        public global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTime>? UpdatedAt
         {
             get => this.updatedAtValue;
             init
@@ -641,10 +641,10 @@ namespace Postgrest.Tests.TypedQueries.Database
             }
         }
 
-        private global::System.DateTime? publishedOnValue;
+        private global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTime>? publishedOnValue;
         private bool publishedOnIsSet;
 
-        public global::System.DateTime? PublishedOn
+        public global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTime>? PublishedOn
         {
             get => this.publishedOnValue;
             init
@@ -654,10 +654,10 @@ namespace Postgrest.Tests.TypedQueries.Database
             }
         }
 
-        private global::System.DateTimeOffset createdAtValue;
+        private global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTimeOffset> createdAtValue;
         private bool createdAtIsSet;
 
-        public global::System.DateTimeOffset CreatedAt
+        public global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTimeOffset> CreatedAt
         {
             get => this.createdAtValue;
             init
@@ -667,10 +667,10 @@ namespace Postgrest.Tests.TypedQueries.Database
             }
         }
 
-        private global::System.DateTime? updatedAtValue;
+        private global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTime>? updatedAtValue;
         private bool updatedAtIsSet;
 
-        public global::System.DateTime? UpdatedAt
+        public global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.DateTime>? UpdatedAt
         {
             get => this.updatedAtValue;
             init
@@ -790,10 +790,10 @@ namespace Postgrest.Tests.TypedQueries.Database
             }
         }
 
-        private global::System.TimeSpan? readTimeValue;
+        private global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.TimeSpan>? readTimeValue;
         private bool readTimeIsSet;
 
-        public global::System.TimeSpan? ReadTime
+        public global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.TimeSpan>? ReadTime
         {
             get => this.readTimeValue;
             init
@@ -877,10 +877,10 @@ namespace Postgrest.Tests.TypedQueries.Database
             }
         }
 
-        private global::System.TimeSpan? readTimeValue;
+        private global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.TimeSpan>? readTimeValue;
         private bool readTimeIsSet;
 
-        public global::System.TimeSpan? ReadTime
+        public global::Supabase.Postgrest.WriteServerTime.ServerTimeOr<global::System.TimeSpan>? ReadTime
         {
             get => this.readTimeValue;
             init
