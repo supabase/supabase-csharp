@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -92,6 +93,58 @@ public class ProjectionRequestTests : RequestApprovalFixture
         await this.Client.Table<Movie>().GetAsync(movie => movie.People.Count);
         this.EmittedRequestQuery["select"].Should().Be("person(*)");
     }
+
+    [TestMethod]
+    public async Task GetAsync_ShouldEmbedTheColumnsReadFromEachRelatedRow_GivenASelectionOverAToManyRelation()
+    {
+        await this.Client.Table<Movie>().GetAsync(movie => movie.People.Select(person => new { person.FirstName, person.Id }));
+        this.EmittedRequestQuery["select"].Should().Be("person(first_name,id)");
+    }
+
+    [TestMethod]
+    public async Task GetAsync_ShouldNestTheEmbeds_GivenASelectionOverAToManyRelationOfEachRelatedRow()
+    {
+        await this.Client.Table<Person>()
+            .GetAsync(person => person.Movies.Select(movie => movie.People.Select(other => other.LastName)));
+        this.EmittedRequestQuery["select"].Should().Be("movie!inner(person(last_name))");
+    }
+
+    [TestMethod]
+    public async Task GetAsync_ShouldEmbedEveryRelatedColumn_GivenASelectionOfEachRelatedRowItself()
+    {
+        await this.Client.Table<Movie>().GetAsync(movie => movie.People.Select(person => person));
+        this.EmittedRequestQuery["select"].Should().Be("person(*)");
+    }
+
+    [TestMethod]
+    public async Task GetAsync_ShouldEmbedEveryRelatedColumn_GivenASelectionThatReadsNothingOfEachRelatedRow()
+    {
+        await this.Client.Table<Movie>().GetAsync(movie => movie.People.Select(_ => 1));
+        this.EmittedRequestQuery["select"].Should().Be("person(*)", "the relation is still read to know its rows");
+    }
+
+    [TestMethod]
+    public async Task GetAsync_ShouldThrowBeforeAnyRequest_GivenASelectionOverAToManyRelationThatReadsTheEnclosingRow()
+    {
+        await this.Client.Table<Movie>().Invoking(table => table.GetAsync(movie => movie.People.Select(_ => movie.Name)))
+            .Should().ThrowAsync<ArgumentException>().WithMessage("*enclosing*").WithParameterName("selection");
+        this.EmittedRequestCount.Should().Be(0);
+    }
+
+    [TestMethod]
+    public Task GetAsync_ShouldThrow_GivenASelectionOverAValueThatIsNotRead() =>
+        this.Client.Table<Movie>().Invoking(table => table.GetAsync(movie => new[] { movie.Name }.Select(name => name)))
+            .Should().ThrowAsync<ArgumentException>().WithMessage("*not a relation*").WithParameterName("selection");
+
+    [TestMethod]
+    public Task GetAsync_ShouldThrow_GivenAQueryOtherThanASelectionOverAToManyRelation() =>
+        this.Client.Table<Movie>().Invoking(table => table.GetAsync(movie => movie.People.Where(person => person.Id != null)))
+            .Should().ThrowAsync<ArgumentException>().WithMessage("*Call*").WithParameterName("selection");
+
+    [TestMethod]
+    public Task GetAsync_ShouldThrow_GivenASelectionWithTheIndexOfEachRelatedRow() =>
+        this.Client.Table<Movie>().Invoking(table => table.GetAsync(movie => movie.People.Select((person, index) => index)))
+            .Should().ThrowAsync<ArgumentException>().WithMessage("*Call*").WithParameterName("selection");
 
     [TestMethod]
     public async Task GetAsync_ShouldNestTheEmbeds_GivenARelationOfARelation()
