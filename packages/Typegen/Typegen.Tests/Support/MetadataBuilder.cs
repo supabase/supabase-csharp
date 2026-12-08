@@ -16,6 +16,16 @@ internal sealed record ColumnSpec(
     bool Updatable = true,
     bool PrimaryKey = false);
 
+/// <summary>A parameter of a function overload in a GeneratorMetadata document built by a test.</summary>
+internal sealed record ArgumentSpec(string Name, string Format, bool HasDefault = false, string TypeSchema = "pg_catalog", string? Row = null);
+
+/// <summary>What a function overload returns in a GeneratorMetadata document built by a test.</summary>
+internal sealed record ReturnsSpec(string Format, string TypeSchema = "pg_catalog", string? Relation = null, string? SetOf = null,
+    IReadOnlyList<ReturnColumnSpec>? Columns = null);
+
+/// <summary>A column of a <c>RETURNS TABLE</c> result in a GeneratorMetadata document built by a test.</summary>
+internal sealed record ReturnColumnSpec(string Name, string Format, bool? Nullable = null, string TypeSchema = "pg_catalog");
+
 /// <summary>Builds the GeneratorMetadata document that <c>supabase gen types --lang json</c> emits, one object at a time.</summary>
 internal sealed class MetadataBuilder
 {
@@ -27,6 +37,9 @@ internal sealed class MetadataBuilder
     private readonly JsonArray primaryKeys = new();
     private readonly JsonArray relationships = new();
     private readonly JsonArray types = new();
+    private readonly JsonArray functions = new();
+    private readonly Dictionary<string, int> relationIds = new();
+    private bool listsFunctions = true;
     private int nextId = 100;
     private int version = 1;
 
@@ -85,6 +98,47 @@ internal sealed class MetadataBuilder
         return this;
     }
 
+    internal MetadataBuilder WithoutFunctionList()
+    {
+        this.listsFunctions = false;
+        return this;
+    }
+
+    internal MetadataBuilder Function(string name, ArgumentSpec[] arguments, ReturnsSpec returns, bool setReturning = false,
+        string? error = null, string schema = "public")
+    {
+        var function = this.functions.OfType<JsonObject>()
+            .FirstOrDefault(existing => existing["schema"]!.GetValue<string>() == schema && existing["name"]!.GetValue<string>() == name);
+        if (function is null)
+        {
+            function = new JsonObject { ["schema"] = schema, ["name"] = name, ["overloads"] = new JsonArray() };
+            this.functions.Add(function);
+        }
+
+        function["overloads"]!.AsArray().Add(new JsonObject
+        {
+            ["function_id"] = this.nextId++,
+            ["args"] = new JsonArray(arguments.Select(argument => (JsonNode) new JsonObject
+            {
+                ["type_id"] = 1, ["format"] = argument.Format, ["type_schema"] = argument.TypeSchema, ["name"] = argument.Name,
+                ["mode"] = "in", ["has_default"] = argument.HasDefault,
+                ["relation_id"] = argument.Row is null ? null : this.relationIds[argument.Row]
+            }).ToArray()),
+            ["returns"] = new JsonObject
+            {
+                ["type_id"] = 1, ["format"] = returns.Format, ["type_schema"] = returns.TypeSchema,
+                ["relation_id"] = returns.Relation is null ? null : this.relationIds.GetValueOrDefault(returns.Relation, 9999),
+                ["columns"] = returns.Columns is null ? null : new JsonArray(returns.Columns.Select(column => (JsonNode) ColumnOf(column)).ToArray())
+            },
+            ["is_set_returning"] = setReturning,
+            ["rows_estimate"] = null,
+            ["setof_options"] = returns.SetOf is null ? null : new JsonObject { ["from"] = "*", ["to"] = returns.SetOf, ["is_one_to_one"] = false, ["is_setof_return"] = setReturning },
+            ["computed_field_of"] = null,
+            ["error"] = error
+        });
+        return this;
+    }
+
     internal string Json() =>
         new JsonObject
         {
@@ -99,18 +153,27 @@ internal sealed class MetadataBuilder
             ["relationships"] = this.relationships.DeepClone(),
             ["functions"] = new JsonArray(),
             ["types"] = this.types.DeepClone(),
-            ["rpcFunctions"] = new JsonArray()
+            ["rpcFunctions"] = this.listsFunctions ? this.functions.DeepClone() : null
         }.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
 
     private MetadataBuilder Relation(JsonArray kind, JsonObject relation, IReadOnlyList<ColumnSpec> specs)
     {
         var id = this.nextId++;
         relation["id"] = id;
+        this.relationIds[relation["name"]!.GetValue<string>()] = id;
         relation["comment"] = null;
         kind.Add(relation);
         for (var index = 0; index < specs.Count; index++)
             this.AddColumn(id, relation["schema"]!.GetValue<string>(), relation["name"]!.GetValue<string>(), index + 1, specs[index]);
         return this;
+    }
+
+    private static JsonObject ColumnOf(ReturnColumnSpec column)
+    {
+        var json = new JsonObject { ["type_id"] = 1, ["format"] = column.Format, ["type_schema"] = column.TypeSchema, ["name"] = column.Name };
+        if (column.Nullable is { } nullable)
+            json["is_nullable"] = nullable;
+        return json;
     }
 
     private void AddColumn(int tableId, string schema, string table, int position, ColumnSpec spec)

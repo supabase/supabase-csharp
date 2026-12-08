@@ -14,7 +14,7 @@ internal static class CSharpFile
         WriteHeader(text, version);
         text.Open($"namespace {@namespace}");
         var first = true;
-        foreach (var write in TypesOf(database, names, types, relations))
+        foreach (var write in TypesOf(database, names, types, relations, notes))
         {
             if (!first)
                 text.Blank();
@@ -26,7 +26,7 @@ internal static class CSharpFile
     }
 
     private static IEnumerable<Action<SourceText>> TypesOf(Database database, TypeNames names, ColumnTypes types,
-        ILookup<Relation, RelationProperty> relations)
+        ILookup<Relation, RelationProperty> relations, ICollection<string> notes)
     {
         foreach (var relation in database.Relations)
         {
@@ -36,6 +36,18 @@ internal static class CSharpFile
             if (relation.IsUpdatable)
                 yield return text => RowValues.WriteUpdate(text, relation, names, types);
         }
+
+        var calls = new List<(DatabaseFunction Function, IReadOnlyList<FunctionParameter> Parameters)>();
+        foreach (var function in database.Functions)
+        {
+            if (function.Result.Rows is { Kind: RelationKind.FunctionResult } rows)
+                yield return text => RowModel.Write(text, rows, names, types, Enumerable.Empty<RelationProperty>());
+            yield return text => calls.Add((function, FunctionRecord.Write(text, function, names, types)));
+        }
+
+        foreach (var schema in database.Functions.Select(function => function.Schema).Distinct())
+            yield return text => FunctionFactory.Write(text, names.FactoryOf(schema),
+                calls.Where(call => call.Function.Schema == schema).ToList(), names, notes);
 
         foreach (var type in database.Enums)
             yield return text => EnumType.Write(text, type, names);

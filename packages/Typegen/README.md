@@ -25,6 +25,11 @@ tool (the `json` language needs Supabase CLI 3.6 or newer):
 supabase gen types --lang json --local --schema public | dotnet tool run supabase-typegen > Database.g.cs
 ```
 
+```csharp
+var books = await client.CallFunction(DatabaseFunctions.SearchBooks(query: "dune")).Limit(10).Get();
+long? count = await client.CallFunctionAsync(DatabaseFunctions.CountBooks(authorId: 2));
+```
+
 | Option | Default |
 | --- | --- |
 | `--namespace <namespace>` | `<RootNamespace>.Database`, read from the one `.csproj` in the current directory |
@@ -41,6 +46,7 @@ Notes go to standard error, the code to standard output.
 | A table, or a view that accepts updates | `BooksUpdate : IPostgrestUpdate<Books>`, for `UpdateAsync` |
 | A foreign key between two tables of one schema | A `[Reference]` property on both rows, read with `GetAsync(book => new { book.Title, book.Authors!.Name })` |
 | An enum | A C# enum, with an `Unknown` member that a label added later reads as |
+| A function | A `<Function>Function` record per overload and a method on `<Schema>Functions` (`DatabaseFunctions` for `public`) that builds it: rows go to `client.CallFunction(...)`, a value or a set of values to `CallFunctionAsync(...)`, `void` to `ExecuteFunctionAsync(...)` |
 
 - The insert record takes a constructor parameter for each column of a table that is `NOT NULL` without a default.
   Every other column is an `init` property: a column left out takes its default, and `null` writes SQL `NULL`.
@@ -51,7 +57,12 @@ Notes go to standard error, the code to standard output.
   `AuthorsByEditorId`.
 - A foreign key into another schema and one that points at its own table get no property, with a note.
 - A type with no C# counterpart is read as `JsonElement`, with a note.
-- Computed fields, computed relationships and functions are not generated yet.
+- A `RETURNS TABLE` function gets a `<Function>Row` class for its rows. A defaulted argument is optional and left out
+  when `null`, so the function's default applies. Overloads that would take the same C# parameters get a numbered
+  method, with a note.
+- A function gets no call, with a note, when PostgREST cannot resolve the overload, when it takes a row or its whole
+  body as one unnamed json parameter, and when it returns a single row or rows of a relation the file does not declare.
+- Computed fields and computed relationships are not generated yet.
 
 `timestamp` and `date` columns are `DateTime`, `timestamptz` is `DateTimeOffset`, `time` is `TimeSpan`, `json` and
 `jsonb` are `JsonElement`, `int4range` is `IntRange`, arrays are `IReadOnlyList<T>`.
