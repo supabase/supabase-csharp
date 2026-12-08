@@ -21,7 +21,7 @@ namespace Gotrue.Tests.Admin;
 [TestCategory("Contract")]
 public class AdminClientContractTests
 {
-    private const string ServiceKey = "sb_secret_service_role_key";
+    private const string ServiceKey = "service-role-jwt";
 
     private MockGotrueServer server = null!;
     private AdminClient admin = null!;

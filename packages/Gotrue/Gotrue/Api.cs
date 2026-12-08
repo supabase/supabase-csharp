@@ -626,10 +626,13 @@ public class Api : IGotrueApi<User, Session>
     /// <summary>
     /// Create a temporary object with all configured headers and adds the Authorization token to be used on request methods
     /// </summary>
-    /// <param name="jwt">JWT</param>
+    /// <param name="jwt">A user's access token, or the key the request is made with.</param>
     /// <returns></returns>
     private Dictionary<string, string> CreateAuthedRequestHeaders(string jwt)
     {
+        if (IsNewApiKey(jwt))
+            return this.CreateApiKeyRequestHeaders(jwt);
+
         var headers = new Dictionary<string, string>(this.Headers)
         {
             ["Authorization"] = $"Bearer {jwt}"
@@ -642,6 +645,26 @@ public class Api : IGotrueApi<User, Session>
 
         return headers;
     }
+
+    /// <summary>
+    /// Creates the headers of a request made with a publishable or secret key. The API gateway takes the role from the
+    /// <c>apikey</c> header and ignores such a key as a bearer token, so the key replaces any configured <c>apikey</c>
+    /// and no <c>Authorization</c> is sent.
+    /// </summary>
+    private Dictionary<string, string> CreateApiKeyRequestHeaders(string apiKey)
+    {
+        var headers = this.Headers
+            .Where(header => !IsCredentialHeader(header.Key))
+            .ToDictionary(header => header.Key, header => header.Value);
+        headers["apikey"] = apiKey;
+        return headers;
+    }
+
+    private static bool IsCredentialHeader(string name) =>
+        string.Equals(name, "apikey", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "Authorization", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsNewApiKey(string key) =>
+        key.StartsWith("sb_publishable_", StringComparison.Ordinal) || key.StartsWith("sb_secret_", StringComparison.Ordinal);
 
     /// <inheritdoc />
     public ProviderAuthState GetUriForProvider(Provider provider, SignInOptions? options = null) =>

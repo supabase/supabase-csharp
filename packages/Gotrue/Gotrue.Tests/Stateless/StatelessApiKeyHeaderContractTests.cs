@@ -38,12 +38,12 @@ public class StatelessApiKeyHeaderContractTests
     public void TestCleanup() => this.server.Dispose();
 
     [TestMethod]
-    public async Task DeleteUser_ShouldSendApiKeyHeader_GivenNoApiKeyConfigured()
+    public async Task DeleteUser_ShouldSendTheKeyAsApiKeyOnly_GivenSecretKey()
     {
         var options = new StatelessClientOptions { Url = this.server.Url };
         await new StatelessClient().DeleteUserAsync(UserId, ServiceKey, options);
         this.server.VerifySingleReceivedRequest()
-            .WithHeader("Authorization", $"Bearer {ServiceKey}")
-            .WithHeader("apikey", ServiceKey);
+            .WithHeader("apikey", ServiceKey)
+            .WithoutHeader("Authorization");
     }
 }
