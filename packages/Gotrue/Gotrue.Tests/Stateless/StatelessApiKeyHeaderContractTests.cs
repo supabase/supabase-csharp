@@ -46,4 +46,36 @@ public class StatelessApiKeyHeaderContractTests
             .WithHeader("Authorization", $"Bearer {ServiceKey}")
             .WithHeader("apikey", ServiceKey);
     }
+
+    [TestMethod]
+    [DataRow("a.b")]
+    [DataRow("a.b.c.d")]
+    [DataRow("a.b.c.d.e.f")]
+    [DataRow(".b.c")]
+    [DataRow("a..c")]
+    [DataRow("a+.b.c")]
+    [DataRow("a/.b.c")]
+    [DataRow("a.b.c=")]
+    [DataRow("a..c..e")]
+    [DataRow("a.b.c.d.")]
+    public async Task DeleteUser_ShouldSendApiKeyHeader_GivenKeyThatIsNotJwtShaped(string serviceKey)
+    {
+        var options = new StatelessClientOptions { Url = this.server.Url };
+        await new StatelessClient().DeleteUser(UserId, serviceKey, options);
+        this.server.VerifySingleReceivedRequest().WithHeader("apikey", serviceKey);
+    }
+
+    [TestMethod]
+    [DataRow("eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.c2lnbmF0dXJl")]
+    [DataRow("a.b.c")]
+    [DataRow("a.b.")]
+    [DataRow("a-_.b-_.c-_")]
+    [DataRow("a.b.c.d.e")]
+    [DataRow("a..c.d.e")]
+    public async Task DeleteUser_ShouldOmitApiKeyHeader_GivenJwtShapedKey(string serviceKey)
+    {
+        var options = new StatelessClientOptions { Url = this.server.Url };
+        await new StatelessClient().DeleteUser(UserId, serviceKey, options);
+        this.server.VerifySingleReceivedRequest().WithoutHeader("apikey");
+    }
 }

@@ -95,6 +95,8 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
     private readonly HttpBroadcaster httpBroadcaster;
 
     private ITimer? heartbeatTimer;
+    private ITimer? probeTimer;
+    private string? probeDeadlineRef;
 
     private bool hasSuccessfullyConnectedOnce;
     private bool hasPendingHeartbeat;
@@ -317,12 +319,12 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
         Debugger.Instance.Log(this,
             $"Socket Push [topic: {data.Topic}, event: {data.Event}, ref: {data.Ref}]:\n\t{JsonSerializer.Serialize(data.Payload, new JsonSerializerOptions { WriteIndented = true })}");
 
-        void Send() => this.EncodeAndSend(data);
+        void SendInlineToKeepPushesOrdered() => this.EncodeAndSend(data);
 
         if (this.connection.IsRunning)
-            Send();
+            SendInlineToKeepPushesOrdered();
         else
-            this.Buffer(Send);
+            this.Buffer(SendInlineToKeepPushesOrdered);
     }
 
     private void Buffer(Action send)
@@ -450,10 +452,12 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
     {
         lock (this.heartbeatLock)
         {
+            var timerStartedOnceStored = this.options.TimeProvider.CreateTimer(_ => Debugger.Instance.Guard(this, this.EmitHeartbeat), null,
+                Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
             this.heartbeatTimer?.Dispose();
+            this.heartbeatTimer = timerStartedOnceStored;
             this.hasPendingHeartbeat = false;
-            this.heartbeatTimer = this.options.TimeProvider.CreateTimer(_ => Debugger.Instance.Guard(this, this.EmitHeartbeat), null,
-                TimeSpan.Zero, this.options.HeartbeatInterval);
+            timerStartedOnceStored.Change(TimeSpan.Zero, this.options.HeartbeatInterval);
         }
     }
 
@@ -463,6 +467,9 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
         {
             this.heartbeatTimer?.Dispose();
             this.heartbeatTimer = null;
+            this.probeTimer?.Dispose();
+            this.probeTimer = null;
+            this.probeDeadlineRef = null;
         }
     }
 
@@ -472,12 +479,14 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
             this.SendHeartbeat();
     }
 
-    internal void Probe() => Task.Run(this.ProbeAsync);
-
-    private async Task ProbeAsync()
+    /// <summary>
+    /// Sends a heartbeat now (unless one is already awaiting its reply) and, if that heartbeat is still unanswered
+    /// after <see cref="ClientOptions.ProbeTimeout"/>, sends the next one, which reconnects. The deadline runs on
+    /// <see cref="ClientOptions.TimeProvider"/> rather than a thread-pool task, so single-threaded hosts (Unity WebGL)
+    /// can probe too.
+    /// </summary>
+    internal void Probe() => Debugger.Instance.Guard(this, () =>
     {
-        string? probed;
-
         lock (this.heartbeatLock)
         {
             if (!this.isOpen) return;
@@ -485,20 +494,36 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
             if (!this.hasPendingHeartbeat)
                 this.SendHeartbeat();
 
-            probed = this.pendingHeartbeatRef;
+            var probed = this.pendingHeartbeatRef;
             this.probedHeartbeatRef = probed;
+
+            if (this.probeTimer != null && this.probeDeadlineRef == probed) return;
+
+            this.probeTimer?.Dispose();
+            var deadline = this.options.TimeProvider.CreateTimer(_ => this.ProbeDeadlinePassed(probed), null,
+                Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            this.probeTimer = deadline;
+            this.probeDeadlineRef = probed;
+            deadline.Change(this.options.ProbeTimeout, Timeout.InfiniteTimeSpan);
         }
+    });
 
-        await this.options.TimeProvider.Delay(this.options.ProbeTimeout).ConfigureAwait(false);
-
+    private void ProbeDeadlinePassed(string? probed) => Debugger.Instance.Guard(this, () =>
+    {
         lock (this.heartbeatLock)
         {
+            if (this.probeDeadlineRef != probed) return;
+
+            this.probeTimer?.Dispose();
+            this.probeTimer = null;
+            this.probeDeadlineRef = null;
+
             if (!this.hasPendingHeartbeat || this.pendingHeartbeatRef != probed) return;
 
             this.probedHeartbeatRef = null;
             this.SendHeartbeat();
         }
-    }
+    });
 
     #region Socket Event Handlers
 

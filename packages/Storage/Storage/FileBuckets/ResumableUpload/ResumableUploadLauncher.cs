@@ -116,7 +116,7 @@ internal sealed class ResumableUploadLauncher(
         var signedUrl = plan.Options.SignedUrl;
         var endpoint = new Uri($"{storageUrl}/upload/resumable{(signedUrl is null ? "" : "/sign")}");
         var wire = new ResumableUploadWire(client, endpoint, ct => this.HeadersAsync(plan, fileOptions, ct), options.TracePropagation);
-        return new ResumableUploadSession(
+        var session = new ResumableUploadSession(
             plan,
             wire,
             this.Store,
@@ -125,6 +125,7 @@ internal sealed class ResumableUploadLauncher(
             endpoint,
             signedUrl is not null,
             cancellationToken);
+        return session.StartOnTheCallersThread();
     }
 
     // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on

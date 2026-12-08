@@ -5,6 +5,7 @@ using System.Net.WebSockets;
 using System.Reactive.Subjects;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Realtime;
 using Supabase.Realtime.Sockets;
@@ -94,6 +95,11 @@ internal sealed class FakeWebsocketClient : IWebsocketClient
     /// <summary>When set, every broadcast gets an <c>ok</c> reply, as from a server that acknowledges it.</summary>
     public bool AnswerBroadcasts { get; init; }
 
+    /// <summary>Heartbeats sent so far, counted once any reply to them has been delivered.</summary>
+    public int HeartbeatsSent => this.heartbeatsSent;
+
+    private int heartbeatsSent;
+
     private readonly List<SentFrameWaiter> sentFrameWaiters = new();
     private readonly Dictionary<string, int> sentFrameCounts = new();
     private bool speaksArrays;
@@ -115,6 +121,8 @@ internal sealed class FakeWebsocketClient : IWebsocketClient
             this.Reply((string) frame["topic"]!, (string?) frame["ref"]);
         if (this.AnswerBroadcasts && eventName == "broadcast")
             this.Reply((string) frame["topic"]!, (string?) frame["ref"]);
+        if (eventName == "heartbeat")
+            Interlocked.Increment(ref this.heartbeatsSent);
         this.Record(eventName ?? string.Empty, message);
         return true;
     }

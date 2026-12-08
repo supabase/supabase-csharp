@@ -339,11 +339,22 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
     /// Sets the current Access Token every heartbeat (see: https://github.com/supabase/realtime-js/blob/59bd47956ebe4e23b3e1a6c07f5fe2cfe943e8ad/src/RealtimeClient.ts#L437)
     /// </summary>
     private void HandleSocketHeartbeat(IRealtimeSocket sender, SocketResponse message) =>
-        _ = this.RefreshAuthAsync().ContinueWith(this.LogRefreshFailure, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+        _ = this.RefreshAuthOnHeartbeatAsync();
 
-    private void LogRefreshFailure(Task refresh)
+    private async Task RefreshAuthOnHeartbeatAsync()
     {
-        var failure = refresh.Exception!.InnerException!;
+        try
+        {
+            await this.RefreshAuthAsync().ConfigureAwait(false);
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException)
+        {
+            this.LogRefreshFailure(failure);
+        }
+    }
+
+    private void LogRefreshFailure(Exception failure)
+    {
         Debugger.Instance.Log(this, failure.Message, failure);
         this.Options.Logger.BackgroundWorkFailed(RealtimeLogging.Category, "Access token refresh on heartbeat", failure);
     }

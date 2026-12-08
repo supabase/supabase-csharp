@@ -39,7 +39,7 @@ internal sealed class ResumableUploadSession : IResumableUpload
     private static readonly TimeSpan TerminationTimeout = TimeSpan.FromSeconds(30);
 
     private readonly object gate = new();
-    private readonly TaskCompletionSource<ResumableUploadResult> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource<ResumableUploadResult> completion = new();
     private readonly ResumableUploadPlan plan;
     private readonly ResumableUploadWire wire;
     private readonly IResumableUploadStore store;
@@ -81,7 +81,6 @@ internal sealed class ResumableUploadSession : IResumableUpload
         this.size = plan.Source.Length;
         this.uploadUrl = plan.UploadUrl;
         this.registration = cancellationToken.Register(() => _ = this.CancelAsync());
-        _ = Task.Run(this.RunAsync, CancellationToken.None);
     }
 
     public string UploadId => this.plan.UploadId;
@@ -100,53 +99,79 @@ internal sealed class ResumableUploadSession : IResumableUpload
     public async Task PauseAsync()
     {
         Task parkedOrDone;
+        CancellationTokenSource running;
         lock (this.gate)
         {
             if (this.state != ResumableUploadState.Running)
                 return;
 
             this.state = ResumableUploadState.Paused;
-            this.attempt.Cancel();
+            running = this.attempt;
             parkedOrDone = Task.WhenAny(this.parked.Task, this.completion.Task);
         }
 
+        InlineCompletion.Run(running.Cancel);
         await parkedOrDone.ConfigureAwait(false);
     }
 
     public void Resume()
     {
+        TaskCompletionSource<object?> wasParked;
+        TaskCompletionSource<object?> wasWaiting;
         lock (this.gate)
         {
-            if (this.state == ResumableUploadState.Paused)
-                this.ContinueFromPause();
+            if (this.state != ResumableUploadState.Paused)
+                return;
+
+            this.state = ResumableUploadState.Running;
+            wasParked = this.parked;
+            wasWaiting = this.resumeSignal;
+            this.resumeSignal = NewSignal();
+            this.parked = NewSignal();
         }
+
+        InlineCompletion.Run(() =>
+        {
+            wasParked.TrySetResult(null);
+            wasWaiting.TrySetResult(null);
+        });
     }
 
     public async Task CancelAsync()
     {
+        CancellationTokenSource running;
+        TaskCompletionSource<object?> waiting;
         lock (this.gate)
         {
             this.cancelRequested = true;
-            this.attempt.Cancel();
-            this.resumeSignal.TrySetResult(null);
+            running = this.attempt;
+            waiting = this.resumeSignal;
         }
 
+        InlineCompletion.Run(() =>
+        {
+            running.Cancel();
+            waiting.TrySetResult(null);
+        });
         await Task.WhenAny(this.completion.Task).ConfigureAwait(false);
     }
 
-    private void ContinueFromPause()
-    {
-        this.state = ResumableUploadState.Running;
-        this.parked.TrySetResult(null);
-        this.resumeSignal.TrySetResult(null);
-        this.resumeSignal = NewSignal();
-        this.parked = NewSignal();
-    }
-
-    private static TaskCompletionSource<object?> NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private static TaskCompletionSource<object?> NewSignal() => new();
 
     // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
+    internal ResumableUploadSession StartOnTheCallersThread()
+    {
+        _ = this.RunAsync();
+        return this;
+    }
+
     private async Task RunAsync()
+    {
+        var settle = await this.TransferAsync().ConfigureAwait(false);
+        InlineCompletion.Run(settle);
+    }
+
+    private async Task<Action> TransferAsync()
     {
         using var activity = StorageInstrumentation.StartHttpActivity(HttpMethod.Post, this.endpoint, StorageInstrumentation.DirectionUpload);
         var startTimestamp = Stopwatch.GetTimestamp();
@@ -155,14 +180,14 @@ internal sealed class ResumableUploadSession : IResumableUpload
         {
             var result = await this.DriveAsync().ConfigureAwait(false);
             this.CleanUp();
-            this.Succeed(result);
+            return this.Succeed(result);
         }
         catch (Exception e)
         {
             errorType = e.GetType().FullName;
             activity.SetFailure(e);
             this.CleanUp();
-            await this.FailAsync(e).ConfigureAwait(false);
+            return await this.FailAsync(e).ConfigureAwait(false);
         }
         finally
         {
@@ -206,6 +231,7 @@ internal sealed class ResumableUploadSession : IResumableUpload
         while (true)
         {
             Task resumed;
+            TaskCompletionSource<object?> nowParked;
             lock (this.gate)
             {
                 if (this.cancelRequested)
@@ -217,9 +243,11 @@ internal sealed class ResumableUploadSession : IResumableUpload
                     return this.attempt.Token;
                 }
 
-                this.parked.TrySetResult(null);
+                nowParked = this.parked;
                 resumed = this.resumeSignal.Task;
             }
+
+            InlineCompletion.Run(() => nowParked.TrySetResult(null));
 
             // Stryker disable once Statement,Boolean : without the wait the loop spins until the upload resumes, which no test can tell apart
             await resumed.ConfigureAwait(false);
@@ -370,27 +398,25 @@ internal sealed class ResumableUploadSession : IResumableUpload
         await this.timeProvider.Delay(delays[this.retries++], token).ConfigureAwait(false);
     }
 
-    private void Succeed(ResumableUploadResult result)
+    private Action Succeed(ResumableUploadResult result)
     {
-        lock (this.gate)
-            this.state = ResumableUploadState.Completed;
-
-        this.completion.TrySetResult(result);
+        this.Settle(ResumableUploadState.Completed);
+        return () => this.completion.TrySetResult(result);
     }
 
     // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
-    private async Task FailAsync(Exception error)
+    private async Task<Action> FailAsync(Exception error)
     {
         if (error is OperationCanceledException && this.IsCancelling())
         {
             await this.TerminateAsync().ConfigureAwait(false);
             this.Settle(ResumableUploadState.Cancelled);
-            this.completion.TrySetCanceled();
-            return;
+            return () => this.completion.TrySetCanceled();
         }
 
         this.Settle(ResumableUploadState.Failed);
-        this.completion.TrySetException(error.WithTraceId(this.wire.SentTraceId));
+        var failure = error.WithTraceId(this.wire.SentTraceId);
+        return () => this.completion.TrySetException(failure);
     }
 
     private bool IsCancelling()
@@ -410,7 +436,7 @@ internal sealed class ResumableUploadSession : IResumableUpload
     {
         try
         {
-            using var timeout = new CancellationTokenSource(TerminationTimeout);
+            using var timeout = this.timeProvider.CreateCancellationTokenSource(TerminationTimeout);
             if (this.uploadUrl is not null)
                 await this.wire.DeleteAsync(this.uploadUrl, timeout.Token).ConfigureAwait(false);
         }

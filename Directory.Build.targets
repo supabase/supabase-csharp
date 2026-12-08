@@ -1,5 +1,14 @@
 <Project>
   <!--
+    Promotes banned-API hits (RS0030, see BannedSymbols.txt and Directory.Build.props) to errors. It lives in a
+    .targets file because several projects assign WarningsAsErrors outright, which would discard a value set from
+    Directory.Build.props; targets are evaluated after the project body, so this appends to whatever they chose.
+  -->
+  <PropertyGroup Condition="'$(SupabaseBannedApis)' == 'true'">
+    <WarningsAsErrors>$(WarningsAsErrors);RS0030</WarningsAsErrors>
+  </PropertyGroup>
+
+  <!--
     Mutation runs (STRYKER_MUTATION=true, set by mutation.yml) compile code Stryker instruments, and that
     instrumentation trips nullable flow analysis (CS8600/CS8602/CS8603). Under warnings-as-errors Stryker
     then discards the mutants as compile errors — on Gotrue, about half of them — and those lines are never

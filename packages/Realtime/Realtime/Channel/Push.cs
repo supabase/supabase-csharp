@@ -126,7 +126,8 @@ public class Push : IRealtimePush<RealtimeChannel, SocketResponse>
     }
 
     /// <summary>
-    /// Keeps an internal timer for raising an event if this message is not responded to.
+    /// Keeps an internal one-shot timer, on <see cref="ClientOptions.TimeProvider"/>, for raising an event if
+    /// this message is not responded to. Restarting it resets the countdown.
     /// </summary>
     internal void StartTimeout()
     {

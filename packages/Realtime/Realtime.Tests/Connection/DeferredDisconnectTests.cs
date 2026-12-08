@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using FluentAssertions;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Realtime.Tests.Support;
 using Supabase.Realtime;
@@ -105,6 +106,27 @@ public class DeferredDisconnectTests
         client.Socket.Should().NotBeNull("the delay counts from the last channel that closed");
     }
 
+    [TestMethod]
+    public async Task Unsubscribe_ShouldDisconnectAfterTheDelay_GivenACustomTimeProvider()
+    {
+        var clock = new FakeTimeProvider();
+        var delay = TimeSpan.FromMinutes(5);
+        var client = await Connect(delay, clock);
+        client.Channel("room").Unsubscribe();
+        clock.Advance(delay - TimeSpan.FromTicks(1));
+        await Task.Delay(100);
+        client.Socket.Should().NotBeNull("the delay has not yet elapsed on the supplied clock");
+        clock.Advance(TimeSpan.FromTicks(1));
+        var deadline = DateTime.UtcNow.Add(Patience);
+        while (client.Socket != null && DateTime.UtcNow < deadline)
+            await Task.Delay(10);
+        client.Socket.Should().BeNull("the deferred disconnect waits on the supplied clock");
+    }
+
+    [TestMethod]
+    public void ClientOptions_ShouldDefaultToSystemTimeProvider() =>
+        new ClientOptions().TimeProvider.Should().BeSameAs(TimeProvider.System, "unset, every Realtime timer keeps running on the real clock");
+
     private static async Task DisconnectByItself(Client client)
     {
         client.Channel("room").Unsubscribe();
@@ -116,12 +138,16 @@ public class DeferredDisconnectTests
     private static Client NotConnected(FakeWebsocketClient socket) =>
         new("ws://localhost/socket", new ClientOptions { WebSocketFactory = new FakeWebSocketFactory(socket) });
 
-    private static async Task<Client> Connect(TimeSpan disconnectAfter, params FakeWebsocketClient[] next)
+    private static Task<Client> Connect(TimeSpan disconnectAfter, params FakeWebsocketClient[] next) =>
+        Connect(disconnectAfter, TimeProvider.System, next);
+
+    private static async Task<Client> Connect(TimeSpan disconnectAfter, TimeProvider clock, params FakeWebsocketClient[] next)
     {
         var options = new ClientOptions
         {
             WebSocketFactory = new FakeWebSocketFactory([new FakeWebsocketClient { OpenOnStart = true }, .. next]),
             DisconnectOnEmptyChannelsAfter = disconnectAfter,
+            TimeProvider = clock,
         };
         var client = new Client("ws://localhost/socket", options);
         await client.ConnectAsync();

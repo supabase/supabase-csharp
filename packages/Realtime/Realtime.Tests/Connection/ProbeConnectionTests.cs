@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using FluentAssertions;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Realtime.Tests.Support;
 using Supabase.Realtime;
@@ -93,14 +94,30 @@ public class ProbeConnectionTests
             "the probed heartbeat belonged to the connection that is gone");
     }
 
-    private async Task ConnectAndHear(HeartbeatStatus first, TimeSpan? heartbeatInterval = null, TimeSpan? probeTimeout = null)
+    [TestMethod]
+    public async Task ProbeConnection_ShouldWaitForTheDeadlineOnTheClientClock_GivenACustomTimeProvider()
+    {
+        var clock = new FakeTimeProvider();
+        await this.ConnectAndHear(HeartbeatStatus.Ok, clock: clock);
+        this.server.AnswerHeartbeats = false;
+        this.client.ProbeConnection();
+        await this.server.Awaiting(s => s.Reconnected.Task).Should().NotCompleteWithinAsync(AfterTheProbeTimeout,
+            "the deadline has not passed on the supplied clock");
+        clock.Advance(ProbeTimeout);
+        await this.server.Awaiting(s => s.Reconnected.Task).Should().CompleteWithinAsync(Patience,
+            "the probe deadline runs on the supplied clock, so single-threaded hosts (Unity WebGL) can probe");
+    }
+
+    private async Task ConnectAndHear(HeartbeatStatus first, TimeSpan? heartbeatInterval = null, TimeSpan? probeTimeout = null,
+        TimeProvider? clock = null)
     {
         this.server.AnswerHeartbeats = first == HeartbeatStatus.Ok;
         this.client = new Client("ws://localhost/socket", new ClientOptions
         {
             WebSocketFactory = new FakeWebSocketFactory(this.server),
             HeartbeatInterval = heartbeatInterval ?? NoHeartbeatDue,
-            ProbeTimeout = probeTimeout ?? ProbeTimeout
+            ProbeTimeout = probeTimeout ?? ProbeTimeout,
+            TimeProvider = clock ?? TimeProvider.System
         });
         var heard = this.Hear(first);
         await this.client.ConnectAsync();

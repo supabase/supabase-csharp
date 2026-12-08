@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
@@ -637,7 +636,7 @@ public class Api : IGotrueApi<User, Session>
 
         // Opaque keys need an apikey header too. Keep any configured key and never copy a JWT here (#424).
         var hasApiKey = headers.Keys.Any(key => string.Equals(key, "apikey", StringComparison.OrdinalIgnoreCase));
-        if (!hasApiKey && !new JwtSecurityTokenHandler().CanReadToken(jwt))
+        if (!hasApiKey && !DecodedJwt.CanRead(jwt))
             headers["apikey"] = jwt;
 
         return headers;

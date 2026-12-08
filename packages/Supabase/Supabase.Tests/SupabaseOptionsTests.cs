@@ -36,6 +36,7 @@ public class SupabaseOptionsTests
             options.HttpClient.Should().BeNull();
             options.Proxy.Should().BeNull();
             options.WebSocketFactory.Should().BeNull();
+            options.TimeProvider.Should().BeSameAs(TimeProvider.System, "unset, every child client runs on the system clock");
         }
     }
 

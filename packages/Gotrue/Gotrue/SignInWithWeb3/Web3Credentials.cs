@@ -1,6 +1,6 @@
 using System;
 using System.Linq;
-using Microsoft.IdentityModel.Tokens;
+using Supabase.Gotrue.Claims;
 
 namespace Supabase.Gotrue.SignInWithWeb3;
 
@@ -62,7 +62,7 @@ public sealed record Web3Credentials
 
     private static string EncodeSolanaSignature(byte[] signature) =>
         signature?.Length == SolanaSignatureLength
-            ? Base64UrlEncoder.Encode(signature)
+            ? Base64Url.Encode(signature)
             : throw new ArgumentException("A Solana signature is 64 bytes long.", nameof(signature));
 
     private static string PrefixEthereumSignature(string signature) =>

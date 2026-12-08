@@ -8,12 +8,17 @@
     Divergences resolved during consolidation:
       - MSTest.TestAdapter/TestFramework unified to 4.3.3 (was 4.3.2 in five test projects).
       - WireMock.Net unified to 2.13.0 (was 2.12.0 in three test projects).
-      - System.IdentityModel.Tokens.Jwt kept at 7.5.1 (Gotrue production) here; Functions.Tests
-        pins 8.19.2 locally via VersionOverride so production is not bumped to a new major.
+      - System.IdentityModel.Tokens.Jwt has no central version: no shipped package depends on it
+        (Gotrue decodes and verifies JWTs with the BCL). Test projects that mint tokens with it pin
+        8.23.0 locally via VersionOverride (matching Microsoft.IdentityModel.Tokens).
   -->
   <ItemGroup>
     <!-- Production dependencies -->
     <PackageVersion Include="BirdMessenger" Version="4.0.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageVersion>
     <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
@@ -29,9 +34,9 @@
     </PackageVersion>
     <PackageVersion Include="System.Text.Json" Version="8.0.6" />
     <PackageVersion Include="System.Diagnostics.DiagnosticSource" Version="8.0.1" />
-    <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="7.7.3" />
     <PackageVersion Include="Websocket.Client" Version="5.5.1" />
     <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.100" />
+
     <!-- Tooling dependencies (CapabilityMatrix generator — unreleased, not packed) -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
     <PackageVersion Include="YamlDotNet" Version="18.1.0" />

@@ -146,7 +146,8 @@ public static class StatelessClient
         {
             Parameters = { ApiKey = supabaseKey },
             WebSocketFactory = options.WebSocketFactory,
-            TimeProvider = options.TimeProvider
+            TimeProvider = options.TimeProvider,
+            HttpClient = options.HttpClient
         };
 
         var postgrestClient = new Postgrest.Client(restUrl, restOptions);

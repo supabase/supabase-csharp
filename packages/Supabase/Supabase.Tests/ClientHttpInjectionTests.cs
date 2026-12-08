@@ -94,6 +94,15 @@ public class ClientHttpInjectionTests
     }
 
     [TestMethod]
+    public void Client_ShouldSendRealtimeHttpBroadcastsThroughTheInjectedHttpClient()
+    {
+        using var http = new System.Net.Http.HttpClient();
+        var client = new Client("http://localhost:54321", "test-key", new SupabaseOptions { HttpClient = http });
+        client.Realtime.Options.HttpClient.Should().BeSameAs(http,
+            "a host without System.Net networking (Unity WebGL) injects the one client every HTTP request must use");
+    }
+
+    [TestMethod]
     public void Client_ShouldLeaveEveryChildClientOnTheSystemClock_GivenNoTimeProvider()
     {
         var client = new Client("http://localhost:54321", "test-key", new SupabaseOptions());
