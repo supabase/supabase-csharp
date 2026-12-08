@@ -91,6 +91,65 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     ProviderAuthState GetUriForProvider(Provider provider, SignInOptions? options = null);
     Task<Session?> ExchangeCodeForSession(string codeVerifier, string authCode);
     Task<Settings?> Settings();
+
+    /// <summary>
+    /// Gets the settings of the auth server.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<Settings?> SettingsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Creates a user.
+    /// </summary>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="attributes">The new user's details.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<TUser?> CreateUserAsync(string jwt, AdminUserAttributes? attributes = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the user who has <paramref name="userId" />.
+    /// </summary>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="userId">The user's id.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<TUser?> GetUserByIdAsync(string jwt, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists the project's users.
+    /// </summary>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="filter">A string the users must match, for example part of an email.</param>
+    /// <param name="sortBy">The snake case name of the column to sort by. Only <c>created_at</c> is supported.</param>
+    /// <param name="sortOrder">The direction of the sort.</param>
+    /// <param name="page">The page to return.</param>
+    /// <param name="perPage">The number of users in a page.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<UserList<TUser>?> ListUsersAsync(string jwt, string? filter = null, string? sortBy = null, SortOrder sortOrder = SortOrder.Descending, int? page = null, int? perPage = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Updates the user who has <paramref name="userId" />.
+    /// </summary>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="userId">The user's id.</param>
+    /// <param name="userData">The details to change, such as the email or the password.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<TUser?> UpdateUserByIdAsync(string jwt, string userId, UserAttributes userData, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes the user who has <paramref name="uid" />.
+    /// </summary>
+    /// <param name="uid">The user's id.</param>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="shouldSoftDelete">When true, the user is soft-deleted (identifiable by the hashed user id but not reversible) instead of hard-deleted. Defaults to a hard delete.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task DeleteUserAsync(string uid, string jwt, bool shouldSoftDelete = false, CancellationToken cancellationToken = default);
     Task<BaseResponse> GenerateLink(string jwt, GenerateLinkOptions options);
     Task<MfaEnrollResponse?> Enroll(string jwt, MfaEnrollParams mfaEnrollParams);
     Task<MfaChallengeResponse?> Challenge(string jwt, MfaChallengeParams mfaChallengeParams);

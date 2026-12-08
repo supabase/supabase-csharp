@@ -43,7 +43,7 @@ public class GotrueTracePropagationTests
     public async Task StatelessRequest_ShouldSendTheTraceContext()
     {
         using var activity = Source.StartActivity("operation")!;
-        await new StatelessClient().Settings(new StatelessClient.StatelessClientOptions
+        await new StatelessClient().SettingsAsync(new StatelessClient.StatelessClientOptions
         {
             Url = this.server.Url!, HttpClient = this.RecordingClient(), TracePropagation = TracePropagation.Enabled
         });
@@ -62,7 +62,7 @@ public class GotrueTracePropagationTests
     public async Task StatelessRequest_ShouldSendNoTraceContext_GivenPropagationDisabled()
     {
         using var activity = Source.StartActivity("operation")!;
-        await new StatelessClient().Settings(new StatelessClient.StatelessClientOptions
+        await new StatelessClient().SettingsAsync(new StatelessClient.StatelessClientOptions
         {
             Url = this.server.Url!, HttpClient = this.RecordingClient(), TracePropagation = TracePropagation.Disabled
         });

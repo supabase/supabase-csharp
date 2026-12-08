@@ -27,7 +27,7 @@ public class StatelessAuthenticationTests : StatelessFixture
     [TestMethod]
     public async Task Settings_ShouldReturnServerConfiguration()
     {
-        var settings = await this.Client.Settings(Options);
+        var settings = await this.Client.SettingsAsync(Options);
         settings.Should().NotBeNull();
         using (new AssertionScope())
         {

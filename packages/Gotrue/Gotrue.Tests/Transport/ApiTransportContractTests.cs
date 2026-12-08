@@ -89,8 +89,8 @@ public class ApiTransportContractTests
 
         try
         {
-            await client.Settings(options);
-            await client.Settings(options);
+            await client.SettingsAsync(options);
+            await client.SettingsAsync(options);
 
             connections.Should().Be(1, "a new HttpClient per stateless call opens a new connection each time (issue #450)");
         }
