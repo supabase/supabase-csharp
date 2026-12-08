@@ -7,6 +7,8 @@ static Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>.implicit operator Supa
 static Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>.implicit operator Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>(T value) -> Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>
 static Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>.operator !=(Supabase.Postgrest.WriteServerTime.ServerTimeOr<T> left, Supabase.Postgrest.WriteServerTime.ServerTimeOr<T> right) -> bool
 static Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>.operator ==(Supabase.Postgrest.WriteServerTime.ServerTimeOr<T> left, Supabase.Postgrest.WriteServerTime.ServerTimeOr<T> right) -> bool
+Supabase.Postgrest.Attributes.UnknownLabelAttribute
+Supabase.Postgrest.Attributes.UnknownLabelAttribute.UnknownLabelAttribute() -> void
 Supabase.Postgrest.WriteServerTime.ServerTime
 Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>
 Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>.Equals(Supabase.Postgrest.WriteServerTime.ServerTimeOr<T> other) -> bool

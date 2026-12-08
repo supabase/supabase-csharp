@@ -86,6 +86,7 @@ public class Client : IPostgrestClient
 
     /// <inheritdoc />
     [ImplementedCapability("database.query.from_table")]
+    [PartialCapability("database.generated_types.typed_queries", "Generate with `supabase gen types --lang json | dotnet tool run supabase-typegen` until the CLI registers `--lang csharp`. Computed fields and computed relationships are not generated yet.")]
     public IPostgrestTable<T> Table<T>() where T : BaseModel, new() =>
         new Table<T>(this.BaseUrl, SerializerSettings(this.Options), this.Options)
         {

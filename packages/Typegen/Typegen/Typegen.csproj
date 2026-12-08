@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net8.0</TargetFramework>
+        <RollForward>Major</RollForward>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <AssemblyName>Supabase.Typegen</AssemblyName>
+        <RootNamespace>Supabase.Typegen</RootNamespace>
+        <PackageId>Supabase.Typegen</PackageId>
+        <PackAsTool>true</PackAsTool>
+        <ToolCommandName>supabase-typegen</ToolCommandName>
+        <PackageProjectUrl>https://github.com/supabase/supabase-csharp/tree/master/packages/Typegen</PackageProjectUrl>
+        <Description>Official Supabase .NET tool that generates typed Supabase.Postgrest models from the database schema that `supabase gen types` describes.</Description>
+        <PackageTags>supabase;official;postgrest;postgres;typegen;codegen;dotnet-tool</PackageTags>
+        <!-- x-release-please-start-version -->
+        <ReleaseVersion>8.16.0</ReleaseVersion>
+        <PackageVersion>8.16.0</PackageVersion>
+        <!-- x-release-please-end -->
+        <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <TreatWarningsAsErrors>True</TreatWarningsAsErrors>
+        <EnablePackageValidation>false</EnablePackageValidation>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <PropertyGroup Condition=" '$(Version)' == '' ">
+        <VersionPrefix Condition=" '$(VersionPrefix)' == '' ">8.16.0</VersionPrefix> <!-- x-release-please-version -->
+        <VersionSuffix Condition=" '$(VersionSuffix)' == '' "></VersionSuffix>
+        <Version Condition=" '$(VersionSuffix)' != '' ">$(VersionPrefix)-$(VersionSuffix)</Version>
+        <Version Condition=" '$(Version)' == '' ">$(VersionPrefix)</Version>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers">
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Typegen.Tests" />
+        <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="..\README.md" Pack="true" PackagePath="\" Visible="false" />
+    </ItemGroup>
+</Project>
