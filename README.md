@@ -117,7 +117,19 @@ tag. Each package's README documents the specific spans and metrics it produces.
 ## Documentation
 
 - [Supabase C# reference](https://supabase.com/docs/reference/csharp/introduction)
-- [Discussions](https://github.com/supabase/supabase-csharp/discussions)
+- [Migration guides](./docs/migrations)
+
+## Getting help
+
+| You want to | Go to |
+|---|---|
+| Ask how to use the SDK | [Q&A](https://github.com/supabase/supabase-csharp/discussions/categories/q-a) |
+| Report a bug in the SDK | [Issues](https://github.com/supabase/supabase-csharp/issues) |
+| Suggest a feature | [Ideas](https://github.com/supabase/supabase-csharp/discussions/categories/ideas) |
+| Follow releases and progress | [Announcements](https://github.com/supabase/supabase-csharp/discussions/categories/announcements) and the [Weekly DevLog](https://github.com/supabase/supabase-csharp/discussions/categories/weekly-devlog) |
+| Ask about Postgres, RLS, or your project settings | [Supabase Discussions](https://github.com/orgs/supabase/discussions) |
+
+When you ask a question, include the SDK version, your platform and .NET version, a short code sample, and the full error.
 
 ## Repository layout
 

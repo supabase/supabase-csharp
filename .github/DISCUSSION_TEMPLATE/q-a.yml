@@ -1,0 +1,58 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [C# reference docs](https://supabase.com/docs/reference/csharp/introduction) first. If you upgraded from an older version, read the [migration guides](https://github.com/supabase/supabase-csharp/tree/master/docs/migrations).
+
+        Questions about Postgres, RLS, or your project settings belong in [Supabase Discussions](https://github.com/orgs/supabase/discussions). Remove keys and tokens before you post.
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What are you trying to do, and what happens instead?
+    validations:
+      required: true
+  - type: input
+    id: sdk-version
+    attributes:
+      label: SDK version
+      description: The package and version you use.
+      placeholder: Supabase 8.16.0
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - ASP.NET Core
+        - Console or worker service
+        - Blazor WebAssembly
+        - Blazor Server
+        - .NET MAUI
+        - Unity
+        - Godot
+        - WPF or WinForms
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: dotnet-version
+    attributes:
+      label: .NET version
+      description: The target framework, or the Unity version and build target.
+      placeholder: net8.0, or Unity 6 on Android
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code sample
+      description: The smallest piece of code that shows the problem.
+      render: csharp
+  - type: textarea
+    id: error
+    attributes:
+      label: Error and stack trace
+      description: The full exception message and stack trace, if any.
+      render: shell
