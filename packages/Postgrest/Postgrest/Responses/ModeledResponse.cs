@@ -61,7 +61,7 @@ public class ModeledResponse<T> : BaseResponse where T : BaseModel, new()
 
                     foreach (var model in this.Models)
                     {
-                        model.AttachTo(baseResponse.ResponseMessage!.RequestMessage.RequestUri.GetInstanceUrl().Replace(model.TableName, "").TrimEnd('/'), this.ClientOptions, getHeaders);
+                        model.AttachTo(baseResponse.ResponseMessage?.RequestMessage?.RequestUri?.GetInstanceUrl().Replace(model.TableName, "").TrimEnd('/'), this.ClientOptions, getHeaders);
                     }
 
                     break;
@@ -75,7 +75,7 @@ public class ModeledResponse<T> : BaseResponse where T : BaseModel, new()
 
                     if (obj != null)
                     {
-                        obj.AttachTo(baseResponse.ResponseMessage!.RequestMessage.RequestUri.GetInstanceUrl().Replace(obj.TableName, "").TrimEnd('/'), this.ClientOptions, getHeaders);
+                        obj.AttachTo(baseResponse.ResponseMessage?.RequestMessage?.RequestUri?.GetInstanceUrl().Replace(obj.TableName, "").TrimEnd('/'), this.ClientOptions, getHeaders);
 
                         this.Models.Add(obj);
                     }
