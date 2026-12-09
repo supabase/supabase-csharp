@@ -20,6 +20,7 @@ Use the `Supabase` meta-package for the full client, or reference an individual 
 | **Supabase.Storage** | [![NuGet](https://img.shields.io/nuget/vpre/Supabase.Storage)](https://www.nuget.org/packages/Supabase.Storage/) | [`packages/Storage`](./packages/Storage) | File storage — upload, download, signed URLs, buckets. |
 | **Supabase.Realtime** | [![NuGet](https://img.shields.io/nuget/vpre/Supabase.Realtime)](https://www.nuget.org/packages/Supabase.Realtime/) | [`packages/Realtime`](./packages/Realtime) | Realtime — Postgres changes, Broadcast, and Presence over websockets. |
 | **Supabase.Functions** | [![NuGet](https://img.shields.io/nuget/vpre/Supabase.Functions)](https://www.nuget.org/packages/Supabase.Functions/) | [`packages/Functions`](./packages/Functions) | Invoke Edge Functions. |
+| **Supabase.Extensions.DependencyInjection** | [![NuGet](https://img.shields.io/nuget/vpre/Supabase.Extensions.DependencyInjection)](https://www.nuget.org/packages/Supabase.Extensions.DependencyInjection/) | [`packages/extensions/DependencyInjection`](./packages/extensions/DependencyInjection) | Registers the client and its sub-clients with `Microsoft.Extensions.DependencyInjection`, on pooled `HttpClient`s. For ASP.NET Core. |
 | **Supabase.Typegen** | [![NuGet](https://img.shields.io/nuget/vpre/Supabase.Typegen)](https://www.nuget.org/packages/Supabase.Typegen/) | [`packages/Typegen`](./packages/Typegen) | `dotnet` tool that generates typed Postgrest models from the database schema. |
 | **Supabase.Core** | [![NuGet](https://img.shields.io/nuget/vpre/Supabase.Core)](https://www.nuget.org/packages/Supabase.Core/) | [`packages/Core`](./packages/Core) | Shared primitives used by the packages above. Rarely referenced directly. |
 
@@ -130,6 +131,8 @@ packages/
   Functions/   Functions   (NuGet: Supabase.Functions)
   Typegen/     Type generator (NuGet: Supabase.Typegen, dotnet tool)
   Core/        Shared      (NuGet: Supabase.Core)
+  extensions/
+    DependencyInjection/  ASP.NET Core DI (NuGet: Supabase.Extensions.DependencyInjection)
 ```
 
 Each `packages/<Name>/` holds the library project and its test project. Package metadata common to
