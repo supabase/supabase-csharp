@@ -122,6 +122,15 @@ public class TelemetryTests
     }
 
     [TestMethod]
+    public async Task CallSpan_ShouldCarryTheRedactedUrl_GivenAFunctionCall()
+    {
+        this.MockRpcOk();
+        await this.client.CallFunction<Todo>("get_scores").Limit(10).Get();
+        this.activities.Single(a => a.Kind == ActivityKind.Internal).GetTagItem("url.full")
+            .Should().Be($"{this.server.Url}/rpc/get_scores?limit=REDACTED", "the call span is redacted like its attempts");
+    }
+
+    [TestMethod]
     public void Telemetry_ShouldRecordNothing_GivenACallRejectedBeforeSending()
     {
         Action update = () => this.client.Table<Todo>().Update();
