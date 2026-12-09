@@ -1,16 +1,15 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
-namespace Supabase.Core.Interfaces
+namespace Supabase.Core.Interfaces;
+
+/// <summary>
+/// A client whose request headers are supplied from outside, on every request.
+/// </summary>
+public interface IGettableHeaders
 {
     /// <summary>
-    /// Used for classes that need to retrieve `Headers` externally.
+    /// Returns the headers to add to each request, or null when none are added.
     /// </summary>
-    public interface IGettableHeaders
-    {
-        /// <summary>
-        /// An executable `Func` that returns a dictionary of headers to be appended onto a request.
-        /// </summary>
-        Func<Dictionary<string, string>>? GetHeaders { get; set; }
-    }
+    Func<Dictionary<string, string>>? GetHeaders { get; set; }
 }
