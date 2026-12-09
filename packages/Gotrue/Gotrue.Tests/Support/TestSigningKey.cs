@@ -3,6 +3,12 @@
 using System;
 using System.Security.Cryptography;
 using System.Text;
+using Org.BouncyCastle.Crypto.Digests;
+using Org.BouncyCastle.Crypto.Generators;
+using Org.BouncyCastle.Crypto.Parameters;
+using Org.BouncyCastle.Crypto.Signers;
+using Org.BouncyCastle.Math;
+using Org.BouncyCastle.Security;
 using Supabase.Gotrue.Claims;
 
 #endregion
@@ -34,6 +40,29 @@ internal sealed class TestSigningKey
             N = TestJwt.Segment(parameters.Modulus!), E = TestJwt.Segment(parameters.Exponent!),
         };
         return new TestSigningKey(jwk, data => rsa.SignData(data, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+    }
+
+    /// <summary>
+    ///     An RS256 key smaller than the platform's RSA will create (1024 bits on macOS), generated with BouncyCastle.
+    /// </summary>
+    internal static TestSigningKey Rs256BelowPlatformMinimum(int keySize, string kid = "key-1")
+    {
+        var generator = new RsaKeyPairGenerator();
+        generator.Init(new RsaKeyGenerationParameters(BigInteger.ValueOf(65537), new SecureRandom(), keySize, 80));
+        var pair = generator.GenerateKeyPair();
+        var publicKey = (RsaKeyParameters) pair.Public;
+        var jwk = new Jwk
+        {
+            Kty = "RSA", Kid = kid, Alg = "RS256", Use = "sig",
+            N = TestJwt.Segment(publicKey.Modulus.ToByteArrayUnsigned()), E = TestJwt.Segment(publicKey.Exponent.ToByteArrayUnsigned()),
+        };
+        return new TestSigningKey(jwk, data =>
+        {
+            var signer = new RsaDigestSigner(new Sha256Digest());
+            signer.Init(true, pair.Private);
+            signer.BlockUpdate(data, 0, data.Length);
+            return signer.GenerateSignature();
+        });
     }
 
     internal static TestSigningKey Es256(string kid = "key-1", string crv = "P-256",

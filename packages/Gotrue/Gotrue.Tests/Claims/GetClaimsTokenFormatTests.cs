@@ -165,8 +165,11 @@ public class GetClaimsTokenFormatTests
     [DataRow("RS256 key with another alg and use")]
     [DataRow("RS256 key with padded modulus")]
     [DataRow("RS256 key in standard base64")]
+    [DataRow("RS256 key of 1024 bits")]
     [DataRow("ES256")]
     [DataRow("ES256 key with padded coordinates")]
+    [DataRow("ES256 header with a P-384 key")]
+    [DataRow("ES256 header with a P-521 key")]
     public async Task GetClaimsAsync_ShouldVerifyLocally_GivenUsableKey(string scenario)
     {
         var (token, jwk) = scenario switch
@@ -175,8 +178,11 @@ public class GetClaimsTokenFormatTests
             "RS256 key with another alg and use" => Signed(TestSigningKey.Rs256(), jwk => jwk with { Alg = "RS512", Use = "enc" }),
             "RS256 key with padded modulus" => Signed(TestSigningKey.Rs256(), jwk => jwk with { N = jwk.N + "==" }),
             "RS256 key in standard base64" => Signed(TestSigningKey.Rs256(), jwk => jwk with { N = ToStandardBase64(jwk.N!) }),
+            "RS256 key of 1024 bits" => Signed(TestSigningKey.Rs256(keySize: 1024)),
             "ES256" => Signed(TestSigningKey.Es256(), header: Es256Header),
             "ES256 key with padded coordinates" => Signed(TestSigningKey.Es256(), jwk => jwk with { X = jwk.X + "=", Y = jwk.Y + "=" }, Es256Header),
+            "ES256 header with a P-384 key" => Signed(TestSigningKey.Es256(crv: "P-384"), header: Es256Header),
+            "ES256 header with a P-521 key" => Signed(TestSigningKey.Es256(crv: "P-521"), header: Es256Header),
             _ => throw new ArgumentOutOfRangeException(nameof(scenario), scenario, null),
         };
         var response = await this.client.GetClaimsAsync(token, WithKeys(jwk));
@@ -193,7 +199,7 @@ public class GetClaimsTokenFormatTests
     [DataRow("RS256 key without exponent")]
     [DataRow("RS256 key with an empty exponent")]
     [DataRow("RS256 key with an empty modulus")]
-    [DataRow("RS256 key of 1024 bits")]
+    [DataRow("RS256 key of 1016 bits")]
     [DataRow("RS256 key with whitespace in the modulus")]
     [DataRow("RS256 key with invalid base64 in the modulus")]
     [DataRow("RS256 token with an EC key")]
@@ -208,8 +214,6 @@ public class GetClaimsTokenFormatTests
     [DataRow("ES256 key with a short coordinate")]
     [DataRow("ES256 key with an empty x")]
     [DataRow("ES256 key with an empty y")]
-    [DataRow("ES256 header with a P-384 key")]
-    [DataRow("ES256 header with a P-521 key")]
     [DataRow("ES256 token with a DER signature")]
     [DataRow("ES256 token with an RSA key")]
     public async Task GetClaimsAsync_ShouldThrowInvalidJwtWithoutServerFallback_GivenUnusableKeyOrSignature(string scenario)
@@ -221,7 +225,7 @@ public class GetClaimsTokenFormatTests
             "RS256 key without exponent" => Signed(TestSigningKey.Rs256(), jwk => jwk with { E = null }),
             "RS256 key with an empty exponent" => Signed(TestSigningKey.Rs256(), jwk => jwk with { E = "" }),
             "RS256 key with an empty modulus" => Signed(TestSigningKey.Rs256(), jwk => jwk with { N = "" }),
-            "RS256 key of 1024 bits" => Signed(TestSigningKey.Rs256(keySize: 1024)),
+            "RS256 key of 1016 bits" => Signed(TestSigningKey.Rs256BelowPlatformMinimum(keySize: 1016)),
             "RS256 key with whitespace in the modulus" => Signed(TestSigningKey.Rs256(), jwk => jwk with { N = jwk.N!.Insert(8, " ") }),
             "RS256 key with invalid base64 in the modulus" => Signed(TestSigningKey.Rs256(), jwk => jwk with { N = jwk.N!.Insert(8, "*") }),
             "RS256 token with an EC key" => (TestSigningKey.Rs256().Token(Rs256Header, Payload), TestSigningKey.Es256().Jwk),
@@ -236,8 +240,6 @@ public class GetClaimsTokenFormatTests
             "ES256 key with a short coordinate" => Signed(TestSigningKey.Es256(), jwk => jwk with { X = jwk.X!.Substring(0, 40) }, Es256Header),
             "ES256 key with an empty x" => Signed(TestSigningKey.Es256(), jwk => jwk with { X = "" }, Es256Header),
             "ES256 key with an empty y" => Signed(TestSigningKey.Es256(), jwk => jwk with { Y = "" }, Es256Header),
-            "ES256 header with a P-384 key" => Signed(TestSigningKey.Es256(crv: "P-384"), header: Es256Header),
-            "ES256 header with a P-521 key" => Signed(TestSigningKey.Es256(crv: "P-521"), header: Es256Header),
             "ES256 token with a DER signature" => Signed(TestSigningKey.Es256(format: DSASignatureFormat.Rfc3279DerSequence), header: Es256Header),
             "ES256 token with an RSA key" => (TestSigningKey.Es256().Token(Es256Header, Payload), TestSigningKey.Rs256().Jwk),
             _ => throw new ArgumentOutOfRangeException(nameof(scenario), scenario, null),
