@@ -9,46 +9,46 @@ namespace Supabase.Functions;
 public partial class Client
 {
     /// <summary>
-    /// Options that can be supplied to a function invocation.
-    ///
-    /// Note: If Headers.Authorization is set, it can be later overriden if a token is supplied in the method call or set with SetAuth.
+    /// The body, headers, method, region and timeout of a function invocation.
+    /// An Authorization entry in <see cref="Headers"/> is replaced by a token passed to the call or set with
+    /// <see cref="SetAuth"/>.
     /// </summary>
     public class InvokeFunctionOptions
     {
         /// <summary>
-        /// Headers to be included on the request.
+        /// Headers sent with the request. They take precedence over the ones <see cref="GetHeaders"/> returns.
         /// </summary>
         public Dictionary<string, string> Headers { get; set; } =
             new Dictionary<string, string>();
 
         /// <summary>
-        /// Body of the Request
+        /// The values serialized as the JSON body of the request.
         /// </summary>
         [JsonPropertyName("body")]
         public Dictionary<string, object> Body { get; set; } = new Dictionary<string, object>();
 
         /// <summary>
-        /// Timout value for HttpClient Requests, defaults to 100s.
-        /// https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient.timeout?view=net-8.0#remarks
+        /// How long the invocation may take before it is cancelled with a <see cref="System.Threading.Tasks.TaskCanceledException"/>.
+        /// Defaults to 100 seconds.
         /// </summary>
         [ImplementedCapability("functions.invocation.timeout", "Per-invoke HttpTimeout, linked with the caller's CancellationToken.")]
         public TimeSpan HttpTimeout { get; set; } = TimeSpan.FromSeconds(100);
 
         /// <summary>
-        /// Http method of the Request
+        /// The HTTP method of the request. Defaults to POST.
         /// </summary>
         [ImplementedCapability("functions.invocation.method_override", "InvokeFunctionOptions.HttpMethod is wired into the request (default POST). [feature-parity.md called this POST-only; the source disagrees as of 2026-06-29.]")]
         public HttpMethod HttpMethod { get; set; } = HttpMethod.Post;
 
         /// <summary>
-        /// Region of the request
+        /// The region this invocation runs in. Null uses the region the client was created with.
         /// </summary>
         [ImplementedCapability("functions.invocation.region_selection", "Full AWS region list; per-call override or client default; emits x-region.")]
         public FunctionRegion? FunctionRegion { get; set; } = null;
     }
 
     /// <summary>
-    /// Define the region for requests
+    /// The region a function invocation runs in, sent as the <c>x-region</c> header.
     /// </summary>
     [ImplementedCapability("functions.invocation.region_selection", "Full AWS region list; per-call override or client default; emits x-region.")]
     public class FunctionRegion : IEquatable<FunctionRegion>
@@ -56,7 +56,7 @@ public partial class Client
         private readonly string region;
 
         /// <summary>
-        /// Empty region
+        /// No region preference. The <c>x-region</c> header is not sent.
         /// </summary>
         public static FunctionRegion Any { get; } = new FunctionRegion("any");
 
@@ -135,52 +135,68 @@ public partial class Client
         public static FunctionRegion UsWest2 { get; } = new FunctionRegion("us-west-2");
 
         /// <summary>
-        /// Define the region for requests
+        /// Creates a region from its name, for a region this class has no property for.
         /// </summary>
+        /// <param name="region">The region name, such as <c>us-east-1</c>.</param>
         public FunctionRegion(string region) => this.region = region;
 
         /// <summary>
-        /// Check if the object is identical to the reference passed
+        /// Checks whether <paramref name="obj"/> is a <see cref="FunctionRegion"/> with the same name.
         /// </summary>
+        /// <param name="obj">The object to compare with.</param>
+        /// <returns>True when <paramref name="obj"/> is a region with the same name.</returns>
         public override bool Equals(object obj) => obj is FunctionRegion r && this.Equals(r);
 
         /// <summary>
-        /// Generate Hash code
+        /// Returns a hash code computed from the region name.
         /// </summary>
+        /// <returns>The hash code of the region name.</returns>
         public override int GetHashCode() => this.region.GetHashCode();
 
         /// <summary>
-        /// Check if the object is identical to the reference passed
+        /// Checks whether <paramref name="other"/> has the same region name.
         /// </summary>
+        /// <param name="other">The region to compare with.</param>
+        /// <returns>True when both regions have the same name.</returns>
         public bool Equals(FunctionRegion other) => this.region == other.region;
 
         /// <summary>
-        /// Overloading the operator ==
+        /// Checks whether two regions have the same name.
         /// </summary>
+        /// <param name="left">The first region.</param>
+        /// <param name="right">The second region.</param>
+        /// <returns>True when both are null or both have the same name.</returns>
         public static bool operator ==(FunctionRegion? left, FunctionRegion? right) =>
             Equals(left, right);
 
         /// <summary>
-        /// Overloading the operator !=
+        /// Checks whether two regions have different names.
         /// </summary>
+        /// <param name="left">The first region.</param>
+        /// <param name="right">The second region.</param>
+        /// <returns>True when exactly one is null or their names differ.</returns>
         public static bool operator !=(FunctionRegion? left, FunctionRegion? right) =>
             !Equals(left, right);
 
         /// <summary>
-        /// Overloads the explicit cast operator to convert a FunctionRegion object to a string.
+        /// Converts a region to its name.
         /// </summary>
+        /// <param name="region">The region to convert.</param>
+        /// <returns>The region name, such as <c>us-east-1</c>.</returns>
         public static explicit operator string(FunctionRegion region) => region.ToString();
 
         /// <summary>
-        /// Overloads the explicit cast operator to convert a string to a FunctionRegion object.
+        /// Converts a region name to a region.
         /// </summary>
+        /// <param name="region">The region name, such as <c>us-east-1</c>.</param>
+        /// <returns>A region with that name.</returns>
         public static explicit operator FunctionRegion(string region) =>
             new FunctionRegion(region);
 
         /// <summary>
-        /// Returns a string representation of the FunctionRegion instance.
+        /// Returns the region name.
         /// </summary>
-        /// <returns>A string that represents the current FunctionRegion instance.</returns>
+        /// <returns>The region name, such as <c>us-east-1</c>, or <c>any</c> for <see cref="Any"/>.</returns>
         public override string ToString() => this.region;
     }
 }

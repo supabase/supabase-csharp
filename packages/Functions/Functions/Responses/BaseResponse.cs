@@ -4,18 +4,18 @@ using System.Text.Json.Serialization;
 namespace Supabase.Functions.Responses;
 
 /// <summary>
-/// A wrapper class from which all Responses derive.
+/// An HTTP response and its body as a string.
 /// </summary>
 public class BaseResponse
 {
     /// <summary>
-    /// The response message
+    /// The HTTP response.
     /// </summary>
     [JsonIgnore]
     public HttpResponseMessage? ResponseMessage { get; set; }
 
     /// <summary>
-    /// The response content.
+    /// The response body.
     /// </summary>
     [JsonIgnore]
     public string? Content { get; set; }
