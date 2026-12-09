@@ -6,26 +6,36 @@ namespace Supabase.Postgrest.Attributes
 {
 
 	/// <summary>
-	/// Used to map a C# property to a Postgrest PrimaryKey.
+	/// Maps a property of a model to a primary key column of its table. A composite key marks several properties.
 	/// </summary>
 	/// <example>
-	/// <code>
-	/// class User : BaseModel {
+	/// <code><![CDATA[
+	/// class User : BaseModel
+	/// {
 	///     [PrimaryKey("id")]
-	///     public string Id {get; set;}
+	///     public string Id { get; set; }
 	/// }
-	/// </code>
+	/// ]]></code>
 	/// </example>
 	[AttributeUsage(AttributeTargets.Property)]
 	public class PrimaryKeyAttribute : Attribute
 	{
+		/// <summary>
+		/// The name of the column in the database.
+		/// </summary>
 		public string ColumnName { get; }
 
 		/// <summary>
-		/// Would be set to false in the event that the database handles the generation of this property.
+		/// Whether inserts and updates send the key. False, the default, leaves it to the database to generate; an
+		/// upsert sends it either way.
 		/// </summary>
 		public bool ShouldInsert { get; }
 
+		/// <summary>
+		/// Maps the property to the primary key column <paramref name="columnName"/>.
+		/// </summary>
+		/// <param name="columnName">The name of the column in the database. Defaults to the name of the property.</param>
+		/// <param name="shouldInsert">Whether inserts and updates send the key; leave it false when the database generates it.</param>
 		public PrimaryKeyAttribute([CallerMemberName] string? columnName = null, bool shouldInsert = false)
 		{
 			ColumnName = columnName!; // Either given by user or specified by runtime compiler.

@@ -11,9 +11,10 @@ using Supabase.Postgrest.Responses;
 namespace Supabase.Postgrest;
 
 /// <summary>
-/// Represents a table constructed with a <see cref="IPostgrestCacheProvider"/>
+/// A query builder whose reads return a <see cref="CacheBackedRequest{TModel}"/>: the last cached result first,
+/// then the result from the server.
 /// </summary>
-/// <typeparam name="T"></typeparam>
+/// <typeparam name="T">The model the table's rows are read into.</typeparam>
 public class TableWithCache<T> : Table<T>, IPostgrestTableWithCache<T> where T : BaseModel, new()
 {
     /// <summary>
@@ -21,16 +22,19 @@ public class TableWithCache<T> : Table<T>, IPostgrestTableWithCache<T> where T :
     /// </summary>
     protected IPostgrestCacheProvider CacheProvider { get; }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Creates a cached query builder for the table <typeparamref name="T"/> maps. Usually obtained from
+    /// <see cref="IPostgrestClient.Table{T}(IPostgrestCacheProvider)"/> instead, which passes the client's settings.
+    /// </summary>
+    /// <param name="baseUrl">The PostgREST API URL, such as <c>http://localhost:3000</c>, without a trailing slash.</param>
+    /// <param name="cacheProvider">Stores the results of reads.</param>
+    /// <param name="serializerSettings">The JSON options used to read and write rows.</param>
+    /// <param name="options">Optional client configuration.</param>
     public TableWithCache(string baseUrl, IPostgrestCacheProvider cacheProvider,
         JsonSerializerOptions serializerSettings, ClientOptions? options = null)
         : base(baseUrl, serializerSettings, options) => this.CacheProvider = cacheProvider;
 
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public new async Task<CacheBackedRequest<T>> Get(CancellationToken cancellationToken = default)
     {
         var action = new Func<Task<ModeledResponse<T>>>(() => base.Get(cancellationToken));

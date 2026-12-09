@@ -16,18 +16,30 @@ using Supabase.Postgrest.WriteRowValues;
 namespace Supabase.Postgrest.Interfaces;
 
 /// <summary>
-/// Client interface for Postgrest
+/// A query builder for one table or view. Filters and modifiers are chained on it, and a terminal call such as
+/// <see cref="Get"/>, <see cref="Insert(TModel, QueryOptions, CancellationToken)"/> or
+/// <see cref="Delete(QueryOptions, CancellationToken)"/> sends the request and clears the pending query.
 /// </summary>
-/// <typeparam name="TModel"></typeparam>
+/// <typeparam name="TModel">The model the table's rows are read into.</typeparam>
+/// <example>
+/// <code><![CDATA[
+/// var movies = await client.Table<Movie>()
+///     .Where(movie => movie.Name == "Alien")
+///     .Order(movie => movie.CreatedAt, Ordering.Descending)
+///     .Limit(10)
+///     .Get();
+/// ]]></code>
+/// </example>
 public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseModel, new()
 {
     /// <summary>
-    /// API Base Url for subsequent calls.
+    /// The base URL of the PostgREST API the requests are sent to.
     /// </summary>
     string BaseUrl { get; }
 
     /// <summary>
-    /// Name of the Table parsed by the Model.
+    /// The name of the table, from the model's <see cref="Attributes.TableAttribute"/>, or the model's class name
+    /// when it has none.
     /// </summary>
     string TableName { get; }
 
@@ -39,100 +51,114 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     string Schema { get; }
 
     /// <summary>
-    /// Generates the encoded URL with defined query parameters that will be sent to the Postgrest API.
+    /// Builds the URL, with its encoded query parameters, that the pending query would be sent to.
     /// </summary>
+    /// <returns>The absolute request URL.</returns>
     string GenerateUrl();
 
     /// <summary>
-    /// Adds an AND Filter to the current query args.
+    /// Adds a filter that matches the rows matching every one of <paramref name="filters"/>.
     /// </summary>
-    /// <param name="filters"></param>
-    /// <returns></returns>
+    /// <param name="filters">The filters to combine.</param>
+    /// <returns>The same table, for chaining.</returns>
     IPostgrestTable<TModel> And(List<IPostgrestQueryFilter> filters);
 
     /// <summary>
-    /// Clears currently defined query values.
+    /// Clears the pending query: its filters, orderings, paging, selected columns, values to set and modifiers.
+    /// Every terminal call clears it after sending the request.
     /// </summary>
     void Clear();
 
     /// <summary>
-    /// By using the columns query parameter it’s possible to specify the payload keys that will be inserted and ignore the rest of the payload.
-    /// 
-    /// The rest of the JSON keys will be ignored.
-    /// Using this also has the side-effect of being more efficient for Bulk Insert since PostgREST will not process the JSON and it’ll send it directly to PostgreSQL.
-    /// 
-    /// See: https://postgrest.org/en/stable/api.html#specifying-columns
+    /// Names the columns an insert or upsert writes, sent as the <c>columns</c> query parameter. Keys of the
+    /// payload outside these columns are ignored, and a bulk insert is faster because PostgREST passes the JSON
+    /// to Postgres without parsing it.
+    /// See <see href="https://postgrest.org/en/stable/api.html#specifying-columns"/>.
     /// </summary>
-    /// <param name="columns"></param>
-    /// <returns></returns>
+    /// <param name="columns">The column names.</param>
+    /// <returns>The same table, for chaining.</returns>
     IPostgrestTable<TModel> Columns(string[] columns);
 
     /// <summary>
-    /// By using the columns query parameter it’s possible to specify the payload keys that will be inserted and ignore the rest of the payload.
-    /// 
-    /// The rest of the JSON keys will be ignored.
-    /// Using this also has the side-effect of being more efficient for Bulk Insert since PostgREST will not process the JSON and it’ll send it directly to PostgreSQL.
-    /// 
-    /// See: https://postgrest.org/en/stable/api.html#specifying-columns
+    /// Names the columns an insert or upsert writes, sent as the <c>columns</c> query parameter. Keys of the
+    /// payload outside these columns are ignored, and a bulk insert is faster because PostgREST passes the JSON
+    /// to Postgres without parsing it.
+    /// See <see href="https://postgrest.org/en/stable/api.html#specifying-columns"/>.
     /// </summary>
-    /// <param name="predicate"></param>
-    /// <returns></returns>
+    /// <param name="predicate">Returns an array of the model's column properties, such as <c>x => new object[] { x.Id, x.Name }</c>.</param>
+    /// <returns>The same table, for chaining.</returns>
+    /// <exception cref="ArgumentException"><paramref name="predicate"/> returns no column of the model.</exception>
     IPostgrestTable<TModel> Columns(Expression<Func<TModel, object[]>> predicate);
 
     /// <summary>
-    /// Returns ONLY a count from the specified query.
-    ///
-    /// See: https://postgrest.org/en/v7.0.0/api.html?highlight=count
+    /// Counts the rows the query matches, without returning them. Sends a <c>HEAD</c> request.
+    /// See <see href="https://postgrest.org/en/stable/references/api/pagination_count.html"/>.
     /// </summary>
-    /// <param name="type">The kind of count.</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="type">How Postgres counts the rows: exactly, from the planner's estimate, or a mix of the two.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The number of rows the query matches.</returns>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the query.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var online = await client.Table<User>().Filter("status", Operator.Equals, "ONLINE").Count(CountType.Exact);
+    /// ]]></code>
+    /// </example>
     Task<int> Count(Constants.CountType type, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Executes a delete request using the defined query params on the current instance.
+    /// Deletes the rows the query filters.
     ///
     /// The deleted rows are returned in <see cref="ModeledResponse{T}.Models"/> (subject to
     /// <see cref="QueryOptions.Returning"/>). A row-level-security policy that hides a row, or a filter that
     /// matches nothing, is not an error in PostgREST: the request succeeds and returns an empty representation.
-    /// Inspect <see cref="ModeledResponse{T}.Models"/> to tell "nothing was deleted" apart from "deleted" —
+    /// Inspect <see cref="ModeledResponse{T}.Models"/> to tell "nothing was deleted" apart from "deleted":
     /// the SDK does not decide that for you.
     /// </summary>
+    /// <param name="options">The representation and count to return.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The response, whose <see cref="ModeledResponse{T}.Models"/> holds the rows that were deleted.</returns>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the delete.</exception>
     /// <example>
-    /// <code>
-    /// var response = await client.Table&lt;Todo&gt;().Filter("id", Operator.Equals, "1").Delete();
+    /// <code><![CDATA[
+    /// var response = await client.Table<Todo>().Filter("id", Operator.Equals, "1").Delete();
     /// if (response.Models.Count == 0)
     /// {
-    ///     // Nothing was deleted: the row did not exist, or an RLS policy hid it. Decide how to react.
+    ///     Console.WriteLine("Nothing was deleted: the row did not exist, or an RLS policy hid it.");
     /// }
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<ModeledResponse<TModel>> Delete(QueryOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Executes a delete request using the model's primary key as the filter for the request.
+    /// Deletes the row whose primary key matches <paramref name="model"/>'s, on top of any filter already added.
     /// </summary>
-    /// <param name="model"></param>
-    /// <param name="options"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="model">The model whose primary key selects the row.</param>
+    /// <param name="options">The representation and count to return.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The response, whose <see cref="ModeledResponse{T}.Models"/> holds the row that was deleted.</returns>
+    /// <exception cref="Exceptions.PostgrestException">The model has no <see cref="Attributes.PrimaryKeyAttribute"/>, or the server rejects the delete.</exception>
     Task<ModeledResponse<TModel>> Delete(TModel model, QueryOptions? options = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Add a Filter to a query request
+    /// Adds a filter on a column to the query.
     /// </summary>
-    /// <param name="columnName">Column Name in Table.</param>
-    /// <param name="op">Operation to perform.</param>
+    /// <param name="columnName">The column name in the table.</param>
+    /// <param name="op">The operator to apply.</param>
     /// <param name="criterion">
     /// Value to filter with. Comparison and pattern operators (<c>Equals</c>, <c>Like</c>, <c>ILike</c>, ...) take a
     /// <c>string</c> or a scalar. List operators (<c>In</c>, <c>Contains</c>, <c>ContainedIn</c>, <c>Overlap</c>,
     /// <c>LikeAny</c>, <c>LikeAll</c>, <c>ILikeAny</c>, <c>ILikeAll</c>) take a list, and <c>In</c>, <c>Contains</c>,
     /// <c>ContainedIn</c> and <c>Overlap</c> also take a <c>Dictionary&lt;string, object&gt;</c>. Full text search operators take a
-    /// <c>FullTextSearchConfig</c>. Range operators take an <c>IntRange</c>.
+    /// <see cref="FullTextSearchConfig"/>. Range operators take an <see cref="IntRange"/>. A null criterion matches
+    /// null values with <c>Equals</c> or <c>Is</c>, and non-null values with <c>Not</c>, <c>NotEqual</c> or <c>IsDistinct</c>.
     /// </param>
-    /// <returns></returns>
+    /// <typeparam name="TCriterion">The type of the criterion.</typeparam>
+    /// <returns>The same table, for chaining.</returns>
+    /// <exception cref="Exceptions.PostgrestException">
+    /// The criterion's type is not supported, does not suit the operator, or is null with an operator other than the ones listed above
+    /// (<see cref="Exceptions.FailureHint.Reason.InvalidArgument"/>).
+    /// </exception>
     /// <example>
     /// <code><![CDATA[
     /// var users = await client.Table<User>()
@@ -143,13 +169,15 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     IPostgrestTable<TModel> Filter<TCriterion>(string columnName, Constants.Operator op, TCriterion? criterion);
 
     /// <summary>
-    /// Add a filter to a query request using a predicate to select column.
+    /// Adds a filter on a column, chosen by a property of the model, to the query.
     /// </summary>
-    /// <param name="predicate">Expects a columns from the Model to be returned</param>
-    /// <param name="op">Operation to perform.</param>
-    /// <param name="criterion">Value to filter with, must be a `string`, `List&lt;object&gt;`, `Dictionary&lt;string, object&gt;`, `FullTextSearchConfig`, or `Range`</param>
-    /// <returns></returns>
-    /// <exception cref="ArgumentException"></exception>
+    /// <param name="predicate">Returns the model property of the column, such as <c>x => x.Name</c>.</param>
+    /// <param name="op">The operator to apply.</param>
+    /// <param name="criterion">The value to filter with, as for <see cref="Filter{TCriterion}(string, Constants.Operator, TCriterion)"/>.</param>
+    /// <typeparam name="TCriterion">The type of the criterion.</typeparam>
+    /// <returns>The same table, for chaining.</returns>
+    /// <exception cref="ArgumentException"><paramref name="predicate"/> returns no column of the model, or more than one.</exception>
+    /// <exception cref="Exceptions.PostgrestException">The criterion's type is not supported or does not suit the operator.</exception>
     IPostgrestTable<TModel> Filter<TCriterion>(Expression<Func<TModel, object>> predicate, Constants.Operator op,
         TCriterion? criterion);
 
@@ -161,7 +189,7 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// <param name="columnName">Column name in the table.</param>
     /// <param name="op">A PostgREST operator, such as <c>in</c>, optionally prefixed with <c>not.</c>.</param>
     /// <param name="criterion">The value in PostgREST syntax, such as <c>("Han","Yoda")</c> for <c>in</c>.</param>
-    /// <returns></returns>
+    /// <returns>The same table, for chaining.</returns>
     /// <example>
     /// <code><![CDATA[
     /// var users = await client.Table<User>()
@@ -172,11 +200,19 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     IPostgrestTable<TModel> Filter(string columnName, string op, string criterion);
 
     /// <summary>
-    /// Executes the query using the defined filters on the current instance.
+    /// Reads the rows the query matches.
     /// </summary>
-    /// <param name="cancellationToken"></param>
-    /// <param name="countType"></param>
-    /// <returns></returns>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <param name="countType">How Postgres counts the matching rows; the total is in <see cref="ModeledResponse{T}.Count"/>.</param>
+    /// <returns>The response, whose <see cref="ModeledResponse{T}.Models"/> holds the rows.</returns>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the query.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var response = await client.Table<Movie>().Filter("name", Operator.Equals, "Alien").Get();
+    /// foreach (var movie in response.Models)
+    ///     Console.WriteLine(movie.Name);
+    /// ]]></code>
+    /// </example>
     Task<ModeledResponse<TModel>> Get(CancellationToken cancellationToken = default, Constants.CountType countType = Constants.CountType.Estimated);
 
     /// <summary>
@@ -221,236 +257,280 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Executes a BULK INSERT query using the defined query params on the current instance.
+    /// Inserts several rows in one request.
     /// Rows may carry different fields (for example when a column omits its null value): the request names the
     /// union of the fields in the `columns` query parameter, unless <see cref="Columns(string[])"/> was called.
     /// An empty collection writes nothing.
     /// </summary>
     /// <example>
-    /// <code>
-    /// await client.Table&lt;User&gt;().Insert(new[] { new User { Username = "ann" }, new User { Username = "bob", Data = "{}" } });
-    /// </code>
+    /// <code><![CDATA[
+    /// await client.Table<User>().Insert(new[] { new User { Username = "ann" }, new User { Username = "bob", Data = "{}" } });
+    /// ]]></code>
     /// </example>
-    /// <param name="models"></param>
-    /// <param name="options"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns>A typed model response from the database.</returns>
+    /// <param name="models">The rows to insert.</param>
+    /// <param name="options">The upsert, representation, count and missing-field handling to use.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The inserted rows, unless <see cref="QueryOptions.Returning"/> asks for none.</returns>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the rows.</exception>
     Task<ModeledResponse<TModel>> Insert(ICollection<TModel> models, QueryOptions? options = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Executes an INSERT query using the defined query params on the current instance.
+    /// Inserts a row. Every column the model maps is sent, unless its <see cref="Attributes.ColumnAttribute"/>
+    /// or <see cref="Attributes.PrimaryKeyAttribute"/> leaves it out of inserts.
     /// </summary>
-    /// <param name="model"></param>
-    /// <param name="options"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns>A typed model response from the database.</returns>
+    /// <param name="model">The row to insert.</param>
+    /// <param name="options">The upsert, representation and count to use.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The inserted row, unless <see cref="QueryOptions.Returning"/> asks for none.</returns>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the row.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var response = await client.Table<Movie>().Insert(new Movie { Name = "Alien" });
+    /// Console.WriteLine(response.Model!.Id);
+    /// ]]></code>
+    /// </example>
     Task<ModeledResponse<TModel>> Insert(TModel model, QueryOptions? options = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Sets a limit with an optional foreign table reference. 
+    /// Limits the number of rows returned, or, with <paramref name="foreignTableName"/>, the number of rows of an
+    /// embedded table.
     /// </summary>
-    /// <param name="limit"></param>
-    /// <param name="foreignTableName"></param>
-    /// <returns></returns>
+    /// <param name="limit">The most rows to return.</param>
+    /// <param name="foreignTableName">The embedded table to limit, or null to limit the top-level rows.</param>
+    /// <returns>The same table, for chaining.</returns>
     IPostgrestTable<TModel> Limit(int limit, string? foreignTableName = null);
 
     /// <summary>
-    /// Finds all rows whose columns match the specified `query` object.
+    /// Adds an equality filter for each entry of <paramref name="query"/>, so only rows whose columns hold all
+    /// the given values match.
     /// </summary>
-    /// <param name="query">The object to filter with, with column names as keys mapped to their filter values.</param>
-    /// <returns></returns>
+    /// <param name="query">The column names mapped to the values they must equal.</param>
+    /// <returns>The same table, for chaining.</returns>
     IPostgrestTable<TModel> Match(Dictionary<string, string> query);
 
     /// <summary>
-    /// Fills in query parameters based on a given model's primary key(s).
+    /// Adds an equality filter for each primary key column of <paramref name="model"/>.
     /// </summary>
-    /// <param name="model">A model with a primary key column</param>
-    /// <returns></returns>
+    /// <param name="model">A model whose primary key values select the row.</param>
+    /// <returns>The same table, for chaining.</returns>
+    /// <exception cref="Exceptions.PostgrestException">The model has no <see cref="Attributes.PrimaryKeyAttribute"/>.</exception>
     IPostgrestTable<TModel> Match(TModel model);
 
     /// <summary>
-    /// Adds a NOT filter to the current query args.
+    /// Adds a filter that matches the rows <paramref name="filter"/> does not match.
     /// </summary>
-    /// <param name="filter"></param>
-    /// <returns></returns>
+    /// <param name="filter">The filter to negate.</param>
+    /// <returns>The same table, for chaining.</returns>
     IPostgrestTable<TModel> Not(IPostgrestQueryFilter filter);
 
     /// <summary>
-    /// Adds a NOT filter to the current query args.
+    /// Adds a filter that matches the rows where the column does not satisfy the operator with a set of values.
     /// </summary>
-    /// <param name="columnName"></param>
-    /// <param name="op"></param>
-    /// <param name="criteria"></param>
-    /// <returns></returns>
+    /// <param name="columnName">The column name in the table.</param>
+    /// <param name="op">A list operator, such as <c>In</c>, <c>Contains</c>, <c>ContainedIn</c> or <c>Overlap</c>.</param>
+    /// <param name="criteria">The values to compare with.</param>
+    /// <returns>The same table, for chaining.</returns>
+    /// <exception cref="Exceptions.PostgrestException"><paramref name="op"/> is a full text search or range operator, which this overload does not take.</exception>
     IPostgrestTable<TModel> Not(string columnName, Constants.Operator op, Dictionary<string, object> criteria);
 
     /// <summary>
-    /// Adds a NOT filter to the current query args.
+    /// Adds a filter that matches the rows where the column, chosen by a property of the model, does not satisfy
+    /// the operator with a set of values.
     /// </summary>
-    /// <param name="predicate">Expects a column from the model to be returned.</param>
-    /// <param name="op"></param>
-    /// <param name="criteria"></param>
-    /// <returns></returns>
+    /// <param name="predicate">Returns the model property of the column, such as <c>x => x.Tags</c>.</param>
+    /// <param name="op">A list operator, such as <c>In</c>, <c>Contains</c>, <c>ContainedIn</c> or <c>Overlap</c>.</param>
+    /// <param name="criteria">The values to compare with.</param>
+    /// <returns>The same table, for chaining.</returns>
+    /// <exception cref="ArgumentException"><paramref name="predicate"/> returns no column of the model, or more than one.</exception>
+    /// <exception cref="Exceptions.PostgrestException"><paramref name="op"/> is a full text search or range operator, which this overload does not take.</exception>
     IPostgrestTable<TModel> Not(Expression<Func<TModel, object>> predicate, Constants.Operator op, Dictionary<string, object> criteria);
 
     /// <summary>
-    /// Adds a NOT filter to the current query args.
-    /// Allows queries like:
-    /// <code>
-    /// await client.Table&lt;User&gt;().Not("status", Operators.In, new List&lt;string&gt; {"AWAY", "OFFLINE"}).Get();
-    /// </code>
+    /// Adds a filter that matches the rows where the column does not satisfy the operator with a list of values.
     /// </summary>
-    /// <param name="columnName"></param>
-    /// <param name="op"></param>
-    /// <param name="criteria"></param>
-    /// <returns></returns>
+    /// <param name="columnName">The column name in the table.</param>
+    /// <param name="op">A list operator, such as <c>In</c>.</param>
+    /// <param name="criteria">The values to compare with.</param>
+    /// <typeparam name="TCriterion">The type of the values.</typeparam>
+    /// <returns>The same table, for chaining.</returns>
+    /// <exception cref="Exceptions.PostgrestException"><paramref name="op"/> is a full text search or range operator, which this overload does not take.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var users = await client.Table<User>().Not("status", Operator.In, new List<string> { "AWAY", "OFFLINE" }).Get();
+    /// ]]></code>
+    /// </example>
     IPostgrestTable<TModel> Not<TCriterion>(string columnName, Constants.Operator op, List<TCriterion> criteria);
 
     /// <summary>
-    /// Adds a NOT filter to the current query args.
-    /// Allows queries like:
-    /// <code>
-    /// await client.Table&lt;User&gt;().Not("status", Operators.In, new List&lt;string&gt; {"AWAY", "OFFLINE"}).Get();
-    /// </code>
+    /// Adds a filter that matches the rows where the column, chosen by a property of the model, does not satisfy
+    /// the operator with a list of values.
     /// </summary>
-    /// <param name="predicate">Expects a column from the model to be returned.</param>
-    /// <param name="op"></param>
-    /// <param name="criteria"></param>
-    /// <returns></returns>
+    /// <param name="predicate">Returns the model property of the column, such as <c>x => x.Status</c>.</param>
+    /// <param name="op">A list operator, such as <c>In</c>.</param>
+    /// <param name="criteria">The values to compare with.</param>
+    /// <typeparam name="TCriterion">The type of the values.</typeparam>
+    /// <returns>The same table, for chaining.</returns>
+    /// <exception cref="ArgumentException"><paramref name="predicate"/> returns no column of the model, or more than one.</exception>
+    /// <exception cref="Exceptions.PostgrestException"><paramref name="op"/> is a full text search or range operator, which this overload does not take.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var users = await client.Table<User>().Not(x => x.Status, Operator.In, new List<string> { "AWAY", "OFFLINE" }).Get();
+    /// ]]></code>
+    /// </example>
     IPostgrestTable<TModel> Not<TCriterion>(Expression<Func<TModel, object>> predicate, Constants.Operator op,
         List<TCriterion> criteria);
 
     /// <summary>
-    /// Adds a NOT filter to the current query args.
-    ///
-    /// Allows queries like:
-    /// <code>
-    /// await client.Table&lt;User&gt;().Not("status", Operators.Equal, "OFFLINE").Get();
-    /// </code>
+    /// Adds a filter that matches the rows where the column does not satisfy the operator with a value.
     /// </summary>
-    /// <param name="columnName"></param>
-    /// <param name="op"></param>
-    /// <param name="criterion"></param>
-    /// <returns></returns>
+    /// <param name="columnName">The column name in the table.</param>
+    /// <param name="op">The operator to negate.</param>
+    /// <param name="criterion">The value to compare with.</param>
+    /// <typeparam name="TCriterion">The type of the value.</typeparam>
+    /// <returns>The same table, for chaining.</returns>
+    /// <exception cref="Exceptions.PostgrestException">
+    /// The criterion does not suit <paramref name="op"/>: a list operator given neither a list nor a dictionary, or a full
+    /// text search or range operator, which this overload does not take.
+    /// </exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var users = await client.Table<User>().Not("status", Operator.Equals, "OFFLINE").Get();
+    /// ]]></code>
+    /// </example>
     IPostgrestTable<TModel> Not<TCriterion>(string columnName, Constants.Operator op, TCriterion? criterion);
 
 
     /// <summary>
-    /// Adds a NOT filter to the current query args.
-    /// 
-    /// Allows queries like:
-    /// <code>
-    /// await client.Table&lt;User&gt;().Not("status", Operators.Equal, "OFFLINE").Get();
-    /// </code>
+    /// Adds a filter that matches the rows where the column, chosen by a property of the model, does not satisfy
+    /// the operator with a value.
     /// </summary>
-    /// <param name="predicate">Expects a column from the model to be returned.</param>
-    /// <param name="op"></param>
-    /// <param name="criterion"></param>
-    /// <returns></returns>
+    /// <param name="predicate">Returns the model property of the column, such as <c>x => x.Status</c>.</param>
+    /// <param name="op">The operator to negate.</param>
+    /// <param name="criterion">The value to compare with.</param>
+    /// <typeparam name="TCriterion">The type of the value.</typeparam>
+    /// <returns>The same table, for chaining.</returns>
+    /// <exception cref="ArgumentException"><paramref name="predicate"/> returns no column of the model, or more than one.</exception>
+    /// <exception cref="Exceptions.PostgrestException">
+    /// The criterion does not suit <paramref name="op"/>: a list operator given neither a list nor a dictionary, or a full
+    /// text search or range operator, which this overload does not take.
+    /// </exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var users = await client.Table<User>().Not(x => x.Status, Operator.Equals, "OFFLINE").Get();
+    /// ]]></code>
+    /// </example>
     IPostgrestTable<TModel> Not<TCriterion>(Expression<Func<TModel, object>> predicate, Constants.Operator op,
         TCriterion? criterion);
 
     /// <summary>
-    /// Sets an offset with an optional foreign table reference.
+    /// Skips a number of rows, or, with <paramref name="foreignTableName"/>, a number of rows of an embedded table.
     /// </summary>
-    /// <param name="offset"></param>
-    /// <param name="foreignTableName"></param>
-    /// <returns></returns>
+    /// <param name="offset">The number of rows to skip.</param>
+    /// <param name="foreignTableName">The embedded table to offset, or null to offset the top-level rows.</param>
+    /// <returns>The same table, for chaining.</returns>
     IPostgrestTable<TModel> Offset(int offset, string? foreignTableName = null);
 
     /// <summary>
-    /// By specifying the onConflict query parameter, you can make UPSERT work on a column(s) that has a UNIQUE constraint.
+    /// Sets the column an upsert resolves conflicts on, sent as the <c>on_conflict</c> query parameter. The column
+    /// needs a UNIQUE constraint.
     /// </summary>
-    /// <param name="columnName"></param>
-    /// <returns></returns>
+    /// <param name="columnName">The column name, or several separated by commas.</param>
+    /// <returns>The same table, for chaining.</returns>
     IPostgrestTable<TModel> OnConflict(string columnName);
 
     /// <summary>
-    /// Set an onConflict query parameter for UPSERTing on a column that has a UNIQUE constraint using a linq predicate.
+    /// Sets the column an upsert resolves conflicts on, chosen by a property of the model. The column needs a
+    /// UNIQUE constraint.
     /// </summary>
-    /// <param name="predicate">Expects a column from the model to be returned.</param>
-    /// <returns></returns>
+    /// <param name="predicate">Returns the model property of the column, such as <c>x => x.Email</c>.</param>
+    /// <returns>The same table, for chaining.</returns>
+    /// <exception cref="ArgumentException"><paramref name="predicate"/> returns no column of the model, or more than one.</exception>
     IPostgrestTable<TModel> OnConflict(Expression<Func<TModel, object>> predicate);
 
     /// <summary>
-    /// Adds a OR Filter to the current query args.
+    /// Adds a filter that matches the rows matching at least one of <paramref name="filters"/>.
     /// </summary>
-    /// <param name="filters"></param>
-    /// <returns></returns>
+    /// <param name="filters">The filters to combine.</param>
+    /// <returns>The same table, for chaining.</returns>
+    /// <example>
+    /// <code><![CDATA[
+    /// var users = await client.Table<User>()
+    ///     .Or(new List<IPostgrestQueryFilter>
+    ///     {
+    ///         new QueryFilter("status", Operator.Equals, "ONLINE"),
+    ///         new QueryFilter("status", Operator.Equals, "AWAY")
+    ///     })
+    ///     .Get();
+    /// ]]></code>
+    /// </example>
     IPostgrestTable<TModel> Or(List<IPostgrestQueryFilter> filters);
 
     /// <summary>
-    /// Adds an ordering to the current query args.
-    /// 
-    /// NOTE: If multiple orderings are required, chain this function with another call to <see>
-    ///     <cref>Order(Expression{Func{T,object}},Ordering,NullPosition)</cref>
-    /// </see>
-    /// .
+    /// Orders the rows by a column. Call it again to add further orderings, which apply in the order they are added.
     /// </summary>
-    /// <param name="column">Column Name</param>
-    /// <param name="ordering"></param>
-    /// <param name="nullPosition"></param>
-    /// <returns></returns>
+    /// <param name="column">The column name.</param>
+    /// <param name="ordering">Ascending or descending.</param>
+    /// <param name="nullPosition">Whether null values come first or last.</param>
+    /// <returns>The same table, for chaining.</returns>
     IPostgrestTable<TModel> Order(string column, Constants.Ordering ordering,
         Constants.NullPosition nullPosition = Constants.NullPosition.First);
 
     /// <summary>
-    /// Adds an ordering to the current query args using a predicate function.
-    /// 
-    /// NOTE: If multiple orderings are required, chain this function with another call to <see>
-    ///     <cref>Order(Expression{Func{T,object}},Ordering,NullPosition)</cref>
-    /// </see>
-    /// .
+    /// Orders the rows by a column chosen by a property of the model. Call it again to add further orderings,
+    /// which apply in the order they are added.
     /// </summary>
-    /// <param name="predicate"></param>
-    /// <param name="ordering">>Expects a columns from the Model to be returned</param>
-    /// <param name="nullPosition"></param>
-    /// <returns></returns>
+    /// <param name="predicate">Returns the model property of the column, such as <c>x => x.CreatedAt</c>.</param>
+    /// <param name="ordering">Ascending or descending.</param>
+    /// <param name="nullPosition">Whether null values come first or last.</param>
+    /// <returns>The same table, for chaining.</returns>
+    /// <exception cref="ArgumentException"><paramref name="predicate"/> returns no column of the model, or more than one.</exception>
     IPostgrestTable<TModel> Order(Expression<Func<TModel, object>> predicate, Constants.Ordering ordering,
         Constants.NullPosition nullPosition = Constants.NullPosition.First);
 
     /// <summary>
-    /// Adds an ordering to the current query args.
-    /// 
-    /// NOTE: If multiple orderings are required, chain this function with another call to <see>
-    ///     <cref>Order(Expression{Func{T,object}},Ordering,NullPosition)</cref>
-    /// </see>
-    /// .
+    /// Orders the rows of an embedded table by one of its columns. Call it again to add further orderings, which
+    /// apply in the order they are added.
     /// </summary>
-    /// <param name="foreignTable"></param>
-    /// <param name="column"></param>
-    /// <param name="ordering"></param>
-    /// <param name="nullPosition"></param>
-    /// <returns></returns>
+    /// <param name="foreignTable">The embedded table whose rows are ordered.</param>
+    /// <param name="column">The column name in the embedded table.</param>
+    /// <param name="ordering">Ascending or descending.</param>
+    /// <param name="nullPosition">Whether null values come first or last.</param>
+    /// <returns>The same table, for chaining.</returns>
     IPostgrestTable<TModel> Order(string foreignTable, string column, Constants.Ordering ordering,
         Constants.NullPosition nullPosition = Constants.NullPosition.First);
 
     /// <summary>
-    /// Sets a FROM range, similar to a `StartAt` query.
+    /// Returns the rows from a zero-based position onward, sent as the <c>Range</c> header.
     /// </summary>
-    /// <param name="from"></param>
-    /// <returns></returns>
+    /// <param name="from">The zero-based position of the first row.</param>
+    /// <returns>The same table, for chaining.</returns>
     IPostgrestTable<TModel> Range(int from);
 
     /// <summary>
-    /// Sets a bounded range to the current query.
+    /// Returns the rows between two zero-based positions, both included, sent as the <c>Range</c> header.
     /// </summary>
-    /// <param name="from"></param>
-    /// <param name="to"></param>
-    /// <returns></returns>
+    /// <param name="from">The zero-based position of the first row.</param>
+    /// <param name="to">The zero-based position of the last row.</param>
+    /// <returns>The same table, for chaining.</returns>
     IPostgrestTable<TModel> Range(int from, int to);
 
     /// <summary>
-    /// Select columns for query. 
+    /// Sets the columns, and the embedded relations, to return, written in PostgREST's <c>select</c> syntax.
     /// </summary>
-    /// <param name="columnQuery"></param>
-    /// <returns></returns>
+    /// <param name="columnQuery">The <c>select</c> value, such as <c>id,name,messages(id,message)</c>.</param>
+    /// <returns>The same table, for chaining.</returns>
+    /// <example>
+    /// <code><![CDATA[
+    /// var users = await client.Table<User>().Select("username,status").Get();
+    /// ]]></code>
+    /// </example>
     IPostgrestTable<TModel> Select(string columnQuery);
 
     /// <summary>Nests related rows in the result, following a foreign key PostgREST discovers.</summary>
     /// <param name="relatedRows">The related rows to embed.</param>
+    /// <returns>The same table, for chaining.</returns>
     /// <exception cref="ArgumentNullException">The related rows are null.</exception>
     /// <remarks>
     /// The same relationship can also be written in the string given to <c>Select</c>, or declared with a
@@ -468,28 +548,24 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     IPostgrestTable<TModel> Embed(RelatedRows relatedRows);
 
     /// <summary>
-    /// Select columns using a predicate function.
-    /// 
-    /// For example: 
-    ///		`Table&lt;Movie&gt;().Select(x => new[] { x.Id, x.Name, x.CreatedAt }).Get();`
+    /// Sets the columns to return, chosen by properties of the model.
     /// </summary>
-    /// <param name="predicate">Expects an array of columns from the Model to be returned.</param>
-    /// <returns></returns>
+    /// <param name="predicate">Returns an array of the model's column properties.</param>
+    /// <returns>The same table, for chaining.</returns>
+    /// <exception cref="ArgumentException"><paramref name="predicate"/> returns no column of the model, or a property that is not a column.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var movies = await client.Table<Movie>().Select(x => new object[] { x.Id, x.Name, x.CreatedAt }).Get();
+    /// ]]></code>
+    /// </example>
     IPostgrestTable<TModel> Select(Expression<Func<TModel, object[]>> predicate);
 
     /// <summary>
     /// Filter a query based on a predicate expression. The expression is translated into a
-    /// Postgrest filter and evaluated server-side - it is never executed as C# code.
+    /// Postgrest filter and evaluated server-side: it is never executed as C# code.
     ///
     /// Note: Chaining multiple <see cref="Where(Expression{Func{TModel, bool}})"/> calls will
     /// be parsed as an "AND" query.
-    ///
-    /// Examples:
-    ///		`Table&lt;Movie&gt;().Where(x =&gt; x.Name == "Top Gun").Get();`
-    ///		`Table&lt;Movie&gt;().Where(x =&gt; x.Name == "Top Gun" || x.Name == "Mad Max").Get();`
-    ///		`Table&lt;Movie&gt;().Where(x =&gt; x.Name.Contains("Gun")).Get();`
-    ///		`Table&lt;Movie&gt;().Where(x =&gt; x.CreatedAt &lt;= new DateTime(2022, 08, 21)).Get();`
-    ///		`Table&lt;Movie&gt;().Where(x =&gt; x.Id > 5 &amp;&amp; x.Name.Contains("Max")).Get();`
     /// </summary>
     /// <remarks>
     /// Supported predicate shapes:
@@ -504,31 +580,45 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// </list>
     ///
     /// Comparing two Model columns to each other (`x =&gt; x.StartDate &lt; x.EndDate`) is not supported:
-    /// Postgrest has no column-to-column filter syntax, so it throws an <see cref="ArgumentException"/> —
-    /// use a database computed/generated column or an RPC instead.
+    /// Postgrest has no column-to-column filter syntax, so it throws an <see cref="ArgumentException"/>.
+    /// Use a database computed or generated column, or an RPC, instead.
     ///
     /// Invoking a delegate (`Func&lt;TModel, bool&gt;`) inside the predicate is not supported: a compiled
     /// delegate cannot be translated into a Postgrest filter and throws an <see cref="ArgumentException"/>.
     /// To apply an optional filter, declare it as an `Expression&lt;Func&lt;TModel, bool&gt;&gt;` and pass it
     /// conditionally:
-    /// <code>
-    ///	var query = client.Table&lt;Movie&gt;();
-    ///	if (optionalFilter != null)
-    ///		query = query.Where(optionalFilter);
-    /// </code>
+    /// <code><![CDATA[
+    /// var query = client.Table<Movie>();
+    /// if (optionalFilter != null)
+    ///     query = query.Where(optionalFilter);
+    /// ]]></code>
     /// </remarks>
-    /// <param name="predicate"></param>
-    /// <returns></returns>
+    /// <param name="predicate">The condition a row must meet, over the model's column properties.</param>
+    /// <returns>The same table, for chaining.</returns>
     /// <exception cref="ArgumentException">The predicate contains an expression that cannot be translated into a Postgrest filter, or never matches any row.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// await client.Table<Movie>().Where(x => x.Name == "Top Gun").Get();
+    /// await client.Table<Movie>().Where(x => x.Name == "Top Gun" || x.Name == "Mad Max").Get();
+    /// await client.Table<Movie>().Where(x => x.Name.Contains("Gun")).Get();
+    /// await client.Table<Movie>().Where(x => x.CreatedAt <= new DateTime(2022, 08, 21)).Get();
+    /// await client.Table<Movie>().Where(x => x.Id > 5 && x.Name.Contains("Max")).Get();
+    /// ]]></code>
+    /// </example>
     IPostgrestTable<TModel> Where(Expression<Func<TModel, bool>> predicate);
 
     /// <summary>
     /// Executes a query that returns at most one row, as a single model rather than a list.
     /// Returns null when the query matches no rows. To have no match throw instead, use <see cref="SingleOrThrowAsync"/>.
     /// </summary>
-    /// <param name="cancellationToken"></param>
-    /// <exception cref="Exceptions.PostgrestException">The query matches more than one row.</exception>
-    /// <returns></returns>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="Exceptions.PostgrestException">The query matches more than one row, or the server rejects it.</exception>
+    /// <returns>The only row the query matches, or null when it matches none.</returns>
+    /// <example>
+    /// <code><![CDATA[
+    /// var todo = await client.Table<Todo>().Filter("id", Operator.Equals, "1").Single();
+    /// ]]></code>
+    /// </example>
     Task<TModel?> Single(CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -544,10 +634,10 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// <returns>The rows as CSV text.</returns>
     /// <exception cref="Exceptions.PostgrestException">PostgREST refuses the request.</exception>
     /// <example>
-    /// <code>
-    /// var csv = await client.Table&lt;Movie&gt;().Order(x =&gt; x.Id, Ordering.Ascending).Range(0, 99).GetCsvAsync();
+    /// <code><![CDATA[
+    /// var csv = await client.Table<Movie>().Order(x => x.Id, Ordering.Ascending).Range(0, 99).GetCsvAsync();
     /// await File.WriteAllTextAsync("movies.csv", csv);
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<string> GetCsvAsync(CancellationToken cancellationToken = default);
 
@@ -592,13 +682,13 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// <exception cref="Exceptions.PostgrestException">PostgREST does not serve plans
     /// (<see cref="Exceptions.FailureHint.Reason.MediaTypeNotAcceptable"/>), or refuses the request.</exception>
     /// <example>
-    /// <code>
-    /// var plan = await client.Table&lt;Movie&gt;()
+    /// <code><![CDATA[
+    /// var plan = await client.Table<Movie>()
     ///     .Filter("name", Operator.Equals, "Alien")
     ///     .ExplainAsync(new ExplainOptions { Analyze = true });
     /// var root = plan[0].GetProperty("Plan");
     /// Console.WriteLine($"{root.GetProperty("Node Type")} in {plan[0].GetProperty("Execution Time")} ms");
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<JsonElement> ExplainAsync(ExplainOptions? options = null, CancellationToken cancellationToken = default);
 
@@ -611,34 +701,48 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// returns null for no match. In v9, <c>Single</c> becomes the strict one and <c>MaybeSingle</c> the lenient one.
     /// Only reads are supported: a write takes its row expectation from <see cref="QueryOptions"/>, and an RPC call is terminal.
     /// </remarks>
-    /// <param name="cancellationToken"></param>
+    /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The only row the query matches.</returns>
     /// <exception cref="Exceptions.PostgrestException">The query matches no row or more than one row (<see cref="Exceptions.FailureHint.Reason.UnexpectedRowCount"/>).</exception>
     /// <example>
-    /// <code>
-    /// var todo = await client.Table&lt;Todo&gt;().Filter("id", Operator.Equals, "1").SingleOrThrowAsync();
-    /// </code>
+    /// <code><![CDATA[
+    /// var todo = await client.Table<Todo>().Filter("id", Operator.Equals, "1").SingleOrThrowAsync();
+    /// ]]></code>
     /// </example>
     Task<TModel> SingleOrThrowAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Specifies a key and value to be updated. Should be combined with filters/where clauses.
-    /// 
-    /// Can be called multiple times to set multiple values.
+    /// Sets a column to a value for the next <see cref="Update(QueryOptions, CancellationToken)"/>. Combine it with
+    /// filters to choose the rows. Call it once per column to set several.
     /// </summary>
-    /// <param name="keySelector"></param>
-    /// <param name="value"></param>
-    /// <returns></returns>
+    /// <param name="keySelector">Returns the model property of the column, such as <c>x => x.Name</c>.</param>
+    /// <param name="value">The value to write, of the property's type.</param>
+    /// <returns>The same table, for chaining.</returns>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="keySelector"/> does not return a column of the model, <paramref name="value"/> is not of the
+    /// property's type, or the column was already set.
+    /// </exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// await client.Table<User>().Where(x => x.Username == "ann").Set(x => x.Status, "OFFLINE").Update();
+    /// ]]></code>
+    /// </example>
     IPostgrestTable<TModel> Set(Expression<Func<TModel, object>> keySelector, object? value);
 
     /// <summary>
-    /// Specifies a KeyValuePair to be updated. Should be combined with filters/where clauses.
-    /// 
-    /// Can be called multiple times to set multiple values.
+    /// Sets a column to a value for the next <see cref="Update(QueryOptions, CancellationToken)"/>, both given as a
+    /// <see cref="KeyValuePair{TKey, TValue}"/>. Combine it with filters to choose the rows. Call it once per column
+    /// to set several.
     /// </summary>
-    /// <param name="keyValuePairExpression"></param>
-    /// <returns></returns>
-    /// <exception cref="ArgumentException"></exception>
+    /// <param name="keyValuePairExpression">
+    /// Returns a pair of the model property of the column and its value, such as
+    /// <c>x => new KeyValuePair&lt;object, object?&gt;(x.Status, "OFFLINE")</c>.
+    /// </param>
+    /// <returns>The same table, for chaining.</returns>
+    /// <exception cref="ArgumentException">
+    /// The expression does not return such a pair, its key is not a column of the model, its value is not of the
+    /// property's type, or the column was already set.
+    /// </exception>
     IPostgrestTable<TModel> Set(Expression<Func<TModel, KeyValuePair<object, object?>>> keyValuePairExpression);
 
     /// <summary>
@@ -652,9 +756,9 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// <exception cref="InvalidOperationException">The terminal call is not an Update or a Delete.</exception>
     /// <exception cref="Exceptions.PostgrestException">The mutation would affect more than <paramref name="rows"/> rows (<see cref="Exceptions.FailureHint.Reason.MaxAffectedExceeded"/>).</exception>
     /// <example>
-    /// <code>
-    /// await client.Table&lt;Todo&gt;().Filter("done", Operator.Equals, "true").MaxAffected(10).Delete();
-    /// </code>
+    /// <code><![CDATA[
+    /// await client.Table<Todo>().Filter("done", Operator.Equals, "true").MaxAffected(10).Delete();
+    /// ]]></code>
     /// </example>
     IPostgrestTable<TModel> MaxAffected(int rows);
 
@@ -677,6 +781,7 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// transaction: use a database function for that.
     /// </para>
     /// </remarks>
+    /// <returns>The same table, for chaining.</returns>
     /// <example>
     /// <code><![CDATA[
     /// var wouldInsert = await client.Table<Movie>().DryRun().Insert(new Movie { Name = "Alien" });
@@ -697,6 +802,7 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// before it runs the query; <see cref="AutoRetry.Disabled"/> turns that off too. Applies only to the next request, whatever its terminal.
     /// </remarks>
     /// <param name="autoRetry">Whether the next request is retried after a transient failure.</param>
+    /// <returns>The same table, for chaining.</returns>
     /// <example>
     /// <code><![CDATA[
     /// var movies = await client.Table<Movie>().Retry(AutoRetry.Disabled).Get();
@@ -707,25 +813,35 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// <summary>
     /// Leaves null values out of the returned rows. Needs PostgREST 11.2 or later.
     /// </summary>
+    /// <returns>The same table, for chaining.</returns>
     IPostgrestTable<TModel> StripNulls();
 
     /// <summary>
-    /// Calls an Update function after `Set` has been called.
+    /// Updates the rows the query filters with the values given to <see cref="Set(Expression{Func{TModel, object}}, object)"/>.
     /// </summary>
-    /// <param name="options"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    /// <exception cref="ArgumentException"></exception>
+    /// <param name="options">The representation and count to return.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The updated rows, unless <see cref="QueryOptions.Returning"/> asks for none.</returns>
+    /// <exception cref="ArgumentException">No value was set with <c>Set</c>.</exception>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the update.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// await client.Table<User>().Where(x => x.Username == "ann").Set(x => x.Status, "OFFLINE").Update();
+    /// ]]></code>
+    /// </example>
     Task<ModeledResponse<TModel>> Update(QueryOptions? options = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Executes an UPDATE query using the defined query params on the current instance.
+    /// Updates the row whose primary key matches <paramref name="model"/>'s with the model's values. Every column
+    /// the model maps is sent, unless its <see cref="Attributes.ColumnAttribute"/> or
+    /// <see cref="Attributes.PrimaryKeyAttribute"/> leaves it out of updates.
     /// </summary>
-    /// <param name="model"></param>
-    /// <param name="options"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns>A typed response from the database.</returns>
+    /// <param name="model">The row to write, whose primary key selects the row to update.</param>
+    /// <param name="options">The representation and count to return.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The updated row, unless <see cref="QueryOptions.Returning"/> asks for none.</returns>
+    /// <exception cref="Exceptions.PostgrestException">The model has no <see cref="Attributes.PrimaryKeyAttribute"/>, or the server rejects the update.</exception>
     Task<ModeledResponse<TModel>> Update(TModel model, QueryOptions? options = null,
         CancellationToken cancellationToken = default);
 
@@ -812,32 +928,40 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Executes an UPSERT query using the defined query params on the current instance.
+    /// Inserts several rows, or updates the rows they conflict with, in one request.
     ///
-    /// By default the new record is returned. Set QueryOptions.ReturnType to Minimal if you don't need this value.
-    /// By specifying the QueryOptions.OnConflict parameter, you can make UPSERT work on a column(s) that has a UNIQUE constraint.
-    /// QueryOptions.DuplicateResolution.IgnoreDuplicates Specifies if duplicate rows should be ignored and not inserted.
+    /// The written rows are returned unless <see cref="QueryOptions.Returning"/> is <see cref="QueryOptions.ReturnType.Minimal"/>.
+    /// Conflicts are resolved on the primary key, or on <see cref="QueryOptions.OnConflict"/>, a column with a UNIQUE constraint,
+    /// when it is set. <see cref="QueryOptions.DuplicateResolution"/> chooses whether a conflicting row is updated or left as it is.
     /// Rows may carry different fields: the request names the union of the fields in the `columns` query parameter,
     /// unless <see cref="Columns(string[])"/> was called.
     /// </summary>
-    /// <param name="model"></param>
-    /// <param name="options"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="model">The rows to write.</param>
+    /// <param name="options">The conflict target, duplicate resolution, representation and count.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The written rows, unless <see cref="QueryOptions.Returning"/> asks for none.</returns>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the rows.</exception>
     Task<ModeledResponse<TModel>> Upsert(ICollection<TModel> model, QueryOptions? options = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Executes an UPSERT query using the defined query params on the current instance.
-    /// 
-    /// By default the new record is returned. Set QueryOptions.ReturnType to Minimal if you don't need this value.
-    /// By specifying the QueryOptions.OnConflict parameter, you can make UPSERT work on a column(s) that has a UNIQUE constraint.
-    /// QueryOptions.DuplicateResolution.IgnoreDuplicates Specifies if duplicate rows should be ignored and not inserted.
+    /// Inserts a row, or updates the row it conflicts with.
+    ///
+    /// The written row is returned unless <see cref="QueryOptions.Returning"/> is <see cref="QueryOptions.ReturnType.Minimal"/>.
+    /// Conflicts are resolved on the primary key, or on <see cref="QueryOptions.OnConflict"/>, a column with a UNIQUE constraint,
+    /// when it is set. <see cref="QueryOptions.DuplicateResolution"/> chooses whether a conflicting row is updated or left as it is.
     /// </summary>
-    /// <param name="model"></param>
-    /// <param name="options"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="model">The row to write.</param>
+    /// <param name="options">The conflict target, duplicate resolution, representation and count.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The written row, unless <see cref="QueryOptions.Returning"/> asks for none.</returns>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the row.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// await client.Table<User>().Upsert(new User { Username = "ann", Status = "ONLINE" },
+    ///     new QueryOptions { OnConflict = "username" });
+    /// ]]></code>
+    /// </example>
     Task<ModeledResponse<TModel>> Upsert(TModel model, QueryOptions? options = null,
         CancellationToken cancellationToken = default);
 }

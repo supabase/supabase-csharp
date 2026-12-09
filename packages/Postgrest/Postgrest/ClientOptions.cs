@@ -14,14 +14,25 @@ namespace Supabase.Postgrest;
 
 
 /// <summary>
-/// Options that can be passed to the Client configuration
+/// The configuration of a <see cref="Client"/>: schema, headers, authentication, retries, timeout and transport.
 /// </summary>
 public class ClientOptions
 {
+    /// <summary>
+    /// The schema requests target, sent as the <c>Accept-Profile</c> or <c>Content-Profile</c> header. Defaults to
+    /// <c>public</c>. A table's <see cref="Attributes.TableAttribute.Schema"/> and <see cref="Interfaces.IPostgrestClient.WithSchema"/>
+    /// override it.
+    /// </summary>
     public string Schema { get; set; } = "public";
 
+    /// <summary>
+    /// Date and time parsing styles. Kept for compatibility: the client does not read it.
+    /// </summary>
     public readonly DateTimeStyles DateTimeStyles = DateTimeStyles.AdjustToUniversal;
 
+    /// <summary>
+    /// A round-trip date and time format string. Kept for compatibility: the client does not read it.
+    /// </summary>
     public const string DATE_TIME_FORMAT = "yyyy'-'MM'-'dd'T'HH':'mm':'ss.FFFFFFK";
 
     /// <summary>
@@ -33,6 +44,10 @@ public class ClientOptions
     /// </summary>
     public bool SerializeEnumsAsStrings { get; set; }
 
+    /// <summary>
+    /// Headers sent with every request, such as <c>apikey</c>. A header the client sets itself for a request, such as
+    /// <c>Prefer</c>, replaces the one given here.
+    /// </summary>
     public Dictionary<string, string> Headers { get; set; } = new Dictionary<string, string>();
 
     /// <summary>
@@ -47,6 +62,9 @@ public class ClientOptions
     /// </remarks>
     public Func<CancellationToken, Task<string?>>? RetrieveAccessToken { get; set; }
 
+    /// <summary>
+    /// Query parameters added to the URL of every table request.
+    /// </summary>
     public Dictionary<string, string> QueryParams { get; set; } = new Dictionary<string, string>();
 
     /// <summary>

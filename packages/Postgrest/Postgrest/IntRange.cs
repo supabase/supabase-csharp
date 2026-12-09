@@ -6,21 +6,18 @@ using Supabase.Postgrest;
 // https://github.com/dotnet/runtime/blob/419e949d258ecee4c40a460fb09c66d974229623/src/libraries/System.Private.CoreLib/src/System/Range.cs
 namespace Supabase.Postgrest
 {
-    /// <summary>Represent a type can be used to index a collection either from the start or the end.</summary>
-    /// <remarks>
-    /// Index is used by the C# compiler to support the new index syntax
-    /// <code>
-    /// int[] someArray = new int[5] { 1, 2, 3, 4, 5 } ;
-    /// int lastElement = someArray[^1]; // lastElement = 5
-    /// </code>
-    /// </remarks>
+    /// <summary>
+    /// A position counted from the start or from the end, used as a bound of an <see cref="IntRange"/>. An
+    /// <see cref="int"/> converts to an index from the start.
+    /// </summary>
     public class Index : IEquatable<Index>
     {
         private readonly int _value;
 
-        /// <summary>Construct an Index using a value and indicating if the index is from the start or from the end.</summary>
-        /// <param name="value">The index value. it has to be zero or positive number.</param>
-        /// <param name="fromEnd">Indicating if the index is from the start or from the end.</param>
+        /// <summary>Creates an index from a value, counted from the start or from the end.</summary>
+        /// <param name="value">The index value, zero or positive.</param>
+        /// <param name="fromEnd">Whether the value counts from the end.</param>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative.</exception>
         /// <remarks>
         /// If the Index constructed from the end, index value 1 means pointing at the last element and index value 0 means pointing at beyond last element.
         /// </remarks>
@@ -44,14 +41,16 @@ namespace Supabase.Postgrest
             _value = value;
         }
 
-        /// <summary>Create an Index pointing at first element.</summary>
+        /// <summary>An index pointing at the first element.</summary>
         public static Index Start => new Index(0);
 
-        /// <summary>Create an Index pointing at beyond last element.</summary>
+        /// <summary>An index pointing just past the last element.</summary>
         public static Index End => new Index(~0);
 
-        /// <summary>Create an Index from the start at the position indicated by the value.</summary>
-        /// <param name="value">The index value from the start.</param>
+        /// <summary>Creates an index counted from the start.</summary>
+        /// <param name="value">The index value from the start, zero or positive.</param>
+        /// <returns>The index.</returns>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Index FromStart(int value)
         {
@@ -63,8 +62,10 @@ namespace Supabase.Postgrest
             return new Index(value);
         }
 
-        /// <summary>Create an Index from the end at the position indicated by the value.</summary>
-        /// <param name="value">The index value from the end.</param>
+        /// <summary>Creates an index counted from the end.</summary>
+        /// <param name="value">The index value from the end, zero or positive.</param>
+        /// <returns>The index.</returns>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Index FromEnd(int value)
         {
@@ -76,7 +77,7 @@ namespace Supabase.Postgrest
             return new Index(~value);
         }
 
-        /// <summary>Returns the index value.</summary>
+        /// <summary>The index value, counted from the start or from the end as <see cref="IsFromEnd"/> says.</summary>
         public int Value
         {
             get
@@ -95,8 +96,9 @@ namespace Supabase.Postgrest
         /// <summary>Indicates whether the index is from the start or the end.</summary>
         public bool IsFromEnd => _value < 0;
 
-        /// <summary>Calculate the offset from the start using the giving collection length.</summary>
-        /// <param name="length">The length of the collection that the Index will be used with. length has to be a positive value</param>
+        /// <summary>Computes the offset from the start in a collection of the given length.</summary>
+        /// <param name="length">The length of the collection the index is used with, zero or positive.</param>
+        /// <returns>The offset from the start.</returns>
         /// <remarks>
         /// For performance reason, we don't validate the input length parameter and the returned offset value against negative values.
         /// we don't validate either the returned offset is greater than the input length.
@@ -118,21 +120,28 @@ namespace Supabase.Postgrest
             return offset;
         }
 
-        /// <summary>Indicates whether the current Index object is equal to another object of the same type.</summary>
-        /// <param name="value">An object to compare with this object</param>
+        /// <summary>Indicates whether this index equals another object.</summary>
+        /// <param name="value">An object to compare with this index.</param>
+        /// <returns>True when <paramref name="value"/> is an index with the same value and direction.</returns>
         public override bool Equals(object? value) => value is Index index && _value == index._value;
 
-        /// <summary>Indicates whether the current Index object is equal to another Index object.</summary>
-        /// <param name="other">An object to compare with this object</param>
+        /// <summary>Indicates whether this index equals another index.</summary>
+        /// <param name="other">An index to compare with this one.</param>
+        /// <returns>True when both have the same value and direction.</returns>
         public bool Equals(Index other) => _value == other._value;
 
         /// <summary>Returns the hash code for this instance.</summary>
+        /// <returns>The hash code.</returns>
         public override int GetHashCode() => _value;
 
-        /// <summary>Converts integer number to an Index.</summary>
+        /// <summary>Converts an integer to an index counted from the start.</summary>
+        /// <param name="value">The index value from the start, zero or positive.</param>
+        /// <returns>The index.</returns>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative.</exception>
         public static implicit operator Index(int value) => FromStart(value);
 
-        /// <summary>Converts the value of the current Index object to its equivalent string representation.</summary>
+        /// <summary>Returns the index as text, prefixed with <c>^</c> when it counts from the end.</summary>
+        /// <returns>The text, such as <c>3</c> or <c>^1</c>.</returns>
         public override string ToString()
         {
             if (IsFromEnd)
@@ -142,66 +151,78 @@ namespace Supabase.Postgrest
         }
     }
 
-    /// <summary>Represent a range has start and end indexes.</summary>
-    /// <remarks>
-    /// Range is used by the C# compiler to support the range syntax.
-    /// <code>
-    /// int[] someArray = new int[5] { 1, 2, 3, 4, 5 };
-    /// int[] subArray1 = someArray[0..2]; // { 1, 2 }
-    /// int[] subArray2 = someArray[1..^0]; // { 2, 3, 4, 5 }
-    /// </code>
-    /// </remarks>
+    /// <summary>
+    /// A range of integers that includes both bounds, the value of a Postgres <c>int4range</c> column
+    /// and the criterion of the range operators. It is written to Postgres as <c>[start,end]</c>.
+    /// </summary>
+    /// <example>
+    /// <code><![CDATA[
+    /// var reservations = await client.Table<Reservation>()
+    ///     .Filter("seats", Operator.Overlap, new IntRange(1, 4))
+    ///     .Get();
+    /// ]]></code>
+    /// </example>
     public class IntRange : IEquatable<IntRange>
     {
-        /// <summary>Represent the inclusive start index of the Range.</summary>
+        /// <summary>The start of the range, included.</summary>
         public Index Start { get; }
 
-        /// <summary>Represent the exclusive end index of the Range.</summary>
+        /// <summary>The end of the range, included when the range is sent to or read from Postgres.</summary>
         public Index End { get; }
 
-        /// <summary>Construct a Range object using the start and end indexes.</summary>
-        /// <param name="start">Represent the inclusive start index of the range.</param>
-        /// <param name="end">Represent the exclusive end index of the range.</param>
+        /// <summary>Creates a range between two bounds.</summary>
+        /// <param name="start">The start of the range, included.</param>
+        /// <param name="end">The end of the range, included when the range is sent to Postgres.</param>
         public IntRange(Index start, Index end)
         {
             Start = start;
             End = end;
         }
 
-        /// <summary>Indicates whether the current Range object is equal to another object of the same type.</summary>
-        /// <param name="value">An object to compare with this object</param>
+        /// <summary>Indicates whether this range equals another object.</summary>
+        /// <param name="value">An object to compare with this range.</param>
+        /// <returns>True when <paramref name="value"/> is a range with the same bounds.</returns>
         public override bool Equals(object? value) =>
             value is IntRange r &&
             r.Start.Equals(Start) &&
             r.End.Equals(End);
 
-        /// <summary>Indicates whether the current Range object is equal to another Range object.</summary>
-        /// <param name="other">An object to compare with this object</param>
+        /// <summary>Indicates whether this range equals another range.</summary>
+        /// <param name="other">A range to compare with this one.</param>
+        /// <returns>True when both have the same bounds.</returns>
         public bool Equals(IntRange other) => other.Start.Equals(Start) && other.End.Equals(End);
 
         /// <summary>Returns the hash code for this instance.</summary>
+        /// <returns>The hash code.</returns>
         public override int GetHashCode()
         {
             return Start.GetHashCode() * 31 + End.GetHashCode();
         }
 
-        /// <summary>Converts the value of the current Range object to its equivalent string representation.</summary>
+        /// <summary>Returns the range as text, in C# range syntax.</summary>
+        /// <returns>The text, such as <c>1..4</c>.</returns>
         public override string ToString()
         {
             return Start + ".." + End;
         }
 
-        /// <summary>Create a Range object starting from start index to the end of the collection.</summary>
+        /// <summary>Creates a range from <paramref name="start"/> to <see cref="Index.End"/>.</summary>
+        /// <param name="start">The start of the range.</param>
+        /// <returns>The range.</returns>
         public static IntRange StartAt(Index start) => new IntRange(start, Index.End);
 
-        /// <summary>Create a Range object starting from first element in the collection to the end Index.</summary>
+        /// <summary>Creates a range from <see cref="Index.Start"/> to <paramref name="end"/>.</summary>
+        /// <param name="end">The end of the range.</param>
+        /// <returns>The range.</returns>
         public static IntRange EndAt(Index end) => new IntRange(Index.Start, end);
 
-        /// <summary>Create a Range object starting from first element to the end.</summary>
+        /// <summary>A range from <see cref="Index.Start"/> to <see cref="Index.End"/>.</summary>
         public static IntRange All => new IntRange(Index.Start, Index.End);
 
-        /// <summary>Calculate the start offset and length of range object using a collection length.</summary>
-        /// <param name="length">The length of the collection that the range will be used with. length has to be a positive value.</param>
+        /// <summary>Computes the start offset and the length of the range in a collection of the given length, with the end excluded.</summary>
+        /// <param name="length">The length of the collection the range is used with, zero or positive.</param>
+        /// <returns>The offset of the start, and the number of elements up to the end.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">The range does not fit in <paramref name="length"/>.</exception>
         /// <remarks>
         /// For performance reason, we don't validate the input length parameter against negative values.
         /// It is expected Range will be used with collections which always have non negative length/count.

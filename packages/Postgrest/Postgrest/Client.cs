@@ -20,9 +20,11 @@ namespace Supabase.Postgrest;
 public class Client : IPostgrestClient
 {
     /// <summary>
-    /// Custom serializer options (column-name mapping, per-column null handling and the Postgrest
+    /// Builds the serializer options (column-name mapping, per-column null handling and the Postgrest
     /// range/date/array converters) used for encoding and decoding Postgrest JSON responses.
     /// </summary>
+    /// <param name="options">The client options whose <see cref="ClientOptions.SerializeEnumsAsStrings"/> applies, or null for the defaults.</param>
+    /// <returns>A new set of serializer options.</returns>
     public static JsonSerializerOptions SerializerSettings(ClientOptions? options = null)
     {
         options ??= new ClientOptions();
@@ -71,11 +73,10 @@ public class Client : IPostgrestClient
     public Func<Dictionary<string, string>>? GetHeaders { get; set; }
 
     /// <summary>
-    /// Should be the first call to this class to initialize a connection with a Postgrest API Server
+    /// Creates a client for a PostgREST API. No request is sent until a query or function call runs.
     /// </summary>
-    /// <param name="baseUrl">Api Endpoint (ex: "http://localhost:8000"), no trailing slash required.</param>
+    /// <param name="baseUrl">The PostgREST API URL, such as <c>http://localhost:3000</c>, without a trailing slash.</param>
     /// <param name="options">Optional client configuration.</param>
-    /// <returns></returns>
     public Client(string baseUrl, ClientOptions? options = null)
     {
         this.BaseUrl = baseUrl;

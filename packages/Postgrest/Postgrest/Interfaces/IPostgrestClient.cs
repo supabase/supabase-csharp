@@ -10,63 +10,79 @@ using Supabase.Postgrest.Responses;
 namespace Supabase.Postgrest.Interfaces;
 
 /// <summary>
-/// Client interface for Postgrest
+/// The client for a PostgREST API: it starts table queries and database function calls.
 /// </summary>
+/// <example>
+/// <code><![CDATA[
+/// var client = new Client("https://<project>.supabase.co/rest/v1", new ClientOptions
+/// {
+///     Headers = { ["apikey"] = publishableKey }
+/// });
+/// var movies = await client.Table<Movie>().Where(movie => movie.Name == "Alien").Get();
+/// ]]></code>
+/// </example>
 public interface IPostgrestClient : IGettableHeaders
 {
     /// <summary>
-    /// API Base Url for subsequent calls.
+    /// The base URL of the PostgREST API the requests are sent to.
     /// </summary>
     string BaseUrl { get; }
 
     /// <summary>
-    /// The Options <see cref="Client"/> was initialized with.
+    /// The options this client was created with.
     /// </summary>
     ClientOptions Options { get; }
 
     /// <summary>
-    /// Adds a handler that is called prior to a request being sent.
+    /// Adds a handler that is called with each table request just before it is sent: its method, URL, body and
+    /// headers. Handlers are shared by every client in the process.
     /// </summary>
-    /// <param name="handler"></param>
+    /// <param name="handler">The handler to add.</param>
     void AddRequestPreparedHandler(OnRequestPreparedEventHandler handler);
 
     /// <summary>
-    /// Removes an <see cref="OnRequestPreparedEventHandler"/> handler.
+    /// Removes a handler added with <see cref="AddRequestPreparedHandler"/>.
     /// </summary>
-    /// <param name="handler"></param>
+    /// <param name="handler">The handler to remove.</param>
     void RemoveRequestPreparedHandler(OnRequestPreparedEventHandler handler);
 
     /// <summary>
-    /// Clears all <see cref="OnRequestPreparedEventHandler"/> handlers.
+    /// Removes every handler added with <see cref="AddRequestPreparedHandler"/>.
     /// </summary>
     void ClearRequestPreparedHandlers();
 
     /// <summary>
-    /// Adds a debug handler
+    /// Adds a handler that receives the client's debug messages and the exceptions they report.
     /// </summary>
-    /// <param name="handler"></param>
+    /// <param name="handler">The handler to add.</param>
     [Obsolete("The debug handler is replaced by OpenTelemetry-compatible diagnostics: subscribe to the ActivitySource and Meter named \"supabase.postgrest\". This member will be removed in a future major version.")]
     void AddDebugHandler(IPostgrestDebugger.DebugEventHandler handler);
 
     /// <summary>
-    /// Removes a debug handler
+    /// Removes a handler added with <see cref="AddDebugHandler"/>.
     /// </summary>
-    /// /// <param name="handler"></param>
+    /// <param name="handler">The handler to remove.</param>
     [Obsolete("The debug handler is replaced by OpenTelemetry-compatible diagnostics: subscribe to the ActivitySource and Meter named \"supabase.postgrest\". This member will be removed in a future major version.")]
     void RemoveDebugHandler(IPostgrestDebugger.DebugEventHandler handler);
 
     /// <summary>
-    /// Clears debug handlers
+    /// Removes every handler added with <see cref="AddDebugHandler"/>.
     /// </summary>
     [Obsolete("The debug handler is replaced by OpenTelemetry-compatible diagnostics: subscribe to the ActivitySource and Meter named \"supabase.postgrest\". This member will be removed in a future major version.")]
     void ClearDebugHandlers();
 
     /// <summary>
-    /// Perform a stored procedure call.
+    /// Calls a database function and returns the raw response.
     /// </summary>
-    /// <param name="procedureName">The function name to call</param>
-    /// <param name="parameters">The parameters to pass to the function call</param>
-    /// <returns></returns>
+    /// <param name="procedureName">The function name to call.</param>
+    /// <param name="parameters">The arguments of the function, serialized as the JSON body of the request, or null for none.</param>
+    /// <returns>The response, whose <see cref="BaseResponse.Content"/> holds the function's result as JSON.</returns>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the call.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var response = await client.Rpc("archive_old_todos", new { older_than = "2024-01-01" });
+    /// ]]></code>
+    /// </example>
     /// <remarks>
     /// To filter, order or page the rows a function returns, call <see cref="CallFunction{TModel}(string, object)"/> instead. Rpc
     /// stays for a function that returns a single value, a type that is not a model, or nothing.
@@ -74,12 +90,18 @@ public interface IPostgrestClient : IGettableHeaders
     Task<BaseResponse> Rpc(string procedureName, object? parameters);
 
     /// <summary>
-    /// Perform a stored procedure call.
+    /// Calls a database function and reads its result as <typeparamref name="TModeledResponse"/>.
     /// </summary>
-    /// <param name="procedureName">The function name to call</param>
-    /// <param name="parameters">The parameters to pass to the function call</param>
-    /// <typeparam name="TModeledResponse">A type used for hydrating the HTTP response content (hydration through JSON.NET)</typeparam>
-    /// <returns>A hydrated model</returns>
+    /// <param name="procedureName">The function name to call.</param>
+    /// <param name="parameters">The arguments of the function, serialized as the JSON body of the request, or null for none.</param>
+    /// <typeparam name="TModeledResponse">The type the JSON result is read into with System.Text.Json.</typeparam>
+    /// <returns>The result, or the default of <typeparamref name="TModeledResponse"/> when the function returns no content.</returns>
+    /// <exception cref="Exceptions.PostgrestException">The server rejects the call, or its result cannot be read as JSON.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var status = await client.Rpc<string>("get_status", new { name_param = "leroyjenkins" });
+    /// ]]></code>
+    /// </example>
     /// <remarks>
     /// To filter, order or page the rows a function returns, call <see cref="CallFunction{TModel}(string, object)"/> instead. Rpc
     /// stays for a function that returns a single value, a type that is not a model, or nothing.
@@ -93,6 +115,7 @@ public interface IPostgrestClient : IGettableHeaders
     /// <param name="functionName">The name of the function.</param>
     /// <param name="parameters">The arguments of the function, serialized as the JSON body of the request.</param>
     /// <typeparam name="TModel">The model the returned rows are read into.</typeparam>
+    /// <returns>The call, sent by <c>Get</c>, <c>Single</c>, <c>SingleOrThrowAsync</c> or <c>Count</c>.</returns>
     /// <exception cref="ArgumentException">The function name is null, empty, whitespace, <c>.</c> or <c>..</c>.</exception>
     /// <example>
     /// <code><![CDATA[
@@ -234,18 +257,34 @@ public interface IPostgrestClient : IGettableHeaders
     IPostgrestClient WithAccessToken(Func<CancellationToken, Task<string?>> retrieveAccessToken);
 
     /// <summary>
-    /// Returns a Table Query Builder instance for a defined model - representative of `USE $TABLE`
+    /// Starts a query on the table or view <typeparamref name="T"/> maps, named by its <see cref="Attributes.TableAttribute"/>.
+    /// Each call returns a new query builder.
     /// </summary>
-    /// <typeparam name="T">Custom Model derived from `BaseModel`</typeparam>
-    /// <returns></returns>
+    /// <typeparam name="T">The model the table's rows are read into.</typeparam>
+    /// <returns>A query builder for the table.</returns>
+    /// <example>
+    /// <code><![CDATA[
+    /// var response = await client.Table<Movie>()
+    ///     .Filter("name", Operator.Equals, "Alien")
+    ///     .Get();
+    /// var movie = response.Model;
+    /// ]]></code>
+    /// </example>
     IPostgrestTable<T> Table<T>() where T : BaseModel, new();
 
     /// <summary>
-    /// Returns a Table Query Builder instance with a Cache Provider for a defined model - representative of `USE #$TABLE`
+    /// Starts a query on the table or view <typeparamref name="T"/> maps, whose reads answer from
+    /// <paramref name="cacheProvider"/> first, then from the server.
     /// </summary>
-    /// <param name="cacheProvider"></param>
-    /// <typeparam name="T"></typeparam>
-    /// <returns></returns>
+    /// <param name="cacheProvider">Stores the results of reads.</param>
+    /// <typeparam name="T">The model the table's rows are read into.</typeparam>
+    /// <returns>A query builder for the table.</returns>
+    /// <example>
+    /// <code><![CDATA[
+    /// var request = await client.Table<Movie>(cacheProvider).Get();
+    /// Render(request.Models);
+    /// ]]></code>
+    /// </example>
     IPostgrestTableWithCache<T> Table<T>(IPostgrestCacheProvider cacheProvider) where T : BaseModel, new();
 
     /// <summary>
@@ -254,11 +293,11 @@ public interface IPostgrestClient : IGettableHeaders
     /// model afterward.
     ///
     /// Intended for models that were deserialized by something other than this client's own <c>Table&lt;T&gt;</c>
-    /// responses (which already attach this context automatically) - for example, a model deserialized from a
+    /// responses (which already attach this context automatically), for example a model deserialized from a
     /// Realtime event.
     /// </summary>
     /// <param name="model">The model to attach context to. Mutated in place and also returned for chaining.</param>
-    /// <typeparam name="T">Custom Model derived from `BaseModel`</typeparam>
+    /// <typeparam name="T">The model type, derived from <see cref="BaseModel"/>.</typeparam>
     /// <returns>The same model instance, for convenience.</returns>
     T Attach<T>(T model) where T : BaseModel;
 }

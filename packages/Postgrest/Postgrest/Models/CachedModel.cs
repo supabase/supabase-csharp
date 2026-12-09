@@ -5,18 +5,18 @@ using System.Text.Json.Serialization;
 namespace Supabase.Postgrest.Models;
 
 /// <summary>
-/// Represents a cacheable model
+/// The rows of a read as an <see cref="Interfaces.IPostgrestCacheProvider"/> stores them, with the time they were cached.
 /// </summary>
-/// <typeparam name="TModel"></typeparam>
+/// <typeparam name="TModel">The model the rows are read into.</typeparam>
 public class CachedModel<TModel> where TModel : BaseModel, new()
 {
     /// <summary>
-    /// The stored Models
+    /// The cached rows.
     /// </summary>
     [JsonPropertyName("response")] public List<TModel>? Models { get; set; }
 
     /// <summary>
-    /// Cache time in UTC.
+    /// When the rows were cached, in UTC.
     /// </summary>
     [JsonPropertyName("cachedAt")] public DateTime CachedAt { get; set; }
 }

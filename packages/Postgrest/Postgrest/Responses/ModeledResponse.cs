@@ -10,27 +10,36 @@ namespace Supabase.Postgrest.Responses;
 
 
 /// <summary>
-/// A representation of a successful Postgrest response that transforms the string response into a C# Modelled response.
+/// A successful response from PostgREST whose body is read into models.
 /// </summary>
-/// <typeparam name="T"></typeparam>
+/// <typeparam name="T">The model the rows are read into.</typeparam>
 public class ModeledResponse<T> : BaseResponse where T : BaseModel, new()
 {
     /// <summary>
-    /// The first model in the response.
+    /// The first row of the response, or null when it holds none.
     /// </summary>
     public T? Model => this.Models.FirstOrDefault();
 
     /// <summary>
-    /// A list of models in the response.
+    /// The rows of the response, empty when it holds none.
     /// </summary>
     public List<T> Models { get; } = new();
 
     /// <summary>
-    /// The number of results matching the specified filters
+    /// The total number of rows the request matched, read from the <c>Content-Range</c> header. It is -1 when a
+    /// response with a body carries no total, and 0 when the response has no body.
     /// </summary>
     public int Count = 0;
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Reads the body of <paramref name="baseResponse"/> into models, and attaches each to the client so it can be
+    /// updated or deleted directly.
+    /// </summary>
+    /// <param name="baseResponse">The response to read.</param>
+    /// <param name="serializerSettings">The JSON options used to read the rows.</param>
+    /// <param name="getHeaders">Supplies headers for later requests made through the models.</param>
+    /// <param name="shouldParse">Whether to read the body; false leaves <see cref="Models"/> empty.</param>
+    /// <exception cref="Exceptions.PostgrestException">The body is not valid JSON.</exception>
     public ModeledResponse(BaseResponse baseResponse, JsonSerializerOptions serializerSettings, Func<Dictionary<string, string>>? getHeaders = null, bool shouldParse = true) : base(baseResponse.ClientOptions, baseResponse.ResponseMessage, baseResponse.Content)
     {
         this.Content = baseResponse.Content;

@@ -38,7 +38,7 @@ internal sealed class PostgrestEnumConverter : JsonConverterFactory
 
 /// <summary>
 /// Serializes an enum as a string, honoring <see cref="EnumMemberAttribute" /> the way Newtonsoft's
-/// <c>StringEnumConverter</c> did — System.Text.Json's built-in <see cref="JsonStringEnumConverter" />
+/// <c>StringEnumConverter</c> did: System.Text.Json's built-in <see cref="JsonStringEnumConverter" />
 /// ignores it and would emit the member name. Apply it per-enum with
 /// <c>[JsonConverter(typeof(PostgrestStringEnumConverter))]</c> to force the string form regardless of
 /// <see cref="ClientOptions.SerializeEnumsAsStrings" />.

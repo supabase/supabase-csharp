@@ -3,7 +3,7 @@ namespace Supabase.Postgrest.Extensions
 {
 
 	/// <summary>
-	/// Adds functionality to get a typed Attribute attached to an enum value.
+	/// Reads the attributes attached to an enum value.
 	/// </summary>
 	public static class EnumExtensions
 	{

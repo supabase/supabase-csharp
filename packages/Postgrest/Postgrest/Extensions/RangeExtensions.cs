@@ -2,11 +2,8 @@
 {
 
 	/// <summary>
-	/// Adds functionality to transform a C# Range to a Postgrest String.
-	/// 
-	/// <see>
-	///     <cref>https://www.postgresql.org/docs/14/rangetypes.html</cref>
-	/// </see>
+	/// Writes an <see cref="IntRange"/> as a Postgres range literal.
+	/// See <see href="https://www.postgresql.org/docs/current/rangetypes.html"/>.
 	/// </summary>
 	public static class RangeExtensions
 	{
