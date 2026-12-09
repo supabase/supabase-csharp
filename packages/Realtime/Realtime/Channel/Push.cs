@@ -6,53 +6,35 @@ using Supabase.Realtime.Socket;
 namespace Supabase.Realtime.Channel;
 
 /// <summary>
-/// Class representation of a single request sent to the Socket server.
-///
-/// `Push` also adds additional functionality for retrying, timeouts, and listeners
-/// for its associated response from the server.
+/// A message sent on a channel. It pairs the message with the server's reply, raises <see cref="OnTimeout"/> when
+/// no reply arrives in time, and can be sent again.
 /// </summary>
 public class Push : IRealtimePush<RealtimeChannel, SocketResponse>
 {
-    /// <summary>
-    /// Flag representing the `sent` state of a request.
-    /// </summary>
+    /// <inheritdoc />
     public bool IsSent { get; private set; }
 
-    /// <summary>
-    /// Invoked when this `Push` has not been responded to within the timeout interval.
-    /// </summary>
+    /// <inheritdoc />
     public event EventHandler? OnTimeout;
 
-    /// <summary>
-    /// Accessor for the returned Socket Response
-    /// </summary>
+    /// <inheritdoc />
     public IRealtimeSocketResponse? Response { get; private set; }
 
-    /// <summary>
-    /// The associated channel.
-    /// </summary>
+    /// <inheritdoc />
     public RealtimeChannel Channel { get; }
 
     private string? Type { get; }
 
-    /// <summary>
-    /// The event requested.
-    /// </summary>
+    /// <inheritdoc />
     public string EventName { get; }
 
-    /// <summary>
-    /// Payload of data to be sent.
-    /// </summary>
+    /// <inheritdoc />
     public object? Payload { get; }
 
-    /// <summary>
-    /// Represents the Pushed (sent) Message
-    /// </summary>
+    /// <inheritdoc />
     public SocketRequest? Message { get; private set; }
 
-    /// <summary>
-    /// Ref Of this Message
-    /// </summary>
+    /// <inheritdoc />
     public string? Ref { get; private set; }
 
     private string? msgRefEvent;
@@ -67,14 +49,14 @@ public class Push : IRealtimePush<RealtimeChannel, SocketResponse>
     private readonly HandlerCollection<IRealtimePush<RealtimeChannel, SocketResponse>.MessageEventHandler> messageEventHandlers = new();
 
     /// <summary>
-    /// Initializes a single request that will be `Pushed` to the Socket server.
+    /// Initializes a push without sending it. Prefer <see cref="RealtimeChannel.Push"/>, which also sends it.
     /// </summary>
-    /// <param name="socket"></param>
-    /// <param name="channel"></param>
-    /// <param name="eventName"></param>
-    /// <param name="type"></param>
-    /// <param name="payload"></param>
-    /// <param name="timeoutMs"></param>
+    /// <param name="socket">The socket to listen on for the reply. The push is sent through the channel's socket.</param>
+    /// <param name="channel">The channel the push is sent on.</param>
+    /// <param name="eventName">The event name.</param>
+    /// <param name="type">The message type, or null to leave it out.</param>
+    /// <param name="payload">The payload, serialized to JSON.</param>
+    /// <param name="timeoutMs">How long to wait for the server's reply, in milliseconds.</param>
     public Push(IRealtimeSocket socket, RealtimeChannel channel, string eventName, string? type = null,
         object? payload = null, int timeoutMs = Constants.DefaultTimeout)
     {
@@ -90,10 +72,7 @@ public class Push : IRealtimePush<RealtimeChannel, SocketResponse>
         socket.AddMessageReceivedHandler(this.HandleSocketMessageReceived);
     }
 
-    /// <summary>
-    /// Resends a `Push` request.
-    /// </summary>
-    /// <param name="timeoutMs"></param>
+    /// <inheritdoc />
     public void Resend(int timeoutMs = Constants.DefaultTimeout)
     {
         this.timeoutMs = timeoutMs;
@@ -104,9 +83,7 @@ public class Push : IRealtimePush<RealtimeChannel, SocketResponse>
         this.Send();
     }
 
-    /// <summary>
-    /// Sends a `Push` request and initializes the Timeout.
-    /// </summary>
+    /// <inheritdoc />
     public void Send()
     {
         this.StartTimeout();
@@ -153,17 +130,11 @@ public class Push : IRealtimePush<RealtimeChannel, SocketResponse>
         sender.RemoveMessageReceivedHandler(this.HandleSocketMessageReceived);
     }
 
-    /// <summary>
-    /// Adds a listener to be notified when a message is received.
-    /// </summary>
-    /// <param name="handler"></param>
+    /// <inheritdoc />
     public void AddMessageReceivedHandler(IRealtimePush<RealtimeChannel, SocketResponse>.MessageEventHandler handler)
         => this.messageEventHandlers.Add(handler);
 
-    /// <summary>
-    /// Removes a specified listener from messages received.
-    /// </summary>
-    /// <param name="handler"></param>
+    /// <inheritdoc />
     public void RemoveMessageReceivedHandler(IRealtimePush<RealtimeChannel, SocketResponse>.MessageEventHandler handler)
         => this.messageEventHandlers.Remove(handler);
 
@@ -177,9 +148,7 @@ public class Push : IRealtimePush<RealtimeChannel, SocketResponse>
             handler.Invoke(this, messageResponse);
     }
 
-    /// <summary>
-    /// Clears all of the listeners from receiving event state changes.
-    /// </summary>
+    /// <inheritdoc />
     public void ClearMessageReceivedHandler() =>
         this.messageEventHandlers.Clear();
 

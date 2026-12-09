@@ -34,8 +34,9 @@ public class RealtimeBroadcast<TBroadcastModel> : IRealtimeBroadcast where TBroa
     private readonly HandlerCollection<IRealtimeBroadcast.BroadcastEventHandler> broadcastEventHandlers = new();
 
     /// <summary>
-    /// The last received broadcast.
+    /// Reads the last broadcast the channel received into <typeparamref name="TBroadcastModel"/>.
     /// </summary>
+    /// <returns>The last received broadcast, or null when none was received or it could not be read.</returns>
     public TBroadcastModel? Current()
     {
         if (this.lastSocketResponse is not { } response) return null;
@@ -50,11 +51,12 @@ public class RealtimeBroadcast<TBroadcastModel> : IRealtimeBroadcast where TBroa
     }
 
     /// <summary>
-    /// Initializes a realtime broadcast helper class.
+    /// Initializes a broadcast helper for <paramref name="channel"/>. Prefer <see cref="RealtimeChannel.Register{TBroadcastResponse}(BroadcastOptions)"/>,
+    /// which also routes the channel's broadcasts to the helper.
     /// </summary>
-    /// <param name="channel"></param>
-    /// <param name="options"></param>
-    /// <param name="serializerSettings"></param>
+    /// <param name="channel">The channel the helper sends and receives broadcasts on.</param>
+    /// <param name="options">The broadcast options. Not read by the helper: the channel sends them when it joins.</param>
+    /// <param name="serializerSettings">The JSON serializer options received broadcasts are read with.</param>
     public RealtimeBroadcast(RealtimeChannel channel, BroadcastOptions options,
         JsonSerializerOptions serializerSettings)
     {
@@ -62,21 +64,13 @@ public class RealtimeBroadcast<TBroadcastModel> : IRealtimeBroadcast where TBroa
         this.serializerSettings = serializerSettings;
     }
 
-    /// <summary>
-    /// Adds a broadcast event listener.
-    /// </summary>
-    /// <param name="broadcastEventHandler"></param>
+    /// <inheritdoc />
     public void AddBroadcastEventHandler(IRealtimeBroadcast.BroadcastEventHandler broadcastEventHandler) => this.broadcastEventHandlers.Add(broadcastEventHandler);
 
-    /// <summary>
-    /// Removes a broadcast event listener.
-    /// </summary>
-    /// <param name="broadcastEventHandler"></param>
+    /// <inheritdoc />
     public void RemoveBroadcastEventHandler(IRealtimeBroadcast.BroadcastEventHandler broadcastEventHandler) => this.broadcastEventHandlers.Remove(broadcastEventHandler);
 
-    /// <summary>
-    /// Clears all broadcast event listeners
-    /// </summary>
+    /// <inheritdoc />
     public void ClearBroadcastEventHandlers() =>
         this.broadcastEventHandlers.Clear();
 
@@ -87,10 +81,11 @@ public class RealtimeBroadcast<TBroadcastModel> : IRealtimeBroadcast where TBroa
     }
 
     /// <summary>
-    /// Called by <see cref="RealtimeChannel"/> when a broadcast event is received, then parsed/typed here.
+    /// Stores <paramref name="response"/> as the last broadcast and calls the broadcast handlers. The
+    /// <see cref="RealtimeChannel"/> calls it for each broadcast it receives.
     /// </summary>
-    /// <param name="response"></param>
-    /// <exception cref="ArgumentException"></exception>
+    /// <param name="response">The broadcast message.</param>
+    /// <exception cref="ArgumentException"><paramref name="response"/> is null or carries no JSON.</exception>
     public void TriggerReceived(SocketResponse response)
     {
         if (response == null || response.Json == null)
@@ -101,12 +96,7 @@ public class RealtimeBroadcast<TBroadcastModel> : IRealtimeBroadcast where TBroa
         this.NotifyBroadcastEventHandlers();
     }
 
-    /// <summary>
-    /// Broadcasts an arbitrary payload
-    /// </summary>
-    /// <param name="broadcastEventName"></param>
-    /// <param name="payload"></param>
-    /// <param name="timeoutMs"></param>
+    /// <inheritdoc />
     public Task<bool> Send(string? broadcastEventName, object payload, int timeoutMs = 10000)
     {
         if (payload is BaseBroadcast baseBroadcast && string.IsNullOrEmpty(baseBroadcast.Event))

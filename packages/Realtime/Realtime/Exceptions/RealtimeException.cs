@@ -5,7 +5,7 @@ using Websocket.Client;
 namespace Supabase.Realtime.Exceptions;
 
 /// <summary>
-/// An Exception thrown within <see cref="Realtime"/>
+/// An error from the Realtime client. <see cref="Reason"/> says what kind of failure it is.
 /// </summary>
 public class RealtimeException : Exception
 {
@@ -37,10 +37,11 @@ public class RealtimeException : Exception
     public string? TraceId => this.GetTraceId();
 
     /// <summary>
-    /// Creates exception from a <see cref="DisconnectionInfo"/> instance.
+    /// Creates the exception for a lost or failed websocket connection.
     /// </summary>
-    /// <param name="info"></param>
-    /// <returns></returns>
+    /// <param name="info">What the websocket reported about the disconnection.</param>
+    /// <returns>An exception with the close description as its message, the transport error as its inner exception,
+    /// and the <see cref="Reason"/> read from the disconnection type.</returns>
     public static RealtimeException FromDisconnectionInfo(DisconnectionInfo info) =>
         new(info.CloseStatusDescription, info.Exception)
         {

@@ -4,31 +4,31 @@ using System.Text.Json.Serialization;
 namespace Supabase.Realtime.Models;
 
 /// <summary>
-/// Represents a Broadcast response with a modeled payload.
+/// A received broadcast whose payload is read into <typeparamref name="T"/>.
 /// </summary>
-/// <typeparam name="T"></typeparam>
+/// <typeparam name="T">The model the payload is read into.</typeparam>
 public class BaseBroadcast<T> : BaseBroadcast where T : class
 {
     /// <summary>
-    /// The typed payload.
+    /// The payload, read into <typeparamref name="T"/>.
     /// </summary>
     [JsonPropertyName("payload")]
     public new T? Payload { get; set; }
 }
 
 /// <summary>
-/// Represents an arbitrary Broadcast response.
+/// A received broadcast. Derive from it, or from <see cref="BaseBroadcast{T}"/>, to read the payload into a model.
 /// </summary>
 public class BaseBroadcast
 {
     /// <summary>
-    /// The event.
+    /// The broadcast's event name.
     /// </summary>
     [JsonPropertyName("event")]
     public string? Event { get; set; }
 
     /// <summary>
-    /// The payload.
+    /// The JSON payload.
     /// </summary>
     [JsonPropertyName("payload")]
     public Dictionary<string, object>? Payload { get; set; }

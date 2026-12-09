@@ -6,7 +6,10 @@ using Supabase.Realtime.Socket;
 
 namespace Supabase.Realtime.Presence.Responses;
 
-/// <inheritdoc />
+/// <summary>
+/// A <c>presence_state</c> message: the full presence state of the channel, keyed by presence key.
+/// </summary>
+/// <typeparam name="TPresence">The model presences are read into.</typeparam>
 public class PresenceStateSocketResponse<TPresence> : SocketResponse<Dictionary<string, PresenceStatePayload<TPresence>>>
     where TPresence : BasePresence
 {
@@ -18,13 +21,13 @@ public class PresenceStateSocketResponse<TPresence> : SocketResponse<Dictionary<
 }
 
 /// <summary>
-/// A presence state payload response
+/// The presences under one key in a <c>presence_state</c> message.
 /// </summary>
-/// <typeparam name="TPresence"></typeparam>
+/// <typeparam name="TPresence">The model presences are read into.</typeparam>
 public class PresenceStatePayload<TPresence> where TPresence : BasePresence
 {
     /// <summary>
-    /// The metas containing joins and leaves
+    /// The presences under the key.
     /// </summary>
     [JsonPropertyName("metas")]
     public List<TPresence>? Metas { get; set; }

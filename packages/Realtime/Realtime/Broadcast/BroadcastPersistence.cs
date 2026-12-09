@@ -7,10 +7,10 @@ namespace Supabase.Realtime.Broadcast;
 /// Asks the server to store a broadcast sent on a private channel, so it can be replayed when a channel joins.
 /// </summary>
 /// <example>
-/// <code>
+/// <code><![CDATA[
 /// await channel.HttpSendPersistedAsync("chat", new { text = "hi" }, BroadcastPersistence.For(TimeSpan.FromHours(1)));
 /// await channel.HttpSendPersistedAsync("chat", new { text = "hi" }, BroadcastPersistence.ForMaximumRetention);
-/// </code>
+/// ]]></code>
 /// </example>
 public sealed record BroadcastPersistence
 {
@@ -28,6 +28,7 @@ public sealed record BroadcastPersistence
     /// longer one.
     /// </summary>
     /// <param name="ttl">How long the server keeps the broadcast, a positive whole number of seconds.</param>
+    /// <returns>The persistence to pass to a persisted send.</returns>
     /// <exception cref="ArgumentException"><paramref name="ttl"/> is not a positive whole number of seconds, which is all the server reads.</exception>
     public static BroadcastPersistence For(TimeSpan ttl) =>
         IsPositiveWholeSeconds(ttl)

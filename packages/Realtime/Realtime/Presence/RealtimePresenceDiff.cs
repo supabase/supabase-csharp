@@ -7,9 +7,9 @@ using Supabase.Realtime.Socket;
 namespace Supabase.Realtime.Presence;
 
 /// <summary>
-/// Represents a presence_diff response
+/// A <c>presence_diff</c> message: the presences that joined and left since the last state.
 /// </summary>
-/// <typeparam name="TPresence"></typeparam>
+/// <typeparam name="TPresence">The model presences are read into.</typeparam>
 public class RealtimePresenceDiff<TPresence> : SocketResponse<PresenceDiffPayload<TPresence>> where TPresence : BasePresence
 {
     /// <summary>Parameterless constructor used by System.Text.Json when deserializing.</summary>
@@ -21,32 +21,32 @@ public class RealtimePresenceDiff<TPresence> : SocketResponse<PresenceDiffPayloa
 }
 
 /// <summary>
-/// a Presence Diff payload
+/// The payload of a <c>presence_diff</c> message.
 /// </summary>
-/// <typeparam name="TPresence"></typeparam>
+/// <typeparam name="TPresence">The model presences are read into.</typeparam>
 public class PresenceDiffPayload<TPresence> where TPresence : BasePresence
 {
     /// <summary>
-    /// The joining presences.
+    /// The presences that joined, keyed by presence key.
     /// </summary>
     [JsonPropertyName("joins")]
     public Dictionary<string, PresenceDiffPayloadMeta<TPresence>>? Joins { get; set; }
 
     /// <summary>
-    /// The leaving presences.
+    /// The presences that left, keyed by presence key.
     /// </summary>
     [JsonPropertyName("leaves")]
     public Dictionary<string, PresenceDiffPayloadMeta<TPresence>>? Leaves { get; set; }
 }
 
 /// <summary>
-/// A presence diff payload
+/// The presences under one key in a <c>presence_diff</c> message.
 /// </summary>
-/// <typeparam name="TPresence"></typeparam>
+/// <typeparam name="TPresence">The model presences are read into.</typeparam>
 public class PresenceDiffPayloadMeta<TPresence> where TPresence : BasePresence
 {
     /// <summary>
-    /// The metas containing current presences
+    /// The presences that joined or left under the key.
     /// </summary>
     [JsonPropertyName("metas")]
     public List<TPresence>? Metas { get; set; }

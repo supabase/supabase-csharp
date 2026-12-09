@@ -34,11 +34,13 @@ public class PresenceOptions
     /// Creates presence options that receive the initial <c>presence_state</c> sync and updates from other clients.
     /// </summary>
     /// <param name="presenceKey">Used to track presence payload across clients</param>
+    /// <returns>Presence options with presence on.</returns>
     public static PresenceOptions WithPresence(string presenceKey) => new(presenceKey);
 
     /// <summary>
     /// Creates presence options that do not receive presence updates from other clients, unless a presence handler is added before subscribing. This client can still make itself visible to others via <c>Track</c>.
     /// </summary>
     /// <param name="presenceKey">Used to track presence payload across clients</param>
+    /// <returns>Presence options with presence off.</returns>
     public static PresenceOptions WithoutPresence(string presenceKey) => new(presenceKey) { Enabled = false };
 }

@@ -3,18 +3,18 @@ using System.Text.Json.Serialization;
 namespace Supabase.Realtime.Socket;
 
 /// <summary>
-/// Options to initialize a socket.
+/// The parameters a socket sends in the query string when it connects.
 /// </summary>
 public class SocketOptionsParameters
 {
     /// <summary>
-    /// A user token (used for WALRUS permissions)
+    /// An access token, sent as the <c>token</c> parameter.
     /// </summary>
     [JsonPropertyName("token")]
     public string? Token { get; set; }
 
     /// <summary>
-    /// A Supabase hosted public key
+    /// The project's API key, sent as the <c>apikey</c> parameter and as the <c>apikey</c> header of HTTP broadcasts.
     /// </summary>
     [JsonPropertyName("apikey")]
     public string? ApiKey { get; set; }

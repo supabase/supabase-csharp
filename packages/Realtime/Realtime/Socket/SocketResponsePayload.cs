@@ -5,24 +5,28 @@ using static Supabase.Realtime.Constants;
 
 namespace Supabase.Realtime.Socket;
 
-/// <inheritdoc />
+/// <summary>
+/// A message payload whose postgres_changes record and old record are read into <typeparamref name="T"/>.
+/// </summary>
+/// <typeparam name="T">The type the record and old record are read into.</typeparam>
 public class SocketResponsePayload<T> : SocketResponsePayload where T : class
 {
     /// <summary>
-    /// The record referenced.
+    /// The changed record, read into <typeparamref name="T"/>.
     /// </summary>
     [JsonPropertyName("record")]
     public new T? Record { get; set; }
 
     /// <summary>
-    /// The previous state of the referenced record.
+    /// The record as it was before an update or delete, read into <typeparamref name="T"/>.
     /// </summary>
     [JsonPropertyName("old_record")]
     public new T? OldRecord { get; set; }
 }
 
 /// <summary>
-/// A socket response payload.
+/// The payload of a message from the Realtime server. Which members are set depends on the message: a
+/// postgres_changes change, a reply, a presence diff or a system message.
 /// </summary>
 public class SocketResponsePayload
 {

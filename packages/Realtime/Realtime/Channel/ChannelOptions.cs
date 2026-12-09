@@ -20,17 +20,17 @@ public class ChannelOptions
     public Func<string?> RetrieveAccessToken { get; private set; }
 
     /// <summary>
-    /// Parameters that are sent to the channel when opened (JSON Serializable)
+    /// Not sent to the server. The channel sets an empty dictionary when it is null.
     /// </summary>
     public Dictionary<string, string>? Parameters { get; set; }
 
     /// <summary>
-    /// The Client Options
+    /// The options of the client the channel belongs to.
     /// </summary>
     public ClientOptions ClientOptions { get; }
 
     /// <summary>
-    /// The Serializer Settings
+    /// The JSON serializer options the channel reads its messages with.
     /// </summary>
     public JsonSerializerOptions SerializerSettings { get; }
 
@@ -74,6 +74,7 @@ public class ChannelOptions
     /// <param name="clientOptions">The client configuration options.</param>
     /// <param name="retrieveAccessToken">A function that returns the current access token.</param>
     /// <param name="serializerSettings">The JSON serializer settings to be used for message serialization.</param>
+    /// <returns>The options of a public channel.</returns>
     public static ChannelOptions Public(
         ClientOptions clientOptions,
         Func<string?> retrieveAccessToken,
@@ -87,6 +88,7 @@ public class ChannelOptions
     /// <param name="clientOptions">The client configuration options.</param>
     /// <param name="retrieveAccessToken">A function that returns the current access token.</param>
     /// <param name="serializerSettings">The JSON serializer settings to be used for message serialization.</param>
+    /// <returns>The options of a private channel.</returns>
     [ImplementedCapability("realtime.subscriptions.private_channel")]
     public static ChannelOptions Private(
         ClientOptions clientOptions,

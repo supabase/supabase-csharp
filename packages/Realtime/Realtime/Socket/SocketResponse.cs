@@ -6,9 +6,9 @@ using static Supabase.Realtime.Constants;
 namespace Supabase.Realtime.Socket;
 
 /// <summary>
-/// A SocketResponse with support for Generically typed Payload
+/// A message received from the Realtime server, with its payload read into <typeparamref name="T"/>.
 /// </summary>
-/// <typeparam name="T"></typeparam>
+/// <typeparam name="T">The type the payload is read into.</typeparam>
 public class SocketResponse<T> : SocketResponse where T : class
 {
     /// <summary>
@@ -21,14 +21,14 @@ public class SocketResponse<T> : SocketResponse where T : class
     { }
 
     /// <summary>
-    /// The typed payload response
+    /// The payload, read into <typeparamref name="T"/>.
     /// </summary>
     [JsonPropertyName("payload")]
     public new T? Payload { get; set; }
 }
 
 /// <summary>
-/// Representation of a Socket Response.
+/// A message received from the Realtime server.
 /// </summary>
 public class SocketResponse : IRealtimeSocketResponse
 {
@@ -41,26 +41,20 @@ public class SocketResponse : IRealtimeSocketResponse
     public SocketResponse() { }
 
     /// <summary>
-    /// Represents a socket response
+    /// Initializes a message that reads its typed payload with <paramref name="serializerSettings"/>.
     /// </summary>
-    /// <param name="serializerSettings"></param>
+    /// <param name="serializerSettings">The JSON serializer options the typed payload is read with.</param>
     public SocketResponse(JsonSerializerOptions serializerSettings) => this.SerializerSettings = serializerSettings;
 
-    /// <summary>
-    /// The internal realtime topic.
-    /// </summary>
+    /// <inheritdoc />
     [JsonPropertyName("topic")]
     public string? Topic { get; set; }
 
-    /// <summary>
-    /// The internal, raw event given by the socket
-    /// </summary>
+    /// <inheritdoc />
     [JsonPropertyName("event")]
     public string? _event { get; set; }
 
-    /// <summary>
-    /// The typed, parsed event given by this library.
-    /// </summary>
+    /// <inheritdoc />
     [JsonIgnore]
     public EventType Event
     {
@@ -79,15 +73,11 @@ public class SocketResponse : IRealtimeSocketResponse
         }
     }
 
-    /// <summary>
-    /// The payload/response.
-    /// </summary>
+    /// <inheritdoc />
     [JsonPropertyName("payload")]
     public SocketResponsePayload? Payload { get; set; }
 
-    /// <summary>
-    /// An internal reference to this particular feedback loop.
-    /// </summary>
+    /// <inheritdoc />
     [JsonPropertyName("ref")]
     public string? Ref { get; set; }
 

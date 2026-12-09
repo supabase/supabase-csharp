@@ -8,66 +8,78 @@ using static Supabase.Realtime.Constants;
 namespace Supabase.Realtime.Interfaces;
 
 /// <summary>
-/// Contract representing a Realtime Presence class
+/// The presence helper of a channel: tracks this client's presence and reports the presence of other clients.
 /// </summary>
 public interface IRealtimePresence
 {
     /// <summary>
-    /// Delegate for a presence event.
+    /// Handles a presence event.
     /// </summary>
+    /// <param name="sender">The presence helper that raised the event.</param>
+    /// <param name="eventType">What happened.</param>
     delegate void PresenceEventHandler(IRealtimePresence sender, EventType eventType);
 
     /// <summary>
-    /// Mapping of presence event types
+    /// The kinds of presence event.
     /// </summary>
     public enum EventType
     {
         /// <summary>
-        /// Sync event (both join and leave)
+        /// The presence state changed, after a full state or a diff of joins and leaves.
         /// </summary>
         Sync,
         /// <summary>
-        /// Join event
+        /// Presences joined.
         /// </summary>
         Join,
         /// <summary>
-        /// Leave event
+        /// Presences left.
         /// </summary>
         Leave
     }
 
     /// <summary>
-    /// Send an arbitrary payload as a presence event, MUST be called once to register this client as an active presence.
+    /// Makes this client visible to the channel's other clients with <paramref name="payload"/> as its state. Call it
+    /// again to update the state.
     /// </summary>
-    /// <param name="payload"></param>
-    /// <param name="timeoutMs"></param>
+    /// <param name="payload">This client's presence state, serialized to JSON.</param>
+    /// <param name="timeoutMs">How long to wait for the server's reply, in milliseconds.</param>
+    /// <returns>A task that completes with the push once the server replied.</returns>
+    /// <exception cref="Supabase.Realtime.Exceptions.RealtimeException">The server did not reply in time.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var presence = channel.Register<UserPresence>(userId);
+    /// await channel.Subscribe();
+    /// await presence.Track(new UserPresence { Name = "Ada" });
+    /// ]]></code>
+    /// </example>
     Task<Push> Track(object? payload, int timeoutMs = DefaultTimeout);
 
     /// <summary>
-    /// Untracks a client
+    /// Removes this client's presence from the channel.
     /// </summary>
-    /// <param name="payload"></param>
-    /// <param name="timeoutMs"></param>
+    /// <returns>A task that completes with the push once the server replied.</returns>
+    /// <exception cref="Supabase.Realtime.Exceptions.RealtimeException">The server did not reply in time.</exception>
     Task<Push> Untrack();
 
     /// <summary>
-    /// Add a presence event handler
+    /// Adds a handler called when a presence event of <paramref name="eventType"/> happens.
     /// </summary>
-    /// <param name="eventType"></param>
-    /// <param name="handler"></param>
+    /// <param name="eventType">The kind of event the handler receives.</param>
+    /// <param name="handler">The handler to add.</param>
     void AddPresenceEventHandler(EventType eventType, PresenceEventHandler handler);
 
     /// <summary>
-    /// Remove a presence event handler
+    /// Removes a handler added with <see cref="AddPresenceEventHandler"/>.
     /// </summary>
-    /// <param name="eventType"></param>
-    /// <param name="handler"></param>
+    /// <param name="eventType">The kind of event the handler was added for.</param>
+    /// <param name="handler">The handler to remove.</param>
     void RemovePresenceEventHandlers(EventType eventType, PresenceEventHandler handler);
 
     /// <summary>
-    /// Clear presence events.
+    /// Removes the presence handlers of <paramref name="eventType"/>, or every presence handler when it is null.
     /// </summary>
-    /// <param name="eventType"></param>
+    /// <param name="eventType">The kind of event to remove the handlers of, or null for all of them.</param>
     void ClearPresenceEventHandlers(EventType? eventType = null);
         
     internal void TriggerSync(SocketResponse response);

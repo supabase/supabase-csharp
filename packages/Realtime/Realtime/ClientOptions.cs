@@ -20,32 +20,33 @@ public class ClientOptions
     private static readonly ThreadLocal<Random> RandomProvider = new(() => new Random(Guid.NewGuid().GetHashCode()));
 
     /// <summary>
-    /// The function to encode outgoing messages. Defaults to JSON
+    /// Encodes an outgoing message and passes the text to the callback. Left null, the client sets a JSON encoder.
     /// </summary>
     public Action<object, Action<string>>? Encode { get; set; }
 
     /// <summary>
-    /// The function to decode incoming messages.
+    /// Decodes an incoming message and passes the result to the callback. Left null, the client sets a JSON decoder.
     /// </summary>
     public Action<string, Action<SocketResponse?>>? Decode { get; set; }
 
     /// <summary>
-    /// The Websocket Transport, for example WebSocket.
+    /// Not used: the client always connects to the <c>websocket</c> path.
     /// </summary>
     public string Transport { get; set; } = Constants.TransportWebsocket;
 
     /// <summary>
-    /// The default timeout in milliseconds to trigger push timeouts.
+    /// How long an HTTP broadcast waits for the server, and how often a closed or errored channel tries to rejoin.
+    /// Each push takes its own timeout. Defaults to 10 seconds.
     /// </summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromMilliseconds(Constants.DefaultTimeout);
 
     /// <summary>
-    /// @todo Presently unused: Limit the number of events that can be sent per second.
+    /// Not used: the client does not limit how many events it sends per second.
     /// </summary>
     public int EventsPerSecond { get; set; } = 10;
 
     /// <summary>
-    /// The interval to send a heartbeat message
+    /// How often the socket sends a heartbeat. Defaults to 20 seconds.
     /// </summary>
     [ImplementedCapability("realtime.configuration.heartbeat_interval")]
     public TimeSpan HeartbeatInterval { get; set; } = TimeSpan.FromSeconds(20);
@@ -87,22 +88,24 @@ public class ClientOptions
     public bool MonitorsNetworkPath { get; set; } = true;
 
     /// <summary>
-    /// Request headers to be appended to the connection string.
+    /// Headers sent when the socket connects and with each HTTP broadcast. They take precedence over headers from
+    /// <c>GetHeaders</c>.
     /// </summary>
     public readonly Dictionary<string, string> Headers = new();
 
     /// <summary>
-    /// The optional params to pass when connecting
+    /// The access token and API key sent in the query string when the socket connects. The API key is also sent with
+    /// each HTTP broadcast.
     /// </summary>
     public SocketOptionsParameters Parameters = new();
 
     /// <summary>
-    /// Datetime Style for JSON Deserialization of Models
+    /// Not used: dates are read with <see cref="DateTimeFormat"/>.
     /// </summary>
     public readonly DateTimeStyles DateTimeStyles = DateTimeStyles.AdjustToUniversal;
 
     /// <summary>
-    /// Datetime format for JSON Deserialization of Models (Postgrest style)
+    /// The format dates in models are read and written with, the one PostgREST uses.
     /// </summary>
     public string DateTimeFormat { get; set; } = @"yyyy'-'MM'-'dd' 'HH':'mm':'ss.FFFFFFK";
 
@@ -120,9 +123,8 @@ public class ClientOptions
 
     /// <summary>
     /// Builds the WebSocket transport <see cref="RealtimeSocket"/> connects through. Left null, the default
-    /// <see cref="System.Net.WebSockets.ClientWebSocket"/>-backed transport is used — the same behavior as
-    /// before this option existed. Set this to swap in a platform-specific transport (e.g. a browser-native
-    /// adapter for Unity IL2CPP/WebGL builds).
+    /// <see cref="System.Net.WebSockets.ClientWebSocket"/>-backed transport is used. Set this to swap in a
+    /// platform-specific transport, such as a browser-native adapter for Unity IL2CPP/WebGL builds.
     /// </summary>
     [ImplementedCapability("realtime.configuration.custom_websocket_transport")]
     public IWebSocketFactory? WebSocketFactory { get; set; }

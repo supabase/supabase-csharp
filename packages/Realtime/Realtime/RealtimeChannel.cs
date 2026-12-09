@@ -27,101 +27,73 @@ using static Supabase.Realtime.PostgresChanges.PostgresChangesOptions;
 namespace Supabase.Realtime;
 
 /// <summary>
-/// Class representation of a channel subscription
+/// A channel on a Realtime server, created by <see cref="Client.Channel(string)"/>.
 /// </summary>
 public class RealtimeChannel : IRealtimeChannel
 {
-    /// <summary>
-    /// As to whether this Channel is Closed
-    /// </summary>
+    /// <inheritdoc />
     public bool IsClosed => this.State == ChannelState.Closed;
 
-    /// <summary>
-    /// As to if this Channel has Errored
-    /// </summary>
+    /// <inheritdoc />
     public bool IsErrored => this.State == ChannelState.Errored;
 
-    /// <summary>
-    /// As to if this Channel is currently Joined
-    /// </summary>
+    /// <inheritdoc />
     public bool IsJoined => this.State == ChannelState.Joined;
 
-    /// <summary>
-    /// As to if this Channel is currently Joining
-    /// </summary>
+    /// <inheritdoc />
     public bool IsJoining => this.State == ChannelState.Joining;
 
-    /// <summary>
-    /// As to if this channel is currently leaving
-    /// </summary>
+    /// <inheritdoc />
     public bool IsLeaving => this.State == ChannelState.Leaving;
 
-    /// <summary>
-    /// The channel's topic (identifier)
-    /// </summary>
+    /// <inheritdoc />
     public string Topic { get; }
 
-    /// <summary>
-    /// The Channel's current state.
-    /// </summary>
+    /// <inheritdoc />
     public ChannelState State { get; private set; } = ChannelState.Closed;
 
-    /// <summary>
-    /// Options passed to this channel instance.
-    /// </summary>
+    /// <inheritdoc />
     public ChannelOptions Options { get; }
 
-    /// <summary>
-    /// The saved Broadcast Options, set in <see cref="Register{TBroadcastResponse}(bool, bool)"/>
-    /// </summary>
+    /// <inheritdoc />
     public BroadcastOptions? BroadcastOptions { get; private set; } = new();
 
-    /// <summary>
-    /// The Presence Options sent with the join, set in <see cref="Register{TPresenceResponse}(string)"/> or <see cref="Register{TPresenceResponse}(PresenceOptions)"/> and turned on by a presence handler added before <see cref="Subscribe"/>.
-    /// </summary>
+    /// <inheritdoc />
     public PresenceOptions? PresenceOptions { get; private set; }
 
-    /// <summary>
-    /// The saved Postgres Changes Options, set in <see cref="Register(PostgresChanges.PostgresChangesOptions)"/>
-    /// </summary>
+    /// <inheritdoc />
     public List<PostgresChangesOptions> PostgresChangesOptions { get; } = new();
 
-    /// <summary>
-    /// Flag stating whether a channel has been joined once or not.
-    /// </summary>
+    /// <inheritdoc />
     public bool HasJoinedOnce { get; private set; }
 
     /// <summary>
-    /// Flag stating if a channel is currently subscribed.
+    /// Whether the channel is subscribed: set once a join succeeds, cleared by <see cref="Unsubscribe"/>.
     /// </summary>
     public bool IsSubscribed;
 
-    /// <summary>
-    /// Returns the <see cref="IRealtimeBroadcast"/> instance.
-    /// </summary>
-    /// <returns></returns>
+    /// <inheritdoc />
     [ImplementedCapability("realtime.subscriptions.broadcast", "Typed broadcast payloads via generics; better-typed than JS on('broadcast', ...).")]
     public IRealtimeBroadcast? Broadcast() => this.broadcast;
 
     /// <summary>
-    /// Returns a typed <see cref="RealtimeBroadcast{TBroadcastModel}" /> instance.
+    /// Returns the broadcast helper registered with <c>Register</c>, typed by its model.
     /// </summary>
-    /// <typeparam name="TBroadcastModel"></typeparam>
-    /// <returns></returns>
+    /// <typeparam name="TBroadcastModel">The model the helper was registered with.</typeparam>
+    /// <returns>The broadcast helper, or null when broadcast was not registered.</returns>
+    /// <exception cref="InvalidCastException">Broadcast was registered with another model.</exception>
     public RealtimeBroadcast<TBroadcastModel>? Broadcast<TBroadcastModel>() where TBroadcastModel : BaseBroadcast =>
         this.broadcast != null ? (RealtimeBroadcast<TBroadcastModel>) this.broadcast : default;
 
-    /// <summary>
-    /// Returns the <see cref="IRealtimePresence"/> instance.
-    /// </summary>
-    /// <returns></returns>
+    /// <inheritdoc />
     public IRealtimePresence? Presence() => this.presence;
 
     /// <summary>
-    /// Returns a typed <see cref="RealtimePresence{T}"/> instance.
+    /// Returns the presence helper registered with <c>Register</c>, typed by its model.
     /// </summary>
-    /// <typeparam name="TPresenceModel">Model representing a Presence payload</typeparam>
-    /// <returns></returns>
+    /// <typeparam name="TPresenceModel">The model the helper was registered with.</typeparam>
+    /// <returns>The presence helper, or null when presence was not registered.</returns>
+    /// <exception cref="InvalidCastException">Presence was registered with another model.</exception>
     public RealtimePresence<TPresenceModel>? Presence<TPresenceModel>() where TPresenceModel : BasePresence =>
         this.presence != null ? (RealtimePresence<TPresenceModel>) this.presence : default;
 
@@ -175,8 +147,12 @@ public class RealtimeChannel : IRealtimeChannel
     private List<Binding> bindings = [];
 
     /// <summary>
-    /// Initializes a Channel - must call `Subscribe()` to receive events.
+    /// Initializes a channel on <paramref name="socket"/>. Prefer <see cref="Client.Channel(string)"/>, which also
+    /// tracks the channel and connects the client on <see cref="Subscribe"/>. Call <see cref="Subscribe"/> to receive events.
     /// </summary>
+    /// <param name="socket">The socket the channel sends and receives through.</param>
+    /// <param name="channelName">The channel's topic, used as it is.</param>
+    /// <param name="options">The channel options.</param>
     public RealtimeChannel(IRealtimeSocket socket, string channelName, ChannelOptions options)
     {
         this.Topic = channelName;
@@ -204,14 +180,7 @@ public class RealtimeChannel : IRealtimeChannel
         this.Rejoin();
     }
 
-    /// <summary>
-    /// Registers a <see cref="RealtimeBroadcast{TBroadcastModel}"/> instance - allowing broadcast responses to be parsed.
-    /// </summary>
-    /// <typeparam name="TBroadcastResponse"></typeparam>
-    /// <param name="broadcastSelf">enables client to receive message it has broadcast</param>
-    /// <param name="broadcastAck">instructs server to acknowledge that broadcast message was received</param>
-    /// <returns></returns>
-    /// <exception cref="InvalidOperationException"></exception>
+    /// <inheritdoc />
     [ImplementedCapability("realtime.presence.presence_key", "Set via Channel.Register<TPresence>(presenceKey).")]
     [ImplementedCapability("realtime.subscriptions.broadcast", "Typed broadcast payloads via generics; better-typed than JS on('broadcast', ...).")]
     [ImplementedCapability("realtime.subscriptions.postgres_changes", "Model-typed path via SupabaseTable.On (blessed) plus the low-level Channel().Register(PostgresChangesOptions).")]
@@ -219,13 +188,7 @@ public class RealtimeChannel : IRealtimeChannel
         bool broadcastAck = false) where TBroadcastResponse : BaseBroadcast =>
         this.Register<TBroadcastResponse>(new BroadcastOptions(broadcastSelf, broadcastAck));
 
-    /// <summary>
-    /// Registers the channel for broadcast with the specified options.
-    /// </summary>
-    /// <typeparam name="TBroadcastResponse">The type of the broadcast response, which must inherit from <see cref="BaseBroadcast"/>.</typeparam>
-    /// <param name="options">The broadcast options to configure the channel's broadcast behavior.</param>
-    /// <returns>Returns an instance of <see cref="RealtimeBroadcast{TBroadcastResponse}"/> initialized with the specified broadcast options.</returns>
-    /// <exception cref="InvalidOperationException">Thrown if the method is called multiple times for the same channel.</exception>
+    /// <inheritdoc />
     public RealtimeBroadcast<TBroadcastResponse> Register<TBroadcastResponse>(BroadcastOptions options) where TBroadcastResponse : BaseBroadcast
     {
         if (this.broadcast != null)
@@ -247,24 +210,12 @@ public class RealtimeChannel : IRealtimeChannel
         return instance;
     }
 
-    /// <summary>
-    /// Registers a <see cref="RealtimePresence{TPresenceResponse}"/> instance - allowing presence responses to be parsed and state to be tracked.
-    /// </summary>
-    /// <typeparam name="TPresenceResponse">The model representing a presence payload.</typeparam>
-    /// <param name="presenceKey">used to track presence payload across clients</param>
-    /// <returns></returns>
-    /// <exception cref="InvalidOperationException">Thrown if called multiple times.</exception>
+    /// <inheritdoc />
     public RealtimePresence<TPresenceResponse> Register<TPresenceResponse>(string presenceKey)
         where TPresenceResponse : BasePresence =>
         this.Register<TPresenceResponse>(PresenceOptions.WithPresence(presenceKey));
 
-    /// <summary>
-    /// Registers a <see cref="RealtimePresence{TPresenceResponse}"/> instance with the specified options.
-    /// </summary>
-    /// <typeparam name="TPresenceResponse">The model representing a presence payload.</typeparam>
-    /// <param name="options">The presence options to configure the channel's presence behavior.</param>
-    /// <returns>A <see cref="RealtimePresence{TPresenceResponse}"/> instance for managing presence state.</returns>
-    /// <exception cref="InvalidOperationException">Thrown if called multiple times.</exception>
+    /// <inheritdoc />
     public RealtimePresence<TPresenceResponse> Register<TPresenceResponse>(PresenceOptions options)
         where TPresenceResponse : BasePresence
     {
@@ -284,21 +235,13 @@ public class RealtimeChannel : IRealtimeChannel
         return instance;
     }
 
-    /// <summary>
-    /// Registers a state changed listener relative to this channel. Called when channel state changes.
-    /// </summary>
-    /// <param name="stateChangedHandler"></param>
+    /// <inheritdoc />
     public void AddStateChangedHandler(StateChangedHandler stateChangedHandler) => this.stateChangedHandlers.Add(stateChangedHandler);
 
-    /// <summary>
-    /// Removes a channel state changed listener
-    /// </summary>
-    /// <param name="stateChangedHandler"></param>
+    /// <inheritdoc />
     public void RemoveStateChangedHandler(StateChangedHandler stateChangedHandler) => this.stateChangedHandlers.Remove(stateChangedHandler);
 
-    /// <summary>
-    /// Clears all channel state changed listeners
-    /// </summary>
+    /// <inheritdoc />
     public void ClearStateChangedHandlers() =>
         this.stateChangedHandlers.Clear();
 
@@ -331,21 +274,13 @@ public class RealtimeChannel : IRealtimeChannel
         }
     }
 
-    /// <summary>
-    /// Registers a message received listener, called when a socket message is received for this channel.
-    /// </summary>
-    /// <param name="messageReceivedHandler"></param>
+    /// <inheritdoc />
     public void AddMessageReceivedHandler(MessageReceivedHandler messageReceivedHandler) => this.messageReceivedHandlers.Add(messageReceivedHandler);
 
-    /// <summary>
-    /// Removes a message received listener.
-    /// </summary>
-    /// <param name="messageReceivedHandler"></param>
+    /// <inheritdoc />
     public void RemoveMessageReceivedHandler(MessageReceivedHandler messageReceivedHandler) => this.messageReceivedHandlers.Remove(messageReceivedHandler);
 
-    /// <summary>
-    /// Clears message received listeners.
-    /// </summary>
+    /// <inheritdoc />
     public void ClearMessageReceivedHandlers() =>
         this.messageReceivedHandlers.Clear();
 
@@ -380,43 +315,24 @@ public class RealtimeChannel : IRealtimeChannel
         return this;
     }
 
-    /// <summary>
-    /// Add a postgres changes listener. Should be paired with <see cref="Register"/>.
-    /// </summary>
-    /// <param name="listenType">The type of event this callback should process.</param>
-    /// <param name="postgresChangeHandler"></param>
+    /// <inheritdoc />
     [Obsolete("Favor OnPostgresChange instead.")]
     [ImplementedCapability("realtime.subscriptions.postgres_changes", "Model-typed path via SupabaseTable.On (blessed) plus the low-level Channel().Register(PostgresChangesOptions).")]
     public void AddPostgresChangeHandler(ListenType listenType, PostgresChangesHandler postgresChangeHandler) => this.BindPostgresChangesHandler(listenType, postgresChangeHandler);
 
-    /// <summary>
-    /// Removes a postgres changes listener.
-    /// </summary>
-    /// <param name="listenType">The type of event this callback was registered to process.</param>
-    /// <param name="postgresChangeHandler"></param>
+    /// <inheritdoc />
     public void RemovePostgresChangeHandler(ListenType listenType, PostgresChangesHandler postgresChangeHandler) => this.RemovePostgresChangesFromBinding(listenType, postgresChangeHandler);
 
-    /// <summary>
-    /// Clears all postgres changes listeners.
-    /// </summary>
+    /// <inheritdoc />
     public void ClearPostgresChangeHandlers() => this.bindings.Clear();
 
-    /// <summary>
-    /// Adds an error event handler.
-    /// </summary>
-    /// <param name="handler"></param>
+    /// <inheritdoc />
     public void AddErrorHandler(ErrorEventHandler handler) => this.errorEventHandlers.Add(handler);
 
-    /// <summary>
-    /// Removes an error event handler
-    /// </summary>
-    /// <param name="handler"></param>
-    /// <exception cref="NotImplementedException"></exception>
+    /// <inheritdoc />
     public void RemoveErrorHandler(ErrorEventHandler handler) => this.errorEventHandlers.Remove(handler);
 
-    /// <summary>
-    /// Clears Error Event Handlers
-    /// </summary>
+    /// <inheritdoc />
     public void ClearErrorHandlers() =>
         this.errorEventHandlers.Clear();
 
@@ -463,13 +379,7 @@ public class RealtimeChannel : IRealtimeChannel
         this.InvokeProperlyHandlerFromBind(listenType, response);
     }
 
-    /// <summary>
-    /// Registers postgres_changes options, can be called multiple times.
-    ///
-    /// Should be paired with <see cref="AddPostgresChangeHandler"/>
-    /// </summary>
-    /// <param name="postgresChangesOptions"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Favor OnPostgresChange instead.")]
     public IRealtimeChannel Register(PostgresChangesOptions postgresChangesOptions)
     {
@@ -503,10 +413,7 @@ public class RealtimeChannel : IRealtimeChannel
     [ImplementedCapability("realtime.subscriptions.postgres_changes_wait")]
     public void WaitForPostgresChanges(TimeSpan timeout) => this.postgresChangesWait = PostgresChangesWait.For(timeout);
 
-    /// <summary>
-    /// Subscribes to the channel given supplied Options/params. Connects the client first when it has no socket.
-    /// </summary>
-    /// <param name="timeoutMs"></param>
+    /// <inheritdoc />
     [ImplementedCapability("realtime.channel.subscribe")]
     public Task<IRealtimeChannel> Subscribe(int timeoutMs = DefaultTimeout)
     {
@@ -589,9 +496,7 @@ public class RealtimeChannel : IRealtimeChannel
     private static RealtimeException ClosedBeforeItJoined() =>
         new("Channel closed before it joined") { Reason = FailureHint.Reason.ChannelJoinFailure };
 
-    /// <summary>
-    /// Unsubscribes from the channel.
-    /// </summary>
+    /// <inheritdoc />
     [ImplementedCapability("realtime.channel.unsubscribe")]
     public IRealtimeChannel Unsubscribe()
     {
@@ -609,15 +514,7 @@ public class RealtimeChannel : IRealtimeChannel
         return this;
     }
 
-    /// <summary>
-    /// Sends a `Push` request under this channel.
-    ///
-    /// Maintains a buffer in the event push is called prior to the channel being joined.
-    /// </summary>
-    /// <param name="eventName"></param>
-    /// <param name="type"></param>
-    /// <param name="payload"></param>
-    /// <param name="timeoutMs"></param>
+    /// <inheritdoc />
     [ImplementedCapability("realtime.channel.broadcast")]
     public Push Push(string eventName, string? type = null, object? payload = null, int timeoutMs = DefaultTimeout)
     {
@@ -636,13 +533,7 @@ public class RealtimeChannel : IRealtimeChannel
         return push;
     }
 
-    /// <summary>
-    /// Sends an arbitrary payload with a given payload type (<see cref="ChannelEventName"/>)
-    /// </summary>
-    /// <param name="eventName"></param>
-    /// <param name="type"></param>
-    /// <param name="payload"></param>
-    /// <param name="timeoutMs"></param>
+    /// <inheritdoc />
     [ImplementedCapability("realtime.channel.broadcast")]
     public Task<bool> Send(ChannelEventName eventName, string? type, object payload, int timeoutMs = DefaultTimeout) =>
         IsOk(this.SendForReply(eventName, type, payload, timeoutMs));
@@ -735,10 +626,7 @@ public class RealtimeChannel : IRealtimeChannel
         }
     }
 
-    /// <summary>
-    /// Rejoins the channel.
-    /// </summary>
-    /// <param name="timeoutMs"></param>
+    /// <inheritdoc />
     public void Rejoin(int timeoutMs = DefaultTimeout)
     {
         if (this.IsLeaving) return;
