@@ -71,6 +71,7 @@ public class ChannelLifecycleTests
         rejoinTicks.Should().Be(2, "closing the channel stops the rejoin timer");
     }
 
+    [TestMethod]
     public async Task Unsubscribe_ShouldFailSubscribe_GivenAChannelStillJoining()
     {
         var channel = Wire.Channel();
