@@ -1,34 +1,34 @@
-using Supabase.Realtime.Socket;
+﻿using Supabase.Realtime.Socket;
 
 namespace Supabase.Realtime.Interfaces;
 
 /// <summary>
-/// A message received from the Realtime server.
+/// Contract for a socket response
 /// </summary>
 public interface IRealtimeSocketResponse
 {
     /// <summary>
-    /// The event name as the server sent it, such as <c>phx_reply</c> or <c>broadcast</c>.
+    /// The raw event name
     /// </summary>
     string? _event { get; set; }
-
+        
     /// <summary>
-    /// The kind of event, read from the event name or the payload.
+    /// The parsed event type
     /// </summary>
     Constants.EventType Event { get; }
-
+        
     /// <summary>
-    /// The payload.
+    /// The opinionated payload matching a <see cref="SocketResponsePayload"/>
     /// </summary>
     SocketResponsePayload? Payload { get; set; }
-
+        
     /// <summary>
-    /// The ref of the message this one replies to, or null when it is not a reply.
+    /// The unique id of this response
     /// </summary>
     string? Ref { get; set; }
-
+        
     /// <summary>
-    /// The topic of the channel the message belongs to.
+    /// The topic.
     /// </summary>
     string? Topic { get; set; }
 }
