@@ -1,0 +1,55 @@
+T:System.Threading.Timer;Single-threaded hosts (Unity WebGL) can't run thread-pool timers. Use the client's TimeProvider (CreateTimer).
+T:System.Timers.Timer;Single-threaded hosts (Unity WebGL) can't run thread-pool timers. Use the client's TimeProvider (CreateTimer).
+M:System.Threading.Tasks.Task.Delay(System.Int32);Use the client's TimeProvider (timeProvider.Delay) so hosts like Unity control the clock.
+M:System.Threading.Tasks.Task.Delay(System.Int32,System.Threading.CancellationToken);Use the client's TimeProvider (timeProvider.Delay) so hosts like Unity control the clock.
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan);Use the client's TimeProvider (timeProvider.Delay) so hosts like Unity control the clock.
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.Threading.CancellationToken);Use the client's TimeProvider (timeProvider.Delay) so hosts like Unity control the clock.
+M:System.Threading.Tasks.Task.Run(System.Action);Single-threaded hosts (Unity WebGL) have no thread pool. Await the work, or schedule it through the TimeProvider.
+M:System.Threading.Tasks.Task.Run(System.Action,System.Threading.CancellationToken);Single-threaded hosts (Unity WebGL) have no thread pool. Await the work, or schedule it through the TimeProvider.
+M:System.Threading.Tasks.Task.Run(System.Func{System.Threading.Tasks.Task});Single-threaded hosts (Unity WebGL) have no thread pool. Await the work, or schedule it through the TimeProvider.
+M:System.Threading.Tasks.Task.Run(System.Func{System.Threading.Tasks.Task},System.Threading.CancellationToken);Single-threaded hosts (Unity WebGL) have no thread pool. Await the work, or schedule it through the TimeProvider.
+M:System.Threading.Tasks.Task.Run``1(System.Func{``0});Single-threaded hosts (Unity WebGL) have no thread pool. Await the work, or schedule it through the TimeProvider.
+M:System.Threading.Tasks.Task.Run``1(System.Func{``0},System.Threading.CancellationToken);Single-threaded hosts (Unity WebGL) have no thread pool. Await the work, or schedule it through the TimeProvider.
+M:System.Threading.Tasks.Task.Run``1(System.Func{System.Threading.Tasks.Task{``0}});Single-threaded hosts (Unity WebGL) have no thread pool. Await the work, or schedule it through the TimeProvider.
+M:System.Threading.Tasks.Task.Run``1(System.Func{System.Threading.Tasks.Task{``0}},System.Threading.CancellationToken);Single-threaded hosts (Unity WebGL) have no thread pool. Await the work, or schedule it through the TimeProvider.
+M:System.Threading.Tasks.Task.Start;Starting a cold task queues it to the thread pool, which single-threaded hosts (Unity WebGL) don't have. Run the work inline or await it.
+M:System.Threading.Tasks.Task.Wait;Blocking deadlocks single-threaded hosts (Unity WebGL). Await instead.
+M:System.Threading.Tasks.Task.Wait(System.Int32);Blocking deadlocks single-threaded hosts (Unity WebGL). Await instead.
+M:System.Threading.Tasks.Task.Wait(System.TimeSpan);Blocking deadlocks single-threaded hosts (Unity WebGL). Await instead.
+M:System.Threading.Tasks.Task.Wait(System.Threading.CancellationToken);Blocking deadlocks single-threaded hosts (Unity WebGL). Await instead.
+M:System.Threading.Tasks.Task.Wait(System.Int32,System.Threading.CancellationToken);Blocking deadlocks single-threaded hosts (Unity WebGL). Await instead.
+P:System.Threading.Tasks.Task`1.Result;Blocking deadlocks single-threaded hosts (Unity WebGL). Await instead.
+M:System.Runtime.CompilerServices.TaskAwaiter.GetResult;Blocking deadlocks single-threaded hosts (Unity WebGL). Await instead.
+M:System.Runtime.CompilerServices.TaskAwaiter`1.GetResult;Blocking deadlocks single-threaded hosts (Unity WebGL). Await instead.
+M:System.Threading.Thread.Sleep(System.Int32);Blocking stalls single-threaded hosts (Unity WebGL). Use the client's TimeProvider (timeProvider.Delay).
+M:System.Threading.Thread.Sleep(System.TimeSpan);Blocking stalls single-threaded hosts (Unity WebGL). Use the client's TimeProvider (timeProvider.Delay).
+T:System.Threading.Thread;Single-threaded hosts (Unity WebGL) can't start threads.
+T:System.Threading.ThreadPool;Single-threaded hosts (Unity WebGL) have no thread pool.
+M:System.Net.Http.HttpClient.#ctor;Unity WebGL has no System.Net networking. Take an injected HttpClient, falling back to DefaultHttpClientFactory.
+M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler);Unity WebGL has no System.Net networking. Take an injected HttpClient, falling back to DefaultHttpClientFactory.
+M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler,System.Boolean);Unity WebGL has no System.Net networking. Take an injected HttpClient, falling back to DefaultHttpClientFactory.
+M:System.Net.Http.HttpClientHandler.#ctor;Unity WebGL has no System.Net networking. Take an injected HttpClient, falling back to DefaultHttpClientFactory.
+M:System.Net.WebSockets.ClientWebSocket.#ctor;Unity WebGL has no raw sockets. Go through the Realtime IWebSocketFactory, falling back to DefaultWebSocketFactory.
+M:System.Threading.CancellationTokenSource.#ctor(System.Int32);A timed token source runs on a thread-pool timer, which single-threaded hosts (Unity WebGL) lack. Use timeProvider.CreateCancellationTokenSource.
+M:System.Threading.CancellationTokenSource.#ctor(System.TimeSpan);A timed token source runs on a thread-pool timer, which single-threaded hosts (Unity WebGL) lack. Use timeProvider.CreateCancellationTokenSource.
+M:System.Threading.CancellationTokenSource.CancelAfter(System.Int32);CancelAfter runs on a thread-pool timer, which single-threaded hosts (Unity WebGL) lack. Use timeProvider.CreateCancellationTokenSource.
+M:System.Threading.CancellationTokenSource.CancelAfter(System.TimeSpan);CancelAfter runs on a thread-pool timer, which single-threaded hosts (Unity WebGL) lack. Use timeProvider.CreateCancellationTokenSource.
+M:System.Threading.Tasks.Task.Yield;With no SynchronizationContext, Task.Yield resumes on the thread pool, which single-threaded hosts (Unity WebGL) don't have. Restructure so the work runs after the lock or call returns.
+T:System.Threading.SemaphoreSlim;SemaphoreSlim resumes contended waiters on the thread pool, which single-threaded hosts (Unity WebGL) lack. Use an inline hand-over gate (see Gotrue SerialGate).
+F:System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously;It queues continuations to the thread pool, which single-threaded hosts (Unity WebGL) don't have. Complete the task outside any lock with no SynchronizationContext current (see Gotrue SerialGate).
+F:System.Threading.Tasks.TaskContinuationOptions.RunContinuationsAsynchronously;It queues continuations to the thread pool, which single-threaded hosts (Unity WebGL) don't have. Await the task with ConfigureAwait(false) instead.
+P:System.Threading.Tasks.TaskScheduler.Default;The default scheduler is the thread pool, which single-threaded hosts (Unity WebGL) don't have. Await the task with ConfigureAwait(false) instead of ContinueWith or StartNew.
+P:System.Threading.Tasks.Task.Factory;Task.Factory starts work on the thread pool, which single-threaded hosts (Unity WebGL) don't have. Await the work, or schedule it through the TimeProvider.
+T:System.Threading.Tasks.Parallel;Parallel runs work on the thread pool, which single-threaded hosts (Unity WebGL) don't have. Run the work inline or await it.
+M:System.Threading.Tasks.Task.WaitAll(System.Threading.Tasks.Task[]);Blocking deadlocks single-threaded hosts (Unity WebGL). Await Task.WhenAll instead.
+M:System.Threading.Tasks.Task.WaitAll(System.Threading.Tasks.Task[],System.Int32);Blocking deadlocks single-threaded hosts (Unity WebGL). Await Task.WhenAll instead.
+M:System.Threading.Tasks.Task.WaitAll(System.Threading.Tasks.Task[],System.TimeSpan);Blocking deadlocks single-threaded hosts (Unity WebGL). Await Task.WhenAll instead.
+M:System.Threading.Tasks.Task.WaitAll(System.Threading.Tasks.Task[],System.Threading.CancellationToken);Blocking deadlocks single-threaded hosts (Unity WebGL). Await Task.WhenAll instead.
+M:System.Threading.Tasks.Task.WaitAll(System.Threading.Tasks.Task[],System.Int32,System.Threading.CancellationToken);Blocking deadlocks single-threaded hosts (Unity WebGL). Await Task.WhenAll instead.
+M:System.Threading.Tasks.Task.WaitAll(System.Collections.Generic.IEnumerable{System.Threading.Tasks.Task},System.Threading.CancellationToken);Blocking deadlocks single-threaded hosts (Unity WebGL). Await Task.WhenAll instead.
+M:System.Threading.Tasks.Task.WaitAll(System.ReadOnlySpan{System.Threading.Tasks.Task});Blocking deadlocks single-threaded hosts (Unity WebGL). Await Task.WhenAll instead.
+M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[]);Blocking deadlocks single-threaded hosts (Unity WebGL). Await Task.WhenAny instead.
+M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.Int32);Blocking deadlocks single-threaded hosts (Unity WebGL). Await Task.WhenAny instead.
+M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.TimeSpan);Blocking deadlocks single-threaded hosts (Unity WebGL). Await Task.WhenAny instead.
+M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.Threading.CancellationToken);Blocking deadlocks single-threaded hosts (Unity WebGL). Await Task.WhenAny instead.
+M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.Int32,System.Threading.CancellationToken);Blocking deadlocks single-threaded hosts (Unity WebGL). Await Task.WhenAny instead.

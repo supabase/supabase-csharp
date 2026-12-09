@@ -116,7 +116,7 @@ internal sealed class ResumableUploadLauncher(
         var signedUrl = plan.Options.SignedUrl;
         var endpoint = new Uri($"{storageUrl}/upload/resumable{(signedUrl is null ? "" : "/sign")}");
         var wire = new ResumableUploadWire(client, endpoint, ct => this.HeadersAsync(plan, fileOptions, ct), options.TracePropagation);
-        return new ResumableUploadSession(
+        var session = new ResumableUploadSession(
             plan,
             wire,
             this.Store,
@@ -125,9 +125,10 @@ internal sealed class ResumableUploadLauncher(
             endpoint,
             signedUrl is not null,
             cancellationToken);
+        return session.StartOnTheCallersThread();
     }
 
-    // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
+    // Stryker disable Boolean : where an await resumes only differs under a synchronization context, and the upload clears it before completing what it awaits (InlineCompletion)
     private async Task<IReadOnlyDictionary<string, string>> HeadersAsync(ResumableUploadPlan plan, FileOptions fileOptions, CancellationToken cancellationToken)
     {
         var headers = new Dictionary<string, string>(await Helpers.AuthorizeAsync(options, storageHeaders(), cancellationToken).ConfigureAwait(false));

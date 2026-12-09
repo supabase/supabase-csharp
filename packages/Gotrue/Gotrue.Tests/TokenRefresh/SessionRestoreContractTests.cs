@@ -226,6 +226,10 @@ public class SessionRestoreContractTests
     }
 
     [TestMethod]
+    public void ClientOptions_ShouldDefaultToSystemTimeProvider() =>
+        new ClientOptions().TimeProvider.Should().BeSameAs(TimeProvider.System, "unset, the refresh timer keeps running on the real clock");
+
+    [TestMethod]
     public async Task StartAutoRefresh_ShouldRefreshAtOnce_GivenAnExpiredSessionAndTheOptionOff()
     {
         var handler = new UnreachableHandler();

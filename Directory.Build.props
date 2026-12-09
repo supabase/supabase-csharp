@@ -48,17 +48,30 @@
   </ItemGroup>
 
   <!--
-    Shipped SDK packages (everything under packages/ that is not a test project or the capability tooling) get
-    CA2007 (ConfigureAwait(false) on every await) as an error; see ShippedSdk.globalconfig for why. The .NET
-    analyzers are off by default for netstandard targets, so switch them on with AnalysisMode None: only rules
-    given a severity in .globalconfig / ShippedSdk.globalconfig run.
+    Shipped SDK packages (everything under packages/ that is not a test project, test support or the capability
+    tooling) get CA2007 (ConfigureAwait(false) on every await) as an error; see ShippedSdk.globalconfig for why.
+    The .NET analyzers are off by default for netstandard targets, so switch them on with AnalysisMode None: only
+    rules given a severity in .globalconfig / ShippedSdk.globalconfig run.
+
+    Platform neutrality (CONVENTIONS §6.5): the shipped SDK runs on hosts with no thread pool,
+    raw sockets or System.Net networking, notably Unity WebGL, and with callbacks that must stay on one thread.
+    BannedSymbols.txt bans the APIs that assume otherwise, so a contributor learns at compile time, in their own
+    PR, that a change would break Unity. The few platform defaults (DefaultHttpClientFactory,
+    DefaultWebSocketFactory) opt out locally. Tests, tooling and test support may use these APIs freely, and so
+    may Typegen, a dotnet CLI tool that never runs inside a host such as Unity.
   -->
-  <PropertyGroup Condition="$(MSBuildProjectFullPath.Replace('\', '/').Contains('/packages/')) And !$(MSBuildProjectName.EndsWith('.Tests')) And '$(MSBuildProjectName)' != 'CapabilityMatrix'">
+  <PropertyGroup Condition="$(MSBuildProjectFullPath.Replace('\', '/').Contains('/packages/')) And !$(MSBuildProjectName.EndsWith('.Tests')) And '$(MSBuildProjectName)' != 'CapabilityMatrix' And '$(MSBuildProjectName)' != 'Supabase.TestSupport'">
+    <SupabaseShippedSdk>true</SupabaseShippedSdk>
+    <SupabaseBannedApis Condition="'$(MSBuildProjectName)' != 'Typegen'">true</SupabaseBannedApis>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisMode>None</AnalysisMode>
   </PropertyGroup>
-  <ItemGroup Condition="$(MSBuildProjectFullPath.Replace('\', '/').Contains('/packages/')) And !$(MSBuildProjectName.EndsWith('.Tests')) And '$(MSBuildProjectName)' != 'CapabilityMatrix'">
+  <ItemGroup Condition="'$(SupabaseShippedSdk)' == 'true'">
     <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)ShippedSdk.globalconfig" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(SupabaseBannedApis)' == 'true'">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" Visible="false" />
   </ItemGroup>
 
   <!--

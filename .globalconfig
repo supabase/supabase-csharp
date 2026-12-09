@@ -46,9 +46,10 @@ dotnet_diagnostic.RS0027.severity = suggestion
 dotnet_diagnostic.RS0037.severity = suggestion
 dotnet_diagnostic.RS0041.severity = suggestion
 
+# CA2007 (ConfigureAwait(false) on every await) is an error in the shipped packages
+# only, via ShippedSdk.globalconfig; tests are exempt.
+#
 # Deliberately off. Add one at a time, with a build after each:
-#   CA2007  ConfigureAwait(false) on awaits — rubric §8 wants it, but it is a
-#           large diff and has no reliable auto-fix
 #   CA1849  sync call inside an async method — no code fix exists
 #   CA1063  IDisposable implemented correctly
 #   CA2201  do not throw reserved exception types

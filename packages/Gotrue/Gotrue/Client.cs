@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
@@ -736,12 +735,12 @@ public class Client : IGotrueClient<User, Session>
         {
             throw new GotrueException("`accessToken` and `refreshToken` cannot be empty.", NoSessionFound);
         }
-        var payload = new JwtSecurityTokenHandler().ReadJwtToken(accessToken).Payload;
-        if (payload == null || payload.ValidTo == DateTime.MinValue)
+        var token = DecodedJwt.Read(accessToken);
+        if (token.ExpiresAt is not { } expiresAt)
         {
             throw new GotrueException("`accessToken`'s payload was of an unknown structure.", NoSessionFound);
         }
-        if (payload.ValidTo < DateTime.UtcNow || forceAccessTokenRefresh)
+        if (expiresAt < DateTime.UtcNow || forceAccessTokenRefresh)
         {
             var result = await this.api.RefreshAccessToken(accessToken, refreshToken).ConfigureAwait(false);
             if (result == null || string.IsNullOrEmpty(result.AccessToken))
@@ -752,9 +751,8 @@ public class Client : IGotrueClient<User, Session>
             await this.NotifyAuthStateChangeAsync(SignedIn).ConfigureAwait(false);
             return result;
         }
-        var iat = payload.IssuedAt;
-        var exp = payload.ValidTo;
-        var expiresIn = (long) (exp - iat).TotalSeconds;
+        var iat = token.IssuedAt ?? DateTime.MinValue;
+        var expiresIn = (long) (expiresAt - iat).TotalSeconds;
         var session = new Session
         {
             AccessToken = accessToken,
@@ -1265,23 +1263,19 @@ public class Client : IGotrueClient<User, Session>
         {
             throw new GotrueException("Not Logged in.", NoSessionFound);
         }
-        var payload = new JwtSecurityTokenHandler().ReadJwtToken(this.CurrentSession.AccessToken).Payload;
-        if (payload == null || payload.ValidTo == DateTime.MinValue)
+        var token = DecodedJwt.Read(this.CurrentSession.AccessToken);
+        if (token.ExpiresAt == null)
         {
             throw new GotrueException("`accessToken`'s payload was of an unknown structure.", NoSessionFound);
         }
-        AuthenticatorAssuranceLevel? currentLevel = null;
-        if (payload.ContainsKey("aal"))
-        {
-            currentLevel = Enum.TryParse(payload["aal"].ToString(), out AuthenticatorAssuranceLevel parsedLevel) ? parsedLevel : (AuthenticatorAssuranceLevel?) null;
-        }
+        AuthenticatorAssuranceLevel? currentLevel = Enum.TryParse(token.ClaimText("aal"), out AuthenticatorAssuranceLevel parsedLevel) ? parsedLevel : null;
         var nextLevel = currentLevel;
         var verifiedFactors = this.CurrentSession.User!.Factors?.Where(factor => factor.Status == "verified").ToList() ?? new List<Factor>();
         if (verifiedFactors.Count > 0)
         {
             nextLevel = AuthenticatorAssuranceLevel.aal2;
         }
-        var currentAuthenticationMethods = payload.Amr.Select(x => JsonSerializer.Deserialize<AmrEntry>(x, Helpers.SerializerOptions));
+        var currentAuthenticationMethods = token.AuthenticationMethods.Select(x => JsonSerializer.Deserialize<AmrEntry>(x, Helpers.SerializerOptions));
         var response = new MfaGetAuthenticatorAssuranceLevelResponse
         {
             CurrentLevel = currentLevel,
@@ -1351,14 +1345,14 @@ public class Client : IGotrueClient<User, Session>
         {
             JwtVerification.ValidateExpiry(decoded);
         }
-        var key = await this.FindSigningKeyAsync(decoded.Header.Alg, decoded.Header.Kid, options?.Jwks, cancellationToken).ConfigureAwait(false);
+        var key = await this.FindSigningKeyAsync(decoded.Alg, decoded.Kid, options?.Jwks, cancellationToken).ConfigureAwait(false);
         if (key == null)
         {
             await this.api.GetUserAsync(token, cancellationToken).ConfigureAwait(false);
         }
         else
         {
-            JwtVerification.VerifySignature(token, key);
+            JwtVerification.VerifySignature(decoded, key);
         }
         return JwtVerification.BuildResponse(decoded);
     }

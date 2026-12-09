@@ -142,18 +142,24 @@ public static class StatelessClient
         var restOptions = GetRestOptions(supabaseKey, options);
         restOptions.Headers.MergeLeft(options.Headers);
 
-        var realtimeOptions = new Realtime.ClientOptions
-        {
-            Parameters = { ApiKey = supabaseKey },
-            WebSocketFactory = options.WebSocketFactory,
-            TimeProvider = options.TimeProvider
-        };
-
         var postgrestClient = new Postgrest.Client(restUrl, restOptions);
-        var realtimeClient = new Realtime.Client(realtimeUrl, realtimeOptions);
+        var realtimeClient = new Realtime.Client(realtimeUrl, GetRealtimeOptions(supabaseKey, options));
 
         return new SupabaseTable<T>(postgrestClient, realtimeClient);
     }
+
+    /// <summary>
+    /// The options of the Realtime client a <see cref="From{T}"/> table listens through: the key, and the
+    /// transport and clock the caller chose, so a host without System.Net networking (Unity WebGL) keeps its
+    /// injected HttpClient for HTTP broadcasts.
+    /// </summary>
+    internal static Realtime.ClientOptions GetRealtimeOptions(string supabaseKey, SupabaseOptions options) => new()
+    {
+        Parameters = { ApiKey = supabaseKey },
+        WebSocketFactory = options.WebSocketFactory,
+        TimeProvider = options.TimeProvider,
+        HttpClient = options.HttpClient
+    };
 
     /// <summary>
     /// Runs a remote procedure.

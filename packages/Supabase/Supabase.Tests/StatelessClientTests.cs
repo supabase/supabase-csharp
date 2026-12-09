@@ -52,6 +52,21 @@ public class StatelessClientTests
     }
 
     [TestMethod]
+    public void GetRealtimeOptions_ShouldCarryTheKeyTransportAndClock()
+    {
+        using var httpClient = new System.Net.Http.HttpClient();
+        var clock = new FakeTimeProvider();
+        var realtimeOptions = GetRealtimeOptions("my-key", new Supabase.SupabaseOptions { HttpClient = httpClient, TimeProvider = clock });
+        using (new AssertionScope())
+        {
+            realtimeOptions.Parameters.ApiKey.Should().Be("my-key");
+            realtimeOptions.HttpClient.Should().BeSameAs(httpClient,
+                "a host without System.Net networking (Unity WebGL) injects the one client every HTTP request must use, HTTP broadcasts included");
+            realtimeOptions.TimeProvider.Should().BeSameAs(clock);
+        }
+    }
+
+    [TestMethod]
     public void GetRestOptions_ShouldComposeSchemaKeyAndAuthHeaders()
     {
         var restOptions = GetRestOptions("my-key", new Supabase.SupabaseOptions { Schema = "custom" });

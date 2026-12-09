@@ -41,7 +41,7 @@ public static class Helpers
         Converters = { new Serialization.ObjectToInferredTypesConverter() },
     };
 
-    private static readonly FallbackHttpClient Client = new();
+    private static readonly FallbackHttpClient Client = new(() => DefaultHttpClientFactory.Create());
 
     // One client per proxy, freed with it.
     private static readonly ConditionalWeakTable<IWebProxy, HttpClient> ProxyClients = new();

@@ -365,6 +365,11 @@ public class SupabaseClientCompositionTests
     }
 
     [TestMethod]
+    public void SupabaseClient_ShouldOmitBearerOnRealtimeHandshake_GivenNoSession() =>
+        NewKeyClient("sb_publishable_abc123").Realtime.GetHeaders!().Should().NotContainKey("Authorization",
+            "the key already reaches Realtime as the apikey query parameter and header");
+
+    [TestMethod]
     public void SupabaseClient_ShouldKeepDeveloperAuthorizationOnRealtimeHandshake_GivenAuthorizationInOptions()
     {
         var options = new SupabaseOptions

@@ -2,8 +2,8 @@ is_global = true
 # Above .globalconfig (100) so the entries below win where both set a rule.
 global_level = 101
 
-# Analyzer severities for the shipped SDK packages only (applied from Directory.Build.props, under
-# the ShippedSdk condition). Tests, tooling and samples do not get this file.
+# Analyzer severities for the shipped SDK packages only (applied from Directory.Build.props, under the same
+# condition as the banned-API check). Tests, tooling and samples do not get this file.
 
 # ConfigureAwait(false) on every await. The SDK must never resume on the caller's SynchronizationContext:
 #  * a caller that blocks on a result (.Result/.Wait()) under a UI context deadlocks otherwise;

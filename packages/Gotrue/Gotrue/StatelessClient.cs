@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -11,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
 using Supabase.Core.Http;
+using Supabase.Gotrue.Claims;
 using Supabase.Gotrue.Interfaces;
 using Supabase.Gotrue.Mfa;
 using static Supabase.Gotrue.Constants;
@@ -85,23 +85,19 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
         var user = await api.GetUser(jwt).ConfigureAwait(false);
         if (user != null)
         {
-            var payload = new JwtSecurityTokenHandler().ReadJwtToken(jwt).Payload;
-            if (payload == null || payload.ValidTo == DateTime.MinValue)
+            var token = DecodedJwt.Read(jwt);
+            if (token.ExpiresAt == null)
             {
                 throw new Exception("`accessToken`'s payload was of an unknown structure.");
             }
-            AuthenticatorAssuranceLevel? currentLevel = null;
-            if (payload.ContainsKey("aal"))
-            {
-                currentLevel = Enum.TryParse(payload["aal"].ToString(), out AuthenticatorAssuranceLevel parsedLevel) ? parsedLevel : (AuthenticatorAssuranceLevel?) null;
-            }
+            AuthenticatorAssuranceLevel? currentLevel = Enum.TryParse(token.ClaimText("aal"), out AuthenticatorAssuranceLevel parsedLevel) ? parsedLevel : null;
             var nextLevel = currentLevel;
             var verifiedFactors = user.Factors?.Where(factor => factor.Status == "verified").ToList() ?? new List<Factor>();
             if (verifiedFactors.Count > 0)
             {
                 nextLevel = AuthenticatorAssuranceLevel.aal2;
             }
-            var currentAuthenticationMethods = payload.Amr.Select(x => JsonSerializer.Deserialize<AmrEntry>(x, Helpers.SerializerOptions));
+            var currentAuthenticationMethods = token.AuthenticationMethods.Select(x => JsonSerializer.Deserialize<AmrEntry>(x, Helpers.SerializerOptions));
             var response = new MfaGetAuthenticatorAssuranceLevelResponse
             {
                 CurrentLevel = currentLevel,

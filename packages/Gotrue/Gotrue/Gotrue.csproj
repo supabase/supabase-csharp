@@ -47,7 +47,6 @@
       </PackageReference>
         <PackageReference Include="System.Text.Json" />
         <PackageReference Include="System.Diagnostics.DiagnosticSource"/>
-        <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\Core\Core\Core.csproj" />

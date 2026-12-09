@@ -128,6 +128,15 @@ Tests are code a developer reads to learn the surface; they get the same care as
 - **Core clients are constructable without a DI container.** A public constructor / factory, no service-locator assumptions — usable directly from a console app, Unity, or any host. **Core packages take no `Microsoft.Extensions.*` dependency** (DI, `IHttpClientFactory`, options binding): those drag in framework-flavored deps that make no sense outside ASP.NET. The one exception is `Microsoft.Extensions.Logging.Abstractions`: diagnostic logging (`ILogger`) is the standard .NET logging contract, and the package is a thin set of interfaces. Container registration (`services.AddSupabase(...)`) ships as a separate `Supabase.Extensions.DependencyInjection` package (`packages/extensions/DependencyInjection`) that layers on top of these plain constructors — the constructability seam is what keeps that possible.
 - **Fluent builders with compile-time-safe mandatory fields** (the Vonage `[Builder]`/`[Mandatory]`/`[ValidationRule]` source generator) are the target ergonomics for request construction — **deferred to v9 with the error model (§9)**, because a builder must not throw. Until then: immutable `init`-only records.
 
+## 6.5. Platform neutrality
+
+The shipped packages run on hosts with one thread and no thread pool, raw sockets or System.Net networking, notably Unity WebGL. Work the SDK sends to the thread pool there never runs, and the call freezes.
+
+- **No thread pool, timers or blocking.** `BannedSymbols.txt` bans `Task.Run`, `Task.Delay`, `Thread`, `System.Threading.Timer`, `.Result`/`.Wait()`, `SemaphoreSlim`, `RunContinuationsAsynchronously` and the like in shipped packages (RS0030 is an error). Wait and schedule through the client's `TimeProvider` (`Delay`, `CreateTimer`, `CreateCancellationTokenSource`), and await instead of blocking.
+- **Complete tasks outside any lock, with no synchronization context current**, so their `ConfigureAwait(false)` continuations run inline (Storage `InlineCompletion`, Gotrue `SerialGate`).
+- **Transports are injected.** Take the caller's `HttpClient` and Realtime `IWebSocketFactory`. Only the platform defaults, `DefaultHttpClientFactory` and `DefaultWebSocketFactory`, construct one, and they suppress RS0030 with a justification.
+- Tests, test support and tooling (CapabilityMatrix, Typegen) are exempt. `SingleThreadedHostTests` runs the SDK the way a WebGL player does.
+
 ## 7. Public API design (additive today, idiomatic always)
 
 - **Additive / opt-in only until v9.** New members/overloads/opt-in options with safe defaults. Changing a signature, default, serialized shape, or error contract on an existing member is breaking — batch it into the planned major with maintainer sign-off.
