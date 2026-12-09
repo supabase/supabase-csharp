@@ -14,7 +14,7 @@ using WireMock.RequestBuilders;
 namespace Gotrue.Tests.Admin;
 
 /// <summary>
-///     <c>AdminClient</c> invites, generates links and updates the service key's own user with the request each endpoint
+///     <c>AdminClient</c> invites, generates links and sends the obsolete <c>Update</c> with the request each endpoint
 ///     expects, authenticated by the service key.
 /// </summary>
 [TestClass]
@@ -65,7 +65,9 @@ public class AdminClientContractTests
     public async Task Update_ShouldPutTheAttributesToUserWithTheServiceKey_GivenAttributes()
     {
         this.server.StubJson(Request.Create().WithPath("/user").UsingPut(), """{ "id": "user-1", "email": "changed@example.com" }""");
+#pragma warning disable CS0618 // pins the still-shipping obsolete member until it is removed in v9
         var user = await this.admin.Update(new UserAttributes { Email = "changed@example.com" });
+#pragma warning restore CS0618
         using var scope = new AssertionScope();
         user!.Email.Should().Be("changed@example.com");
         this.server.VerifySingleReceivedRequest().WithPath("/user").WithMethod(HttpMethod.Put).WithExactJsonBody("email", "changed@example.com").WithHeader("Authorization", $"Bearer {ServiceKey}");
