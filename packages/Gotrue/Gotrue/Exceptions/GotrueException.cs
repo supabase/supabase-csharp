@@ -9,28 +9,29 @@ namespace Supabase.Gotrue.Exceptions;
 public class GotrueException : Exception
 {
     /// <summary>
-    /// Something with wrong with Gotrue / Auth
+    /// Creates an exception for a failed auth operation.
     /// </summary>
     /// <param name="message">Short description of the error source</param>
     public GotrueException(string? message) : base(message) { }
     /// <summary>
-    /// Something with wrong with Gotrue / Auth
+    /// Creates an exception for a failed auth operation, caused by <paramref name="innerException" />.
     /// </summary>
     /// <param name="message">Short description of the error source</param>
     /// <param name="innerException">The underlying exception</param>
     public GotrueException(string? message, Exception? innerException) : base(message, innerException) { }
     /// <summary>
-    /// Something with wrong with Gotrue / Auth
+    /// Creates an exception for a failed auth operation with a known <paramref name="reason" />.
     /// </summary>
     /// <param name="message">Short description of the error source</param>
     /// <param name="reason">Best effort attempt to detect the reason for the failure</param>
     public GotrueException(string? message, FailureHint.Reason reason) : base(message) => this.Reason = reason;
     /// <summary>
-    /// Something with wrong with Gotrue / Auth
+    /// Creates an exception for a failed auth operation with a known <paramref name="reason" />, caused by
+    /// <paramref name="innerException" />.
     /// </summary>
     /// <param name="message">Short description of the error source</param>
     /// <param name="reason">Assigned reason</param>
-    /// <param name="innerException"></param>
+    /// <param name="innerException">The underlying exception</param>
     public GotrueException(string message, FailureHint.Reason reason, Exception? innerException) : base(message, innerException) => this.Reason = reason;
 
     /// <summary>

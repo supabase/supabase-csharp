@@ -2,6 +2,9 @@ using System.Text.Json.Serialization;
 
 namespace Supabase.Gotrue.Mfa;
 
+/// <summary>
+/// The details for setting up a TOTP factor in an authenticator app.
+/// </summary>
 public class TOTP
 {
     /** Contains a QR code encoding the authenticator URI. You can

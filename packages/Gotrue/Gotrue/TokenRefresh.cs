@@ -50,14 +50,14 @@ public class TokenRefresh
     /// <summary>
     /// Sets up the TokenRefresh class, bound to a specific client
     /// </summary>
-    /// <param name="client"></param>
+    /// <param name="client">The client whose session the timer refreshes.</param>
     public TokenRefresh(Client client) => this.client = client;
     /// <summary>
     /// Turns the auto-refresh timer on or off based on the current auth state
     /// </summary>
     /// <param name="sender">The Client and Session data</param>
-    /// <param name="stateChanged"></param>
-    /// <exception cref="ArgumentOutOfRangeException"></exception>
+    /// <param name="stateChanged">The auth state the client moved to.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="stateChanged" /> is not a known auth state.</exception>
     public void ManageAutoRefresh(IGotrueClient<User, Session> sender, Constants.AuthState stateChanged)
     {
         switch (stateChanged)

@@ -13,19 +13,15 @@ public class PersistenceListener : IGotruePersistenceListener<Session>
     /// <summary>
     /// Create a new persistence listener
     /// </summary>
-    /// <param name="persistence"></param>
+    /// <param name="persistence">Where the session is saved, loaded and destroyed.</param>
     public PersistenceListener(IGotrueSessionPersistence<Session> persistence) => this.Persistence = persistence;
 
     /// <inheritdoc />
     public IGotrueSessionPersistence<Session> Persistence { get; }
 
-    /// <summary>
-    /// If you install a persistence listener, it will be called when the user signs in and signs out.
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="stateChanged"></param>
-    /// <exception cref="ArgumentException"></exception>
-    /// <exception cref="ArgumentOutOfRangeException"></exception>
+    /// <inheritdoc />
+    /// <exception cref="ArgumentException">The state change needs the session saved, and <paramref name="sender" /> has no current session.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="stateChanged" /> is not a known auth state.</exception>
     public void EventHandler(IGotrueClient<User, Session> sender, Constants.AuthState stateChanged)
     {
         switch (stateChanged)
@@ -64,10 +60,9 @@ public class PersistenceListener : IGotruePersistenceListener<Session>
         }
     }
 
-    /// <summary>
-    /// The awaited counterpart to <see cref="EventHandler" />, routing state changes to the persistence
-    /// implementation's async members.
-    /// </summary>
+    /// <inheritdoc />
+    /// <exception cref="ArgumentException">The state change needs the session saved, and <paramref name="sender" /> has no current session.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="stateChanged" /> is not a known auth state.</exception>
     public async Task EventHandlerAsync(IGotrueClient<User, Session> sender, Constants.AuthState stateChanged, CancellationToken cancellationToken = default)
     {
         switch (stateChanged)

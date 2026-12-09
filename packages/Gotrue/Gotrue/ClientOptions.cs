@@ -76,11 +76,11 @@ public class ClientOptions
     /// <c>Resend</c> takes its flow type explicitly and does not read it.
     /// </remarks>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var client = new Client(new ClientOptions { Url = authUrl, FlowType = OAuthFlowType.PKCE });
     /// var state = await client.SignIn(Provider.Github);
     /// var session = await client.ExchangeCodeForSession(state.PKCEVerifier!, codeFromCallback);
-    /// </code>
+    /// ]]></code>
     /// </example>
     public OAuthFlowType FlowType { get; set; } = OAuthFlowType.Implicit;
 
@@ -91,9 +91,7 @@ public class ClientOptions
 
     /// <summary>
     /// By default, the Client will attempt to refresh the token when roughly 1/5 of the
-    /// time is left before expiration (assuming AutoRefreshToken is true).
-    ///
-    /// <see cref="TokenRefresh.InitRefreshTimer"/>
+    /// time is left before expiration (assuming <see cref="AutoRefreshToken"/> is true).
     ///
     /// The default expiration time for GoTrue servers is 3600 (1 hour), with a maximum
     /// of 604,800 seconds (one week).

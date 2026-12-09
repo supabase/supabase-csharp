@@ -14,11 +14,11 @@ public static class SessionPersistence
     /// persistence is configured.
     /// </summary>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var client = new Supabase.Client(url, key, new SupabaseOptions { SessionHandler = SessionPersistence.Disabled });
     /// await client.Auth.SignInWithPassword(email, password);
     /// // client.Auth.CurrentSession is set; a new client starts signed out.
-    /// </code>
+    /// ]]></code>
     /// </example>
     public static IGotrueSessionPersistence<Session> Disabled { get; } = new DisabledSessionPersistence();
 }

@@ -32,6 +32,10 @@ public class ResendParameters
     /// Represents the parameters required for a resend operation, such as resending a confirmation email
     /// or a verification SMS, depending on the specified type.
     /// </summary>
+    /// <param name="type">What to resend.</param>
+    /// <param name="email">The email address to resend to, for an email type.</param>
+    /// <param name="phone">The phone number to resend to, for an SMS type.</param>
+    /// <param name="options">The captcha token and redirect URL, if any.</param>
     public ResendParameters(ResendType type, string? email, string? phone, ResendOptions? options)
     {
         this.Type = type;

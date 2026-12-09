@@ -8,10 +8,10 @@ namespace Supabase.Gotrue
     ///     additive: new optional inputs are added here without changing the method signature.
     /// </summary>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     var options = new LinkIdentityWithIdTokenOptions(Constants.Provider.Google, googleIdToken);
     ///     var session = await client.LinkIdentityWithIdToken(options);
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     public class LinkIdentityWithIdTokenOptions
     {
@@ -44,6 +44,9 @@ namespace Supabase.Gotrue
         /// </summary>
         public string? CaptchaToken { get; }
 
+        /// <summary>
+        ///     Creates the options for linking the identity behind an ID token.
+        /// </summary>
         /// <param name="provider">The native OIDC provider that issued the ID token.</param>
         /// <param name="idToken">The OIDC ID token issued by <paramref name="provider" />.</param>
         /// <param name="accessToken">Access token whose hash is checked against the ID token's <c>at_hash</c> claim, when present.</param>

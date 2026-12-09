@@ -21,8 +21,8 @@ public class ProviderAuthState
     public string? PKCEVerifier { get; set; }
 
     /// <summary>
-    /// Constructor
+    /// Creates the state for a provider sign-in that starts at <paramref name="uri" />.
     /// </summary>
-    /// <param name="uri"></param>
+    /// <param name="uri">The provider URI to send the user to.</param>
     public ProviderAuthState(Uri uri) => this.Uri = uri;
 }

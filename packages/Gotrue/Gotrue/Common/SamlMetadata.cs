@@ -25,12 +25,14 @@ public sealed record SamlMetadata
     /// <param name="url">The absolute URL of the identity provider's metadata.</param>
     /// <exception cref="ArgumentNullException"><paramref name="url" /> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="url" /> is relative.</exception>
+    /// <returns>Metadata that points the server at <paramref name="url" />.</returns>
     public static SamlMetadata FromUrl(Uri url) => new(EnsureAbsolute(url), null);
 
     /// <summary>The identity provider's metadata XML, as the identity provider publishes it.</summary>
     /// <param name="xml">The metadata XML.</param>
     /// <exception cref="ArgumentNullException"><paramref name="xml" /> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="xml" /> is empty or whitespace.</exception>
+    /// <returns>Metadata that carries <paramref name="xml" />.</returns>
     public static SamlMetadata FromXml(string xml) => new(null, EnsureNotBlank(xml));
 
     private static Uri EnsureAbsolute(Uri url)

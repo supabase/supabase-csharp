@@ -34,18 +34,19 @@ public class NetworkStatus
     /// <summary>
     /// A delegate for listening to network changes.
     /// </summary>
+    /// <param name="isNetworkAvailable">Whether the network is available.</param>
     public delegate void NetworkListener(bool isNetworkAvailable);
 
     /// <summary>
     /// Adds a listener to the network status system.
     /// </summary>
-    /// <param name="listener"></param>
+    /// <param name="listener">Called with the network status each time it is checked or changes.</param>
     public void AddListener(NetworkListener listener) => this.listeners.Add(listener);
 
     /// <summary>
     /// Removes a listener from the network status system.
     /// </summary>
-    /// <param name="listener"></param>
+    /// <param name="listener">The listener to remove.</param>
     public void RemoveListener(NetworkListener listener) => this.listeners.Remove(listener);
 
     private void NotifyListeners(bool isNetworkAvailable)
@@ -66,6 +67,8 @@ public class NetworkStatus
     /// 
     /// https://PROJECTID.supabase.co/auth/v1/settings
     /// </summary>
+    /// <param name="url">The URL to send a GET request to.</param>
+    /// <returns>True when the URL answered 200 OK, false otherwise.</returns>
     public async Task<bool> PingCheckAsync(string url)
     {
         try
@@ -116,6 +119,8 @@ public class NetworkStatus
     /// Starts the network status system. This will listen to the OS for network changes,
     /// and also does a ping check to confirm the current network status.
     /// </summary>
+    /// <param name="url">The URL to ping, such as the auth server's <c>/settings</c> endpoint.</param>
+    /// <returns>True when the ping check succeeded, false otherwise.</returns>
     public async Task<bool> StartAsync(string url)
     {
         NetworkChange.NetworkAvailabilityChanged += this.OnNetworkAvailabilityChanged;

@@ -184,6 +184,7 @@ public static class FailureHint
     /// that are missing, not JSON (gateway/Cloudflare pages), or that carry no <c>error_code</c> field.
     /// </summary>
     /// <param name="content">The raw error response body.</param>
+    /// <returns>The <c>error_code</c> value, or null when the body has none.</returns>
     public static string? ParseErrorCode(string? content)
     {
         if (string.IsNullOrWhiteSpace(content))
@@ -210,8 +211,8 @@ public static class FailureHint
     /// to the HTTP status code for responses that carry no classifiable body (rate limiting, and gateway
     /// or Cloudflare errors served as HTML rather than JSON).
     /// </summary>
-    /// <param name="gte"></param>
-    /// <returns></returns>
+    /// <param name="gte">The exception, with the response's status code and body.</param>
+    /// <returns>The detected reason, or <see cref="Reason.Unknown" /> when neither the error code nor the status code matches.</returns>
     public static Reason DetectReason(GotrueException gte)
     {
         var errorCode = gte.ErrorCode ?? ParseErrorCode(gte.Content);

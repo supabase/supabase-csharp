@@ -52,13 +52,16 @@ public sealed record SsoProviderChanges
     /// <summary>Changes that keep the <c>NameID</c> format <paramref name="current" /> has.</summary>
     /// <param name="current">The provider as last read, for example with <c>GetSsoProviderAsync</c>.</param>
     /// <exception cref="ArgumentNullException"><paramref name="current" /> is null.</exception>
+    /// <returns>Changes that keep the current <c>NameID</c> format.</returns>
     public static SsoProviderChanges KeepingNameIdFormatOf(SsoProvider current) =>
         new((current ?? throw new ArgumentNullException(nameof(current))).Saml.NameIdFormat);
 
     /// <summary>Changes that set the <c>NameID</c> format to request from the identity provider.</summary>
     /// <param name="format">The format to request.</param>
+    /// <returns>Changes that set the <c>NameID</c> format to <paramref name="format" />.</returns>
     public static SsoProviderChanges WithNameIdFormat(SamlNameIdFormat format) => new(format);
 
     /// <summary>Changes that remove the <c>NameID</c> format, leaving it to the identity provider.</summary>
+    /// <returns>Changes that remove the <c>NameID</c> format.</returns>
     public static SsoProviderChanges WithoutNameIdFormat() => new(nameIdFormat: null);
 }

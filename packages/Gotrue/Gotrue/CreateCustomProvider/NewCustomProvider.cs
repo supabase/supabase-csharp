@@ -61,6 +61,7 @@ public sealed record NewCustomProvider
     /// <exception cref="ArgumentException">
     /// The identifier lacks the <c>custom:</c> prefix or contains <c>/</c>, <c>\</c>, <c>?</c>, <c>#</c> or <c>%</c>.
     /// </exception>
+    /// <returns>An OAuth2 provider to create.</returns>
     public static NewCustomProvider OAuth2(string identifier, string name, string clientId, string clientSecret, Uri authorizationUrl, Uri tokenUrl, Uri userInfoUrl) =>
         new(CustomProviderType.OAuth2, identifier, name, clientId, clientSecret)
         {
@@ -82,6 +83,7 @@ public sealed record NewCustomProvider
     /// <exception cref="ArgumentException">
     /// The identifier lacks the <c>custom:</c> prefix or contains <c>/</c>, <c>\</c>, <c>?</c>, <c>#</c> or <c>%</c>.
     /// </exception>
+    /// <returns>An OpenID Connect provider to create.</returns>
     public static NewCustomProvider Oidc(string identifier, string name, string clientId, string clientSecret, Uri issuer) =>
         new(CustomProviderType.Oidc, identifier, name, clientId, clientSecret)
         {

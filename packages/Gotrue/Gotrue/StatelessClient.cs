@@ -79,6 +79,7 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
         }
         return null;
     }
+    /// <inheritdoc />
     public async Task<MfaGetAuthenticatorAssuranceLevelResponse?> GetAuthenticatorAssuranceLevel(string jwt, StatelessClientOptions options)
     {
         var api = this.GetApi(options);
@@ -371,18 +372,18 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
         await this.GetApi(options).RefreshAccessToken(refreshToken).ConfigureAwait(false);
 
     /// <summary>
-    ///     Class representation options available to the <see cref="Client" />.
+    ///     The auth server a <see cref="StatelessClient" /> call goes to, and how the call reaches it.
     /// </summary>
     public class StatelessClientOptions
     {
 
         /// <summary>
-        ///     Headers to be sent with subsequent requests.
+        ///     Headers sent with every request, such as the <c>apikey</c> header.
         /// </summary>
         public readonly Dictionary<string, string> Headers = new Dictionary<string, string>();
 
         /// <summary>
-        ///     Gotrue Endpoint
+        ///     The URL of the auth server, such as <c>https://your-project.supabase.co/auth/v1</c>. Defaults to <see cref="GOTRUE_URL" />.
         /// </summary>
         public string Url { get; set; } = GOTRUE_URL;
 

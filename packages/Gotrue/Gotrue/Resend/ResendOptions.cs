@@ -18,8 +18,10 @@ public class ResendOptions
     public string? EmailRedirectTo { get; }
 
     /// <summary>
-    /// Represents optional parameters for a resend operation in the Resend API.
+    /// Creates the options for a resend.
     /// </summary>
+    /// <param name="captchaToken">The captcha verification token, if the project requires captcha.</param>
+    /// <param name="emailRedirectTo">The URL to send the user to after they are confirmed.</param>
     public ResendOptions(string? captchaToken, string? emailRedirectTo)
     {
         this.CaptchaToken = captchaToken;

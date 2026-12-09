@@ -1,5 +1,8 @@
 ﻿namespace Supabase.Gotrue.Mfa
 {
+	/// <summary>
+	/// One entry of the access token's <c>amr</c> claim: a method the user signed in with, and when.
+	/// </summary>
 	public class AmrEntry
 	{
 		/// <summary>
