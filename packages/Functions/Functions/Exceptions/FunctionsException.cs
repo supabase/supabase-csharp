@@ -5,28 +5,35 @@ using Supabase.Core.Http;
 namespace Supabase.Functions.Exceptions;
 
 /// <summary>
-/// An Exception thrown within <see cref="Functions"/>
+/// Thrown when a function returns a non-success status code, or the Edge Functions relay returns an error in its place.
 /// </summary>
 public class FunctionsException : Exception
 {
-    /// <inheritdoc />
+    /// <summary>
+    /// Creates an exception with a message.
+    /// </summary>
+    /// <param name="message">The error message.</param>
     public FunctionsException(string? message) : base(message) { }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Creates an exception with a message and the exception that caused it.
+    /// </summary>
+    /// <param name="message">The error message.</param>
+    /// <param name="innerException">The exception that caused this one.</param>
     public FunctionsException(string? message, Exception? innerException) : base(message, innerException) { }
 
     /// <summary>
-    /// The Http Response
+    /// The HTTP response of the failed invocation.
     /// </summary>
     public HttpResponseMessage? Response { get; internal set; }
 
     /// <summary>
-    /// The Http response content
+    /// The response body of the failed invocation.
     /// </summary>
     public string? Content { get; internal set; }
 
     /// <summary>
-    /// The Http Status code
+    /// The HTTP status code of the failed invocation.
     /// </summary>
     public int StatusCode { get; internal set; }
 
@@ -37,12 +44,12 @@ public class FunctionsException : Exception
     public string? TraceId => this.GetTraceId();
 
     /// <summary>
-    /// A parsed reason for a given failure
+    /// Why the invocation failed, as detected by <see cref="FailureHint.DetectReason"/>.
     /// </summary>
     public FailureHint.Reason Reason { get; internal set; }
 
     /// <summary>
-    /// Attempts to detect a reason for this exception
+    /// Sets <see cref="Reason"/> from the status code and body of this exception.
     /// </summary>
     public void AddReason() => this.Reason = FailureHint.DetectReason(this);
 }

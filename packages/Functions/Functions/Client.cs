@@ -23,7 +23,9 @@ using Supabase.Functions.Interfaces;
 
 namespace Supabase.Functions;
 
-/// <inheritdoc />
+/// <summary>
+/// Invokes Supabase Edge Functions over HTTP. See <see cref="IFunctionsClient"/>.
+/// </summary>
 public partial class Client : IFunctionsClient
 {
     /// <summary>
@@ -43,9 +45,8 @@ public partial class Client : IFunctionsClient
     private string? token;
 
     /// <summary>
-    /// Function that can be set to return dynamic headers.
-    ///
-    /// Headers specified in the method parameters will ALWAYS take precedence over headers returned by this function.
+    /// Returns headers to send with every invocation. Headers in <see cref="InvokeFunctionOptions.Headers"/> take
+    /// precedence over the ones it returns, and a bearer token replaces any Authorization it returns.
     /// </summary>
     public Func<Dictionary<string, string>>? GetHeaders { get; set; }
 
@@ -53,11 +54,13 @@ public partial class Client : IFunctionsClient
     public ClientOptions Options { get; }
 
     /// <summary>
-    /// Initializes a functions client
+    /// Creates a client for the Edge Functions at <paramref name="baseUrl"/>.
     /// </summary>
-    /// <param name="baseUrl"></param>
-    /// <param name="region"></param>
-    /// <param name="options"></param>
+    /// <param name="baseUrl">The Functions URL, such as <c>https://&lt;project-ref&gt;.supabase.co/functions/v1</c>.</param>
+    /// <param name="region">
+    /// The region invocations run in unless their options name one. Null means <see cref="FunctionRegion.Any"/>.
+    /// </param>
+    /// <param name="options">The HTTP transport settings. Null uses the defaults.</param>
     public Client(string baseUrl, FunctionRegion? region = null, ClientOptions? options = null)
     {
         this.baseUrl = baseUrl;
@@ -71,13 +74,21 @@ public partial class Client : IFunctionsClient
     public void SetAuth(string token) => this.token = token;
 
     /// <summary>
-    /// Returns an <see cref="HttpContent"/> response, allowing for coersion into Streams, Strings, and byte[]
+    /// Invokes a function and returns its response content, read in full, to read as a string, a stream or bytes.
     /// </summary>
-    /// <param name="functionName">Function Name, will be appended to BaseUrl</param>
-    /// <param name="token">Anon Key.</param>
-    /// <param name="options">Options</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="functionName">The name of the function, appended to the client's base URL.</param>
+    /// <param name="token">
+    /// The bearer token for this call. When null, the client uses <see cref="ClientOptions.RetrieveAccessToken"/>
+    /// or the token set with <see cref="SetAuth"/>.
+    /// </param>
+    /// <param name="options">The body, headers, method, region and timeout of the call. Null uses the defaults.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task whose result is the response content.</returns>
+    /// <exception cref="FunctionsException">
+    /// The function returns a non-success status code, or the Edge Functions relay returns an error in its place.
+    /// </exception>
+    /// <exception cref="TaskCanceledException">The request takes longer than <see cref="InvokeFunctionOptions.HttpTimeout"/>.</exception>
+    /// <seealso cref="IFunctionsClient.RawInvoke"/>
     [ImplementedCapability("functions.invocation.invoke", "Three return shapes — string, deserialized T, and raw HttpContent.")]
     public async Task<HttpContent> RawInvoke(
         string functionName,
@@ -92,14 +103,22 @@ public partial class Client : IFunctionsClient
     }
 
     /// <summary>
-    /// Invokes a function and returns a successful response after its headers arrive.
-    /// <see cref="InvokeFunctionOptions.HttpTimeout"/> covers the request and any error body.
+    /// Invokes a function and returns a successful response as soon as its headers arrive, so the body can be read
+    /// as it streams. <see cref="InvokeFunctionOptions.HttpTimeout"/> covers the request and any error body.
     /// </summary>
-    /// <param name="functionName">Function name, appended to the base URL.</param>
-    /// <param name="token">Bearer token.</param>
-    /// <param name="options">Invocation options.</param>
+    /// <param name="functionName">The name of the function, appended to the client's base URL.</param>
+    /// <param name="token">
+    /// The bearer token for this call. When null, the client uses <see cref="ClientOptions.RetrieveAccessToken"/>
+    /// or the token set with <see cref="SetAuth"/>.
+    /// </param>
+    /// <param name="options">The body, headers, method, region and timeout of the call. Null uses the defaults.</param>
     /// <param name="cancellationToken">Cancels the request and error-body reads. Cancel successful body reads separately.</param>
-    /// <returns>The response, which the caller must dispose.</returns>
+    /// <returns>A task whose result is the response, which the caller must dispose.</returns>
+    /// <exception cref="FunctionsException">
+    /// The function returns a non-success status code, or the Edge Functions relay returns an error in its place.
+    /// </exception>
+    /// <exception cref="TaskCanceledException">The request takes longer than <see cref="InvokeFunctionOptions.HttpTimeout"/>.</exception>
+    /// <seealso cref="IFunctionsClient.InvokeStream"/>
     [ImplementedCapability("functions.invocation.streaming_response", "InvokeStream returns response bodies for incremental reading.")]
     public Task<HttpResponseMessage> InvokeStream(
         string functionName,
@@ -109,13 +128,21 @@ public partial class Client : IFunctionsClient
     ) => this.HandleRequest(functionName, $"{this.baseUrl}/{functionName}", token, options, cancellationToken, HttpCompletionOption.ResponseHeadersRead);
 
     /// <summary>
-    /// Invokes a function and returns the Text content of the response.
+    /// Invokes a function and reads its response body as a string.
     /// </summary>
-    /// <param name="functionName">Function Name, will be appended to BaseUrl</param>
-    /// <param name="token">Anon Key.</param>
-    /// <param name="options">Options</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="functionName">The name of the function, appended to the client's base URL.</param>
+    /// <param name="token">
+    /// The bearer token for this call. When null, the client uses <see cref="ClientOptions.RetrieveAccessToken"/>
+    /// or the token set with <see cref="SetAuth"/>.
+    /// </param>
+    /// <param name="options">The body, headers, method, region and timeout of the call. Null uses the defaults.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task whose result is the response body.</returns>
+    /// <exception cref="FunctionsException">
+    /// The function returns a non-success status code, or the Edge Functions relay returns an error in its place.
+    /// </exception>
+    /// <exception cref="TaskCanceledException">The request takes longer than <see cref="InvokeFunctionOptions.HttpTimeout"/>.</exception>
+    /// <seealso cref="IFunctionsClient.Invoke(string, string, InvokeFunctionOptions, CancellationToken)"/>
     [ImplementedCapability("functions.invocation.invoke", "Three return shapes — string, deserialized T, and raw HttpContent.")]
     [ImplementedCapability("functions.invocation.request_cancellation", "Every invoke method (Invoke/Invoke<T>/RawInvoke/InvokeStream) accepts a CancellationToken.")]
     public async Task<string> Invoke(
@@ -132,14 +159,23 @@ public partial class Client : IFunctionsClient
     }
 
     /// <summary>
-    /// Invokes a function and returns a JSON Deserialized object according to the supplied generic Type <typeparamref name="T"/>
+    /// Invokes a function and deserializes its JSON response body into <typeparamref name="T"/>.
     /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <param name="functionName">Function Name, will be appended to BaseUrl</param>
-    /// <param name="token">Anon Key.</param>
-    /// <param name="options">Options</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="functionName">The name of the function, appended to the client's base URL.</param>
+    /// <param name="token">
+    /// The bearer token for this call. When null, the client uses <see cref="ClientOptions.RetrieveAccessToken"/>
+    /// or the token set with <see cref="SetAuth"/>.
+    /// </param>
+    /// <param name="options">The body, headers, method, region and timeout of the call. Null uses the defaults.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <typeparam name="T">The type the response body is deserialized into.</typeparam>
+    /// <returns>A task whose result is the deserialized body, or null when the body is empty.</returns>
+    /// <exception cref="FunctionsException">
+    /// The function returns a non-success status code, or the Edge Functions relay returns an error in its place.
+    /// </exception>
+    /// <exception cref="TaskCanceledException">The request takes longer than <see cref="InvokeFunctionOptions.HttpTimeout"/>.</exception>
+    /// <exception cref="System.Text.Json.JsonException">The response body is not valid JSON for <typeparamref name="T"/>.</exception>
+    /// <seealso cref="IFunctionsClient.Invoke{T}"/>
     public async Task<T?> Invoke<T>(
         string functionName,
         string? token = null,
