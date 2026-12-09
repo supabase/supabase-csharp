@@ -1,4 +1,4 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
   - name: Ask a question about the C# SDK
     url: https://github.com/supabase/supabase-csharp/discussions/categories/q-a
