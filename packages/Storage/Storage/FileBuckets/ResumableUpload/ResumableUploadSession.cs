@@ -158,13 +158,13 @@ internal sealed class ResumableUploadSession : IResumableUpload
 
     private static TaskCompletionSource<object?> NewSignal() => new();
 
-    // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
     internal ResumableUploadSession StartOnTheCallersThread()
     {
         _ = this.RunAsync();
         return this;
     }
 
+    // Stryker disable Boolean : where an await resumes only differs under a synchronization context, and the upload clears it before completing what it awaits (InlineCompletion)
     private async Task RunAsync()
     {
         var settle = await this.TransferAsync().ConfigureAwait(false);
@@ -195,7 +195,7 @@ internal sealed class ResumableUploadSession : IResumableUpload
         }
     }
 
-    // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
+    // Stryker disable Boolean : where an await resumes only differs under a synchronization context, and the upload clears it before completing what it awaits (InlineCompletion)
     private async Task<ResumableUploadResult> DriveAsync()
     {
         while (true)
@@ -225,7 +225,7 @@ internal sealed class ResumableUploadSession : IResumableUpload
         }
     }
 
-    // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
+    // Stryker disable Boolean : where an await resumes only differs under a synchronization context, and the upload clears it before completing what it awaits (InlineCompletion)
     private async Task<CancellationToken> WaitUntilRunningAsync()
     {
         while (true)
@@ -254,7 +254,7 @@ internal sealed class ResumableUploadSession : IResumableUpload
         }
     }
 
-    // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
+    // Stryker disable Boolean : where an await resumes only differs under a synchronization context, and the upload clears it before completing what it awaits (InlineCompletion)
     private async Task<ResumableUploadResult> AttemptAsync(CancellationToken token)
     {
         if (this.uploadUrl is null && await this.CreateAsync(token).ConfigureAwait(false) is { } created)
@@ -275,7 +275,7 @@ internal sealed class ResumableUploadSession : IResumableUpload
         return await this.FinishAfterPatchAsync(patched.Response, token).ConfigureAwait(false);
     }
 
-    // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
+    // Stryker disable Boolean : where an await resumes only differs under a synchronization context, and the upload clears it before completing what it awaits (InlineCompletion)
     private async Task<ResumableUploadResult?> CreateAsync(CancellationToken token)
     {
         var created = await this.wire.CreateAsync(this.size, this.plan.Metadata, token).ConfigureAwait(false);
@@ -303,7 +303,7 @@ internal sealed class ResumableUploadSession : IResumableUpload
         CreatedAt = this.timeProvider.GetUtcNow(),
     };
 
-    // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
+    // Stryker disable Boolean : where an await resumes only differs under a synchronization context, and the upload clears it before completing what it awaits (InlineCompletion)
     private async Task<ResumableUploadResult> FinishAfterPatchAsync(HttpResponseMessage? response, CancellationToken token)
     {
         if (response is not null && IsComplete(response))
@@ -312,7 +312,7 @@ internal sealed class ResumableUploadSession : IResumableUpload
         return await this.FinishFromHeadAsync((await this.wire.HeadAsync(this.uploadUrl!, token).ConfigureAwait(false)).Response).ConfigureAwait(false);
     }
 
-    // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
+    // Stryker disable Boolean : where an await resumes only differs under a synchronization context, and the upload clears it before completing what it awaits (InlineCompletion)
     private async Task<ResumableUploadResult> FinishFromHeadAsync(HttpResponseMessage head)
     {
         var result = this.ResultOf(head);
@@ -322,7 +322,7 @@ internal sealed class ResumableUploadSession : IResumableUpload
         return await this.RemoveRecordThen(result).ConfigureAwait(false);
     }
 
-    // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
+    // Stryker disable Boolean : where an await resumes only differs under a synchronization context, and the upload clears it before completing what it awaits (InlineCompletion)
     private async Task<ResumableUploadResult> RemoveRecordThen(ResumableUploadResult result)
     {
         await this.store.RemoveAsync(this.plan.UploadId).ConfigureAwait(false);
@@ -364,7 +364,7 @@ internal sealed class ResumableUploadSession : IResumableUpload
         this.reporter.Report(offset);
     }
 
-    // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
+    // Stryker disable Boolean : where an await resumes only differs under a synchronization context, and the upload clears it before completing what it awaits (InlineCompletion)
     private async Task RecoverAsync(Exception failed, CancellationToken token)
     {
         var failure = await ClassifiedFailure.ClassifyAsync(failed, this.signed).ConfigureAwait(false);
@@ -377,7 +377,7 @@ internal sealed class ResumableUploadSession : IResumableUpload
             await this.WaitBeforeRetryAsync(failure.Error, token).ConfigureAwait(false);
     }
 
-    // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
+    // Stryker disable Boolean : where an await resumes only differs under a synchronization context, and the upload clears it before completing what it awaits (InlineCompletion)
     private async Task RestartAsync()
     {
         await this.store.RemoveAsync(this.plan.UploadId).ConfigureAwait(false);
@@ -387,7 +387,7 @@ internal sealed class ResumableUploadSession : IResumableUpload
         this.ReportOffset(0);
     }
 
-    // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
+    // Stryker disable Boolean : where an await resumes only differs under a synchronization context, and the upload clears it before completing what it awaits (InlineCompletion)
     private async Task WaitBeforeRetryAsync(Exception error, CancellationToken token)
     {
         var delays = this.plan.Options.RetryDelays;
@@ -404,7 +404,7 @@ internal sealed class ResumableUploadSession : IResumableUpload
         return () => this.completion.TrySetResult(result);
     }
 
-    // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
+    // Stryker disable Boolean : where an await resumes only differs under a synchronization context, and the upload clears it before completing what it awaits (InlineCompletion)
     private async Task<Action> FailAsync(Exception error)
     {
         if (error is OperationCanceledException && this.IsCancelling())
@@ -431,7 +431,7 @@ internal sealed class ResumableUploadSession : IResumableUpload
             this.state = final;
     }
 
-    // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
+    // Stryker disable Boolean : where an await resumes only differs under a synchronization context, and the upload clears it before completing what it awaits (InlineCompletion)
     private async Task TerminateAsync()
     {
         try
@@ -447,7 +447,7 @@ internal sealed class ResumableUploadSession : IResumableUpload
         await this.RemoveRecordQuietlyAsync().ConfigureAwait(false);
     }
 
-    // Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
+    // Stryker disable Boolean : where an await resumes only differs under a synchronization context, and the upload clears it before completing what it awaits (InlineCompletion)
     private async Task RemoveRecordQuietlyAsync()
     {
         try

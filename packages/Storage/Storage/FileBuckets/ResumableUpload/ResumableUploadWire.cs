@@ -19,7 +19,7 @@ internal sealed record ServerUpload(long Offset, HttpResponseMessage Response);
 
 internal sealed record PatchOutcome(long UploadedSize, HttpResponseMessage? Response, Exception? Failure);
 
-// Stryker disable Boolean : the upload runs on the thread pool, where there is no context to resume on
+// Stryker disable Boolean : where an await resumes only differs under a synchronization context, and the upload clears it before completing what it awaits (InlineCompletion)
 internal sealed class ResumableUploadWire(
     HttpClient client,
     Uri endpoint,

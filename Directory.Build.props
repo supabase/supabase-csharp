@@ -53,7 +53,7 @@
     The .NET analyzers are off by default for netstandard targets, so switch them on with AnalysisMode None: only
     rules given a severity in .globalconfig / ShippedSdk.globalconfig run.
 
-    Platform neutrality (CONVENTIONS "Platform neutrality"): the shipped SDK runs on hosts with no thread pool,
+    Platform neutrality (CONVENTIONS §6.5): the shipped SDK runs on hosts with no thread pool,
     raw sockets or System.Net networking, notably Unity WebGL, and with callbacks that must stay on one thread.
     BannedSymbols.txt bans the APIs that assume otherwise, so a contributor learns at compile time, in their own
     PR, that a change would break Unity. The few platform defaults (DefaultHttpClientFactory,
