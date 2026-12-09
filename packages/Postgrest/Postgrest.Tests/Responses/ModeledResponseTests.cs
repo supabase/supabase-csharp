@@ -21,6 +21,6 @@ public class ModeledResponseTests
     {
         var response = new ModeledResponse<User>(new BaseResponse(new ClientOptions(), null, content), Client.SerializerSettings());
 
-        response.Model!.Username.Should().Be("fake");
+        response.Model!.Username.Should().Be("fake", "a test fakes a response this way, with no request behind it");
     }
 }
