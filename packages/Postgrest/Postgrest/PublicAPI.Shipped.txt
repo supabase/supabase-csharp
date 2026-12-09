@@ -31,6 +31,8 @@ Supabase.Postgrest.Attributes.TableAttribute.Name.set -> void
 Supabase.Postgrest.Attributes.TableAttribute.Schema.get -> string?
 Supabase.Postgrest.Attributes.TableAttribute.Schema.init -> void
 Supabase.Postgrest.Attributes.TableAttribute.TableAttribute(string! tableName) -> void
+Supabase.Postgrest.Attributes.UnknownLabelAttribute
+Supabase.Postgrest.Attributes.UnknownLabelAttribute.UnknownLabelAttribute() -> void
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.And(System.Collections.Generic.List<Supabase.Postgrest.Interfaces.IPostgrestQueryFilter!>! filters) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.Count(Supabase.Postgrest.Constants.CountType type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
@@ -59,15 +61,24 @@ Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.Select(string! co
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TModel?>!
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.SingleOrThrowAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TModel!>!
 Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel>.Where(System.Linq.Expressions.Expression<System.Func<TModel!, bool>!>! predicate) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
+Supabase.Postgrest.CallTypedFunction.IPostgrestFunction
+Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Arguments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Name.get -> string!
+Supabase.Postgrest.CallTypedFunction.IPostgrestFunction.Schema.get -> string?
+Supabase.Postgrest.CallTypedFunction.IPostgrestFunction<TResult>
+Supabase.Postgrest.CallTypedFunction.IPostgrestRowsFunction<TModel>
 Supabase.Postgrest.Client
 Supabase.Postgrest.Client.AddDebugHandler(Supabase.Postgrest.Interfaces.IPostgrestDebugger.DebugEventHandler! handler) -> void
 Supabase.Postgrest.Client.AddRequestPreparedHandler(Supabase.Postgrest.OnRequestPreparedEventHandler! handler) -> void
 Supabase.Postgrest.Client.Attach<T>(T! model) -> T!
 Supabase.Postgrest.Client.BaseUrl.get -> string!
+Supabase.Postgrest.Client.CallFunction<TModel>(Supabase.Postgrest.CallTypedFunction.IPostgrestRowsFunction<TModel!>! function) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
 Supabase.Postgrest.Client.CallFunction<TModel>(string! functionName, object? parameters = null) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
+Supabase.Postgrest.Client.CallFunctionAsync<TResult>(Supabase.Postgrest.CallTypedFunction.IPostgrestFunction<TResult>! function, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
 Supabase.Postgrest.Client.ClearDebugHandlers() -> void
 Supabase.Postgrest.Client.ClearRequestPreparedHandlers() -> void
 Supabase.Postgrest.Client.Client(string! baseUrl, Supabase.Postgrest.ClientOptions? options = null) -> void
+Supabase.Postgrest.Client.ExecuteFunctionAsync(Supabase.Postgrest.CallTypedFunction.IPostgrestFunction! function, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Supabase.Postgrest.Client.GetHeaders.get -> System.Func<System.Collections.Generic.Dictionary<string!, string!>!>?
 Supabase.Postgrest.Client.GetHeaders.set -> void
 Supabase.Postgrest.Client.Options.get -> Supabase.Postgrest.ClientOptions!
@@ -247,9 +258,12 @@ Supabase.Postgrest.Interfaces.IPostgrestClient.AddDebugHandler(Supabase.Postgres
 Supabase.Postgrest.Interfaces.IPostgrestClient.AddRequestPreparedHandler(Supabase.Postgrest.OnRequestPreparedEventHandler! handler) -> void
 Supabase.Postgrest.Interfaces.IPostgrestClient.Attach<T>(T! model) -> T!
 Supabase.Postgrest.Interfaces.IPostgrestClient.BaseUrl.get -> string!
+Supabase.Postgrest.Interfaces.IPostgrestClient.CallFunction<TModel>(Supabase.Postgrest.CallTypedFunction.IPostgrestRowsFunction<TModel!>! function) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
 Supabase.Postgrest.Interfaces.IPostgrestClient.CallFunction<TModel>(string! functionName, object? parameters = null) -> Supabase.Postgrest.CallFunction.IPostgrestFunctionCall<TModel!>!
+Supabase.Postgrest.Interfaces.IPostgrestClient.CallFunctionAsync<TResult>(Supabase.Postgrest.CallTypedFunction.IPostgrestFunction<TResult>! function, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
 Supabase.Postgrest.Interfaces.IPostgrestClient.ClearDebugHandlers() -> void
 Supabase.Postgrest.Interfaces.IPostgrestClient.ClearRequestPreparedHandlers() -> void
+Supabase.Postgrest.Interfaces.IPostgrestClient.ExecuteFunctionAsync(Supabase.Postgrest.CallTypedFunction.IPostgrestFunction! function, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Supabase.Postgrest.Interfaces.IPostgrestClient.Options.get -> Supabase.Postgrest.ClientOptions!
 Supabase.Postgrest.Interfaces.IPostgrestClient.RemoveDebugHandler(Supabase.Postgrest.Interfaces.IPostgrestDebugger.DebugEventHandler! handler) -> void
 Supabase.Postgrest.Interfaces.IPostgrestClient.RemoveRequestPreparedHandler(Supabase.Postgrest.OnRequestPreparedEventHandler! handler) -> void
@@ -504,6 +518,10 @@ Supabase.Postgrest.WriteRowValues.IPostgrestInsert<TModel>
 Supabase.Postgrest.WriteRowValues.IPostgrestInsert<TModel>.Values.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
 Supabase.Postgrest.WriteRowValues.IPostgrestUpdate<TModel>
 Supabase.Postgrest.WriteRowValues.IPostgrestUpdate<TModel>.Values.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+Supabase.Postgrest.WriteServerTime.ServerTime
+Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>
+Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>.Equals(Supabase.Postgrest.WriteServerTime.ServerTimeOr<T> other) -> bool
+Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>.ServerTimeOr() -> void
 const Supabase.Postgrest.ClientOptions.DATE_TIME_FORMAT = "yyyy'-'MM'-'dd'T'HH':'mm':'ss.FFFFFFK" -> string!
 const Supabase.Postgrest.PostgrestDiagnostics.SourceName = "supabase.postgrest" -> string!
 const Supabase.Postgrest.QueryFilter.NullVal = "null" -> string!
@@ -534,6 +552,9 @@ override Supabase.Postgrest.Index.ToString() -> string!
 override Supabase.Postgrest.IntRange.Equals(object? value) -> bool
 override Supabase.Postgrest.IntRange.GetHashCode() -> int
 override Supabase.Postgrest.IntRange.ToString() -> string!
+override Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>.Equals(object? obj) -> bool
+override Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>.GetHashCode() -> int
+override Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>.ToString() -> string!
 readonly Supabase.Postgrest.ClientOptions.DateTimeStyles -> System.Globalization.DateTimeStyles
 static Supabase.Postgrest.Client.SerializerSettings(Supabase.Postgrest.ClientOptions? options = null) -> System.Text.Json.JsonSerializerOptions!
 static Supabase.Postgrest.Common.RelatedRows.Of(string! relationship) -> Supabase.Postgrest.Common.RelatedRows!
@@ -551,6 +572,11 @@ static Supabase.Postgrest.Index.implicit operator Supabase.Postgrest.Index!(int 
 static Supabase.Postgrest.IntRange.All.get -> Supabase.Postgrest.IntRange!
 static Supabase.Postgrest.IntRange.EndAt(Supabase.Postgrest.Index! end) -> Supabase.Postgrest.IntRange!
 static Supabase.Postgrest.IntRange.StartAt(Supabase.Postgrest.Index! start) -> Supabase.Postgrest.IntRange!
+static Supabase.Postgrest.WriteServerTime.ServerTime.Now.get -> Supabase.Postgrest.WriteServerTime.ServerTime!
+static Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>.implicit operator Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>(Supabase.Postgrest.WriteServerTime.ServerTime! serverTime) -> Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>
+static Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>.implicit operator Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>(T value) -> Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>
+static Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>.operator !=(Supabase.Postgrest.WriteServerTime.ServerTimeOr<T> left, Supabase.Postgrest.WriteServerTime.ServerTimeOr<T> right) -> bool
+static Supabase.Postgrest.WriteServerTime.ServerTimeOr<T>.operator ==(Supabase.Postgrest.WriteServerTime.ServerTimeOr<T> left, Supabase.Postgrest.WriteServerTime.ServerTimeOr<T> right) -> bool
 virtual Supabase.Postgrest.Interfaces.IPostgrestDebugger.DebugEventHandler.Invoke(object? sender, string! message, Supabase.Postgrest.Exceptions.PostgrestException? exception) -> void
 virtual Supabase.Postgrest.Models.BaseModel.Delete<T>(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 virtual Supabase.Postgrest.OnRequestPreparedEventHandler.Invoke(object! sender, Supabase.Postgrest.ClientOptions! clientOptions, System.Net.Http.HttpMethod! method, string! url, System.Text.Json.JsonSerializerOptions! serializerSettings, object? data = null, System.Collections.Generic.Dictionary<string!, string!>? headers = null) -> void
