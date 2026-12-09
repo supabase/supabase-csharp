@@ -4,20 +4,23 @@ using Supabase.Core.Attributes;
 
 namespace Supabase.Storage;
 
+/// <summary>
+/// An image transformation the service applies before it returns an image. Leaving every property at its default requests the original file.
+/// </summary>
 public class TransformOptions
 {
     /// <summary>
-    /// The resize mode can be cover, contain or fill. Defaults to cover.
-    /// - Cover resizes the image to maintain it's aspect ratio while filling the entire width and height.
-    /// - Contain resizes the image to maintain it's aspect ratio while fitting the entire image within the width and height.
-    /// - Fill resizes the image to fill the entire width and height.If the object's aspect ratio does not match the width and height, the image will be stretched to fit.
+    /// How an image is resized to the requested width and height.
     /// </summary>
     public enum ResizeType
     {
+        /// <summary>Keeps the aspect ratio and fills the whole width and height, cropping what does not fit.</summary>
         [MapTo("cover"), EnumMember(Value = "cover")]
         Cover,
+        /// <summary>Keeps the aspect ratio and fits the whole image within the width and height.</summary>
         [MapTo("contain"), EnumMember(Value = "contain")]
         Contain,
+        /// <summary>Fills the whole width and height, stretching the image when its aspect ratio differs.</summary>
         [MapTo("fill"), EnumMember(Value = "fill")]
         Fill
     }
@@ -35,25 +38,20 @@ public class TransformOptions
     public int? Height { get; set; }
 
     /// <summary>
-    /// The resize mode can be cover, contain or fill. Defaults to cover.
-    /// - Cover resizes the image to maintain it's aspect ratio while filling the entire width and height.
-    /// - Contain resizes the image to maintain it's aspect ratio while fitting the entire image within the width and height.
-    /// - Fill resizes the image to fill the entire width and height.If the object's aspect ratio does not match the width and height, the image will be stretched to fit.
+    /// How the image is resized to <see cref="Width"/> and <see cref="Height"/>. Defaults to <see cref="ResizeType.Cover"/>.
     /// </summary>
     [JsonPropertyName("resize")]
     public ResizeType Resize { get; set; } = ResizeType.Cover;
 
     /// <summary>
-    /// Set the quality of the returned image, this is percentage based, default 80
+    /// The quality of the returned image, from 20 to 100. Defaults to 80.
     /// </summary>
     [JsonPropertyName("quality")]
     public int Quality { get; set; } = 80;
 
     /// <summary>
-    /// Specify the format of the image requested.
-    ///
-    /// When using 'origin' we force the format to be the same as the original image,
-    /// bypassing automatic browser optimisation such as webp conversion
+    /// The format of the returned image. Defaults to <c>origin</c>, which keeps the format of the original image instead of
+    /// letting the service convert it, for example to WebP, for browsers that accept it.
     /// </summary>
     [JsonPropertyName("format")]
     public string Format { get; set; } = "origin";

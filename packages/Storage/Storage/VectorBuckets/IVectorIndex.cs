@@ -28,10 +28,10 @@ public interface IVectorIndex
     /// or more keys than the service accepts at once (<c>Code</c> <c>InvalidRequest</c>).
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// await storage.Vectors.From("embeddings-prod").Index("docs-v1")
     ///     .DeleteVectorsAsync(new[] { "doc-1", "doc-2" });
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.vector_buckets.delete_vectors")]
     Task DeleteVectorsAsync(IReadOnlyCollection<string> keys, CancellationToken cancellationToken = default);
@@ -53,11 +53,11 @@ public interface IVectorIndex
     /// or more keys than the service accepts at once (<c>Code</c> <c>InvalidRequest</c>).
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var vectors = await storage.Vectors.From("embeddings-prod").Index("docs-v1")
     ///     .GetVectorsAsync(new[] { "doc-1" }, VectorContent.Data | VectorContent.Metadata);
     /// var title = vectors[0].Metadata?["title"].GetString();
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.vector_buckets.get_vectors")]
     Task<IReadOnlyList<StoredVector>> GetVectorsAsync(IReadOnlyCollection<string> keys, VectorContent include = VectorContent.None, CancellationToken cancellationToken = default);
@@ -77,10 +77,10 @@ public interface IVectorIndex
     /// segment index is not below the segment count (<c>Code</c> <c>InvalidParameter</c>).
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var index = storage.Vectors.From("embeddings-prod").Index("docs-v1");
     /// var options = new ListVectorsOptions { PageSize = 100, Include = VectorContent.Metadata };
-    /// Page&lt;StoredVector&gt; page;
+    /// Page<StoredVector> page;
     /// do
     /// {
     ///     page = await index.ListVectorsAsync(options);
@@ -89,16 +89,16 @@ public interface IVectorIndex
     ///     options = options with { NextPageToken = page.NextPageToken };
     /// }
     /// while (page.NextPageToken is not null);
-    /// </code>
+    /// ]]></code>
     /// A full scan split across four parallel workers:
-    /// <code>
+    /// <code><![CDATA[
     /// const int segmentCount = 4;
     /// var index = storage.Vectors.From("embeddings-prod").Index("docs-v1");
     /// var scans = Enumerable.Range(0, segmentCount).Select(async segmentIndex =>
     /// {
-    ///     var keys = new List&lt;string&gt;();
+    ///     var keys = new List<string>();
     ///     var options = new ListVectorsOptions { Segment = new VectorSegment(segmentIndex, segmentCount) };
-    ///     Page&lt;StoredVector&gt; page;
+    ///     Page<StoredVector> page;
     ///     do
     ///     {
     ///         page = await index.ListVectorsAsync(options);
@@ -109,7 +109,7 @@ public interface IVectorIndex
     ///     return keys;
     /// });
     /// var allKeys = (await Task.WhenAll(scans)).SelectMany(keys => keys);
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.vector_buckets.list_vectors")]
     [ImplementedCapability("storage.vector_buckets.parallel_scan")]
@@ -130,17 +130,17 @@ public interface IVectorIndex
     /// key or more vectors than the service accepts at once (<c>Code</c> <c>InvalidRequest</c> or <c>InvalidParameter</c>).
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// await storage.Vectors.From("embeddings-prod").Index("docs-v1").PutVectorsAsync(new[]
     /// {
     ///     new NewVector
     ///     {
     ///         Key = "doc-1",
     ///         Data = new[] { 0.5f, 0.25f },
-    ///         Metadata = new Dictionary&lt;string, JsonElement&gt; { ["title"] = JsonSerializer.SerializeToElement("Intro") },
+    ///         Metadata = new Dictionary<string, JsonElement> { ["title"] = JsonSerializer.SerializeToElement("Intro") },
     ///     },
     /// });
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.vector_buckets.put_vectors")]
     Task PutVectorsAsync(IReadOnlyCollection<NewVector> vectors, CancellationToken cancellationToken = default);
@@ -160,7 +160,7 @@ public interface IVectorIndex
     /// malformed filter (<c>Code</c> <c>InvalidRequest</c> or <c>InvalidParameter</c>).
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var index = storage.Vectors.From("embeddings-prod").Index("docs-v1");
     /// var options = new QueryVectorsOptions
     /// {
@@ -170,7 +170,7 @@ public interface IVectorIndex
     /// var result = await index.QueryVectorsAsync(new[] { 0.5f, 0.25f }, topK: 5, options);
     /// foreach (var match in result.Matches)
     ///     Console.WriteLine($"{match.Key} {match.Distance}");
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.vector_buckets.query_vectors")]
     Task<VectorQueryResult> QueryVectorsAsync(IReadOnlyList<float> queryVector, int topK, QueryVectorsOptions? options = null, CancellationToken cancellationToken = default);

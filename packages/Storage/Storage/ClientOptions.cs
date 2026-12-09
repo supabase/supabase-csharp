@@ -10,25 +10,25 @@ using Supabase.Storage.FileBuckets.ResumableUpload;
 namespace Supabase.Storage;
 
 /// <summary>
-/// Options that can be passed into the Storage Client
+/// The settings of a Storage <see cref="Client"/>.
 /// </summary>
 public class ClientOptions
 {
     /// <summary>
-    /// The timespan to wait before an HTTP Upload Timesout
-    /// See: https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient.timeout?view=net-7.0
+    /// How long an upload may take before it times out. Defaults to no timeout. Applies only when <see cref="HttpUploadClient"/> is null.
+    /// See <see cref="HttpClient.Timeout"/>.
     /// </summary>
     public TimeSpan HttpUploadTimeout = Timeout.InfiniteTimeSpan;
 
     /// <summary>
-    /// The timespan to wait before an HTTP Upload Timesout
-    /// See: https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient.timeout?view=net-7.0
+    /// How long a download may take before it times out. Defaults to no timeout. Applies only when <see cref="HttpDownloadClient"/> is null.
+    /// See <see cref="HttpClient.Timeout"/>.
     /// </summary>
     public TimeSpan HttpDownloadTimeout = Timeout.InfiniteTimeSpan;
 
     /// <summary>
-    /// The timespan to wait before an HTTP Client request times out.
-    /// See: https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient.timeout?view=net-7.0
+    /// How long any other request may take before it times out. Defaults to 100 seconds. Applies only when <see cref="HttpRequestClient"/> is null.
+    /// See <see cref="HttpClient.Timeout"/>.
     /// </summary>
     public TimeSpan HttpRequestTimeout = TimeSpan.FromSeconds(100);
 

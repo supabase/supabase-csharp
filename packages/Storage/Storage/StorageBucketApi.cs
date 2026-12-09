@@ -16,9 +16,16 @@ using Supabase.Storage.Interfaces;
 
 namespace Supabase.Storage;
 
+/// <summary>
+/// The bucket operations of Supabase Storage. <see cref="Client"/> builds on it and adds file, analytics and vector operations.
+/// </summary>
 public class StorageBucketApi : IStorageBucketApi<Bucket>
 {
+    /// <inheritdoc />
     public ClientOptions Options { get; protected set; }
+    /// <summary>
+    /// The base URL of the Storage service, such as <c>https://project.supabase.co/storage/v1</c>.
+    /// </summary>
     protected string Url { get; set; }
 
     private protected readonly HttpClient requestClient;
@@ -27,6 +34,7 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
 
     private readonly Dictionary<string, string> initializedHeaders;
     private Dictionary<string, string> headers;
+    /// <inheritdoc />
     public Dictionary<string, string> Headers
     {
         get
@@ -45,13 +53,18 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
         }
     }
 
-    /// <summary>
-    /// Function that can be set to return dynamic headers.
-    /// 
-    /// Headers specified in the constructor will ALWAYS take precendece over headers returned by this function.
-    /// </summary>
+    /// <inheritdoc />
+    /// <remarks>
+    /// Headers passed to the constructor take precedence over the headers this function returns.
+    /// </remarks>
     public Func<Dictionary<string, string>>? GetHeaders { get; set; }
 
+    /// <summary>
+    /// Creates the bucket operations of a Storage service.
+    /// </summary>
+    /// <param name="url">The base URL of the Storage service, such as <c>https://project.supabase.co/storage/v1</c>.</param>
+    /// <param name="options">The client options. Null uses the defaults of <see cref="ClientOptions"/>.</param>
+    /// <param name="headers">The headers to send with every request, such as <c>apikey</c> and <c>Authorization</c>.</param>
     // Resolves the HttpClients only after Options has settled to its final, caller-supplied value — a
     // previous version resolved these before a chained-from ctor's `this.Options = options` ran, so a
     // custom ClientOptions' timeouts/injected clients were silently ignored in favor of a throwaway
@@ -70,14 +83,16 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
         this.initializedHeaders = headers;
     }
 
+    /// <summary>
+    /// Creates the bucket operations of a Storage service with the default <see cref="ClientOptions"/>.
+    /// </summary>
+    /// <param name="url">The base URL of the Storage service, such as <c>https://project.supabase.co/storage/v1</c>.</param>
+    /// <param name="headers">The headers to send with every request, such as <c>apikey</c> and <c>Authorization</c>.</param>
     protected StorageBucketApi(string url, Dictionary<string, string>? headers = null)
         : this(url, (ClientOptions?) null, headers)
     { }
 
-    /// <summary>
-    /// Retrieves the details of all Storage buckets within an existing product.
-    /// </summary>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Favor ListBucketsAsync instead. This member will be removed in v9.")]
     public Task<List<Bucket>?> ListBuckets() => this.ListBucketsAsync();
 
@@ -86,11 +101,7 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
     public Task<List<Bucket>?> ListBucketsAsync(CancellationToken cancellationToken = default) =>
         Helpers.MakeRequestAsync<List<Bucket>>(this.requestClient, this.Options, HttpMethod.Get, $"{this.Url}/bucket", null, this.Headers, cancellationToken);
 
-    /// <summary>
-    /// Retrieves the details of an existing Storage bucket.
-    /// </summary>
-    /// <param name="id"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Favor GetBucketAsync instead. This member will be removed in v9.")]
     public Task<Bucket?> GetBucket(string id) => this.GetBucketAsync(id);
 
@@ -112,12 +123,7 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
         }
     }
 
-    /// <summary>
-    /// Creates a new Storage bucket
-    /// </summary>
-    /// <param name="id"></param>
-    /// <param name="options"></param>
-    /// <returns>Bucket Id</returns>
+    /// <inheritdoc />
     [Obsolete("Favor CreateBucketAsync instead. This member will be removed in v9.")]
     public Task<string> CreateBucket(string id, BucketUpsertOptions? options = null) => this.CreateBucketAsync(id, options);
 
@@ -142,12 +148,7 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
         return result?.Name!;
     }
 
-    /// <summary>
-    /// Updates a Storage bucket
-    /// </summary>
-    /// <param name="id"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Favor UpdateBucketAsync instead. This member will be removed in v9.")]
     public Task<Bucket?> UpdateBucket(string id, BucketUpsertOptions? options = null) => this.UpdateBucketAsync(id, options);
 
@@ -171,11 +172,7 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
         return result;
     }
 
-    /// <summary>
-    /// Removes all objects inside a single bucket.
-    /// </summary>
-    /// <param name="id"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Favor EmptyBucketAsync instead. This member will be removed in v9.")]
     public Task<GenericResponse?> EmptyBucket(string id) => this.EmptyBucketAsync(id);
 
@@ -184,12 +181,7 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
     public Task<GenericResponse?> EmptyBucketAsync(string id, CancellationToken cancellationToken = default) =>
         Helpers.MakeRequestAsync<GenericResponse>(this.requestClient, this.Options, HttpMethod.Post, $"{this.Url}/bucket/{id}/empty", null, this.Headers, cancellationToken);
 
-    /// <summary>
-    /// Deletes an existing bucket. A bucket can't be deleted with existing objects inside it.
-    /// You must first <see cref="EmptyBucket(string)"/>
-    /// </summary>
-    /// <param name="id"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Favor DeleteBucketAsync instead. This member will be removed in v9.")]
     public Task<GenericResponse?> DeleteBucket(string id) => this.DeleteBucketAsync(id);
 

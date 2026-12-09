@@ -25,28 +25,32 @@ public sealed class FileDownload : IDisposable
     }
 
     /// <summary>
-    /// Gets the HTTP status code.
+    /// The HTTP status code of the response.
     /// </summary>
     public HttpStatusCode StatusCode => this.response.StatusCode;
 
     /// <summary>
-    /// Gets the response headers, such as <c>ETag</c>.
+    /// The response headers, such as <c>ETag</c>.
     /// </summary>
     public HttpResponseHeaders Headers => this.response.Headers;
 
     /// <summary>
-    /// Gets the content headers, such as <c>Content-Length</c> and <c>Content-Range</c>.
+    /// The content headers, such as <c>Content-Length</c> and <c>Content-Range</c>.
     /// </summary>
     public HttpContentHeaders ContentHeaders => this.response.Content.Headers;
 
     /// <summary>
-    /// Gets the body, which can be read once.
+    /// The body, which can be read once.
     /// </summary>
     public Stream Content { get; }
 
     /// <summary>
-    /// Reads the body into memory, up to <paramref name="maxBytes"/> bytes when given.
+    /// Reads the body into memory, up to <paramref name="maxBytes"/> bytes when given, then disposes the download.
     /// </summary>
+    /// <param name="maxBytes">The most bytes to accept. Null accepts any size.</param>
+    /// <param name="cancellationToken">Token used to cancel the read.</param>
+    /// <returns>The content of the body.</returns>
+    /// <exception cref="SupabaseStorageException">The body is larger than <paramref name="maxBytes"/>.</exception>
     public async Task<byte[]> ReadAsBytesAsync(long? maxBytes = null, CancellationToken cancellationToken = default)
     {
         using (this)
@@ -66,8 +70,10 @@ public sealed class FileDownload : IDisposable
     }
 
     /// <summary>
-    /// Saves the body to <paramref name="path"/>, replacing it only once the whole body has arrived.
+    /// Saves the body to <paramref name="path"/>, replacing it only once the whole body has arrived, then disposes the download.
     /// </summary>
+    /// <param name="path">The local file to write. An existing file is replaced.</param>
+    /// <param name="cancellationToken">Token used to cancel the copy.</param>
     public async Task SaveAsync(string path, CancellationToken cancellationToken = default)
     {
         var temporaryPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, $"{Path.GetFileName(path)}.{Guid.NewGuid():N}.download");

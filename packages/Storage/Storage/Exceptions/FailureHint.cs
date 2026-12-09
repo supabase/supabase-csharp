@@ -13,7 +13,7 @@ public static class FailureHint
     public enum Reason
     {
         /// <summary>
-        /// The failure could not be attributed to a known cause — the status and body matched no
+        /// The failure could not be attributed to a known cause: the status and body matched no
         /// recognised pattern, or the response carried no body to inspect.
         /// </summary>
         Unknown,
@@ -46,7 +46,7 @@ public static class FailureHint
 
         /// <summary>
         /// The upload exceeded the gateway's request-size limit (HTTP 413). Retry it through a
-        /// resumable upload (<c>UploadOrResume</c>) rather than a single request.
+        /// resumable upload (<c>StartResumableUpload</c>) rather than a single request.
         /// </summary>
         EntityTooLarge,
 

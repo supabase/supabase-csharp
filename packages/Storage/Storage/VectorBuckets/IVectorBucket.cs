@@ -22,9 +22,9 @@ public interface IVectorBucket
     /// <paramref name="indexName"/> is null, empty or whitespace.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var index = storage.Vectors.From("embeddings-prod").Index("docs-v1");
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.vector_buckets.access_vector_index")]
     IVectorIndex Index(string indexName);
@@ -44,7 +44,7 @@ public interface IVectorBucket
     /// or the settings are invalid (<c>Code</c> <c>InvalidRequest</c>).
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// await storage.Vectors.From("embeddings-prod").CreateIndexAsync(new NewVectorIndex
     /// {
     ///     IndexName = "docs-v1",
@@ -52,7 +52,7 @@ public interface IVectorBucket
     ///     DistanceMetric = VectorDistanceMetric.Cosine,
     ///     NonFilterableMetadataKeys = new[] { "raw_text" },
     /// });
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.vector_buckets.create_index")]
     Task CreateIndexAsync(NewVectorIndex index, CancellationToken cancellationToken = default);
@@ -71,13 +71,13 @@ public interface IVectorBucket
     /// (<c>Code</c> <c>NotFoundException</c>), or its answer could not be read.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var index = await storage.Vectors.From("embeddings-prod").GetIndexAsync("docs-v1");
     /// if (index.DistanceMetric == VectorDistanceMetric.Cosine)
     /// {
     ///     Console.WriteLine($"{index.IndexName} holds {index.Dimension}-dimensional vectors");
     /// }
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.vector_buckets.get_index")]
     Task<VectorIndexDetails> GetIndexAsync(string indexName, CancellationToken cancellationToken = default);
@@ -94,10 +94,10 @@ public interface IVectorBucket
     /// range (<c>Code</c> <c>InvalidRequest</c>), or its answer could not be read.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var bucket = storage.Vectors.From("embeddings-prod");
     /// var options = new ListVectorIndexesOptions { Prefix = "docs-", PageSize = 50 };
-    /// Page&lt;VectorIndexSummary&gt; page;
+    /// Page<VectorIndexSummary> page;
     /// do
     /// {
     ///     page = await bucket.ListIndexesAsync(options);
@@ -106,7 +106,7 @@ public interface IVectorBucket
     ///     options = options with { NextPageToken = page.NextPageToken };
     /// }
     /// while (page.NextPageToken is not null);
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.vector_buckets.list_indexes")]
     Task<Page<VectorIndexSummary>> ListIndexesAsync(ListVectorIndexesOptions? options = null, CancellationToken cancellationToken = default);
@@ -124,9 +124,9 @@ public interface IVectorBucket
     /// (<c>Code</c> <c>NotFoundException</c>).
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// await storage.Vectors.From("embeddings-prod").DeleteIndexAsync("docs-v1");
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.vector_buckets.delete_index")]
     Task DeleteIndexAsync(string indexName, CancellationToken cancellationToken = default);

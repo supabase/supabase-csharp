@@ -18,6 +18,8 @@ public sealed class FileResumableUploadStore : IResumableUploadStore
     private readonly string directory;
 
     /// <summary>Creates a store that keeps its files in <paramref name="directory"/>, creating it when the first record is saved.</summary>
+    /// <param name="directory">The directory that holds the records.</param>
+    /// <exception cref="ArgumentException"><paramref name="directory"/> is null, empty or whitespace.</exception>
     public FileResumableUploadStore(string directory)
     {
         if (string.IsNullOrWhiteSpace(directory))

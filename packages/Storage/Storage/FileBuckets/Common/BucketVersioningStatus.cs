@@ -22,6 +22,7 @@ public sealed record BucketVersioningStatus
     public static BucketVersioningStatus Suspended { get; } = new("SUSPENDED");
 
     /// <summary>The name the service uses for the status.</summary>
+    /// <returns>The status name, such as <c>ENABLED</c>.</returns>
     public override string ToString() => this.name;
 
     internal static BucketVersioningStatus FromWire(string name) => new(name);

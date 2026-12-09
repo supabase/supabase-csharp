@@ -41,20 +41,20 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     /// <inheritdoc />
     public ClientOptions Options { get; protected set; }
     /// <summary>
-    ///
+    /// The base URL of the Storage service, such as <c>https://project.supabase.co/storage/v1</c>.
     /// </summary>
     protected string Url { get; set; }
     /// <summary>
-    ///
+    /// The headers sent with every request of this bucket.
     /// </summary>
     protected Dictionary<string, string> Headers { get; set; }
     /// <summary>
-    ///
+    /// The id of the bucket the file operations act on.
     /// </summary>
     protected string? BucketId { get; set; }
 
     /// <summary>
-    ///
+    /// <see cref="Headers"/> with lowercased names, sent with uploads.
     /// </summary>
     protected readonly Header StorageHeader = new();
 
@@ -63,12 +63,12 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     private readonly HttpClient downloadClient;
 
     /// <summary>
-    ///
+    /// Creates the file operations of a bucket. Favor <see cref="Client.From"/>, which shares the client's HTTP clients.
     /// </summary>
-    /// <param name="url"></param>
-    /// <param name="bucketId"></param>
-    /// <param name="options"></param>
-    /// <param name="headers"></param>
+    /// <param name="url">The base URL of the Storage service, such as <c>https://project.supabase.co/storage/v1</c>.</param>
+    /// <param name="bucketId">The id of the bucket.</param>
+    /// <param name="options">The client options. Null uses the defaults of <see cref="ClientOptions"/>.</param>
+    /// <param name="headers">The headers to send with every request, such as <c>apikey</c> and <c>Authorization</c>.</param>
     // Resolves the HttpClients only after Options has settled to its final, caller-supplied value — a
     // previous version resolved these before a chained-from ctor's `this.Options = options` ran, so a
     // custom ClientOptions' timeouts/injected clients were silently ignored in favor of a throwaway
@@ -114,11 +114,12 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     }
 
     /// <summary>
-    ///
+    /// Creates the file operations of a bucket with the default <see cref="ClientOptions"/>. Favor <see cref="Client.From"/>,
+    /// which shares the client's HTTP clients.
     /// </summary>
-    /// <param name="url"></param>
-    /// <param name="headers"></param>
-    /// <param name="bucketId"></param>
+    /// <param name="url">The base URL of the Storage service, such as <c>https://project.supabase.co/storage/v1</c>.</param>
+    /// <param name="headers">The headers to send with every request, such as <c>apikey</c> and <c>Authorization</c>.</param>
+    /// <param name="bucketId">The id of the bucket.</param>
     public StorageFileApi(
         string url,
         Dictionary<string, string>? headers = null,
@@ -136,14 +137,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         this.downloadClient = Helpers.ResolveDownloadClient(this.Options);
     }
 
-    /// <summary>
-    /// A simple convenience function to get the URL for an asset in a public bucket. If you do not want to use this function, you can construct the public URL by concatenating the bucket URL with the path to the asset.
-    /// This function does not verify if the bucket is public. If a public URL is created for a bucket which is not public, you will not be able to download the asset.
-    /// </summary>
-    /// <param name="path"></param>
-    /// <param name="transformOptions"></param>
-    /// <param name="downloadOptions"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.get_public_url", "Transform + download options present. Footgun: passing an empty TransformOptions() routes to the image-render endpoint instead of the plain object URL.")]
     public string GetPublicUrl(
         string path,
@@ -171,14 +165,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return builder.ToString();
     }
 
-    /// <summary>
-    /// Create signed url to download a file without requiring permissions. This URL can be valid for a set number of seconds.
-    /// </summary>
-    /// <param name="path">The file path to be downloaded, including the current file name. For example, `folder/image.png`.</param>
-    /// <param name="expiresIn">The number of seconds until the signed URL expires. For example, `60` for a URL which is valid for one minute.</param>
-    /// <param name="transformOptions"></param>
-    /// <param name="downloadOptions"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Favor CreateSignedUrlAsync instead. This member will be removed in v9.")]
     public Task<string> CreateSignedUrl(
         string path,
@@ -233,13 +220,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return $"{this.Url}{response.SignedUrl}{downloadSeparator}{downloadQueryParams}";
     }
 
-    /// <summary>
-    /// Create signed URLs to download files without requiring permissions. These URLs can be valid for a set number of seconds.
-    /// </summary>
-    /// <param name="paths">The file paths to be downloaded, including the current file names. For example [`folder/image.png`, 'folder2/image2.png'].</param>
-    /// <param name="expiresIn">The number of seconds until the signed URLs expire. For example, `60` for URLs which are valid for one minute.</param>
-    /// <param name="downloadOptions"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Favor CreateSignedUrlsAsync instead. This member will be removed in v9.")]
     public Task<List<CreateSignedUrlsResponse>?> CreateSignedUrls(
         List<string> paths,
@@ -289,12 +270,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return response;
     }
 
-    /// <summary>
-    /// Lists all the files within a bucket.
-    /// </summary>
-    /// <param name="path"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Favor ListAsync instead. This member will be removed in v9.")]
     public Task<List<FileObject>?> List(string path = "", SearchOptions? options = null) => this.ListAsync(path, options);
 
@@ -323,9 +299,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return response;
     }
 
-    /// <summary>
-    /// Lists the objects under a prefix, one page at a time.
-    /// </summary>
+    /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.list_files")]
     public Task<SearchV2Result?> ListV2Async(SearchV2Options? options = null, CancellationToken cancellationToken = default) =>
         Helpers.MakeListingRequestAsync<SearchV2Result>(
@@ -337,11 +311,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             cancellationToken
         );
 
-    /// <summary>
-    /// Retrieves the details of an existing file.
-    /// </summary>
-    /// <param name="path"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Favor InfoAsync instead. This member will be removed in v9.")]
     public Task<FileObjectV2?> Info(string path) => this.InfoAsync(path);
 
@@ -372,22 +342,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return Helpers.MakeRequestAsync<FileObjectV2>(this.requestClient, this.Options, HttpMethod.Get, url, null, this.Headers, cancellationToken);
     }
 
-    /// <summary>
-    /// Uploads a file to an existing bucket.
-    /// </summary>
-    /// <remarks>
-    /// This is a single-request upload and is subject to the gateway's request-size limit; a file
-    /// past that limit fails with a <see cref="SupabaseStorageException"/> of
-    /// <see cref="FailureHint.Reason.EntityTooLarge"/>. For large files use the resumable
-    /// <see cref="UploadOrResume(string, string, FileOptions?, EventHandler{float}?, CancellationToken)"/>.
-    /// </remarks>
-    /// <param name="localFilePath">File Source Path</param>
-    /// <param name="supabasePath">The relative file path. Should be of the format `folder/subfolder/filename.png`. The bucket must already exist before attempting to upload.</param>
-    /// <param name="options"></param>
-    /// <param name="onProgress"></param>
-    /// <param name="inferContentType"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.upload", "File-path and byte[] overloads; onProgress + FileOptions (content-type, cache-control, upsert).")]
     public async Task<string> Upload(
         string localFilePath,
@@ -408,20 +363,22 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     }
 
     /// <summary>
-    /// Uploads a byte array to an existing bucket.
+    /// Uploads bytes to a bucket, with the content type taken from the extension of <paramref name="supabasePath"/>.
+    /// <see cref="FileOptions.Progress"/> reports how many bytes have been sent.
     /// </summary>
     /// <remarks>
-    /// This is a single-request upload and is subject to the gateway's request-size limit; data
-    /// past that limit fails with a <see cref="SupabaseStorageException"/> of
-    /// <see cref="FailureHint.Reason.EntityTooLarge"/>. For large payloads use the resumable
-    /// <see cref="UploadOrResume(byte[], string, FileOptions?, EventHandler{float}?, CancellationToken)"/>.
+    /// The upload is a single request, so the gateway's request-size limit applies: a larger file fails with a
+    /// <see cref="SupabaseStorageException"/> whose reason is <see cref="FailureHint.Reason.EntityTooLarge"/>.
+    /// Send large files with <see cref="StartResumableUpload"/>.
     /// </remarks>
-    /// <param name="data"></param>
-    /// <param name="supabasePath">The relative file path. Should be of the format `folder/subfolder/filename.png`. The bucket must already exist before attempting to upload.</param>
-    /// <param name="options"></param>
-    /// <param name="onProgress"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="data">The content of the file.</param>
+    /// <param name="supabasePath">The file path within the bucket, such as <c>folder/subfolder/image.png</c>. The bucket must exist.</param>
+    /// <param name="options">The cache control, upsert flag, metadata, extra headers and progress callback. Null uses the defaults of <see cref="FileOptions"/>.</param>
+    /// <param name="onProgress">Receives the percentage of the file sent so far.</param>
+    /// <param name="cancellationToken">Token used to cancel the upload.</param>
+    /// <returns>The path of the file prefixed with the bucket id, such as <c>avatars/folder/image.png</c>.</returns>
+    /// <exception cref="ArgumentException"><paramref name="supabasePath"/> leaves the bucket.</exception>
+    /// <exception cref="SupabaseStorageException">The service rejected the upload, for example because the file exists and upsert is off.</exception>
     public Task<string> Upload(
         byte[] data,
         string supabasePath,
@@ -430,16 +387,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         CancellationToken cancellationToken = default
     ) => this.Upload(data, supabasePath, options, onProgress, true, cancellationToken);
 
-    /// <summary>
-    /// Uploads a byte array to an existing bucket.
-    /// </summary>
-    /// <param name="data"></param>
-    /// <param name="supabasePath">The relative file path. Should be of the format `folder/subfolder/filename.png`. The bucket must already exist before attempting to upload.</param>
-    /// <param name="options"></param>
-    /// <param name="onProgress"></param>
-    /// <param name="inferContentType"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public async Task<string> Upload(
         byte[] data,
         string supabasePath,
@@ -458,15 +406,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return result;
     }
 
-    /// <summary>
-    /// Uploads a file to using a pre-generated Signed Upload Url
-    /// </summary>
-    /// <param name="localFilePath">File Source Path</param>
-    /// <param name="signedUrl"></param>
-    /// <param name="options"></param>
-    /// <param name="onProgress"></param>
-    /// <param name="inferContentType"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Favor UploadToSignedUrlAsync instead. This member will be removed in v9.")]
     public Task<string> UploadToSignedUrl(
         string localFilePath,
@@ -525,15 +465,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return this.GetFinalPath(signedUrl.Key);
     }
 
-    /// <summary>
-    /// Uploads a byte array using a pre-generated Signed Upload Url
-    /// </summary>
-    /// <param name="data"></param>
-    /// <param name="signedUrl"></param>
-    /// <param name="options"></param>
-    /// <param name="onProgress"></param>
-    /// <param name="inferContentType"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Favor UploadToSignedUrlAsync instead. This member will be removed in v9.")]
     public Task<string> UploadToSignedUrl(
         byte[] data,
@@ -591,14 +523,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     }
 #pragma warning restore RS0026
 
-    /// <summary>
-    /// Replaces an existing file at the specified path with a new one.
-    /// </summary>
-    /// <param name="localFilePath">File source path.</param>
-    /// <param name="supabasePath">The relative file path. Should be of the format `folder/subfolder/filename.png`. The bucket must already exist before attempting to upload.</param>
-    /// <param name="options">HTTP headers.</param>
-    /// <param name="onProgress"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Favor UpdateAsync instead. This member will be removed in v9.")]
     public Task<string> Update(
         string localFilePath,
@@ -622,14 +547,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return this.UploadOrUpdate(localFilePath, supabasePath, options, onProgress, cancellationToken);
     }
 
-    /// <summary>
-    /// Replaces an existing file at the specified path with a new one.
-    /// </summary>
-    /// <param name="data"></param>
-    /// <param name="supabasePath">The relative file path. Should be of the format `folder/subfolder/filename.png`. The bucket must already exist before attempting to upload.</param>
-    /// <param name="options">HTTP headers.</param>
-    /// <param name="onProgress"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Favor UpdateAsync instead. This member will be removed in v9.")]
     public Task<string> Update(
         byte[] data,
@@ -652,15 +570,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     }
 #pragma warning restore RS0026
 
-    /// <summary>
-    /// Attempts to upload a file to Supabase storage. If the upload process is interrupted or incomplete, it will attempt to resume the upload.
-    /// </summary>
-    /// <param name="localPath">The local file path of the file to be uploaded.</param>
-    /// <param name="fileName">The destination path in Supabase Storage where the file will be stored.</param>
-    /// <param name="options">Optional file options to specify metadata or other upload configurations.</param>
-    /// <param name="onProgress">An optional event handler for tracking and reporting upload progress as a percentage.</param>
-    /// <param name="cancellationToken">Cancellation token to observe while waiting for the task to complete.</param>
-    /// <returns>Returns a task that resolves to a string representing the URL or path of the uploaded file in the storage.</returns>
+    /// <inheritdoc />
     [Obsolete("Favor StartResumableUpload instead. This member will be removed in v9.")]
     [ImplementedCapability("storage.file_buckets.upload", "File-path and byte[] overloads; onProgress + FileOptions (content-type, cache-control, upsert).")]
     public Task UploadOrResume(
@@ -681,16 +591,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         );
     }
 
-    /// <summary>
-    /// Uploads a file to the specified path in Supabase storage or resumes an interrupted upload process.
-    /// Allows customization through provided file options and supports tracking upload progress via an event handler.
-    /// </summary>
-    /// <param name="data">The byte array containing the file data to upload.</param>
-    /// <param name="fileName">The destination path within Supabase storage where the file should be stored.</param>
-    /// <param name="options">Optional configuration settings for the upload process.</param>
-    /// <param name="onProgress">An optional event handler for monitoring the upload progress, reporting it as a percentage.</param>
-    /// <param name="cancellationToken">A cancellation token to observe while awaiting the task, allowing the operation to be canceled.</param>
-    /// <returns>A task representing the asynchronous operation, resolving to the path of the uploaded file upon successful completion.</returns>
+    /// <inheritdoc />
     [Obsolete("Favor StartResumableUpload instead. This member will be removed in v9.")]
     public Task UploadOrResume(
         byte[] data,
@@ -719,13 +620,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     public Task<IResumableUpload> ResumeResumableUploadAsync(string uploadId, ResumableUploadSource source, FileOptions? options = null, ResumableUploadOptions? resumableOptions = null, CancellationToken cancellationToken = default) =>
         this.ResumableUploads().ResumeAsync(uploadId, source, options, resumableOptions, cancellationToken);
 
-    /// <summary>
-    /// Moves an existing file to a new location, optionally allowing renaming.
-    /// </summary>
-    /// <param name="fromPath">The original file path, including the current file name (e.g., `folder/image.png`).</param>
-    /// <param name="toPath">The target file path, including the new file name (e.g., `folder/image-copy.png`).</param>
-    /// <param name="options">Optional parameters for specifying the destination bucket and other settings.</param>
-    /// <returns>Returns a boolean value indicating whether the operation was successful.</returns>
+    /// <inheritdoc />
     [Obsolete("Favor MoveAsync instead. This member will be removed in v9.")]
     public Task<bool> Move(
         string fromPath,
@@ -765,13 +660,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return true;
     }
 
-    /// <summary>
-    /// Copies a file/object from one path to another within a bucket or across buckets.
-    /// </summary>
-    /// <param name="fromPath">The source path of the file/object to copy.</param>
-    /// <param name="toPath">The destination path for the copied file/object.</param>
-    /// <param name="options">Optional parameters such as the destination bucket.</param>
-    /// <returns>True if the copy operation was successful.</returns>
+    /// <inheritdoc />
     [Obsolete("Favor CopyAsync instead. This member will be removed in v9.")]
     public Task<bool> Copy(
         string fromPath,
@@ -811,18 +700,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return true;
     }
 
-    /// <summary>
-    /// Downloads a file from a private bucket. For public buckets, use <see>
-    ///     <cref>DownloadPublicFile(string, string, TransformOptions?, EventHandler{float}?)</cref>
-    /// </see>
-    /// </summary>
-    /// <param name="supabasePath"></param>
-    /// <param name="localPath"></param>
-    /// <param name="transformOptions"></param>
-    /// <param name="onProgress"></param>
-    /// <param name="cancellationToken"></param>
-    /// <param name="cacheNonce"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.download")]
     [ImplementedCapability("storage.file_buckets.download_with_transform", "Image transforms applied inline via the TransformOptions argument on Download/DownloadPublicFile.")]
     public Task<string> Download(
@@ -838,17 +716,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return this.DownloadFile(url, localPath, transformOptions, onProgress, cancellationToken, cacheNonce);
     }
 
-    /// <summary>
-    /// Downloads a file from a private bucket. For public buckets, use <see>
-    ///     <cref>DownloadPublicFile(string, string, TransformOptions?, EventHandler{float}?)</cref>
-    /// </see>
-    /// </summary>
-    /// <param name="supabasePath"></param>
-    /// <param name="localPath"></param>
-    /// <param name="onProgress"></param>
-    /// <param name="cancellationToken"></param>
-    /// <param name="cacheNonce"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<string> Download(
         string supabasePath,
         string localPath,
@@ -857,17 +725,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         string? cacheNonce = null
     ) => this.Download(supabasePath, localPath, null, onProgress: onProgress, cancellationToken, cacheNonce);
 
-    /// <summary>
-    /// Downloads a byte array from a private bucket to be used programmatically. For public buckets <see>
-    ///     <cref>DownloadPublicFile(string, TransformOptions?, EventHandler{float}?)</cref>
-    /// </see>
-    /// </summary>
-    /// <param name="supabasePath"></param>
-    /// <param name="transformOptions"></param>
-    /// <param name="onProgress"></param>
-    /// <param name="cancellationToken"></param>
-    /// <param name="cacheNonce"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<byte[]> Download(
         string supabasePath,
         TransformOptions? transformOptions = null,
@@ -880,16 +738,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return this.DownloadBytes(url, transformOptions, onProgress, cancellationToken, cacheNonce);
     }
 
-    /// <summary>
-    /// Downloads a byte array from a private bucket to be used programmatically. For public buckets <see>
-    ///     <cref>DownloadPublicFile(string, TransformOptions?, EventHandler{float}?)</cref>
-    /// </see>
-    /// </summary>
-    /// <param name="supabasePath"></param>
-    /// <param name="onProgress"></param>
-    /// <param name="cancellationToken"></param>
-    /// <param name="cacheNonce"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<byte[]> Download(string supabasePath, EventHandler<float>? onProgress = null, CancellationToken cancellationToken = default, string? cacheNonce = null) =>
         this.Download(supabasePath, transformOptions: null, onProgress: onProgress, cancellationToken, cacheNonce);
 
@@ -962,16 +811,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return this.DownloadFile(url, localPath, options.Transform, null, cancellationToken, options.CacheNonce, options.Progress);
     }
 
-    /// <summary>
-    /// Downloads a public file to the filesystem. This method DOES NOT VERIFY that the file is actually public.
-    /// </summary>
-    /// <param name="supabasePath"></param>
-    /// <param name="localPath"></param>
-    /// <param name="transformOptions"></param>
-    /// <param name="onProgress"></param>
-    /// <param name="cancellationToken"></param>
-    /// <param name="cacheNonce"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [ImplementedCapability("storage.file_buckets.download")]
     public Task<string> DownloadPublicFile(
         string supabasePath,
@@ -986,15 +826,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return this.DownloadFile(url, localPath, transformOptions, onProgress, cancellationToken, cacheNonce);
     }
 
-    /// <summary>
-    /// Downloads a byte array from a private bucket to be used programmatically. This method DOES NOT VERIFY that the file is actually public.
-    /// </summary>
-    /// <param name="supabasePath"></param>
-    /// <param name="transformOptions"></param>
-    /// <param name="onProgress"></param>
-    /// <param name="cancellationToken"></param>
-    /// <param name="cacheNonce"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<byte[]> DownloadPublicFile(
         string supabasePath,
         TransformOptions? transformOptions = null,
@@ -1007,11 +839,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return this.DownloadBytes(url, transformOptions, onProgress, cancellationToken, cacheNonce);
     }
 
-    /// <summary>
-    /// Deletes a file within the same bucket
-    /// </summary>
-    /// <param name="path">A path to delete, for example, `folder/image.png`.</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Favor RemoveAsync instead. This member will be removed in v9.")]
     public Task<FileObject?> Remove(string path) => this.RemoveAsync(path);
 
@@ -1024,11 +852,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return result?.FirstOrDefault();
     }
 
-    /// <summary>
-    /// Deletes files within the same bucket
-    /// </summary>
-    /// <param name="paths">An array of files to be deleted, including the path and file name. For example [`folder/image.png`].</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Favor RemoveAsync instead. This member will be removed in v9.")]
     public Task<List<FileObject>?> Remove(List<string> paths) => this.RemoveAsync(paths);
 
@@ -1062,11 +886,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return removed?.FirstOrDefault();
     }
 
-    /// <summary>
-    /// Creates an upload signed URL. Use it to upload a file straight to the bucket without credentials
-    /// </summary>
-    /// <param name="supabasePath">The file path, including the current file name. For example, `folder/image.png`.</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Favor CreateUploadSignedUrlAsync instead. This member will be removed in v9.")]
     public Task<UploadSignedUrl> CreateUploadSignedUrl(string supabasePath) => this.CreateUploadSignedUrlAsync(supabasePath);
 

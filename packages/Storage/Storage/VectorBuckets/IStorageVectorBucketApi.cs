@@ -21,9 +21,9 @@ public interface IStorageVectorBucketApi
     /// <paramref name="vectorBucketName"/> is null, empty or whitespace.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var bucket = storage.Vectors.From("embeddings-prod");
-    /// </code>
+    /// ]]></code>
     /// </example>
     IVectorBucket From(string vectorBucketName);
 
@@ -41,9 +41,9 @@ public interface IStorageVectorBucketApi
     /// (<c>Code</c> <c>S3VectorMaxBucketsExceeded</c>, status 400).
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// await storage.Vectors.CreateVectorBucketAsync("embeddings-prod");
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.vector_buckets.create_vector_bucket")]
     Task CreateVectorBucketAsync(string vectorBucketName, CancellationToken cancellationToken = default);
@@ -60,9 +60,9 @@ public interface IStorageVectorBucketApi
     /// range (<c>Code</c> <c>InvalidRequest</c>, status 400).
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var options = new ListVectorBucketsOptions { Prefix = "embeddings-", PageSize = 50 };
-    /// Page&lt;VectorBucketSummary&gt; page;
+    /// Page<VectorBucketSummary> page;
     /// do
     /// {
     ///     page = await storage.Vectors.ListVectorBucketsAsync(options);
@@ -71,7 +71,7 @@ public interface IStorageVectorBucketApi
     ///     options = options with { NextPageToken = page.NextPageToken };
     /// }
     /// while (page.NextPageToken is not null);
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.vector_buckets.list_vector_buckets")]
     Task<Page<VectorBucketSummary>> ListVectorBucketsAsync(ListVectorBucketsOptions? options = null, CancellationToken cancellationToken = default);
@@ -90,10 +90,10 @@ public interface IStorageVectorBucketApi
     /// (<c>Code</c> <c>NotFoundException</c>, status 404).
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var bucket = await storage.Vectors.GetVectorBucketAsync("embeddings-prod");
     /// Console.WriteLine($"{bucket.VectorBucketName} created {bucket.CreatedAt}");
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.vector_buckets.get_vector_bucket")]
     Task<VectorBucketDetails> GetVectorBucketAsync(string vectorBucketName, CancellationToken cancellationToken = default);
@@ -112,9 +112,9 @@ public interface IStorageVectorBucketApi
     /// (<c>Code</c> <c>VectorBucketNotEmpty</c>, status 400).
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// await storage.Vectors.DeleteVectorBucketAsync("embeddings-prod");
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.vector_buckets.delete_vector_bucket")]
     Task DeleteVectorBucketAsync(string vectorBucketName, CancellationToken cancellationToken = default);

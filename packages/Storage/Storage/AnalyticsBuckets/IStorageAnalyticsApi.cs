@@ -21,9 +21,9 @@ public interface IStorageAnalyticsApi
     /// <returns>A client for the catalog operations of that bucket.</returns>
     /// <exception cref="ArgumentException">The name is null, empty, whitespace or a relative path segment.</exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var catalog = storage.Analytics.From("analytics-data");
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.analytics.access_catalog")]
     IIcebergCatalog From(string bucketName);
@@ -37,10 +37,10 @@ public interface IStorageAnalyticsApi
     /// <exception cref="ArgumentException">The name is null, empty or whitespace.</exception>
     /// <exception cref="Exceptions.SupabaseStorageException">The service rejected the request, for example because the caller is not authorized or the feature is not enabled.</exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var storage = new Client(url, headers);
     /// var bucket = await storage.Analytics.CreateBucketAsync("analytics-data");
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.analytics.create_analytics_bucket")]
     Task<AnalyticsBucket> CreateBucketAsync(string name, CancellationToken cancellationToken = default);
@@ -54,14 +54,14 @@ public interface IStorageAnalyticsApi
     /// <exception cref="ArgumentOutOfRangeException">The sort column is not a defined <see cref="AnalyticsBucketSortColumn"/>.</exception>
     /// <exception cref="Exceptions.SupabaseStorageException">The service rejected the request, for example because the pagination is out of range, the caller is not authorized or the feature is not enabled.</exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var storage = new Client(url, headers);
     /// var buckets = await storage.Analytics.ListBucketsAsync(new ListAnalyticsBucketsOptions
     /// {
     ///     Limit = 10,
     ///     Sort = new AnalyticsBucketSort(AnalyticsBucketSortColumn.CreatedAt, ListSortDirection.Descending),
     /// });
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.analytics.list_analytics_buckets")]
     Task<IReadOnlyList<AnalyticsBucket>> ListBucketsAsync(ListAnalyticsBucketsOptions? options = null, CancellationToken cancellationToken = default);
@@ -74,10 +74,10 @@ public interface IStorageAnalyticsApi
     /// <exception cref="ArgumentException">The name is null, empty, or cannot be sent as a single path segment.</exception>
     /// <exception cref="Exceptions.SupabaseStorageException">The service rejected the request, for example because the bucket does not exist or the caller is not authorized.</exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var storage = new Client(url, headers);
     /// await storage.Analytics.DeleteBucketAsync("analytics-data");
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.analytics.delete_analytics_bucket")]
     Task DeleteBucketAsync(string name, CancellationToken cancellationToken = default);

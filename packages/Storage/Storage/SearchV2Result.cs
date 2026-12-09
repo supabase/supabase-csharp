@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace Supabase.Storage;
 
 /// <summary>
-/// One page of <see cref="StorageFileApi.ListV2Async"/>.
+/// One page of <see cref="Interfaces.IStorageFileApi{TFileObject}.ListV2Async"/>.
 /// </summary>
 public class SearchV2Result
 {
