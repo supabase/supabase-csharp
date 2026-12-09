@@ -1,5 +1,27 @@
 # Changelog
 
+## [8.17.0](https://github.com/supabase/supabase-csharp/compare/v8.16.0...v8.17.0) (2026-12-09)
+
+
+### Features
+
+* **auth:** cancel a stateless request in flight ([#1113](https://github.com/supabase/supabase-csharp/issues/1113)) ([aad0a7f](https://github.com/supabase/supabase-csharp/commit/aad0a7f307cb44cd9c437bdad05f12fa7bb77b00))
+* **auth:** cancel an admin request in flight ([#1118](https://github.com/supabase/supabase-csharp/issues/1118)) ([3412889](https://github.com/supabase/supabase-csharp/commit/3412889a03a744099d2bfb06eeedec8898ccc925))
+* **postgrest:** call a database function from a typed function call ([#1105](https://github.com/supabase/supabase-csharp/issues/1105)) ([87e1a58](https://github.com/supabase/supabase-csharp/commit/87e1a580eb031882644bd2eebed517f4c0206d6c))
+* **postgrest:** generate typed calls of the database functions with supabase-typegen ([#1112](https://github.com/supabase/supabase-csharp/issues/1112)) ([424407d](https://github.com/supabase/supabase-csharp/commit/424407dea07d1da480ca10e968a751d1af986fb0))
+* **postgrest:** generate typed models of the database schema with supabase-typegen ([#1108](https://github.com/supabase/supabase-csharp/issues/1108)) ([32bc3e2](https://github.com/supabase/supabase-csharp/commit/32bc3e2bdb192023dd201c6f9025c811a5c06bef))
+* **postgrest:** narrow the columns read from each row of a to-many relation ([#1104](https://github.com/supabase/supabase-csharp/issues/1104)) ([a5d7fc6](https://github.com/supabase/supabase-csharp/commit/a5d7fc697abba6e9e82684dd3e5adee3cb913600))
+* **postgrest:** write the database server's time from the generated insert and update records ([#1114](https://github.com/supabase/supabase-csharp/issues/1114)) ([665c287](https://github.com/supabase/supabase-csharp/commit/665c28786d78f67a352fd1630f00a0d52d8f0a8e))
+* **postgrest:** write the database server's time into a date or time column ([#1106](https://github.com/supabase/supabase-csharp/issues/1106)) ([b8cfbc4](https://github.com/supabase/supabase-csharp/commit/b8cfbc4f9e4f1ee3d85b2a10d9b6221f535a5c55))
+* **realtime:** hear the server's system messages and ask for replication ready ([#1119](https://github.com/supabase/supabase-csharp/issues/1119)) ([88be294](https://github.com/supabase/supabase-csharp/commit/88be294d01167b67c0a0847ff8c4444b206a1702))
+* run the SDK on single-threaded hosts such as Unity WebGL ([#1110](https://github.com/supabase/supabase-csharp/issues/1110)) ([52147a0](https://github.com/supabase/supabase-csharp/commit/52147a0c9ac757ae7fe1326bf4d463d4b2e15fc8))
+* **storage:** retry downloads that fail transiently ([#1100](https://github.com/supabase/supabase-csharp/issues/1100)) ([987aba3](https://github.com/supabase/supabase-csharp/commit/987aba3469f571a4ac00be8055142458a22327dc))
+
+
+### Bug Fixes
+
+* **auth:** send a secret key as apikey on admin calls ([#1111](https://github.com/supabase/supabase-csharp/issues/1111)) ([c627f37](https://github.com/supabase/supabase-csharp/commit/c627f37991e37f0639eb5753185feadf8814747b))
+
 ## [8.16.0](https://github.com/supabase/supabase-csharp/compare/v8.15.0...v8.16.0) (2026-12-07)
 
 
