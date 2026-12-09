@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question about the C# SDK
+    url: https://github.com/supabase/supabase-csharp/discussions/categories/q-a
+    about: Usage questions go to Q&A. Use issues for bugs in the SDK.
+  - name: Suggest an idea
+    url: https://github.com/supabase/supabase-csharp/discussions/categories/ideas
+    about: Share a feature idea before it becomes an issue.
+  - name: Ask about Postgres, RLS, or your project
+    url: https://github.com/orgs/supabase/discussions
+    about: Questions that aren't specific to the C# SDK go to Supabase Discussions.
