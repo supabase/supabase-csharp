@@ -1,3 +1,5 @@
+using Supabase.Core.Attributes;
+
 namespace Supabase.Postgrest;
 
 /// <summary>
@@ -12,5 +14,6 @@ public static class PostgrestDiagnostics
     /// The name shared by the Postgrest client's <see cref="System.Diagnostics.ActivitySource"/>
     /// and <see cref="System.Diagnostics.Metrics.Meter"/>.
     /// </summary>
+    [ImplementedCapability("database.observability.client_spans")]
     public const string SourceName = "supabase.postgrest";
 }

@@ -62,11 +62,11 @@ public class ActivityExtensionsTests
     }
 
     [TestMethod]
-    public void SetHttpRequestTags_ShouldNotTagPort_GivenDefaultPort()
+    public void SetHttpRequestTags_ShouldTagPort_GivenDefaultPort()
     {
         using var activity = this.StartActivity();
         activity.SetHttpRequestTags("GET", new Uri("https://project.supabase.co/auth/v1/token"));
-        activity.GetTagItem("server.port").Should().BeNull();
+        activity.GetTagItem("server.port").Should().Be(443, "OpenTelemetry requires server.port on an HTTP client span, default port included");
     }
 
     [TestMethod]

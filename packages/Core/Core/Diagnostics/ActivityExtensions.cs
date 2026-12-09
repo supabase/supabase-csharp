@@ -30,8 +30,7 @@ public static class ActivityExtensions
 
             activity.SetTag("http.request.method", method);
             activity.SetTag("server.address", uri.Host);
-            if (!uri.IsDefaultPort)
-                activity.SetTag("server.port", uri.Port);
+            activity.SetTag("server.port", uri.Port);
 
             activity.SetTag("url.full", UrlSanitizer.Sanitize(uri));
             return activity;
