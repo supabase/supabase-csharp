@@ -459,7 +459,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             progress,
             cancellationToken,
             tracePropagation: this.Options.TracePropagation,
-            transferProgress: options.Progress
+            transferProgress: options.Progress,
+            method: HttpMethod.Put
         ).ConfigureAwait(false);
 
         return this.GetFinalPath(signedUrl.Key);
@@ -516,7 +517,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             progress,
             cancellationToken,
             tracePropagation: this.Options.TracePropagation,
-            transferProgress: options.Progress
+            transferProgress: options.Progress,
+            method: HttpMethod.Put
         ).ConfigureAwait(false);
 
         return this.GetFinalPath(signedUrl.Key);

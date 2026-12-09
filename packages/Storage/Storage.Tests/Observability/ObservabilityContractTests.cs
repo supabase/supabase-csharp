@@ -213,7 +213,7 @@ public class ObservabilityContractTests
             new Uri($"{this.server.Url}/storage/v1/object/upload/sign/{Bucket}/file.bin?token={SecretToken}"),
             SecretToken,
             "file.bin");
-        this.RespondJson($"/storage/v1/object/upload/sign/{Bucket}/file.bin", "POST", 200, "{\"Key\":\"x\"}");
+        this.RespondJson($"/storage/v1/object/upload/sign/{Bucket}/file.bin", "PUT", 200, "{\"Key\":\"x\"}");
         await this.client.From(Bucket).UploadToSignedUrlAsync(Encoding.UTF8.GetBytes("data"), signedUrl);
         var recorded = this.activities
             .SelectMany(a => a.TagObjects)
@@ -221,7 +221,7 @@ public class ObservabilityContractTests
             .Concat(this.measurements.SelectMany(m => m.Tags.Values).Select(v => v?.ToString() ?? ""));
         using (new AssertionScope())
         {
-            this.SingleSpan($"POST /storage/v1/object/upload/sign/{Bucket}/file.bin")
+            this.SingleSpan($"PUT /storage/v1/object/upload/sign/{Bucket}/file.bin")
                 .GetTagItem("url.full").Should().Be($"{this.server.Url}/storage/v1/object/upload/sign/{Bucket}/file.bin",
                     "the signed-URL token lives in the query string and must never be recorded");
             recorded.Should().NotContain(value => value.Contains(SecretToken),

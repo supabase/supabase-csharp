@@ -336,7 +336,7 @@ public class StorageFileApiContractTests
             new Uri($"{this.server.Url}/storage/v1/object/upload/sign/{Bucket}/a.bin?token=abc"),
             "abc",
             "a.bin");
-        this.Respond($"/storage/v1/object/upload/sign/{Bucket}/a.bin", "POST", 200, "{\"Key\":\"x\"}");
+        this.Respond($"/storage/v1/object/upload/sign/{Bucket}/a.bin", "PUT", 200, "{\"Key\":\"x\"}");
         this.Respond($"/storage/v1/object/{Bucket}/b.bin", "POST", 200, "{\"Key\":\"x\"}");
         var bucket = this.client.From(Bucket);
         await bucket.UploadToSignedUrlAsync(new byte[] { 0x1 }, signedUrl, new FileOptions { Upsert = true });
@@ -536,7 +536,7 @@ public class StorageFileApiContractTests
             new Uri($"{this.server.Url}/storage/v1/object/upload/sign/{Bucket}/file.bin?token=abc"),
             "abc",
             "file.bin");
-        this.Respond($"/storage/v1/object/upload/sign/{Bucket}/file.bin", "POST", 200, "{\"Key\":\"x\"}");
+        this.Respond($"/storage/v1/object/upload/sign/{Bucket}/file.bin", "PUT", 200, "{\"Key\":\"x\"}");
         var options = new FileOptions
         {
             ContentType = "image/png",
@@ -559,7 +559,7 @@ public class StorageFileApiContractTests
             new Uri($"{this.server.Url}/storage/v1/object/upload/sign/{Bucket}/file.bin?token=abc"),
             "abc",
             "file.bin");
-        this.Respond($"/storage/v1/object/upload/sign/{Bucket}/file.bin", "POST", 200, "{\"Key\":\"x\"}");
+        this.Respond($"/storage/v1/object/upload/sign/{Bucket}/file.bin", "PUT", 200, "{\"Key\":\"x\"}");
         var localPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.bin");
         await File.WriteAllBytesAsync(localPath, new byte[] { 0x1, 0x2 });
         try
