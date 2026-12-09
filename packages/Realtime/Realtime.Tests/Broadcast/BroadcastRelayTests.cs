@@ -9,13 +9,15 @@ using Supabase.Realtime;
 using Supabase.Realtime.Broadcast;
 using Supabase.Realtime.Channel;
 using Supabase.Realtime.Interfaces;
+using Supabase.Realtime.Models;
 
 namespace Realtime.Tests.Broadcast;
 
 /// <summary>
 ///     Broadcast against the live stack: messages relay between two clients, work on private (RLS-authorized)
-///     channels, replay from history on a private channel, and a send resolves even when no server ack was
-///     configured (supabase-community/realtime-csharp#38).
+///     channels, replay from history on a private channel, a send resolves even when no server ack was
+///     configured (supabase-community/realtime-csharp#38), and a channel that asks for it hears that
+///     replication is ready.
 /// </summary>
 [TestClass]
 [TestCategory("E2E")]
@@ -151,5 +153,22 @@ public class BroadcastRelayTests
         });
         await channel1.Subscribe();
         await tsc.Task;
+    }
+
+    [TestMethod]
+    public async Task Subscribe_ShouldHearReplicationReady_GivenOptedIn()
+    {
+        var heard = new TaskCompletionSource<SystemMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var channel = this.socketClient.Channel("replication-ready");
+        channel.Register<BaseBroadcast>(new BroadcastOptions { ReplicationReady = true });
+        channel.AddSystemMessageHandler((_, message) =>
+        {
+            if (message.Extension == "system")
+                heard.TrySetResult(message);
+        });
+        await channel.Subscribe();
+        var message = await heard.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.AreEqual("ok", message.Status);
+        Assert.AreEqual("Replication connection established", message.Message);
     }
 }

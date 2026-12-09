@@ -43,21 +43,21 @@ public class AdminUserIdContractTests
     [TestMethod]
     public async Task GetUserById_ShouldKeepIdInOneSegment_GivenIdWithPathSeparators()
     {
-        await this.admin.GetUserById(TraversingId);
+        await this.admin.GetUserByIdAsync(TraversingId);
         this.server.VerifySingleReceivedRequest().WithEncodedPath($"/admin/users/{EscapedTraversingId}");
     }
 
     [TestMethod]
     public async Task UpdateUserById_ShouldKeepIdInOneSegment_GivenIdWithPathSeparators()
     {
-        await this.admin.UpdateUserById(TraversingId, new AdminUserAttributes());
+        await this.admin.UpdateUserByIdAsync(TraversingId, new AdminUserAttributes());
         this.server.VerifySingleReceivedRequest().WithEncodedPath($"/admin/users/{EscapedTraversingId}");
     }
 
     [TestMethod]
     public async Task DeleteUser_ShouldKeepIdInOneSegment_GivenIdWithPathSeparators()
     {
-        await this.admin.DeleteUser(TraversingId);
+        await this.admin.DeleteUserAsync(TraversingId);
         this.server.VerifySingleReceivedRequest().WithEncodedPath($"/admin/users/{EscapedTraversingId}");
     }
 
@@ -66,21 +66,21 @@ public class AdminUserIdContractTests
     {
         this.server.Given(Request.Create().WithPath(new WildcardMatcher("*/factors")).UsingGet()).AtPriority(0)
             .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("[]"));
-        await this.admin.ListFactors(new MfaAdminListFactorsParams { UserId = TraversingId });
+        await this.admin.ListFactorsAsync(new MfaAdminListFactorsParams { UserId = TraversingId });
         this.server.VerifySingleReceivedRequest().WithEncodedPath($"/admin/users/{EscapedTraversingId}/factors");
     }
 
     [TestMethod]
     public async Task DeleteFactor_ShouldKeepUserIdInOneSegment_GivenIdWithPathSeparators()
     {
-        await this.admin.DeleteFactor(new MfaAdminDeleteFactorParams { UserId = TraversingId, Id = "factor-1" });
+        await this.admin.DeleteFactorAsync(new MfaAdminDeleteFactorParams { UserId = TraversingId, Id = "factor-1" });
         this.server.VerifySingleReceivedRequest().WithEncodedPath($"/admin/users/{EscapedTraversingId}/factors/factor-1");
     }
 
     [TestMethod]
     public async Task DeleteFactor_ShouldKeepFactorIdInOneSegment_GivenIdWithPathSeparators()
     {
-        await this.admin.DeleteFactor(new MfaAdminDeleteFactorParams { UserId = "user-1", Id = TraversingId });
+        await this.admin.DeleteFactorAsync(new MfaAdminDeleteFactorParams { UserId = "user-1", Id = TraversingId });
         this.server.VerifySingleReceivedRequest().WithEncodedPath($"/admin/users/user-1/factors/{EscapedTraversingId}");
     }
 }

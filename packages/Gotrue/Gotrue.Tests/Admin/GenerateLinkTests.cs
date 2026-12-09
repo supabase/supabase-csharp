@@ -22,18 +22,18 @@ public class GenerateLinkTests : AdminFixture
     public async Task GenerateLink_ShouldReturnSignupThenMagicLink_GivenMagicLinkForNewThenExistingUser()
     {
         var options = new GenerateLinkOptions(GenerateLinkOptions.LinkType.MagicLink, RandomEmail());
-        (await this.Admin.GenerateLink(options))!.VerificationType.Should().Be("signup",
+        (await this.Admin.GenerateLinkAsync(options))!.VerificationType.Should().Be("signup",
             "a magic link for an unknown user provisions the account as a signup");
-        (await this.Admin.GenerateLink(options))!.VerificationType.Should().Be("magiclink");
+        (await this.Admin.GenerateLinkAsync(options))!.VerificationType.Should().Be("magiclink");
     }
 
     [TestMethod]
     public async Task GenerateLink_ShouldReturnRecovery_GivenRecoveryLinkForKnownUser()
     {
         var email = RandomEmail();
-        (await this.Admin.GenerateLink(new GenerateLinkOptions(GenerateLinkOptions.LinkType.MagicLink, email)))!
+        (await this.Admin.GenerateLinkAsync(new GenerateLinkOptions(GenerateLinkOptions.LinkType.MagicLink, email)))!
             .VerificationType.Should().Be("signup");
-        (await this.Admin.GenerateLink(new GenerateLinkOptions(GenerateLinkOptions.LinkType.Recovery, email)))!
+        (await this.Admin.GenerateLinkAsync(new GenerateLinkOptions(GenerateLinkOptions.LinkType.Recovery, email)))!
             .VerificationType.Should().Be("recovery");
     }
 
@@ -42,10 +42,10 @@ public class GenerateLinkTests : AdminFixture
     {
         var email = RandomEmail();
         var newEmail = RandomEmail();
-        await this.Admin.CreateUser(new AdminUserAttributes { Email = email });
-        (await this.Admin.GenerateLink(new GenerateLinkEmailChangeCurrentOptions(email, newEmail)))!
+        await this.Admin.CreateUserAsync(new AdminUserAttributes { Email = email });
+        (await this.Admin.GenerateLinkAsync(new GenerateLinkEmailChangeCurrentOptions(email, newEmail)))!
             .VerificationType.Should().Be("email_change_current");
-        (await this.Admin.GenerateLink(new GenerateLinkEmailChangeNewOptions(email, newEmail)))!
+        (await this.Admin.GenerateLinkAsync(new GenerateLinkEmailChangeNewOptions(email, newEmail)))!
             .VerificationType.Should().Be("email_change_new");
     }
 }

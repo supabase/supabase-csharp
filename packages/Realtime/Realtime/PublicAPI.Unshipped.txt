@@ -1,1 +1,17 @@
 #nullable enable
+Supabase.Realtime.Broadcast.BroadcastOptions.ReplicationReady.get -> bool?
+Supabase.Realtime.Broadcast.BroadcastOptions.ReplicationReady.set -> void
+Supabase.Realtime.Interfaces.IRealtimeChannel.AddSystemMessageHandler(Supabase.Realtime.Interfaces.IRealtimeChannel.SystemMessageHandler! handler) -> void
+Supabase.Realtime.Interfaces.IRealtimeChannel.ClearSystemMessageHandlers() -> void
+Supabase.Realtime.Interfaces.IRealtimeChannel.RemoveSystemMessageHandler(Supabase.Realtime.Interfaces.IRealtimeChannel.SystemMessageHandler! handler) -> void
+Supabase.Realtime.Interfaces.IRealtimeChannel.SystemMessageHandler
+Supabase.Realtime.Models.SystemMessage
+Supabase.Realtime.Models.SystemMessage.Channel.get -> string?
+Supabase.Realtime.Models.SystemMessage.Extension.get -> string?
+Supabase.Realtime.Models.SystemMessage.Message.get -> string?
+Supabase.Realtime.Models.SystemMessage.Status.get -> string?
+Supabase.Realtime.Models.SystemMessage.SystemMessage(string? extension, string? status, string? message, string? channel) -> void
+Supabase.Realtime.RealtimeChannel.AddSystemMessageHandler(Supabase.Realtime.Interfaces.IRealtimeChannel.SystemMessageHandler! handler) -> void
+Supabase.Realtime.RealtimeChannel.ClearSystemMessageHandlers() -> void
+Supabase.Realtime.RealtimeChannel.RemoveSystemMessageHandler(Supabase.Realtime.Interfaces.IRealtimeChannel.SystemMessageHandler! handler) -> void
+virtual Supabase.Realtime.Interfaces.IRealtimeChannel.SystemMessageHandler.Invoke(Supabase.Realtime.Interfaces.IRealtimeChannel! sender, Supabase.Realtime.Models.SystemMessage! message) -> void

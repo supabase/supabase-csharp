@@ -23,7 +23,7 @@ public class AdminUserIdTests
     [TestMethod]
     public async Task GetUserById_ShouldThrowArgumentNull_GivenNullId()
     {
-        var get = () => Admin.GetUserById(null!);
+        var get = () => Admin.GetUserByIdAsync(null!);
         await get.Should().ThrowExactlyAsync<ArgumentNullException>()
             .WithParameterName("userId", "the exception names the argument the caller passed, not an internal one");
     }
@@ -33,7 +33,7 @@ public class AdminUserIdTests
     [DataRow("..")]
     public async Task GetUserById_ShouldThrowArgument_GivenDotSegmentId(string id)
     {
-        var get = () => Admin.GetUserById(id);
+        var get = () => Admin.GetUserByIdAsync(id);
         await get.Should().ThrowExactlyAsync<ArgumentException>()
             .WithMessage("*cannot be '.' or '..'*", "System.Uri resolves a dot segment into the parent route, even percent-encoded")
             .WithParameterName("userId");

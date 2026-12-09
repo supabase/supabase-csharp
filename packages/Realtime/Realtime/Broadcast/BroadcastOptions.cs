@@ -32,6 +32,14 @@ public class BroadcastOptions
     public ReplayOptions? Replay { get; set; }
 
     /// <summary>
+    /// replication_ready option instructs server to send a system message once the Postgres replication
+    /// connection backing this channel is ready to stream changes. Left unset, the server decides.
+    /// </summary>
+    [JsonPropertyName("replication_ready")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ReplicationReady { get; set; }
+
+    /// <summary>
     /// Options for replaying events in broadcast configurations.
     /// </summary>
     public class ReplayOptions
