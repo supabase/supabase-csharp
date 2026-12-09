@@ -10,27 +10,27 @@ namespace Supabase.Interfaces;
 public interface ISupabaseFunctions
 {
     /// <summary>
-    /// Invoke a supabase function
+    /// Invokes an Edge Function.
     /// </summary>
-    /// <param name="functionName"></param>
-    /// <param name="body"></param>
-    /// <returns>String content from invoke</returns>
+    /// <param name="functionName">The name of the function to invoke.</param>
+    /// <param name="body">The body to send, or null to send none.</param>
+    /// <returns>A task whose result is the response body as a string.</returns>
     Task<string> Invoke(string functionName, Dictionary<string, object>? body = null);
 
     /// <summary>
-    /// Invoke a supabase function and deserialize data to a provided model.
+    /// Invokes an Edge Function and deserializes the response body.
     /// </summary>
-    /// <param name="functionName"></param>
-    /// <param name="body"></param>
+    /// <param name="functionName">The name of the function to invoke.</param>
+    /// <param name="body">The body to send, or null to send none.</param>
     /// <typeparam name="T">Model representing data to deserialize the response into</typeparam>
-    /// <returns>The deserialized Model</returns>
+    /// <returns>A task whose result is the deserialized model.</returns>
     Task<T?> Invoke<T>(string functionName, Dictionary<string, object>? body = null) where T : class;
 
     /// <summary>
-    /// Invoke a supabase function and return the <see cref="HttpContent"/> for the developer to parse.
+    /// Invokes an Edge Function and returns the <see cref="HttpContent"/> for the caller to parse.
     /// </summary>
-    /// <param name="functionName"></param>
-    /// <param name="body"></param>
-    /// <returns>The HTTP Content</returns>
+    /// <param name="functionName">The name of the function to invoke.</param>
+    /// <param name="body">The body to send, or null to send none.</param>
+    /// <returns>A task whose result is the response content.</returns>
     Task<HttpContent> RawInvoke(string functionName, Dictionary<string, object>? body = null);
 }

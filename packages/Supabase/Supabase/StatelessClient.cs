@@ -12,17 +12,19 @@ using Supabase.Storage.Interfaces;
 namespace Supabase;
 
 /// <summary>
-/// A Static class representing a Supabase Client.
+/// Builds standalone Supabase clients and their options from a URL and key, without the session handling of
+/// <see cref="Client"/>. Requests authenticate with the key alone, or with an <c>Authorization</c> header set in
+/// <see cref="SupabaseOptions.Headers"/>.
 /// </summary>
 public static class StatelessClient
 {
     /// <summary>
-    /// Returns an instance of <see cref="Gotrue.ClientOptions"/> given a provided url and key.
+    /// Builds the <see cref="Gotrue.ClientOptions"/> for an Auth client of the project.
     /// </summary>
-    /// <param name="supabaseUrl"></param>
-    /// <param name="supabaseKey"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="supabaseUrl">The project URL.</param>
+    /// <param name="supabaseKey">The project API key, or null to send none.</param>
+    /// <param name="options">Client configuration; a default <see cref="SupabaseOptions"/> is used when null.</param>
+    /// <returns>The Auth client options, with the key and <see cref="SupabaseOptions.Headers"/> set as headers.</returns>
     public static Gotrue.ClientOptions GetAuthOptions(string supabaseUrl, string? supabaseKey = null, SupabaseOptions? options = null)
     {
         options ??= new SupabaseOptions();
@@ -44,11 +46,11 @@ public static class StatelessClient
     }
 
     /// <summary>
-    /// Returns an instance of <see cref="Postgrest.ClientOptions"/> for a given supabase key.
+    /// Builds the <see cref="Postgrest.ClientOptions"/> for a Database client of the project.
     /// </summary>
-    /// <param name="supabaseKey"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="supabaseKey">The project API key, or null to send none.</param>
+    /// <param name="options">Client configuration; a default <see cref="SupabaseOptions"/> is used when null.</param>
+    /// <returns>The Database client options, with the key and <see cref="SupabaseOptions.Headers"/> set as headers.</returns>
     public static Postgrest.ClientOptions GetRestOptions(string? supabaseKey = null, SupabaseOptions? options = null)
     {
         options ??= new SupabaseOptions();
@@ -72,12 +74,12 @@ public static class StatelessClient
     }
 
     /// <summary>
-    /// Supabase Storage allows you to manage user-generated content, such as photos or videos.
+    /// Creates a Storage client for the project, which manages buckets and the files in them.
     /// </summary>
-    /// <param name="supabaseUrl"></param>
-    /// <param name="supabaseKey"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="supabaseUrl">The project URL.</param>
+    /// <param name="supabaseKey">The project API key, or null to send none.</param>
+    /// <param name="options">Client configuration; a default <see cref="SupabaseOptions"/> is used when null.</param>
+    /// <returns>A Storage client that sends the key on every request.</returns>
     public static IStorageClient<Bucket, FileObject> Storage(string supabaseUrl, string? supabaseKey = null, SupabaseOptions? options = null)
     {
         options ??= new SupabaseOptions();
@@ -88,12 +90,12 @@ public static class StatelessClient
     }
 
     /// <summary>
-    /// Supabase Edge functions allow you to deploy and invoke edge functions.
+    /// Creates an Edge Functions client for the project.
     /// </summary>
-    /// <param name="supabaseUrl"></param>
-    /// <param name="supabaseKey"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="supabaseUrl">The project URL.</param>
+    /// <param name="supabaseKey">The project API key.</param>
+    /// <param name="options">Client configuration; a default <see cref="SupabaseOptions"/> is used when null.</param>
+    /// <returns>An Edge Functions client that sends the key on every request.</returns>
     public static IFunctionsClient Functions(string supabaseUrl, string supabaseKey, SupabaseOptions? options = null)
     {
         options ??= new SupabaseOptions();
@@ -128,10 +130,14 @@ public static class StatelessClient
     }
 
     /// <summary>
-    /// Gets the Postgrest client to prepare for a query.
+    /// Starts a query on the table <typeparamref name="T"/> maps to, through a new Database client. The returned table
+    /// also listens to that table's changes through a new Realtime client.
     /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <returns></returns>
+    /// <param name="supabaseUrl">The project URL.</param>
+    /// <param name="supabaseKey">The project API key.</param>
+    /// <param name="options">Client configuration; a default <see cref="SupabaseOptions"/> is used when null.</param>
+    /// <typeparam name="T">The model that maps to the table.</typeparam>
+    /// <returns>A table to build the query on, or to listen to changes through.</returns>
     public static SupabaseTable<T> From<T>(string supabaseUrl, string supabaseKey, SupabaseOptions? options = null) where T : BaseModel, new()
     {
         options ??= new SupabaseOptions();
@@ -162,14 +168,15 @@ public static class StatelessClient
     };
 
     /// <summary>
-    /// Runs a remote procedure.
+    /// Calls a database function (stored procedure) through a new Database client.
     /// </summary>
-    /// <param name="supabaseUrl"></param>
-    /// <param name="supabaseKey"></param>
-    /// <param name="procedureName"></param>
-    /// <param name="parameters"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="supabaseUrl">The project URL.</param>
+    /// <param name="supabaseKey">The project API key.</param>
+    /// <param name="procedureName">The function name to call.</param>
+    /// <param name="parameters">The parameters to pass to the function call.</param>
+    /// <param name="options">Client configuration; a default <see cref="SupabaseOptions"/> is used when null.</param>
+    /// <returns>A task whose result is the raw response; its <c>Content</c> holds the returned JSON.</returns>
+    /// <exception cref="Supabase.Postgrest.Exceptions.PostgrestException">The server rejects the call.</exception>
     public static Task<BaseResponse> Rpc(string supabaseUrl, string supabaseKey, string procedureName, Dictionary<string, object> parameters, SupabaseOptions? options = null)
     {
         options ??= new SupabaseOptions();
