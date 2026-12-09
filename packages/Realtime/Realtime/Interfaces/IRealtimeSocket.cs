@@ -1,11 +1,10 @@
-﻿using Supabase.Realtime.Socket;
-using System;
 using System.Net.WebSockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Interfaces;
 using Supabase.Realtime.Broadcast;
 using Supabase.Realtime.Exceptions;
+using Supabase.Realtime.Socket;
 using static Supabase.Realtime.Constants;
 
 namespace Supabase.Realtime.Interfaces;
@@ -13,20 +12,20 @@ namespace Supabase.Realtime.Interfaces;
 /// <summary>
 /// The websocket connection a Realtime client sends and receives messages through.
 /// </summary>
-public interface IRealtimeSocket: IGettableHeaders
+public interface IRealtimeSocket : IGettableHeaders
 {
     /// <summary>
     /// Whether the websocket connection is running.
     /// </summary>
     bool IsConnected { get; }
-        
+
     /// <summary>
     /// Handles an error on the socket.
     /// </summary>
     /// <param name="sender">The socket the error happened on.</param>
     /// <param name="exception">The error.</param>
     delegate void ErrorEventHandler(IRealtimeSocket sender, RealtimeException exception);
-        
+
     /// <summary>
     /// Handles a change of the socket's state.
     /// </summary>
@@ -98,7 +97,7 @@ public interface IRealtimeSocket: IGettableHeaders
     /// Removes every handler added with <see cref="AddHeartbeatHandler"/>.
     /// </summary>
     void ClearHeartbeatHandlers();
-        
+
     /// <summary>
     /// Adds a handler called when the socket errors.
     /// </summary>
@@ -141,14 +140,14 @@ public interface IRealtimeSocket: IGettableHeaders
     /// </summary>
     /// <returns>The new ref.</returns>
     string MakeMsgRef();
-        
+
     /// <summary>
     /// Sends <paramref name="data"/> to the server, or holds it in a buffer until the connection is back when it is
     /// not running.
     /// </summary>
     /// <param name="data">The message to send.</param>
     void Push(SocketRequest data);
-        
+
     /// <summary>
     /// The phoenix specific reply event name for a message.
     /// </summary>

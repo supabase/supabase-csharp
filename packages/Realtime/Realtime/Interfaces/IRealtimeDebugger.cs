@@ -1,5 +1,4 @@
 using System;
-using Supabase.Realtime.Exceptions;
 
 namespace Supabase.Realtime.Interfaces;
 

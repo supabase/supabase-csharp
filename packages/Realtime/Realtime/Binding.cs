@@ -18,7 +18,7 @@ public class Binding
     /// The handler called with the listener's changes, or null until one is added.
     /// </summary>
     public IRealtimeChannel.PostgresChangesHandler? Handler { get; set; }
-    
+
     /// <summary>
     /// The change type the handler receives.
     /// </summary>

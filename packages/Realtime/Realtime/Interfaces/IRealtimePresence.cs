@@ -1,8 +1,6 @@
-﻿using Supabase.Realtime.Socket;
-using System;
 using System.Threading.Tasks;
 using Supabase.Realtime.Channel;
-using Supabase.Realtime.Models;
+using Supabase.Realtime.Socket;
 using static Supabase.Realtime.Constants;
 
 namespace Supabase.Realtime.Interfaces;
@@ -22,7 +20,7 @@ public interface IRealtimePresence
     /// <summary>
     /// The kinds of presence event.
     /// </summary>
-    public enum EventType
+    enum EventType
     {
         /// <summary>
         /// The presence state changed, after a full state or a diff of joins and leaves.
@@ -81,7 +79,7 @@ public interface IRealtimePresence
     /// </summary>
     /// <param name="eventType">The kind of event to remove the handlers of, or null for all of them.</param>
     void ClearPresenceEventHandlers(EventType? eventType = null);
-        
+
     internal void TriggerSync(SocketResponse response);
     internal void TriggerDiff(SocketResponse args);
 }
