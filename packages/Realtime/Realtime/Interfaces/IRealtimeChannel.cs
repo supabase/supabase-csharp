@@ -40,6 +40,11 @@ public interface IRealtimeChannel
     delegate void ErrorEventHandler(IRealtimeChannel sender, RealtimeException exception);
 
     /// <summary>
+    /// Delegate for the server's system messages on this channel
+    /// </summary>
+    delegate void SystemMessageHandler(IRealtimeChannel sender, SystemMessage message);
+
+    /// <summary>
     /// If this channel has been successfully joined (and thus, should be rejoined on a failure)
     /// </summary>
     bool HasJoinedOnce { get; }
@@ -195,6 +200,24 @@ public interface IRealtimeChannel
     /// Clear error handlers.
     /// </summary>
     void ClearErrorHandlers();
+
+    /// <summary>
+    /// Add a handler for the server's system messages, such as the postgres_changes subscription result or that
+    /// replication is ready (see <see cref="BroadcastOptions.ReplicationReady"/>).
+    /// </summary>
+    /// <param name="handler"></param>
+    void AddSystemMessageHandler(SystemMessageHandler handler);
+
+    /// <summary>
+    /// Remove a system message handler.
+    /// </summary>
+    /// <param name="handler"></param>
+    void RemoveSystemMessageHandler(SystemMessageHandler handler);
+
+    /// <summary>
+    /// Clear system message handlers.
+    /// </summary>
+    void ClearSystemMessageHandlers();
 
     /// <summary>
     /// Get the <see cref="IRealtimeBroadcast"/> helper
