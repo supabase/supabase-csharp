@@ -684,6 +684,11 @@ features:
       - Client.CallFunctionAsync
       - Client.ExecuteFunctionAsync
 
+  database.observability.client_spans:
+    status: implemented
+    symbols:
+      - PostgrestDiagnostics.SourceName
+
   # ── Edge Functions ─────────────────────────────────────────────────────────
 
   functions.invocation.invoke:
