@@ -26,16 +26,24 @@ public readonly struct ServerTimeOr<T> : IEquatable<ServerTimeOr<T>> where T : s
 
     /// <summary>A time from the client.</summary>
     /// <param name="value">The time.</param>
+    /// <returns>A value holding <paramref name="value"/>.</returns>
     public static implicit operator ServerTimeOr<T>(T value) => new(value, false);
 
     /// <summary>The database server's current time.</summary>
     /// <param name="serverTime"><see cref="ServerTime.Now"/>.</param>
+    /// <returns>A value standing for the server's time.</returns>
     public static implicit operator ServerTimeOr<T>(ServerTime serverTime) => new(default, true);
 
     /// <summary>Whether both are the server's time, or both the same time from the client.</summary>
+    /// <param name="left">The first value.</param>
+    /// <param name="right">The second value.</param>
+    /// <returns>True when they are equal.</returns>
     public static bool operator ==(ServerTimeOr<T> left, ServerTimeOr<T> right) => left.Equals(right);
 
     /// <summary>Whether one is the server's time and the other not, or both are different times from the client.</summary>
+    /// <param name="left">The first value.</param>
+    /// <param name="right">The second value.</param>
+    /// <returns>True when they differ.</returns>
     public static bool operator !=(ServerTimeOr<T> left, ServerTimeOr<T> right) => !left.Equals(right);
 
     /// <inheritdoc />
@@ -48,6 +56,7 @@ public readonly struct ServerTimeOr<T> : IEquatable<ServerTimeOr<T>> where T : s
     /// <inheritdoc />
     public override int GetHashCode() => HashCode.Combine(this.IsServerTime, this.Value);
 
-    /// <summary><c>now</c> for the server's time, or the client's time as text.</summary>
+    /// <summary>Returns the value as text.</summary>
+    /// <returns><c>now</c> for the server's time, or the client's time as text.</returns>
     public override string ToString() => this.IsServerTime ? ServerTimeOrConverter.Now : this.Value.ToString();
 }

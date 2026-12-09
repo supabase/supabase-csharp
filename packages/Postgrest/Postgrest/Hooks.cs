@@ -6,8 +6,15 @@ using System.Text.Json;
 namespace Supabase.Postgrest;
 
 /// <summary>
-/// Delegate representing the request to be sent to the remote server.
+/// Handles a table request just before it is sent. Added with <see cref="Interfaces.IPostgrestClient.AddRequestPreparedHandler"/>.
 /// </summary>
+/// <param name="sender">The query builder that sends the request.</param>
+/// <param name="clientOptions">The options of the client.</param>
+/// <param name="method">The HTTP method.</param>
+/// <param name="url">The request URL, with its query parameters.</param>
+/// <param name="serializerSettings">The JSON options the body is serialized with.</param>
+/// <param name="data">The body, before it is serialized.</param>
+/// <param name="headers">The request headers.</param>
 public delegate void OnRequestPreparedEventHandler(object sender, ClientOptions clientOptions,
     HttpMethod method, string url,
     JsonSerializerOptions serializerSettings, object? data = null,

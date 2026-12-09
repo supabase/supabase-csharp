@@ -13,10 +13,10 @@ using static Supabase.Postgrest.Constants;
 namespace Supabase.Postgrest;
 
 /// <summary>
-/// Allow for the expression of a query filter with linq expressions.
+/// A filter on a column chosen by a property of the model, for <c>And</c>, <c>Or</c> and <c>Not</c>.
 /// </summary>
-/// <typeparam name="TModel"></typeparam>
-/// <typeparam name="TCriterion"></typeparam>
+/// <typeparam name="TModel">The model whose property names the column.</typeparam>
+/// <typeparam name="TCriterion">The type of the value to compare with.</typeparam>
 public class QueryFilter<TModel, TCriterion> : IPostgrestQueryFilter
 {
     /// <inheritdoc />
@@ -29,12 +29,13 @@ public class QueryFilter<TModel, TCriterion> : IPostgrestQueryFilter
     public string? Property { get; }
 
     /// <summary>
-    /// Allows the creation of a Query Filter using a LINQ expression.
+    /// Creates a filter on the column <paramref name="predicate"/> returns.
     /// </summary>
-    /// <param name="predicate"></param>
-    /// <param name="op"></param>
-    /// <param name="criterion"></param>
-    /// <exception cref="ArgumentException"></exception>
+    /// <param name="predicate">Returns the model property of the column, such as <c>x => x.Name</c>.</param>
+    /// <param name="op">The operator to apply.</param>
+    /// <param name="criterion">The value to compare with.</param>
+    /// <exception cref="ArgumentException"><paramref name="predicate"/> returns no column of the model, or more than one.</exception>
+    /// <exception cref="PostgrestException">The criterion does not suit <paramref name="op"/>.</exception>
     public QueryFilter(Expression<Func<TModel, object>> predicate, Operator op, TCriterion? criterion)
     {
         var visitor = new SelectExpressionVisitor();
@@ -54,11 +55,24 @@ public class QueryFilter<TModel, TCriterion> : IPostgrestQueryFilter
     }
 }
 
-/// <inheritdoc />
+/// <summary>
+/// A filter on a column, or a group of filters, for <c>And</c>, <c>Or</c> and <c>Not</c>.
+/// </summary>
+/// <example>
+/// <code><![CDATA[
+/// var users = await client.Table<User>()
+///     .Or(new List<IPostgrestQueryFilter>
+///     {
+///         new QueryFilter("status", Operator.Equals, "ONLINE"),
+///         new QueryFilter("catchphrase", Operator.FTS, new FullTextSearchConfig("cat", "english"))
+///     })
+///     .Get();
+/// ]]></code>
+/// </example>
 public class QueryFilter : IPostgrestQueryFilter
 {
     /// <summary>
-    /// String value to be substituted for a null criterion
+    /// The text sent for a null criterion.
     /// </summary>
     public const string NullVal = "null";
 
@@ -72,11 +86,16 @@ public class QueryFilter : IPostgrestQueryFilter
     public object? Criteria { get; private set; }
 
     /// <summary>
-    /// Contractor to use single value filtering.
+    /// Creates a filter that compares a column with a value or a list of values.
     /// </summary>
-    /// <param name="property">Column name</param>
-    /// <param name="op">Operation: And, Equals, GreaterThan, LessThan, GreaterThanOrEqual, LessThanOrEqual, NotEqual, Is, Adjacent, Not, Like, ILike</param>
-    /// <param name="criteria"></param>
+    /// <param name="property">The column name.</param>
+    /// <param name="op">A comparison, pattern or list operator, such as <c>Equals</c>, <c>ILike</c> or <c>In</c>.</param>
+    /// <param name="criteria">The value to compare with; a list or a dictionary for a list operator such as <c>In</c>.</param>
+    /// <exception cref="PostgrestException">
+    /// <paramref name="op"/> is a list operator and <paramref name="criteria"/> is neither a list nor a dictionary, or
+    /// <paramref name="op"/> is a full text search operator, <c>Or</c>, or a range operator other than <c>Adjacent</c>, which take
+    /// another constructor.
+    /// </exception>
     public QueryFilter(string property, Operator op, object? criteria)
     {
         if (criteria is DateTime dateTime)
@@ -133,11 +152,12 @@ public class QueryFilter : IPostgrestQueryFilter
     }
 
     /// <summary>
-    /// Constructor for Full Text Search.
+    /// Creates a full text search filter.
     /// </summary>
-    /// <param name="property">Column Name</param>
-    /// <param name="op">Operation: FTS, PHFTS, PLFTS, WFTS</param>
-    /// <param name="fullTextSearchConfig"></param>
+    /// <param name="property">The column name.</param>
+    /// <param name="op"><c>FTS</c>, <c>PLFTS</c>, <c>PHFTS</c> or <c>WFTS</c>.</param>
+    /// <param name="fullTextSearchConfig">The query text and its configuration.</param>
+    /// <exception cref="PostgrestException"><paramref name="op"/> is not a full text search operator.</exception>
     public QueryFilter(string property, Operator op, FullTextSearchConfig fullTextSearchConfig)
     {
         switch (op)
@@ -157,11 +177,12 @@ public class QueryFilter : IPostgrestQueryFilter
     }
 
     /// <summary>
-    /// Constructor for Range Queries.
+    /// Creates a filter that compares a range column with a range.
     /// </summary>
-    /// <param name="property"></param>
-    /// <param name="op">Operator: Overlap, StrictlyLeft, StrictlyRight, NotRightOf, NotLeftOf, Adjacent</param>
-    /// <param name="range"></param>
+    /// <param name="property">The column name.</param>
+    /// <param name="op"><c>Overlap</c>, <c>Contains</c>, <c>ContainedIn</c>, <c>StrictlyLeft</c>, <c>StrictlyRight</c>, <c>NotRightOf</c>, <c>NotLeftOf</c> or <c>Adjacent</c>.</param>
+    /// <param name="range">The range to compare with.</param>
+    /// <exception cref="PostgrestException"><paramref name="op"/> does not take a range.</exception>
     public QueryFilter(string property, Operator op, IntRange range)
     {
         switch (op)
@@ -187,10 +208,11 @@ public class QueryFilter : IPostgrestQueryFilter
     }
 
     /// <summary>
-    /// Constructor to enable `AND` and `OR` Queries by allowing nested QueryFilters.
+    /// Creates a group that matches the rows matching all (<c>And</c>) or any (<c>Or</c>) of <paramref name="filters"/>.
     /// </summary>
-    /// <param name="op">Operation: And, Or</param>
-    /// <param name="filters"></param>
+    /// <param name="op"><c>And</c> or <c>Or</c>.</param>
+    /// <param name="filters">The filters of the group.</param>
+    /// <exception cref="PostgrestException"><paramref name="op"/> is neither <c>And</c> nor <c>Or</c>.</exception>
     public QueryFilter(Operator op, List<IPostgrestQueryFilter> filters)
     {
         switch (op)
@@ -207,10 +229,11 @@ public class QueryFilter : IPostgrestQueryFilter
     }
 
     /// <summary>
-    /// Constructor to enable `NOT` functionality
+    /// Creates a filter that matches the rows <paramref name="filter"/> does not match.
     /// </summary>
-    /// <param name="op">Operation: Not.</param>
-    /// <param name="filter"></param>
+    /// <param name="op"><c>Not</c>.</param>
+    /// <param name="filter">The filter to negate.</param>
+    /// <exception cref="PostgrestException"><paramref name="op"/> is not <c>Not</c>.</exception>
     public QueryFilter(Operator op, IPostgrestQueryFilter filter)
     {
         switch (op)
@@ -227,28 +250,28 @@ public class QueryFilter : IPostgrestQueryFilter
 }
 
 /// <summary>
-/// Configuration Object for Full Text Search.
-/// API Reference: http://postgrest.org/en/v7.0.0/api.html?highlight=full%20text%20search#full-text-search
+/// The criterion of a full text search filter: the query text and the text search configuration.
+/// See <see href="https://postgrest.org/en/stable/references/api/tables_views.html#full-text-search"/>.
 /// </summary>
 public class FullTextSearchConfig
 {
     /// <summary>
-    /// Query Text
+    /// The text to search for, in the syntax the operator expects.
     /// </summary>
     [JsonPropertyName("queryText")]
     public string QueryText { get; private set; }
 
     /// <summary>
-    /// Defaults to english
+    /// The text search configuration, such as <c>english</c>. Defaults to <c>english</c>.
     /// </summary>
     [JsonPropertyName("config")]
     public string Config { get; private set; } = "english";
 
     /// <summary>
-    /// Constructor for Full Text Search.
+    /// Creates a full text search criterion.
     /// </summary>
-    /// <param name="queryText"></param>
-    /// <param name="config"></param>
+    /// <param name="queryText">The text to search for.</param>
+    /// <param name="config">The text search configuration, or null or empty for <c>english</c>.</param>
     public FullTextSearchConfig(string queryText, string? config)
     {
         this.QueryText = queryText;

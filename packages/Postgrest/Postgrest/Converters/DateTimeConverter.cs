@@ -16,7 +16,12 @@ internal static class DateTimeFormats
     internal const string Iso8601 = "yyyy-MM-ddTHH:mm:ss.FFFFFFFK";
 }
 
-/// <inheritdoc />
+/// <summary>
+/// Reads and writes a <see cref="DateTime"/> in the ISO 8601 format PostgREST uses, keeping its
+/// <see cref="DateTimeKind"/> and fractional seconds. <c>infinity</c> and <c>-infinity</c> read as
+/// <see cref="DateTime.MaxValue"/> and <see cref="DateTime.MinValue"/>, and <see cref="DateTime.MaxValue"/> is
+/// written as <c>infinity</c>.
+/// </summary>
 public class DateTimeConverter : JsonConverter<DateTime>
 {
     /// <inheritdoc />

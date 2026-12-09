@@ -27,9 +27,7 @@ using static Supabase.Postgrest.Constants;
 namespace Supabase.Postgrest;
 
 /// <summary>
-/// Class created from a model derived from `BaseModel` that can generate query requests to a Postgrest Endpoint.
-///
-/// Representative of a `USE $TABLE` command.
+/// The query builder for one table or view, created from a model derived from <see cref="BaseModel"/>.
 /// </summary>
 /// <typeparam name="TModel">Model derived from `BaseModel`.</typeparam>
 public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, new()
@@ -72,10 +70,11 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     #endregion
 
     /// <summary>
-    /// Typically called from the Client `new Client.Table&lt;ModelType&gt;`
+    /// Creates a query builder for the table <typeparamref name="TModel"/> maps. Usually obtained from
+    /// <see cref="IPostgrestClient.Table{T}()"/> instead, which passes the client's settings.
     /// </summary>
-    /// <param name="baseUrl">Api Endpoint (ex: "http://localhost:8000"), no trailing slash required.</param>
-    /// <param name="serializerSettings"></param>
+    /// <param name="baseUrl">The PostgREST API URL, such as <c>http://localhost:3000</c>, without a trailing slash.</param>
+    /// <param name="serializerSettings">The JSON options used to read and write rows, such as <see cref="Client.SerializerSettings"/> returns.</param>
     /// <param name="options">Optional client configuration.</param>
     public Table(string baseUrl, JsonSerializerOptions serializerSettings, ClientOptions? options = null)
     {
@@ -679,10 +678,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         return (await request.ConfigureAwait(false)).Models.Select(projection.ApplyTo).ToList();
     }
 
-    /// <summary>
-    /// Generates the encoded URL with defined query parameters that will be sent to the Postgrest API.
-    /// </summary>
-    /// <returns></returns>
+    /// <inheritdoc />
     public string GenerateUrl()
     {
         var builder = new UriBuilder($"{this.BaseUrl}/{this.TableName}");

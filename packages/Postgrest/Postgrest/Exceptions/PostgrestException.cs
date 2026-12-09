@@ -4,27 +4,47 @@ using Supabase.Core.Http;
 namespace Supabase.Postgrest.Exceptions;
 
 /// <summary>
-/// Errors from Postgrest are wrapped by this exception
+/// A failure PostgREST answered with, or a request the SDK refused before sending. <see cref="Reason"/> holds the cause
+/// when it is known.
 /// </summary>
+/// <example>
+/// <code><![CDATA[
+/// try
+/// {
+///     await client.Table<User>().Insert(user);
+/// }
+/// catch (PostgrestException e) when (e.Reason == FailureHint.Reason.UniquenessViolation)
+/// {
+///     Console.WriteLine($"{user.Username} is taken.");
+/// }
+/// ]]></code>
+/// </example>
 public class PostgrestException : Exception
 {
-    /// <inheritdoc />
+    /// <summary>
+    /// Creates an exception with a message.
+    /// </summary>
+    /// <param name="message">What failed, or the body PostgREST answered with.</param>
     public PostgrestException(string? message) : base(message) { }
-    /// <inheritdoc />
+    /// <summary>
+    /// Creates an exception with a message and the exception that caused it.
+    /// </summary>
+    /// <param name="message">What failed, or the body PostgREST answered with.</param>
+    /// <param name="innerException">The exception that caused this one.</param>
     public PostgrestException(string? message, Exception? innerException) : base(message, innerException) { }
 
     /// <summary>
-    /// The response object from Postgrest
+    /// The response PostgREST answered with, or null when the SDK refused the request before sending it.
     /// </summary>
     public HttpResponseMessage? Response { get; internal set; }
 
     /// <summary>
-    /// The content of the response object from Postgrest
+    /// The body of the response, usually a JSON error with <c>code</c>, <c>message</c>, <c>details</c> and <c>hint</c>.
     /// </summary>
     public string? Content { get; internal set; }
 
     /// <summary>
-    /// The HTTP status code of the response object from Postgrest
+    /// The HTTP status code of the response, or 0 when there was none.
     /// </summary>
     public int StatusCode { get; internal set; }
 
@@ -35,12 +55,13 @@ public class PostgrestException : Exception
     public string? TraceId => this.GetTraceId();
 
     /// <summary>
-    /// Postgres client's best effort at decoding the error from the GoTrue server.
+    /// The cause of the failure, read from the status code and error code PostgREST answered with, or set by the SDK
+    /// for a request it refused. <see cref="FailureHint.Reason.Unknown"/> when no known cause matches.
     /// </summary>
     public FailureHint.Reason Reason { get; internal set; }
 
     /// <summary>
-    /// Attempts to decode the error from the GoTrue server.
+    /// Sets <see cref="Reason"/> from <see cref="StatusCode"/> and <see cref="Content"/>, with <see cref="FailureHint.DetectReason"/>.
     /// </summary>
     public void AddReason() => this.Reason = FailureHint.DetectReason(this);
 }

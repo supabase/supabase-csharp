@@ -5,21 +5,25 @@ namespace Supabase.Postgrest.Attributes;
 
 
 /// <summary>
-/// Used to map a C# property to a Postgrest Column.
+/// Maps a property of a model to a column of its table.
 /// </summary>
 /// <example>
-/// <code>
-/// class User : BaseModel {
-///     [ColumnName("firstName")]
-///     public string FirstName {get; set;}
+/// <code><![CDATA[
+/// class User : BaseModel
+/// {
+///     [Column("first_name")]
+///     public string FirstName { get; set; }
+///
+///     [Column("created_at", ignoreOnInsert: true, ignoreOnUpdate: true)]
+///     public DateTime CreatedAt { get; set; }
 /// }
-/// </code>
+/// ]]></code>
 /// </example>
 [AttributeUsage(AttributeTargets.Property)]
 public class ColumnAttribute : Attribute
 {
     /// <summary>
-    /// The name in postgres of this column.
+    /// The name of the column in the database.
     /// </summary>
     public string ColumnName { get; }
 
@@ -31,16 +35,22 @@ public class ColumnAttribute : Attribute
     public JsonIgnoreCondition NullValueHandling { get; set; }
 
     /// <summary>
-    /// If the performed query is an Insert or Upsert, should this value be ignored?
+    /// Whether inserts and upserts leave the column out, as for a column the database fills in.
     /// </summary>
     public bool IgnoreOnInsert { get; }
 
     /// <summary>
-    /// If the performed query is an Update, should this value be ignored?
+    /// Whether updates, and upserts, leave the column out.
     /// </summary>
     public bool IgnoreOnUpdate { get; }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Maps the property to the column <paramref name="columnName"/>.
+    /// </summary>
+    /// <param name="columnName">The name of the column in the database. Defaults to the name of the property.</param>
+    /// <param name="nullValueHandling">Whether a null value is written; see <see cref="NullValueHandling"/>.</param>
+    /// <param name="ignoreOnInsert">Whether inserts and upserts leave the column out.</param>
+    /// <param name="ignoreOnUpdate">Whether updates and upserts leave the column out.</param>
     public ColumnAttribute([CallerMemberName] string? columnName = null, JsonIgnoreCondition nullValueHandling = JsonIgnoreCondition.Never, bool ignoreOnInsert = false, bool ignoreOnUpdate = false)
     {
         this.ColumnName = columnName!; // Will either be user specified or given by runtime compiler.

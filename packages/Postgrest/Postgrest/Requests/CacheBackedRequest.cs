@@ -12,14 +12,16 @@ using Supabase.Postgrest.Responses;
 namespace Supabase.Postgrest.Requests;
 
 /// <summary>
-/// Represents a Request that is backed by a caching strategy.
+/// A read that answers from the cache first, then from the server. Returned by
+/// <see cref="IPostgrestTableWithCache{T}.Get"/>; it raises <see cref="PropertyChanged"/> as its properties change.
 /// </summary>
-/// <typeparam name="TModel"></typeparam>
+/// <typeparam name="TModel">The model the rows are read into.</typeparam>
 public class CacheBackedRequest<TModel> : INotifyPropertyChanged where TModel : BaseModel, new()
 {
     /// <summary>
-    /// Handler for when Remote Models have been populated
+    /// Handles <see cref="RemoteModelsPopulated"/>.
     /// </summary>
+    /// <param name="sender">The request whose server response arrived.</param>
     public delegate void RemoteModelsPopulatedEventHandler(CacheBackedRequest<TModel> sender);
 
     /// <summary>
@@ -49,7 +51,8 @@ public class CacheBackedRequest<TModel> : INotifyPropertyChanged where TModel : 
     private bool wasResponseCached;
 
     /// <summary>
-    /// The Models returned either by Cache Hit or Remote Response
+    /// The rows read from the cache, or an empty list when the cache held none. The rows from the server are in
+    /// <see cref="Response"/>.
     /// </summary>
     public List<TModel> Models
     {
@@ -58,7 +61,7 @@ public class CacheBackedRequest<TModel> : INotifyPropertyChanged where TModel : 
     }
 
     /// <summary>
-    /// The response (if applicable) from <see cref="remoteRequestAction"/>
+    /// The response from the server, or null until the background request completes.
     /// </summary>
     public ModeledResponse<TModel>? Response
     {
@@ -67,7 +70,7 @@ public class CacheBackedRequest<TModel> : INotifyPropertyChanged where TModel : 
     }
 
     /// <summary>
-    /// If the cache was hit for this request.
+    /// Whether the cache held rows for this request.
     /// </summary>
     public bool WasCacheHit
     {
@@ -76,7 +79,7 @@ public class CacheBackedRequest<TModel> : INotifyPropertyChanged where TModel : 
     }
 
     /// <summary>
-    /// If the response was stored in cache.
+    /// Whether the response from the server was stored in the cache.
     /// </summary>
     public bool WasResponseCached
     {
@@ -85,7 +88,7 @@ public class CacheBackedRequest<TModel> : INotifyPropertyChanged where TModel : 
     }
 
     /// <summary>
-    /// The stored cache time in UTC.
+    /// When the cached rows were stored, in UTC, or null when nothing was cached.
     /// </summary>
     public DateTime? CacheTime
     {
@@ -97,16 +100,17 @@ public class CacheBackedRequest<TModel> : INotifyPropertyChanged where TModel : 
     public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <summary>
-    /// Invoked when Remote Models have been populated on this object.
+    /// Raised when the response from the server has been cached and set on <see cref="Response"/>.
     /// </summary>
     public event RemoteModelsPopulatedEventHandler? RemoteModelsPopulated;
 
     /// <summary>
-    /// Constructs a Cache Backed Request that automatically populates itself using the Cache provider (if possible).
+    /// Creates a request for the query <paramref name="instance"/> holds, cached under a key built from its URL.
+    /// Nothing is loaded until the table starts the request; <see cref="IPostgrestTableWithCache{T}.Get"/> does that.
     /// </summary>
-    /// <param name="instance"></param>
-    /// <param name="cacheProvider"></param>
-    /// <param name="remoteRequestAction"></param>
+    /// <param name="instance">The table whose pending query is read.</param>
+    /// <param name="cacheProvider">Stores and returns the cached rows.</param>
+    /// <param name="remoteRequestAction">Sends the read to the server.</param>
     public CacheBackedRequest(IPostgrestTableWithCache<TModel> instance, IPostgrestCacheProvider cacheProvider,
         Func<Task<ModeledResponse<TModel>>> remoteRequestAction)
     {

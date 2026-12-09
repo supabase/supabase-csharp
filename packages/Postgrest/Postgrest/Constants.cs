@@ -3,84 +3,163 @@ using Supabase.Core.Attributes;
 namespace Supabase.Postgrest;
 
 
+/// <summary>
+/// The operators, orderings and count kinds used to build queries.
+/// </summary>
 public static class Constants
 {
     /// <summary>
-    /// See: https://postgrest.org/en/v7.0.0/api.html?highlight=operators#operators
+    /// The filter operators PostgREST supports.
+    /// See <see href="https://postgrest.org/en/stable/references/api/tables_views.html#operators"/>.
     /// </summary>
     public enum Operator
     {
+        /// <summary>
+        /// Combines filters so a row must match all of them. Used by <see cref="Interfaces.IPostgrestTable{TModel}.And"/>.
+        /// </summary>
         [MapTo("and")]
         And,
+        /// <summary>
+        /// Combines filters so a row must match at least one of them. Used by <see cref="Interfaces.IPostgrestTable{TModel}.Or"/>.
+        /// </summary>
         [MapTo("or")]
         [ImplementedCapability("database.using_filters.or")]
         Or,
+        /// <summary>
+        /// Keeps the rows where the column equals the value (<c>=</c>).
+        /// </summary>
         [MapTo("eq")]
         [ImplementedCapability("database.using_filters.eq")]
         Equals,
+        /// <summary>
+        /// Keeps the rows where the column is greater than the value (<c>&gt;</c>).
+        /// </summary>
         [MapTo("gt")]
         [ImplementedCapability("database.using_filters.gt")]
         GreaterThan,
+        /// <summary>
+        /// Keeps the rows where the column is greater than or equal to the value (<c>&gt;=</c>).
+        /// </summary>
         [MapTo("gte")]
         [ImplementedCapability("database.using_filters.gte")]
         GreaterThanOrEqual,
+        /// <summary>
+        /// Keeps the rows where the column is less than the value (<c>&lt;</c>).
+        /// </summary>
         [MapTo("lt")]
         [ImplementedCapability("database.using_filters.lt")]
         LessThan,
+        /// <summary>
+        /// Keeps the rows where the column is less than or equal to the value (<c>&lt;=</c>).
+        /// </summary>
         [MapTo("lte")]
         [ImplementedCapability("database.using_filters.lte")]
         LessThanOrEqual,
+        /// <summary>
+        /// Keeps the rows where the column does not equal the value (<c>&lt;&gt;</c>).
+        /// </summary>
         [MapTo("neq")]
         [ImplementedCapability("database.using_filters.neq")]
         NotEqual,
+        /// <summary>
+        /// Keeps the rows where the column matches the pattern, case-sensitively (<c>LIKE</c>). <c>%</c> is the wildcard.
+        /// </summary>
         [MapTo("like")]
         [ImplementedCapability("database.using_filters.like")]
         Like,
+        /// <summary>
+        /// Keeps the rows where the column matches the pattern, case-insensitively (<c>ILIKE</c>). <c>%</c> is the wildcard.
+        /// </summary>
         [MapTo("ilike")]
         [ImplementedCapability("database.using_filters.ilike")]
         ILike,
+        /// <summary>
+        /// Keeps the rows where the column equals one of the values in a list.
+        /// </summary>
         [MapTo("in")]
         [ImplementedCapability("database.using_filters.in")]
         In,
+        /// <summary>
+        /// Keeps the rows where the column is <c>null</c>, <c>true</c> or <c>false</c> (<c>IS</c>).
+        /// </summary>
         [MapTo("is")]
         [ImplementedCapability("database.using_filters.is")]
         Is,
+        /// <summary>
+        /// Full text search with <c>to_tsquery</c>. The criterion is a <see cref="FullTextSearchConfig"/>.
+        /// </summary>
         [MapTo("fts")]
         [ImplementedCapability("database.using_filters.text_search", "FTS family: fts/plfts/phfts/wfts.")]
         FTS,
+        /// <summary>
+        /// Full text search with <c>plainto_tsquery</c>. The criterion is a <see cref="FullTextSearchConfig"/>.
+        /// </summary>
         [MapTo("plfts")]
         [ImplementedCapability("database.using_filters.text_search", "FTS family: fts/plfts/phfts/wfts.")]
         PLFTS,
+        /// <summary>
+        /// Full text search with <c>phraseto_tsquery</c>. The criterion is a <see cref="FullTextSearchConfig"/>.
+        /// </summary>
         [MapTo("phfts")]
         [ImplementedCapability("database.using_filters.text_search", "FTS family: fts/plfts/phfts/wfts.")]
         PHFTS,
+        /// <summary>
+        /// Full text search with <c>websearch_to_tsquery</c>. The criterion is a <see cref="FullTextSearchConfig"/>.
+        /// </summary>
         [MapTo("wfts")]
         [ImplementedCapability("database.using_filters.text_search", "FTS family: fts/plfts/phfts/wfts.")]
         WFTS,
+        /// <summary>
+        /// Keeps the rows where the array, range or JSON column contains every given value (<c>@&gt;</c>).
+        /// </summary>
         [MapTo("cs")]
         [ImplementedCapability("database.using_filters.contains")]
         Contains,
+        /// <summary>
+        /// Keeps the rows where every element of the array, range or JSON column is among the given values (<c>&lt;@</c>).
+        /// </summary>
         [MapTo("cd")]
         [ImplementedCapability("database.using_filters.contained_by")]
         ContainedIn,
+        /// <summary>
+        /// Keeps the rows where the array or range column shares at least one element with the given values (<c>&amp;&amp;</c>).
+        /// </summary>
         [MapTo("ov")]
         [ImplementedCapability("database.using_filters.overlaps")]
         Overlap,
+        /// <summary>
+        /// Keeps the rows where the range column is strictly left of the given range (<c>&lt;&lt;</c>).
+        /// </summary>
         [MapTo("sl")]
         [ImplementedCapability("database.using_filters.range_lt")]
         StrictlyLeft,
+        /// <summary>
+        /// Keeps the rows where the range column is strictly right of the given range (<c>&gt;&gt;</c>).
+        /// </summary>
         [MapTo("sr")]
         [ImplementedCapability("database.using_filters.range_gt")]
         StrictlyRight,
+        /// <summary>
+        /// Keeps the rows where the range column does not extend to the right of the given range (<c>&amp;&lt;</c>).
+        /// </summary>
         [MapTo("nxr")]
         [ImplementedCapability("database.using_filters.range_lte")]
         NotRightOf,
+        /// <summary>
+        /// Keeps the rows where the range column does not extend to the left of the given range (<c>&amp;&gt;</c>).
+        /// </summary>
         [MapTo("nxl")]
         [ImplementedCapability("database.using_filters.range_gte")]
         NotLeftOf,
+        /// <summary>
+        /// Keeps the rows where the range column is adjacent to the given range (<c>-|-</c>).
+        /// </summary>
         [MapTo("adj")]
         [ImplementedCapability("database.using_filters.range_adjacent")]
         Adjacent,
+        /// <summary>
+        /// Negates a filter. Used by <see cref="Interfaces.IPostgrestTable{TModel}.Not(Interfaces.IPostgrestQueryFilter)"/>.
+        /// </summary>
         [MapTo("not")]
         [ImplementedCapability("database.using_filters.not")]
         Not,
@@ -185,34 +264,60 @@ public static class Constants
         IsDistinct,
     }
 
+    /// <summary>
+    /// The direction rows are ordered in.
+    /// </summary>
     public enum Ordering
     {
+        /// <summary>
+        /// Smallest values first.
+        /// </summary>
         [MapTo("asc")]
         Ascending,
+        /// <summary>
+        /// Largest values first.
+        /// </summary>
         [MapTo("desc")]
         Descending,
     }
 
     /// <summary>
-    /// See: https://postgrest.org/en/v7.0.0/api.html?highlight=nulls%20first#ordering
+    /// Where null values come when rows are ordered.
+    /// See <see href="https://postgrest.org/en/stable/references/api/tables_views.html#ordering"/>.
     /// </summary>
     public enum NullPosition
     {
+        /// <summary>
+        /// Null values come before the others.
+        /// </summary>
         [MapTo("nullsfirst")]
         First,
+        /// <summary>
+        /// Null values come after the others.
+        /// </summary>
         [MapTo("nullslast")]
         Last
     }
 
     /// <summary>
-    /// See: https://postgrest.org/en/v7.0.0/api.html?highlight=count#estimated-count
+    /// How Postgres counts the rows a query matches.
+    /// See <see href="https://postgrest.org/en/stable/references/api/pagination_count.html"/>.
     /// </summary>
     public enum CountType
     {
+        /// <summary>
+        /// Counts the rows exactly, with <c>COUNT(*)</c>. Slow on large tables.
+        /// </summary>
         [MapTo("exact")]
         Exact,
+        /// <summary>
+        /// Uses the row count the Postgres planner estimates. Fast but approximate.
+        /// </summary>
         [MapTo("planned")]
         Planned,
+        /// <summary>
+        /// Counts exactly up to the server's <c>db-max-rows</c>, and uses the planner's estimate beyond it.
+        /// </summary>
         [MapTo("estimated")]
         Estimated
     }
