@@ -7,20 +7,38 @@ using Supabase.Storage.FileBuckets.Common;
 
 namespace Supabase.Storage;
 
+/// <summary>
+/// A Storage bucket, as the service describes it.
+/// </summary>
 public class Bucket
 {
+    /// <summary>
+    /// The id of the bucket.
+    /// </summary>
     [JsonPropertyName("id")]
     public string? Id { get; set; }
 
+    /// <summary>
+    /// The name of the bucket.
+    /// </summary>
     [JsonPropertyName("name")]
     public string? Name { get; set; }
 
+    /// <summary>
+    /// The id of the user who owns the bucket.
+    /// </summary>
     [JsonPropertyName("owner")]
     public string? Owner { get; set; }
 
+    /// <summary>
+    /// When the bucket was created.
+    /// </summary>
     [JsonPropertyName("created_at")]
     public DateTime? CreatedAt { get; set; }
 
+    /// <summary>
+    /// When the bucket was last updated.
+    /// </summary>
     [JsonPropertyName("updated_at")]
     public DateTime? UpdatedAt { get; set; }
 
@@ -52,9 +70,7 @@ public class Bucket
     }
 
     /// <summary>
-    /// Specifies the allowed mime types that this bucket can accept during upload.
-    ///
-    /// Expects a List of values such as: ['image/jpeg', 'image/png', etc]
+    /// The MIME types the bucket accepts on upload, such as <c>image/jpeg</c> or <c>image/*</c>. Null when every type is accepted.
     /// </summary>
     [JsonPropertyName("allowed_mime_types")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -5,7 +5,7 @@ using Supabase.Storage.FileBuckets.Common;
 namespace Supabase.Storage;
 
 /// <summary>
-/// Options for <see cref="StorageFileApi.ListV2Async"/>.
+/// Options for <see cref="Interfaces.IStorageFileApi{TFileObject}.ListV2Async"/>.
 /// </summary>
 public class SearchV2Options
 {

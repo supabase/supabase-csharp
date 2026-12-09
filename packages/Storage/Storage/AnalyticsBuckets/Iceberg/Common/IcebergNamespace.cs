@@ -28,10 +28,10 @@ public sealed record IcebergNamespace
     /// the Iceberg REST Catalog API uses to join levels.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var sales = IcebergNamespace.Of("sales");
     /// var europe = IcebergNamespace.Of("sales", "europe");
-    /// </code>
+    /// ]]></code>
     /// </example>
     public static IcebergNamespace Of(params string[] levels)
     {
@@ -48,9 +48,9 @@ public sealed record IcebergNamespace
     /// <exception cref="ArgumentNullException"><paramref name="name"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="name"/> is empty or whitespace.</exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var events = IcebergNamespace.Of("sales").Table("events");
-    /// </code>
+    /// ]]></code>
     /// </example>
     public IcebergTable Table(string name)
     {

@@ -2,22 +2,24 @@ using Supabase.Core.Attributes;
 
 namespace Supabase.Storage;
 
+/// <summary>
+/// Asks the browser to download a file instead of showing it, and bypasses the cache, through the query string of a URL.
+/// </summary>
 public class DownloadOptions
 {
     /// <summary>
-    ///    <p>Use the original file name when downloading</p>
+    /// Downloads the file under its original name.
     /// </summary>
     public static readonly DownloadOptions UseOriginalFileName = new DownloadOptions { FileName = "" };
 
     /// <summary>
-    ///     <p>The name of the file to be downloaded</p>
-    ///     <p>When field is null, no download attribute will be added.</p>
-    ///     <p>When field is empty, the original file name will be used. Use <see cref="UseOriginalFileName"/> for quick initialized with original file names.</p>
+    /// The name to download the file under. Null shows the file instead of downloading it, and empty downloads it under its
+    /// original name, as <see cref="UseOriginalFileName"/> does.
     /// </summary>
     public string? FileName { get; set; }
 
     /// <summary>
-    /// Append a cache nonce parameter to the URL to invalidate the cache
+    /// A value appended to the URL to bypass the cache.
     /// </summary>
     [ImplementedCapability("storage.file_buckets.url_cache_nonce")]
     public string? CacheNonce { get; set; }

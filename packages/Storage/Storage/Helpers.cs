@@ -204,23 +204,38 @@ internal static class Helpers
     }
 }
 
+/// <summary>
+/// A message the service returns to acknowledge a request.
+/// </summary>
 public class GenericResponse
 {
+    /// <summary>
+    /// The message, such as <c>Successfully deleted</c>.
+    /// </summary>
     [JsonPropertyName("message")]
     public string? Message { get; set; }
 }
 
+/// <summary>
+/// The body of an error the service returns.
+/// </summary>
 public class ErrorResponse
 {
+    /// <summary>
+    /// The HTTP status code the body reports.
+    /// </summary>
     [JsonPropertyName("statusCode")]
     public int StatusCode { get; set; }
 
     /// <summary>
-    /// Gets or sets the error code returned by the Storage service.
+    /// The error code the Storage service returned, such as <c>NoSuchKey</c>.
     /// </summary>
     [JsonPropertyName("code")]
     public string? Code { get; set; }
 
+    /// <summary>
+    /// The error message.
+    /// </summary>
     [JsonPropertyName("message")]
     public string? Message { get; set; }
 

@@ -6,26 +6,47 @@ using Supabase.Storage.FileBuckets.Common;
 
 namespace Supabase.Storage;
 
+/// <summary>
+/// The settings of an upload.
+/// </summary>
 public class FileOptions
 {
+    /// <summary>
+    /// The number of seconds the file may be cached, sent as <c>Cache-Control: max-age</c>. Defaults to <c>3600</c>.
+    /// </summary>
     [JsonPropertyName("cacheControl")]
     [ImplementedCapability("storage.file_buckets.upload_with_metadata")]
     public string CacheControl { get; set; } = "3600";
 
+    /// <summary>
+    /// The MIME type of the file. Defaults to <c>text/plain;charset=UTF-8</c>. An upload that infers the content type replaces it with the type of the file extension.
+    /// </summary>
     [JsonPropertyName("contentType")]
     [ImplementedCapability("storage.file_buckets.upload_with_metadata")]
     public string ContentType { get; set; } = "text/plain;charset=UTF-8";
 
+    /// <summary>
+    /// Whether to overwrite a file that already exists at the path. When false, uploading to an existing path fails.
+    /// </summary>
     [JsonPropertyName("upsert")]
     public bool Upsert { get; set; }
 
+    /// <summary>
+    /// The value of the <c>x-duplex</c> header. Not sent when null.
+    /// </summary>
     [JsonPropertyName("duplex")]
     public string? Duplex { get; set; }
 
+    /// <summary>
+    /// Custom metadata to store with the file. Not sent when null.
+    /// </summary>
     [JsonPropertyName("metadata")]
     [ImplementedCapability("storage.file_buckets.upload_with_metadata")]
     public Dictionary<string, string>? Metadata { get; set; }
 
+    /// <summary>
+    /// Extra headers to send with the upload.
+    /// </summary>
     [JsonPropertyName("headers")]
     public Dictionary<string, string>? Headers { get; set; }
 

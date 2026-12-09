@@ -31,10 +31,10 @@ public interface IIcebergCatalog
     /// <exception cref="System.ArgumentException">The namespace is a relative path segment.</exception>
     /// <exception cref="Exceptions.SupabaseStorageException">The service refused the call for another reason, for example because the caller is not authorized.</exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var catalog = storage.Analytics.From("analytics-data");
     /// var exists = await catalog.NamespaceExistsAsync(IcebergNamespace.Of("sales"));
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.analytics.namespace_exists")]
     Task<bool> NamespaceExistsAsync(IcebergNamespace @namespace, CancellationToken cancellationToken = default);
@@ -52,11 +52,11 @@ public interface IIcebergCatalog
     /// <c>Code</c> <c>NoSuchNamespaceException</c> or <c>NoSuchCatalog</c>) or the caller is not authorized.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var catalog = storage.Analytics.From("analytics-data");
     /// var details = await catalog.LoadNamespaceAsync(IcebergNamespace.Of("sales"));
     /// Console.WriteLine(details.Properties["owner"]);
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.analytics.load_namespace_metadata")]
     Task<IcebergNamespaceDetails> LoadNamespaceAsync(IcebergNamespace @namespace, CancellationToken cancellationToken = default);
@@ -76,12 +76,12 @@ public interface IIcebergCatalog
     /// (status 409, <c>Code</c> <c>IcebergMaximumResourceLimit</c>) or the caller is not authorized.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var catalog = storage.Analytics.From("analytics-data");
     /// var created = await catalog.CreateNamespaceAsync(
     ///     IcebergNamespace.Of("sales"),
-    ///     new CreateNamespaceOptions { Properties = new Dictionary&lt;string, string&gt; { ["owner"] = "data-team" } });
-    /// </code>
+    ///     new CreateNamespaceOptions { Properties = new Dictionary<string, string> { ["owner"] = "data-team" } });
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.analytics.create_namespace")]
     Task<IcebergNamespaceDetails> CreateNamespaceAsync(IcebergNamespace @namespace, CreateNamespaceOptions? options = null, CancellationToken cancellationToken = default);
@@ -98,10 +98,10 @@ public interface IIcebergCatalog
     /// <c>NoSuchCatalog</c>) or the caller is not authorized.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var catalog = storage.Analytics.From("analytics-data");
     /// var options = new ListNamespacesOptions { PageSize = 50 };
-    /// Page&lt;IcebergNamespace&gt; page;
+    /// Page<IcebergNamespace> page;
     /// do
     /// {
     ///     page = await catalog.ListNamespacesAsync(options);
@@ -110,7 +110,7 @@ public interface IIcebergCatalog
     ///     options = options with { NextPageToken = page.NextPageToken };
     /// }
     /// while (page.NextPageToken is not null);
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.analytics.list_namespaces")]
     Task<Page<IcebergNamespace>> ListNamespacesAsync(ListNamespacesOptions? options = null, CancellationToken cancellationToken = default);
@@ -128,10 +128,10 @@ public interface IIcebergCatalog
     /// <c>Code</c> <c>IcebergResourceNotEmpty</c>) or the caller is not authorized.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var catalog = storage.Analytics.From("analytics-data");
     /// await catalog.DeleteNamespaceAsync(IcebergNamespace.Of("sales"));
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.analytics.delete_namespace")]
     Task DeleteNamespaceAsync(IcebergNamespace @namespace, CancellationToken cancellationToken = default);
@@ -154,7 +154,7 @@ public interface IIcebergCatalog
     /// <c>IcebergMaximumResourceLimit</c>) or the caller is not authorized.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var catalog = storage.Analytics.From("analytics-data");
     /// var events = IcebergNamespace.Of("sales").Table("events");
     /// var metadata = await catalog.CreateTableAsync(
@@ -174,7 +174,7 @@ public interface IIcebergCatalog
     ///             Fields = new[] { new IcebergPartitionField { SourceId = 2, Name = "occurred_day", Transform = IcebergTransform.Day } },
     ///         },
     ///     });
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.analytics.create_table")]
     Task<IcebergTableMetadata> CreateTableAsync(IcebergTable table, IcebergSchema schema, CreateTableOptions? options = null, CancellationToken cancellationToken = default);
@@ -192,10 +192,10 @@ public interface IIcebergCatalog
     /// <exception cref="System.ArgumentException">The table name or its namespace is a relative path segment.</exception>
     /// <exception cref="Exceptions.SupabaseStorageException">The service refused the call for another reason, for example because the caller is not authorized.</exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var catalog = storage.Analytics.From("analytics-data");
     /// var exists = await catalog.TableExistsAsync(IcebergNamespace.Of("sales").Table("events"));
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.analytics.table_exists")]
     Task<bool> TableExistsAsync(IcebergTable table, CancellationToken cancellationToken = default);
@@ -214,12 +214,12 @@ public interface IIcebergCatalog
     /// or the caller is not authorized.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var catalog = storage.Analytics.From("analytics-data");
     /// var metadata = await catalog.LoadTableAsync(IcebergNamespace.Of("sales").Table("events"));
     /// foreach (var column in metadata.CurrentSchema.Fields)
     ///     Console.WriteLine($"{column.Name}: {column.Type}");
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.analytics.load_table")]
     Task<IcebergTableMetadata> LoadTableAsync(IcebergTable table, CancellationToken cancellationToken = default);
@@ -238,12 +238,12 @@ public interface IIcebergCatalog
     /// or the caller is not authorized.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var catalog = storage.Analytics.From("analytics-data");
     /// await catalog.DeleteTableAsync(
     ///     IcebergNamespace.Of("sales").Table("events"),
     ///     new DeleteTableOptions { Purge = true });
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.analytics.delete_table")]
     Task DeleteTableAsync(IcebergTable table, DeleteTableOptions? options = null, CancellationToken cancellationToken = default);
@@ -264,11 +264,11 @@ public interface IIcebergCatalog
     /// the caller is not authorized.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var catalog = storage.Analytics.From("analytics-data");
     /// var sales = IcebergNamespace.Of("sales");
     /// var options = new ListTablesOptions { PageSize = 50 };
-    /// Page&lt;IcebergTable&gt; page;
+    /// Page<IcebergTable> page;
     /// do
     /// {
     ///     page = await catalog.ListTablesAsync(sales, options);
@@ -277,7 +277,7 @@ public interface IIcebergCatalog
     ///     options = options with { NextPageToken = page.NextPageToken };
     /// }
     /// while (page.NextPageToken is not null);
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.analytics.list_tables")]
     Task<Page<IcebergTable>> ListTablesAsync(IcebergNamespace @namespace, ListTablesOptions? options = null, CancellationToken cancellationToken = default);
@@ -301,7 +301,7 @@ public interface IIcebergCatalog
     /// or <c>NoSuchCatalog</c>) or the caller is not authorized.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var catalog = storage.Analytics.From("analytics-data");
     /// var events = IcebergNamespace.Of("sales").Table("events");
     /// var current = await catalog.LoadTableAsync(events);
@@ -311,7 +311,7 @@ public interface IIcebergCatalog
     ///     Schema = current.CurrentSchema with { Fields = current.CurrentSchema.Fields.Append(country).ToList() },
     ///     BasedOn = current,
     /// });
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("storage.analytics.update_table")]
     Task<IcebergTableMetadata> UpdateTableAsync(IcebergTable table, IcebergTableChanges changes, CancellationToken cancellationToken = default);

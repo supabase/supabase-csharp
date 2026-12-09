@@ -5,6 +5,9 @@ using Supabase.Storage.FileBuckets.Common;
 
 namespace Supabase.Storage;
 
+/// <summary>
+/// The settings of a bucket to create or update.
+/// </summary>
 public class BucketUpsertOptions
 {
     /// <summary>
@@ -15,17 +18,13 @@ public class BucketUpsertOptions
     public bool Public { get; set; } = false;
 
     /// <summary>
-    /// Specifies the file size limit that this bucket can accept during upload.
-    ///
-    /// Expects a string value following a format like: '1kb', '50mb', '150kb', etc.
+    /// The maximum size of an uploaded object, such as <c>1kb</c>, <c>50mb</c> or a number of bytes. Null sets no limit.
     /// </summary>
     [JsonPropertyName("file_size_limit")]
     public string? FileSizeLimit { get; set; }
 
     /// <summary>
-    /// Specifies the allowed mime types that this bucket can accept during upload.
-    ///
-    /// Expects a List of values such as: ['image/jpeg', 'image/png', etc]
+    /// The MIME types the bucket accepts on upload, such as <c>image/jpeg</c> or <c>image/*</c>. Not sent when null.
     /// </summary>
     [JsonPropertyName("allowed_mime_types")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -4,28 +4,31 @@ using Supabase.Storage.FileBuckets.Common;
 
 namespace Supabase.Storage;
 
+/// <summary>
+/// The paging, search and sort options of <see cref="Interfaces.IStorageFileApi{TFileObject}.ListAsync"/>.
+/// </summary>
 public class SearchOptions
 {
     /// <summary>
-    /// Number of files to be returned
+    /// The maximum number of files to return. Defaults to 100.
     /// </summary>
     [JsonPropertyName("limit")]
     public int Limit { get; set; } = 100;
 
     /// <summary>
-    /// Starting position of query
+    /// The number of files to skip, for paging.
     /// </summary>
     [JsonPropertyName("offset")]
     public int Offset { get; set; } = 0;
 
     /// <summary>
-    /// The search string to filter files by
+    /// Only files whose name contains this text. Empty lists every file.
     /// </summary>
     [JsonPropertyName("search")]
     public string Search { get; set; } = string.Empty;
 
     /// <summary>
-    /// Column to sort by. Can be any colum inside of a <see cref="FileObject"/>
+    /// The column and direction to sort by. Defaults to <c>name</c> ascending.
     /// </summary>
     [JsonPropertyName("sortBy")]
     public SortBy SortBy { get; set; } = new SortBy { Column = "name", Order = "asc" };

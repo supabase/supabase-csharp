@@ -32,7 +32,7 @@ public sealed record ResumableUploadOptions
     public TimeSpan RetryBudget { get; init; } = TimeSpan.FromSeconds(120);
 
     /// <summary>
-    /// A signed upload URL from <c>CreateUploadSignedUrl</c>. The upload then needs no session, and the URL fixes whether it may replace an object.
+    /// A signed upload URL from <c>CreateUploadSignedUrlAsync</c>. The upload then needs no session, and the URL fixes whether it may replace an object.
     /// </summary>
     public UploadSignedUrl? SignedUrl { get; init; }
 }
