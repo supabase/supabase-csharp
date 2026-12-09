@@ -42,7 +42,7 @@ public class DeleteUserSoftDeleteContractTests
     public async Task DeleteUser_ShouldSendShouldSoftDeleteTrue_GivenSoftDeleteRequested()
     {
         var admin = new AdminClient(ServiceKey, this.Options());
-        await admin.DeleteUser(UserId, shouldSoftDelete: true);
+        await admin.DeleteUserAsync(UserId, shouldSoftDelete: true);
         this.server.VerifySingleReceivedRequest()
             .WithMethod(HttpMethod.Delete)
             .WithBooleanJsonBody("should_soft_delete", true);
@@ -52,7 +52,7 @@ public class DeleteUserSoftDeleteContractTests
     public async Task DeleteUser_ShouldSendShouldSoftDeleteFalse_GivenNoSoftDeleteRequested()
     {
         var admin = new AdminClient(ServiceKey, this.Options());
-        await admin.DeleteUser(UserId);
+        await admin.DeleteUserAsync(UserId);
         this.server.VerifySingleReceivedRequest()
             .WithMethod(HttpMethod.Delete)
             .WithBooleanJsonBody("should_soft_delete", false);

@@ -30,7 +30,18 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// </summary>
     /// <param name="attributes"></param>
     /// <returns></returns>
+    [Obsolete("Favor CreateUserAsync instead. This member will be removed in v9.")]
     Task<TUser?> CreateUser(AdminUserAttributes attributes);
+
+#pragma warning disable RS0026 // the overloads differ in their first parameter
+    /// <summary>
+    /// Creates a user with the service key. Call it from a server, never from a client app.
+    /// </summary>
+    /// <param name="attributes">The new user's details.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The created user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<TUser?> CreateUserAsync(AdminUserAttributes attributes, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a user using the admin key (not the anonymous key).
@@ -40,7 +51,21 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <param name="password"></param>
     /// <param name="attributes"></param>
     /// <returns></returns>
+    [Obsolete("Favor CreateUserAsync instead. This member will be removed in v9.")]
     Task<TUser?> CreateUser(string email, string password, AdminUserAttributes? attributes = null);
+
+    /// <summary>
+    /// Creates a user who signs in with <paramref name="email" /> and <paramref name="password" />, with the service key.
+    /// Call it from a server, never from a client app.
+    /// </summary>
+    /// <param name="email">The new user's email.</param>
+    /// <param name="password">The new user's password.</param>
+    /// <param name="attributes">The new user's other details.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The created user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<TUser?> CreateUserAsync(string email, string password, AdminUserAttributes? attributes = null, CancellationToken cancellationToken = default);
+#pragma warning restore RS0026
 
     /// <summary>
     /// Deletes a user using the admin key (not the anonymous key).
@@ -48,14 +73,34 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// </summary>
     /// <param name="uid">The user uid you want to remove.</param>
     /// <param name="shouldSoftDelete">When true, the user is soft-deleted (identifiable by the hashed user id but not reversible) instead of hard-deleted. Defaults to a hard delete.</param>
+    [Obsolete("Favor DeleteUserAsync instead. This member will be removed in v9.")]
     Task<bool> DeleteUser(string uid, bool shouldSoftDelete = false);
+
+    /// <summary>
+    /// Deletes the user who has <paramref name="uid" />, with the service key. Call it from a server, never from a client app.
+    /// </summary>
+    /// <param name="uid">The user's id.</param>
+    /// <param name="shouldSoftDelete">When true, the user is soft-deleted (identifiable by the hashed user id but not reversible) instead of hard-deleted. Defaults to a hard delete.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task DeleteUserAsync(string uid, bool shouldSoftDelete = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets a user from a user's JWT. This is using the GoTrue server to validate a user's JWT.
     /// </summary>
     /// <param name="jwt"></param>
     /// <returns></returns>
+    [Obsolete("Favor GetUserAsync instead. This member will be removed in v9.")]
     Task<TUser?> GetUser(string jwt);
+
+    /// <summary>
+    /// Gets the user who owns <paramref name="jwt" />. The auth server validates the token.
+    /// </summary>
+    /// <param name="jwt">The user's access token.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<TUser?> GetUserAsync(string jwt, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Signs a user out on the server from their access token, revoking the refresh tokens of the sessions in
@@ -89,7 +134,17 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// </summary>
     /// <param name="userId"></param>
     /// <returns></returns>
+    [Obsolete("Favor GetUserByIdAsync instead. This member will be removed in v9.")]
     Task<TUser?> GetUserById(string userId);
+
+    /// <summary>
+    /// Gets the user who has <paramref name="userId" />, with the service key. Call it from a server, never from a client app.
+    /// </summary>
+    /// <param name="userId">The user's id.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<TUser?> GetUserByIdAsync(string userId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sends an email to the user.
@@ -97,7 +152,18 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <param name="email"></param>
     /// <param name="options"></param>
     /// <returns></returns>
+    [Obsolete("Favor InviteUserByEmailAsync instead. This member will be removed in v9.")]
     Task<bool> InviteUserByEmail(string email, InviteUserByEmailOptions? options = null);
+
+    /// <summary>
+    /// Sends an invite link to <paramref name="email" />, with the service key. Call it from a server, never from a client app.
+    /// </summary>
+    /// <param name="email">The email to invite.</param>
+    /// <param name="options">The URL the link redirects to and the new user's metadata.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The invited user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<TUser?> InviteUserByEmailAsync(string email, InviteUserByEmailOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists users
@@ -108,8 +174,23 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <param name="page">page to show for pagination</param>
     /// <param name="perPage">items per page for pagination</param>
     /// <returns></returns>
+    [Obsolete("Favor ListUsersAsync instead. This member will be removed in v9.")]
     Task<UserList<TUser>?> ListUsers(string? filter = null, string? sortBy = null, Constants.SortOrder sortOrder = Constants.SortOrder.Descending, int? page = null,
         int? perPage = null);
+
+    /// <summary>
+    /// Lists the project's users, with the service key. Call it from a server, never from a client app.
+    /// </summary>
+    /// <param name="filter">A string the users must match, for example part of an email.</param>
+    /// <param name="sortBy">The snake case name of the column to sort by. Only <c>created_at</c> is supported.</param>
+    /// <param name="sortOrder">The direction of the sort.</param>
+    /// <param name="page">The page to return.</param>
+    /// <param name="perPage">The number of users in a page.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The users of the page.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<UserList<TUser>?> ListUsersAsync(string? filter = null, string? sortBy = null, Constants.SortOrder sortOrder = Constants.SortOrder.Descending, int? page = null,
+        int? perPage = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Updates a User using the service key
@@ -124,21 +205,55 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <param name="userId"></param>
     /// <param name="userData"></param>
     /// <returns></returns>
+    [Obsolete("Favor UpdateUserByIdAsync instead. This member will be removed in v9.")]
     Task<User?> UpdateUserById(string userId, AdminUserAttributes userData);
+
+    /// <summary>
+    /// Updates the user who has <paramref name="userId" />, with the service key. Call it from a server, never from a client app.
+    /// </summary>
+    /// <param name="userId">The user's id.</param>
+    /// <param name="userData">The details to change, such as the email or the password.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The updated user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<User?> UpdateUserByIdAsync(string userId, AdminUserAttributes userData, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Generates email links and OTPs to be sent via a custom email provider.
     /// </summary>
     /// <param name="options">Options for this call. `Password` is required for <see cref="GenerateLinkOptions.LinkType.SignUp"/>, `Data` is an optional parameter for <see cref="GenerateLinkOptions.LinkType.SignUp"/>.</param>
     /// <returns></returns>
+    [Obsolete("Favor GenerateLinkAsync instead. This member will be removed in v9.")]
     Task<GenerateLinkResponse?> GenerateLink(GenerateLinkOptions options);
+
+    /// <summary>
+    /// Generates an email link and its one-time password, to send through a custom email provider. Call it from a server,
+    /// never from a client app.
+    /// </summary>
+    /// <param name="options">
+    /// The kind of link, the user's email and the URL the link redirects to. A sign-up link also needs a password.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The link, its one-time password and the user it is for.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<GenerateLinkResponse?> GenerateLinkAsync(GenerateLinkOptions options, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists all factors associated to a specific user.
     /// </summary>
     /// <param name="listFactorParams">A <see cref="MfaAdminListFactorsParams"/> object that contains the user id.</param>
     /// <returns>A list of <see cref="Factor"/> that this user has enabled.</returns>
+    [Obsolete("Favor ListFactorsAsync instead. This member will be removed in v9.")]
     Task<MfaAdminListFactorsResponse?> ListFactors(MfaAdminListFactorsParams listFactorsParams);
+
+    /// <summary>
+    /// Lists the MFA factors of a user, with the service key. Call it from a server, never from a client app.
+    /// </summary>
+    /// <param name="listFactorsParams">The user's id.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The user's factors.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<MfaAdminListFactorsResponse?> ListFactorsAsync(MfaAdminListFactorsParams listFactorsParams, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a factor on a user.
@@ -148,7 +263,20 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// </remarks>
     /// <param name="deleteFactorParams">A <see cref="MfaAdminDeleteFactorParams"/> object that contains the user id and factor id.</param>
     /// <returns>A <see cref="MfaAdminDeleteFactorResponse"/> containing the deleted factor id.</returns>
+    [Obsolete("Favor DeleteFactorAsync instead. This member will be removed in v9.")]
     Task<MfaAdminDeleteFactorResponse?> DeleteFactor(MfaAdminDeleteFactorParams deleteFactorParams);
+
+    /// <summary>
+    /// Deletes one of a user's MFA factors, with the service key. Call it from a server, never from a client app.
+    /// </summary>
+    /// <remarks>
+    /// Sessions that reached <c>aal2</c> by verifying the deleted factor are downgraded to <c>aal1</c>.
+    /// </remarks>
+    /// <param name="deleteFactorParams">The user's id and the factor's id.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The id of the deleted factor.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<MfaAdminDeleteFactorResponse?> DeleteFactorAsync(MfaAdminDeleteFactorParams deleteFactorParams, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Updates a user's MFA factor, such as its friendly name or the phone number of a phone factor. Only the members set

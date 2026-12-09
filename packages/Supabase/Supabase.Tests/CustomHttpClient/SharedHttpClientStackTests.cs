@@ -42,7 +42,7 @@ public class SharedHttpClientStackTests
         var client = new Supabase.Client("http://localhost:54321", ServiceKey, new SupabaseOptions { HttpClient = http });
         await client.From<Channel>().Get();
         await client.Storage.ListBucketsAsync();
-        await client.AdminAuth(ServiceKey).ListUsers();
+        await client.AdminAuth(ServiceKey).ListUsersAsync();
         handler.Paths.Select(path => path.Split('/')[1]).Distinct().Should().BeEquivalentTo(
             new[] { "rest", "storage", "auth" }, "database, storage and auth requests must all travel through the caller's client");
     }

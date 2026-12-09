@@ -439,13 +439,26 @@ public class Api : IGotrueApi<User, Session>
     /// <returns></returns>
     public Task<BaseResponse> InviteUserByEmail(string email, string jwt, InviteUserByEmailOptions? options = null)
     {
+        var (url, body) = this.InviteRequest(email, options);
+        return this.MakeRequestAsync(HttpMethod.Post, url, body, this.CreateAuthedRequestHeaders(jwt));
+    }
+
+    /// <inheritdoc />
+    public Task<User?> InviteUserByEmailAsync(string email, string jwt, InviteUserByEmailOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        var (url, body) = this.InviteRequest(email, options);
+        return this.MakeRequestAsync<User>(HttpMethod.Post, url, body, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
+    }
+
+    private (string Url, Dictionary<string, object> Body) InviteRequest(string email, InviteUserByEmailOptions? options)
+    {
         var url = Helpers.WithRedirectTo($"{this.Url}/invite", options?.RedirectTo);
         var body = new Dictionary<string, object> { { "email", email } };
 
         if (options?.Data != null)
             body["data"] = options.Data;
 
-        return this.MakeRequestAsync(HttpMethod.Post, url, body, this.CreateAuthedRequestHeaders(jwt));
+        return (url, body);
     }
 
     /// <summary>
@@ -824,10 +837,19 @@ public class Api : IGotrueApi<User, Session>
         this.MakeRequestAsync(HttpMethod.Delete, $"{this.Url}/factors/recovery-codes", null, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
 
     /// <inheritdoc />
-    public Task<BaseResponse> ListFactors(string jwt, MfaAdminListFactorsParams listFactorsParams) => this.MakeRequestAsync(HttpMethod.Get, $"{this.Url}/admin/users/{PathSegment.Escape(listFactorsParams.UserId)}/factors", null, this.CreateAuthedRequestHeaders(jwt));
+    public Task<BaseResponse> ListFactors(string jwt, MfaAdminListFactorsParams listFactorsParams) => this.ListFactorsAsync(jwt, listFactorsParams);
 
     /// <inheritdoc />
-    public Task<MfaAdminDeleteFactorResponse?> DeleteFactor(string jwt, MfaAdminDeleteFactorParams deleteFactorParams) => this.MakeRequestAsync<MfaAdminDeleteFactorResponse>(HttpMethod.Delete, $"{this.Url}/admin/users/{PathSegment.Escape(deleteFactorParams.UserId)}/factors/{PathSegment.Escape(deleteFactorParams.Id)}", null, this.CreateAuthedRequestHeaders(jwt));
+    public Task<BaseResponse> ListFactorsAsync(string jwt, MfaAdminListFactorsParams listFactorsParams, CancellationToken cancellationToken = default) =>
+        this.MakeRequestAsync(HttpMethod.Get, $"{this.Url}/admin/users/{PathSegment.Escape(listFactorsParams.UserId)}/factors", null, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<MfaAdminDeleteFactorResponse?> DeleteFactor(string jwt, MfaAdminDeleteFactorParams deleteFactorParams) => this.DeleteFactorAsync(jwt, deleteFactorParams);
+
+    /// <inheritdoc />
+    public Task<MfaAdminDeleteFactorResponse?> DeleteFactorAsync(string jwt, MfaAdminDeleteFactorParams deleteFactorParams, CancellationToken cancellationToken = default) =>
+        this.MakeRequestAsync<MfaAdminDeleteFactorResponse>(HttpMethod.Delete, $"{this.Url}/admin/users/{PathSegment.Escape(deleteFactorParams.UserId)}/factors/{PathSegment.Escape(deleteFactorParams.Id)}", null,
+            this.CreateAuthedRequestHeaders(jwt), cancellationToken);
 
     /// <inheritdoc />
     public async Task<Factor> UpdateFactorAsync(string jwt, string userId, string factorId, FactorChanges changes, CancellationToken cancellationToken = default)
@@ -1184,11 +1206,14 @@ public class Api : IGotrueApi<User, Session>
     /// <param name="jwt"></param>
     /// <param name="options"></param>
     /// <returns></returns>
-    public Task<BaseResponse> GenerateLink(string jwt, GenerateLinkOptions options)
+    public Task<BaseResponse> GenerateLink(string jwt, GenerateLinkOptions options) => this.GenerateLinkAsync(jwt, options);
+
+    /// <inheritdoc />
+    public Task<BaseResponse> GenerateLinkAsync(string jwt, GenerateLinkOptions options, CancellationToken cancellationToken = default)
     {
         var url = Helpers.WithRedirectTo($"{this.Url}/admin/generate_link", options.RedirectTo);
 
-        return this.MakeRequestAsync(HttpMethod.Post, url, options, this.CreateAuthedRequestHeaders(jwt));
+        return this.MakeRequestAsync(HttpMethod.Post, url, options, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
     }
 
     /// <summary>

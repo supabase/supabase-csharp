@@ -39,7 +39,7 @@ public class ClientConfigurationTests
     public async Task ListUsers_ShouldThrowAdminTokenRequired_GivenBadServiceKey()
     {
         var admin = TestClients.AdminAgainstCliStack("bad_service_key");
-        var listUsers = () => admin.ListUsers();
+        var listUsers = () => admin.ListUsersAsync();
         var exception = await listUsers.Should().ThrowAsync<GotrueException>();
         exception.Which.Reason.Should().Be(AdminTokenRequired);
     }

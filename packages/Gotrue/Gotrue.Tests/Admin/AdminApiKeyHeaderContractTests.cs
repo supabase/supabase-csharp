@@ -56,7 +56,7 @@ public class AdminApiKeyHeaderContractTests
     public async Task DeleteUser_ShouldSendTheKeyAsApiKeyOnly_GivenNewFormatKey(string key)
     {
         var admin = new AdminClient(key, new ClientOptions { Url = this.server.Url });
-        await admin.DeleteUser(UserId);
+        await admin.DeleteUserAsync(UserId);
         this.server.VerifySingleReceivedRequest()
             .WithHeader("apikey", key)
             .WithoutHeader("Authorization");
@@ -72,7 +72,7 @@ public class AdminApiKeyHeaderContractTests
             Url = this.server.Url,
             Headers = new Dictionary<string, string> { [configuredName] = "project-anon-key", ["Authorization"] = $"Bearer {UserToken}" },
         });
-        await admin.DeleteUser(UserId);
+        await admin.DeleteUserAsync(UserId);
         this.server.VerifySingleReceivedRequest()
             .WithHeader("apikey", SecretKey)
             .WithoutHeader("Authorization");
@@ -82,7 +82,7 @@ public class AdminApiKeyHeaderContractTests
     public async Task DeleteUser_ShouldSendApiKeyHeader_GivenNoApiKeyConfigured()
     {
         var admin = new AdminClient(ServiceKey, new ClientOptions { Url = this.server.Url });
-        await admin.DeleteUser(UserId);
+        await admin.DeleteUserAsync(UserId);
         this.server.VerifySingleReceivedRequest()
             .WithHeader("Authorization", $"Bearer {ServiceKey}")
             .WithHeader("apikey", ServiceKey);
@@ -96,7 +96,7 @@ public class AdminApiKeyHeaderContractTests
             Url = this.server.Url,
             Headers = new Dictionary<string, string> { ["apikey"] = "project-anon-key" },
         });
-        await admin.DeleteUser(UserId);
+        await admin.DeleteUserAsync(UserId);
         this.server.VerifySingleReceivedRequest()
             .WithHeader("Authorization", $"Bearer {LegacyServiceRoleKey}")
             .WithHeader("apikey", "project-anon-key");
@@ -112,7 +112,7 @@ public class AdminApiKeyHeaderContractTests
             Url = this.server.Url,
             Headers = new Dictionary<string, string> { ["apiKey"] = "project-anon-key" },
         });
-        await admin.DeleteUser(UserId);
+        await admin.DeleteUserAsync(UserId);
         this.server.VerifySingleReceivedRequest().WithHeader("apiKey", "project-anon-key");
     }
 
@@ -121,7 +121,7 @@ public class AdminApiKeyHeaderContractTests
     {
         // Copying a user token into apikey caused a 401 (#424).
         var admin = new AdminClient(ServiceKey, new ClientOptions { Url = this.server.Url });
-        await admin.GetUser(UserToken);
+        await admin.GetUserAsync(UserToken);
         this.server.VerifySingleReceivedRequest()
             .WithHeader("Authorization", $"Bearer {UserToken}")
             .WithoutHeader("apikey");

@@ -60,7 +60,7 @@ public class GotrueClientInfoTests
     [TestMethod]
     public async Task AdminRequest_ShouldSendTheSdkValue()
     {
-        await new AdminClient("service-key", this.Options()).ListUsers();
+        await new AdminClient("service-key", this.Options()).ListUsersAsync();
         this.server.VerifySingleReceivedRequest().WithHeader("X-Client-Info", SdkValue);
     }
 

@@ -19,13 +19,13 @@ namespace Gotrue.Tests.Admin;
 public class AdminUserListTests : AdminFixture
 {
     [TestMethod]
-    public async Task ListUsers_ShouldReturnRegisteredUsers() => (await this.Admin.ListUsers())!.Users.Should().NotBeEmpty();
+    public async Task ListUsers_ShouldReturnRegisteredUsers() => (await this.Admin.ListUsersAsync())!.Users.Should().NotBeEmpty();
 
     [TestMethod]
     public async Task ListUsers_ShouldReturnDistinctPages_GivenPagination()
     {
-        var page1 = await this.Admin.ListUsers(page: 1, perPage: 1);
-        var page2 = await this.Admin.ListUsers(page: 2, perPage: 1);
+        var page1 = await this.Admin.ListUsersAsync(page: 1, perPage: 1);
+        var page2 = await this.Admin.ListUsersAsync(page: 2, perPage: 1);
         page1!.Users.Should().ContainSingle();
         page2!.Users.Should().ContainSingle();
         page1.Users[0].Id.Should().NotBe(page2.Users[0].Id);
@@ -34,17 +34,17 @@ public class AdminUserListTests : AdminFixture
     [TestMethod]
     public async Task ListUsers_ShouldOrderResults_GivenSortOrder()
     {
-        var ascending = await this.Admin.ListUsers(sortBy: "created_at", sortOrder: SortOrder.Ascending);
-        var descending = await this.Admin.ListUsers(sortBy: "created_at", sortOrder: SortOrder.Descending);
+        var ascending = await this.Admin.ListUsersAsync(sortBy: "created_at", sortOrder: SortOrder.Ascending);
+        var descending = await this.Admin.ListUsersAsync(sortBy: "created_at", sortOrder: SortOrder.Descending);
         ascending!.Users[0].Id.Should().NotBe(descending!.Users[0].Id);
     }
 
     [TestMethod]
     public async Task ListUsers_ShouldMatchOnlyTheFilteredDomain_GivenEmailFilter()
     {
-        (await this.Admin.CreateUser(RandomEmail(), Password)).Should().NotBeNull();
-        var unmatched = await this.Admin.ListUsers("@nonexistingrandomemailprovider.com");
-        var matched = await this.Admin.ListUsers("@supabase.io");
+        (await this.Admin.CreateUserAsync(RandomEmail(), Password)).Should().NotBeNull();
+        var unmatched = await this.Admin.ListUsersAsync("@nonexistingrandomemailprovider.com");
+        var matched = await this.Admin.ListUsersAsync("@supabase.io");
         matched!.Users.Should().NotBeEmpty();
         unmatched!.Users.Should().BeEmpty();
     }
