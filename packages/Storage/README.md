@@ -72,8 +72,8 @@ await bucket.CopyAsync("old/me.png", "backup/me.png");
 await bucket.RemoveAsync("old/me.png");
 
 // Download to a local path (returns the path) or into memory (returns bytes).
-await bucket.Download("me.png", "./downloaded.png");
-byte[] data = await bucket.Download("me.png");
+await bucket.DownloadToFileAsync("me.png", "./downloaded.png");
+byte[] data = await bucket.DownloadAsync("me.png");
 ```
 
 ### URLs
