@@ -111,6 +111,26 @@ public class TelemetryTests
     }
 
     [TestMethod]
+    public async Task HttpSpan_ShouldRedactEveryQueryValue_GivenAFunctionCall()
+    {
+        this.MockRpcOk();
+        await this.client.CallFunction<Todo>("get_scores").Select("id").Order("id", Ordering.Descending).Limit(10).Offset(5).Get();
+        var url = (string) this.HttpSpan("POST /rpc/get_scores").GetTagItem("url.full")!;
+        url.Substring(url.IndexOf('?') + 1).Split('&').Should().BeEquivalentTo(
+            new[] { "select=REDACTED", "order=REDACTED", "limit=REDACTED", "offset=REDACTED" },
+            "database.observability.client_spans: on an rpc call every query value is redacted, the keys that shape the result included");
+    }
+
+    [TestMethod]
+    public void Telemetry_ShouldRecordNothing_GivenACallRejectedBeforeSending()
+    {
+        Action update = () => this.client.Table<Todo>().Update();
+        update.Should().Throw<ArgumentException>();
+        new { Spans = this.activities.Count, Measurements = this.measurements.Count }.Should().Be(new { Spans = 0, Measurements = 0 },
+            "database.observability.client_spans: a call the SDK rejects before it sends anything emits neither a span nor a measurement");
+    }
+
+    [TestMethod]
     public async Task HttpSpan_ShouldRedactEveryOccurrenceOfARepeatedKey()
     {
         this.MockTodosOk();

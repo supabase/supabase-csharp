@@ -64,7 +64,7 @@ internal static class PostgrestInstrumentation
         var activity = Source.StartActivity($"{method.Method} {uri.AbsolutePath}", ActivityKind.Internal)
             .SetHttpRequestTags(method.Method, uri);
 
-        activity?.SetTag("url.full", RedactedUrl.Of(uri));
+        activity?.SetTag("url.full", RedactionOf(call)(uri));
         foreach (var tag in CallTags(call))
             activity?.SetTag(tag.Key, tag.Value);
 
@@ -77,7 +77,10 @@ internal static class PostgrestInstrumentation
     /// </summary>
     /// <param name="call">What the request is about.</param>
     internal static HttpAttemptTelemetry AttemptsOf(PostgrestCall call) =>
-        new(Source, RequestDuration) { Tags = CallTags(call), FullUrlOf = RedactedUrl.Of };
+        new(Source, RequestDuration) { Tags = CallTags(call), FullUrlOf = RedactionOf(call) };
+
+    private static Func<Uri, string> RedactionOf(PostgrestCall call) =>
+        call.Function == null ? RedactedUrl.Of : RedactedUrl.OfFunctionCall;
 
     private static List<KeyValuePair<string, object?>> CallTags(PostgrestCall call)
     {
