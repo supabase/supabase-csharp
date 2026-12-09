@@ -20,6 +20,7 @@ public static class Instrumentation
     /// </summary>
     /// <param name="assembly">The assembly whose version identifies the emitting library.</param>
     /// <param name="name">The source name, e.g. <c>supabase.gotrue</c>.</param>
+    /// <returns>A new activity source named <paramref name="name"/>, versioned by <see cref="GetVersion"/>.</returns>
     public static ActivitySource CreateActivitySource(Assembly assembly, string name) => new(name, GetVersion(assembly));
 
     /// <summary>
@@ -28,6 +29,7 @@ public static class Instrumentation
     /// </summary>
     /// <param name="assembly">The assembly whose version identifies the emitting library.</param>
     /// <param name="name">The meter name, e.g. <c>supabase.gotrue</c>.</param>
+    /// <returns>A new meter named <paramref name="name"/>, versioned by <see cref="GetVersion"/>.</returns>
     public static Meter CreateMeter(Assembly assembly, string name) => new(name, GetVersion(assembly));
 
     /// <summary>
@@ -43,6 +45,10 @@ public static class Instrumentation
     /// with any build metadata (<c>+sha</c>) stripped.
     /// </summary>
     /// <param name="assembly">The assembly whose version identifies the emitting library.</param>
+    /// <returns>
+    /// The informational version without build metadata; without one, the assembly version, or <c>0.0.0</c> when that
+    /// is missing too.
+    /// </returns>
     public static string GetVersion(Assembly assembly)
     {
         var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;

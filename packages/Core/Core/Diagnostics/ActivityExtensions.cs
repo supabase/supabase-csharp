@@ -9,7 +9,7 @@ namespace Supabase.Core.Diagnostics;
 /// All members accept a null <see cref="Activity"/> (the result of
 /// <see cref="ActivitySource.StartActivity(string, ActivityKind)"/> when nothing is listening)
 /// and no-op, so call sites need no listener checks. URLs are recorded through
-/// <see cref="UrlSanitizer"/> only — never record a raw URL, query string, token, or other
+/// <see cref="UrlSanitizer"/> only: never record a raw URL, query string, token, or other
 /// credential as a tag value.
 /// </summary>
 public static class ActivityExtensions
@@ -23,6 +23,7 @@ public static class ActivityExtensions
         /// </summary>
         /// <param name="method">The HTTP method, e.g. <c>POST</c>.</param>
         /// <param name="uri">The request URI, sanitized before tagging.</param>
+        /// <returns>The same activity, or null when <c>activity</c> is null.</returns>
         public Activity? SetHttpRequestTags(string method, Uri uri)
         {
             if (activity == null)
@@ -40,6 +41,7 @@ public static class ActivityExtensions
         /// Tags the response status code, marking the activity as failed for 4xx/5xx responses.
         /// </summary>
         /// <param name="statusCode">The HTTP response status code.</param>
+        /// <returns>The same activity, or null when <c>activity</c> is null.</returns>
         public Activity? SetHttpResponseTags(int statusCode)
         {
             if (activity == null)
@@ -50,9 +52,11 @@ public static class ActivityExtensions
         }
 
         /// <summary>
-        /// Marks the activity as failed with the exception type as <c>error.type</c>.
+        /// Marks the activity as failed, with the exception's full type name as <c>error.type</c> and its message as
+        /// the status description.
         /// </summary>
         /// <param name="exception">The exception whose type and message describe the failure.</param>
+        /// <returns>The same activity, or null when <c>activity</c> is null.</returns>
         public Activity? SetFailure(Exception exception)
         {
             if (activity == null)

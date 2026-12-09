@@ -17,6 +17,25 @@ public static class RetryExecutor
     private const string RetryCountHeader = "X-Retry-Count";
 
     /// <summary>Sends via <paramref name="requestFactory"/>, called fresh per attempt since a sent <see cref="HttpRequestMessage"/> can't be reused.</summary>
+    /// <param name="client">The client that sends each attempt.</param>
+    /// <param name="requestFactory">Builds a new request for each attempt.</param>
+    /// <param name="options">Which failures to retry and how long to wait between attempts.</param>
+    /// <param name="cancellationToken">Cancels the request and any wait between attempts.</param>
+    /// <returns>
+    /// The response of the last attempt: a successful one, one whose status is not retryable, or the last retryable one
+    /// once <see cref="RetryOptions.MaxRetries"/> is used up.
+    /// </returns>
+    /// <exception cref="HttpRequestException">The last attempt failed before a response arrived.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled, or <paramref name="client"/> timed out.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var options = new RetryOptions { MaxRetries = 3 };
+    /// using var response = await RetryExecutor.SendAsync(
+    ///     httpClient,
+    ///     () => new HttpRequestMessage(HttpMethod.Get, "https://example.supabase.co/rest/v1/todos"),
+    ///     options);
+    /// ]]></code>
+    /// </example>
     public static Task<HttpResponseMessage> SendAsync(HttpClient client, Func<HttpRequestMessage> requestFactory,
         RetryOptions options, CancellationToken cancellationToken = default) =>
         SendAsync(client, requestFactory, options, HttpCompletionOption.ResponseContentRead, cancellationToken);
@@ -25,7 +44,21 @@ public static class RetryExecutor
         RetryOptions options, TracePropagation tracePropagation, ILogger? logger, TimeProvider timeProvider, CancellationToken cancellationToken) =>
         SendAsync(client, requestFactory, options, tracePropagation, logger, timeProvider, HttpCompletionOption.ResponseContentRead, cancellationToken);
 
-    /// <summary>Sends a request with the specified <paramref name="completionOption"/>.</summary>
+    /// <summary>
+    /// Sends via <paramref name="requestFactory"/> like the overload without <paramref name="completionOption"/>, completing
+    /// as soon as the response is available or after reading its whole content.
+    /// </summary>
+    /// <param name="client">The client that sends each attempt.</param>
+    /// <param name="requestFactory">Builds a new request for each attempt.</param>
+    /// <param name="options">Which failures to retry and how long to wait between attempts.</param>
+    /// <param name="completionOption">Whether each attempt completes once the headers arrive or after the content is read.</param>
+    /// <param name="cancellationToken">Cancels the request and any wait between attempts.</param>
+    /// <returns>
+    /// The response of the last attempt: a successful one, one whose status is not retryable, or the last retryable one
+    /// once <see cref="RetryOptions.MaxRetries"/> is used up.
+    /// </returns>
+    /// <exception cref="HttpRequestException">The last attempt failed before a response arrived.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled, or <paramref name="client"/> timed out.</exception>
     public static Task<HttpResponseMessage> SendAsync(HttpClient client, Func<HttpRequestMessage> requestFactory,
         RetryOptions options, HttpCompletionOption completionOption, CancellationToken cancellationToken) =>
         SendAsync(client, requestFactory, options, TracePropagation.Enabled, null, TimeProvider.System, completionOption, cancellationToken);

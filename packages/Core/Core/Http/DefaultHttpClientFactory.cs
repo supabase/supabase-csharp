@@ -10,6 +10,9 @@ namespace Supabase.Core.Http;
 public static class DefaultHttpClientFactory
 {
     /// <summary>Creates a client with the given timeout (BCL default, 100s, when null) and optional proxy.</summary>
+    /// <param name="timeout">The request timeout, or null for the <see cref="HttpClient"/> default.</param>
+    /// <param name="proxy">The proxy to send requests through, or null for the system default.</param>
+    /// <returns>A new <see cref="HttpClient"/> over its own handler.</returns>
     public static HttpClient Create(TimeSpan? timeout = null, IWebProxy? proxy = null)
     {
         var handler = CreateHandler(proxy);

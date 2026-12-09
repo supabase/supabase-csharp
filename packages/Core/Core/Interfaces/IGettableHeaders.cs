@@ -4,12 +4,12 @@ using System.Collections.Generic;
 namespace Supabase.Core.Interfaces
 {
     /// <summary>
-    /// Used for classes that need to retrieve `Headers` externally.
+    /// A client whose request headers are supplied from outside, on every request.
     /// </summary>
     public interface IGettableHeaders
     {
         /// <summary>
-        /// An executable `Func` that returns a dictionary of headers to be appended onto a request.
+        /// Returns the headers to add to each request, or null when none are added.
         /// </summary>
         Func<Dictionary<string, string>>? GetHeaders { get; set; }
     }

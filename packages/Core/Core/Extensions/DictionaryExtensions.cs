@@ -4,26 +4,21 @@ using System.Linq;
 namespace Supabase.Core.Extensions
 {
     /// <summary>
-    /// Extensions for the `Dictionary` Classes
+    /// Extension methods for dictionaries.
     /// </summary>
     public static class DictionaryExtensions
     {
         /// <summary>
-        /// Merges two dictionaries, allowing overwrite priorities leftward.
-        ///
-        /// Works in C#3/VS2008:
-        /// Returns a new dictionary of this ... others merged leftward.
-        /// Keeps the type of 'this', which must be default-instantiable.
-        /// Example:
-        ///   result = map.MergeLeft(other1, other2, ...)
-        /// From: https://stackoverflow.com/a/2679857/3629438
+        /// Copies the entries of <paramref name="me"/> and then of each of <paramref name="others"/>, in order, into a
+        /// new dictionary of the same type. When a key repeats, the value from the later dictionary wins. None of the
+        /// inputs is changed.
         /// </summary>
-        /// <param name="me"></param>
-        /// <param name="others"></param>
-        /// <typeparam name="T"></typeparam>
-        /// <typeparam name="TKey"></typeparam>
-        /// <typeparam name="TValue"></typeparam>
-        /// <returns></returns>
+        /// <param name="me">The dictionary whose entries are copied first.</param>
+        /// <param name="others">The dictionaries whose entries are copied after it, each overriding the ones before.</param>
+        /// <typeparam name="T">The dictionary type, which needs a parameterless constructor.</typeparam>
+        /// <typeparam name="TKey">The key type.</typeparam>
+        /// <typeparam name="TValue">The value type.</typeparam>
+        /// <returns>A new <typeparamref name="T"/> holding the merged entries.</returns>
         public static T MergeLeft<T, TKey, TValue>(this T me, params IDictionary<TKey, TValue>[] others)
             where T : IDictionary<TKey, TValue>, new() =>
             others.Prepend(me).SelectMany(pairs => pairs).Aggregate(new T(), (newMap, pair) =>

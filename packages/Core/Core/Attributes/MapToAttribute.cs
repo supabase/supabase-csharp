@@ -3,28 +3,29 @@
 namespace Supabase.Core.Attributes
 {
     /// <summary>
-    /// Used internally to add a string value to a C# field.
+    /// Maps an enum field to the string the Supabase service uses for it. Read it with
+    /// <see cref="Helpers.GetMappedToAttr(System.Enum)"/>.
     /// </summary>
     [AttributeUsage(AttributeTargets.Field)]
     public class MapToAttribute : Attribute
     {
         /// <summary>
-        /// The externally specified target value.
+        /// The string the field maps to, for example <c>magiclink</c>.
         /// </summary>
         public string Mapping { get; set; }
 
         /// <summary>
-        /// A formatter to be passed into the <see cref="String.ToString()" /> method.
+        /// An optional format string stored with the mapping, for example <c>O</c>, or null when none is given.
+        /// Supabase.Core does not apply it; the code that reads the attribute decides how to use it.
         /// </summary>
         public string? Formatter { get; set; }
 
         /// <summary>
-        /// Creates a Mapping to be used internally.
-        ///
-        /// For example, specifying an Enum that has a different string value elsewhere.
+        /// Maps the field to <paramref name="mapping"/>, for example an enum value whose name differs from the
+        /// string the service uses.
         /// </summary>
-        /// <param name="mapping"></param>
-        /// <param name="formatter"></param>
+        /// <param name="mapping">The string the field maps to.</param>
+        /// <param name="formatter">An optional format string stored in <see cref="Formatter"/>.</param>
         public MapToAttribute(string mapping, string? formatter = null)
         {
             this.Mapping = mapping;
