@@ -193,10 +193,11 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
         int? perPage = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Updates a User using the service key
+    /// Sends <c>PUT /user</c> with the service key, which Auth always rejects. Use <see cref="UpdateUserByIdAsync"/>.
     /// </summary>
     /// <param name="attributes"></param>
     /// <returns></returns>
+    [Obsolete("Auth rejects it: a service key owns no user to update. Favor UpdateUserByIdAsync instead. This member will be removed in v9.")]
     Task<User?> Update(UserAttributes attributes);
 
     /// <summary>

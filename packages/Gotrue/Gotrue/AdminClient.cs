@@ -286,6 +286,7 @@ public class AdminClient : IGotrueAdminClient<User>
         this.api.UpdateSsoProviderAsync(this.serviceKey, provider, changes, cancellationToken);
 
     /// <inheritdoc />
+    [Obsolete("Auth rejects it: a service key owns no user to update. Favor UpdateUserByIdAsync instead. This member will be removed in v9.")]
     public async Task<User?> Update(UserAttributes attributes)
     {
         var result = await this.api.UpdateUser(this.serviceKey, attributes).ConfigureAwait(false);
