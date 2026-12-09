@@ -228,7 +228,7 @@ features:
   auth.admin.create_user:
     status: implemented
     symbols:
-      - AdminClient.CreateUser
+      - AdminClient.CreateUserAsync
   auth.admin.delete_provider:
     status: implemented
     symbols:
@@ -236,11 +236,11 @@ features:
   auth.admin.delete_user:
     status: implemented
     symbols:
-      - AdminClient.DeleteUser
+      - AdminClient.DeleteUserAsync
   auth.admin.generate_link:
     status: implemented
     symbols:
-      - AdminClient.GenerateLink
+      - AdminClient.GenerateLinkAsync
   auth.admin.get_provider:
     status: implemented
     symbols:
@@ -248,11 +248,11 @@ features:
   auth.admin.get_user:
     status: implemented
     symbols:
-      - AdminClient.GetUserById
+      - AdminClient.GetUserByIdAsync
   auth.admin.invite_user:
     status: implemented
     symbols:
-      - AdminClient.InviteUserByEmail
+      - AdminClient.InviteUserByEmailAsync
   auth.admin.list_providers:
     status: implemented
     symbols:
@@ -260,7 +260,7 @@ features:
   auth.admin.list_users:
     status: implemented
     symbols:
-      - AdminClient.ListUsers
+      - AdminClient.ListUsersAsync
   auth.admin.sign_out:
     status: implemented
     symbols:
@@ -272,7 +272,7 @@ features:
   auth.admin.update_user:
     status: implemented
     symbols:
-      - AdminClient.UpdateUserById
+      - AdminClient.UpdateUserByIdAsync
 
   auth.oauth_admin.create_client:
     status: implemented
@@ -311,11 +311,11 @@ features:
   auth.admin.delete_mfa_factor:
     status: implemented
     symbols:
-      - AdminClient.DeleteFactor
+      - AdminClient.DeleteFactorAsync
   auth.admin.list_mfa_factors:
     status: implemented
     symbols:
-      - AdminClient.ListFactors
+      - AdminClient.ListFactorsAsync
   auth.admin.update_mfa_factor:
     status: implemented
     symbols:
