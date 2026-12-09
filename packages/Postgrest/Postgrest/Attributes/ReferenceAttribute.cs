@@ -9,22 +9,10 @@ using Supabase.Postgrest.Models;
 namespace Supabase.Postgrest.Attributes
 {
     /// <summary>
-    /// Marks a property that holds the rows of a related table, embedded in the results through a foreign key.
-    /// See <see href="https://postgrest.org/en/stable/references/api/resource_embedding.html"/>.
+    /// Used to specify that a foreign key relationship exists in PostgreSQL
+    /// 
+    /// See: https://postgrest.org/en/stable/api.html#resource-embedding
     /// </summary>
-    /// <example>
-    /// <code><![CDATA[
-    /// [Table("messages")]
-    /// class Message : BaseModel
-    /// {
-    ///     [PrimaryKey("id")]
-    ///     public int Id { get; set; }
-    ///
-    ///     [Reference(typeof(User), ReferenceAttribute.JoinType.Left)]
-    ///     public User? User { get; set; }
-    /// }
-    /// ]]></code>
-    /// </example>
     [AttributeUsage(AttributeTargets.Property)]
     public class ReferenceAttribute : Attribute
     {
@@ -45,58 +33,59 @@ namespace Supabase.Postgrest.Attributes
         }
 
         /// <summary>
-        /// The model of the related table.
+        /// Type of the model referenced
         /// </summary>
         public Type Model { get; }
 
         /// <summary>
-        /// The name the related rows are embedded under when <see cref="ForeignKey"/> is set; otherwise they are embedded
-        /// under <see cref="TableName"/>. Defaults to the name of the property.
+        /// Column this attribute references as specified in Postgres, DOES NOT need to be set if <see cref="ForeignKey"/> is set.
         /// </summary>
         public string? ColumnName { get; private set; }
 
         /// <summary>
-        /// The foreign key constraint or column to embed through, needed when the tables are related by more than one.
+        /// The explicit SQL defined foreign key that this references.
         /// </summary>
         public string? ForeignKey { get; private set; }
 
         /// <summary>
-        /// The name of the related table, from the <see cref="TableAttribute"/> of <see cref="Model"/>, or its class name.
+        /// Table name of model
         /// </summary>
         public string TableName { get; }
 
         /// <summary>
-        /// The columns selected from the related table, filled in when a table query reads the model.
+        /// Columns that exist on the model we will select from.
         /// </summary>
         public List<string> Columns { get; private set; } = new();
 
         /// <summary>
-        /// Whether inserts leave the related rows out. Always true.
+        /// If the performed query is an Insert or Upsert, should this value be ignored? (DEFAULT TRUE)
         /// </summary>
         public bool IgnoreOnInsert { get; private set; }
 
         /// <summary>
-        /// Whether updates leave the related rows out. Always true.
+        /// If the performed query is an Update, should this value be ignored? (DEFAULT TRUE)
         /// </summary>
         public bool IgnoreOnUpdate { get; private set; }
 
         /// <summary>
-        /// Whether reads of the model embed the related rows. Defaults to true.
+        /// If Reference should automatically be included in queries on this reference. (DEFAULT TRUE)
         /// </summary>
         public bool IncludeInQuery { get; }
 
         /// <summary>
-        /// Whether the embed is an inner join, which leaves out the top-level rows that have no related row.
+        /// As to whether the query will filter top-level rows.
+        /// 
+        /// See: https://postgrest.org/en/stable/api.html#resource-embedding
         /// </summary>
         public bool UseInnerJoin { get; }
 
-        /// <summary>Marks the property as holding the rows of the table <paramref name="model"/> maps, joined as <paramref name="joinType"/> says.</summary>
-        /// <param name="model">The model of the related table, derived from <see cref="BaseModel"/>.</param>
-        /// <param name="joinType">Whether the embed is an inner or a left join.</param>
-        /// <param name="includeInQuery">Whether reads of the model embed the related rows.</param>
-        /// <param name="columnName">The name the related rows are embedded under when <paramref name="foreignKey"/> is set. Defaults to the name of the property.</param>
-        /// <param name="foreignKey">The foreign key constraint or column to embed through, needed when the tables are related by more than one.</param>
-        /// <exception cref="PostgrestException"><paramref name="model"/> does not derive from <see cref="BaseModel"/>.</exception>
+        /// <summary>Establishes a reference between two tables</summary>
+        /// <param name="model">Model referenced</param>
+        /// <param name="includeInQuery">Should referenced be included in queries?</param>
+        /// <param name="joinType">Specifies the join type for this relationship</param>
+        /// <param name="columnName">Column this attribute references as specified in Postgres, DOES NOT need to be set if &lt;see cref="ForeignKey"/&gt; is set.</param>
+        /// <param name="foreignKey">Foreign Key this attribute references as specified in Postgres (only required if the model references the same table multiple times)</param>
+        /// <exception cref="Exception"></exception>
         public ReferenceAttribute(Type model, JoinType joinType, bool includeInQuery = true,
             [CallerMemberName] string columnName = "", string? foreignKey = null)
             : this(model, includeInQuery, joinType == JoinType.Inner, columnName,
@@ -104,13 +93,13 @@ namespace Supabase.Postgrest.Attributes
         {
         }
 
-        /// <summary>Marks the property as holding the rows of the table <paramref name="model"/> maps.</summary>
-        /// <param name="model">The model of the related table, derived from <see cref="BaseModel"/>.</param>
-        /// <param name="includeInQuery">Whether reads of the model embed the related rows.</param>
-        /// <param name="useInnerJoin">Whether the embed is an inner join, which leaves out the top-level rows that have no related row.</param>
-        /// <param name="columnName">The name the related rows are embedded under when <paramref name="foreignKey"/> is set. Defaults to the name of the property.</param>
-        /// <param name="foreignKey">The foreign key constraint or column to embed through, needed when the tables are related by more than one.</param>
-        /// <exception cref="PostgrestException"><paramref name="model"/> does not derive from <see cref="BaseModel"/>.</exception>
+        /// <summary>Establishes a reference between two tables</summary>
+        /// <param name="model">Model referenced</param>
+        /// <param name="includeInQuery">Should referenced be included in queries?</param>
+        /// <param name="useInnerJoin">As to whether the query will filter top-level rows.</param>
+        /// <param name="columnName">Column this attribute references as specified in Postgres, DOES NOT need to be set if <see cref="ForeignKey"/> is set.</param>
+        /// <param name="foreignKey">Foreign Key this attribute references as specified in Postgres (only required if the model references the same table multiple times)</param>
+        /// <exception cref="Exception"></exception>
         public ReferenceAttribute(Type model, bool includeInQuery = true, bool useInnerJoin = true,
             [CallerMemberName] string? columnName = null, string? foreignKey = null)
         {
