@@ -81,10 +81,10 @@ public class Api : IGotrueApi<User, Session>
     internal TimeProvider TimeProvider { get; init; } = TimeProvider.System;
 
     /// <summary>
-    /// Creates a new API client
+    /// Creates a client for the REST calls of the auth server at <paramref name="url" />.
     /// </summary>
-    /// <param name="url"></param>
-    /// <param name="headers"></param>
+    /// <param name="url">The URL of the auth server, such as <c>https://abc.supabase.co/auth/v1</c>.</param>
+    /// <param name="headers">Headers sent with every request. They win over the headers <see cref="GetHeaders" /> returns.</param>
     /// <param name="httpClient">The client to send requests through. Defaults to a shared client when null.</param>
     /// <param name="retry">Retry policy applied to each request. Defaults to no retries.</param>
     public Api(string url, Dictionary<string, string>? headers = null, HttpClient? httpClient = null, RetryOptions? retry = null)
@@ -106,13 +106,7 @@ public class Api : IGotrueApi<User, Session>
         CancellationToken cancellationToken = default) where T : class =>
         Helpers.MakeRequestAsync<T>(method, url, data, headers, this.httpClient, this.retry, this.TracePropagation, this.Logger, this.TimeProvider, cancellationToken);
 
-    /// <summary>
-    /// Signs a user up using an email address and password.
-    /// </summary>
-    /// <param name="email"></param>
-    /// <param name="password"></param>
-    /// <param name="options">Optional Signup data.</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public async Task<Session?> SignUpWithEmail(string email, string password, SignUpOptions? options = null)
     {
         var body = new Dictionary<string, object> { { "email", email }, { "password", password } };
@@ -193,17 +187,10 @@ public class Api : IGotrueApi<User, Session>
         return session;
     }
 
-    /// <summary>
-    /// Logs in an existing user using their email address.
-    /// </summary>
-    /// <param name="email"></param>
-    /// <param name="password"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<Session?> SignInWithEmail(string email, string password) => this.SignInWithEmail(email, password, new SignInWithPasswordOptions());
 
-    /// <summary>
-    /// Logs in an existing user using their email address.
-    /// </summary>
+    /// <inheritdoc />
     public Task<Session?> SignInWithEmail(string email, string password, SignInWithPasswordOptions options)
     {
         var body = new Dictionary<string, object> { { "email", email }, { "password", password } };
@@ -215,23 +202,7 @@ public class Api : IGotrueApi<User, Session>
         return this.MakeRequestAsync<Session>(HttpMethod.Post, $"{this.Url}/token?grant_type=password", body, this.Headers);
     }
 
-    /// <summary>
-    /// Log in a user using magiclink or a one-time password (OTP).
-    ///
-    /// If the `{{ .ConfirmationURL }}` variable is specified in the email template, a magiclink will be sent.
-    /// If the `{{ .Token }}` variable is specified in the email template, an OTP will be sent.
-    /// If you're using phone sign-ins, only an OTP will be sent. You won't be able to send a magiclink for phone sign-ins.
-    ///
-    /// Be aware that you may get back an error message that will not distinguish
-    /// between the cases where the account does not exist or, that the account
-    /// can only be accessed via social login.
-    ///
-    /// Do note that you will need to configure a Whatsapp sender on Twilio
-    /// if you are using phone sign in with the 'whatsapp' channel. The whatsapp
-    /// channel is not supported on other providers at this time.
-    /// </summary>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public async Task<PasswordlessSignInState> SignInWithOtp(SignInWithPasswordlessEmailOptions options)
     {
         var url = Helpers.WithRedirectTo($"{this.Url}/otp", options.EmailRedirectTo);
@@ -260,23 +231,7 @@ public class Api : IGotrueApi<User, Session>
         return new PasswordlessSignInState { PKCEVerifier = verifier };
     }
 
-    /// <summary>
-    /// Log in a user using magiclink or a one-time password (OTP).
-    ///
-    /// If the `{{ .ConfirmationURL }}` variable is specified in the email template, a magiclink will be sent.
-    /// If the `{{ .Token }}` variable is specified in the email template, an OTP will be sent.
-    /// If you're using phone sign-ins, only an OTP will be sent. You won't be able to send a magiclink for phone sign-ins.
-    ///
-    /// Be aware that you may get back an error message that will not distinguish
-    /// between the cases where the account does not exist or, that the account
-    /// can only be accessed via social login.
-    ///
-    /// Do note that you will need to configure a Whatsapp sender on Twilio
-    /// if you are using phone sign in with the 'whatsapp' channel. The whatsapp
-    /// channel is not supported on other providers at this time.
-    /// </summary>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public async Task<PasswordlessSignInState> SignInWithOtp(SignInWithPasswordlessPhoneOptions options)
     {
         var url = $"{this.Url}/otp";
@@ -297,11 +252,7 @@ public class Api : IGotrueApi<User, Session>
         return new PasswordlessSignInState();
     }
 
-    /// <summary>
-    /// Creates a new anonymous user.
-    /// </summary>
-    /// <param name="options"></param>
-    /// <returns>A session where the is_anonymous claim in the access token JWT set to true</returns>
+    /// <inheritdoc />
     public async Task<Session?> SignInAnonymously(SignInAnonymouslyOptions? options = null)
     {
         var url = $"{this.Url}/signup";
@@ -317,20 +268,7 @@ public class Api : IGotrueApi<User, Session>
         return await this.MakeRequestAsync<Session>(HttpMethod.Post, url, body, this.Headers).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Allows signing in with an ID token issued by certain supported providers.
-    /// The [idToken] is verified for validity and a new session is established.
-    /// This method of signing in only supports [Provider.Google] or [Provider.Apple].
-    /// </summary>
-    /// <param name="provider">A supported provider (Google, Apple, Azure, Facebook)</param>
-    /// <param name="idToken">OIDC ID token issued by the specified provider. The `iss` claim in the ID token must match the supplied provider. Some ID tokens contain an `at_hash` which require that you provide an `access_token` value to be accepted properly. If the token contains a `nonce` claim you must supply the nonce used to obtain the ID token.</param>
-    /// <param name="accessToken">If the ID token contains an `at_hash` claim, then the hash of this value is compared to the value in the ID token.</param>
-    /// <param name="nonce">If the ID token contains a `nonce` claim, then the hash of this value is compared to the value in the ID token.</param>
-    /// <param name="captchaToken">Verification token received when the user completes the captcha on the site.</param>
-    /// <returns></returns>
-    /// <exception>
-    ///     <cref>InvalidProviderException</cref>
-    /// </exception>
+    /// <inheritdoc />
     public Task<Session?> SignInWithIdToken(Provider provider, string idToken, string? accessToken = null, string? nonce = null, string? captchaToken = null)
     {
         if (provider != Provider.Google && provider != Provider.Apple && provider != Provider.Azure && provider != Provider.Facebook)
@@ -406,12 +344,7 @@ public class Api : IGotrueApi<User, Session>
     /// <inheritdoc />
     public Task<SSOResponse?> SignInWithSSO(string domain, SignInWithSSOOptions? options = null) => this.SignInWithSsoInternal(domain: domain, options: options);
 
-    /// <summary>
-    /// Sends a magic login link to an email address.
-    /// </summary>
-    /// <param name="email"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<BaseResponse> SendMagicLinkEmail(string email, SignInOptions? options = null)
     {
         var data = new Dictionary<string, string> { { "email", email } };
@@ -429,13 +362,7 @@ public class Api : IGotrueApi<User, Session>
         return this.MakeRequestAsync(HttpMethod.Post, endpoint, data, this.Headers);
     }
 
-    /// <summary>
-    /// Sends an invite link to an email address.
-    /// </summary>
-    /// <param name="email"></param>
-    /// <param name="jwt">this token needs role 'supabase_admin' or 'service_role'</param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<BaseResponse> InviteUserByEmail(string email, string jwt, InviteUserByEmailOptions? options = null)
     {
         var (url, body) = this.InviteRequest(email, options);
@@ -460,13 +387,7 @@ public class Api : IGotrueApi<User, Session>
         return (url, body);
     }
 
-    /// <summary>
-    /// Signs up a new user using their phone number and a password.The phone number of the user.
-    /// </summary>
-    /// <param name="phone">The phone number of the user.</param>
-    /// <param name="password">The password of the user.</param>
-    /// <param name="options">Optional Signup data.</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<Session?> SignUpWithPhone(string phone, string password, SignUpOptions? options = null)
     {
         if (string.IsNullOrEmpty(phone))
@@ -501,17 +422,10 @@ public class Api : IGotrueApi<User, Session>
         return this.PostSignUp(endpoint, body);
     }
 
-    /// <summary>
-    /// Logs in an existing user using their phone number and password.
-    /// </summary>
-    /// <param name="phone">The phone number of the user.</param>
-    /// <param name="password">The password of the user.</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<Session?> SignInWithPhone(string phone, string password) => this.SignInWithPhone(phone, password, new SignInWithPasswordOptions());
 
-    /// <summary>
-    /// Logs in an existing user using their phone number and password.
-    /// </summary>
+    /// <inheritdoc />
     public Task<Session?> SignInWithPhone(string phone, string password, SignInWithPasswordOptions options)
     {
         var data = new Dictionary<string, object>
@@ -527,24 +441,14 @@ public class Api : IGotrueApi<User, Session>
         return this.MakeRequestAsync<Session>(HttpMethod.Post, $"{this.Url}/token?grant_type=password", data, this.Headers);
     }
 
-    /// <summary>
-    /// Sends a mobile OTP via SMS. Will register the account if it doesn't already exist
-    /// </summary>
-    /// <param name="phone">phone The user's phone number WITH international prefix</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<BaseResponse> SendMobileOTP(string phone)
     {
         var data = new Dictionary<string, string> { { "phone", phone } };
         return this.MakeRequestAsync(HttpMethod.Post, $"{this.Url}/otp", data, this.Headers);
     }
 
-    /// <summary>
-    /// Send User supplied Mobile OTP to be verified
-    /// </summary>
-    /// <param name="phone">The user's phone number WITH international prefix</param>
-    /// <param name="token">token that user was sent to their mobile phone</param>
-    /// <param name="type">e.g. SMS or phone change</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<Session?> VerifyMobileOTP(string phone, string token, MobileOtpType type)
     {
         var data = new Dictionary<string, string>
@@ -556,13 +460,7 @@ public class Api : IGotrueApi<User, Session>
         return this.MakeRequestAsync<Session>(HttpMethod.Post, $"{this.Url}/verify", data, this.Headers);
     }
 
-    /// <summary>
-    /// Send User supplied Email OTP to be verified
-    /// </summary>
-    /// <param name="email">The user's email address</param>
-    /// <param name="token">token that user was sent to their mobile phone</param>
-    /// <param name="type">Type of verification, e.g. invite, recovery, etc.</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<Session?> VerifyEmailOTP(string email, string token, EmailOtpType type)
     {
         var data = new Dictionary<string, string>
@@ -574,12 +472,7 @@ public class Api : IGotrueApi<User, Session>
         return this.MakeRequestAsync<Session>(HttpMethod.Post, $"{this.Url}/verify", data, this.Headers);
     }
 
-    /// <summary>
-    /// Verify token hash used in an email confirmation link.
-    /// </summary>
-    /// <param name="tokenHash">The token hash used in an email confirmation link</param>
-    /// <param name="type">Type of verification, e.g. email.</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<Session?> VerifyTokenHash(string tokenHash, EmailOtpType type)
     {
         var data = new Dictionary<string, string>
@@ -590,24 +483,14 @@ public class Api : IGotrueApi<User, Session>
         return this.MakeRequestAsync<Session>(HttpMethod.Post, $"{this.Url}/verify", data, this.Headers);
     }
 
-    /// <summary>
-    /// Sends a reset request to an email address.
-    /// </summary>
-    /// <param name="email"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<BaseResponse> ResetPasswordForEmail(string email)
     {
         var data = new Dictionary<string, string> { { "email", email } };
         return this.MakeRequestAsync(HttpMethod.Post, $"{this.Url}/recover", data, this.Headers);
     }
 
-    /// <summary>
-    /// Sends a password reset request to an email address.
-    ///
-    /// This Method supports the PKCE Flow
-    /// </summary>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public async Task<ResetPasswordForEmailState> ResetPasswordForEmail(ResetPasswordForEmailOptions options)
     {
         var url = Helpers.WithRedirectTo($"{this.Url}/recover", options.RedirectTo);
@@ -682,12 +565,7 @@ public class Api : IGotrueApi<User, Session>
     public ProviderAuthState GetUriForProvider(Provider provider, SignInOptions? options = null) =>
         Helpers.GetUrlForProvider($"{this.Url}/authorize", provider, options);
 
-    /// <summary>
-    /// Log in an existing user via code from third-party provider.
-    /// </summary>
-    /// <param name="codeVerifier">Generated verifier (probably from GetUrlForProvider)</param>
-    /// <param name="authCode">The received Auth Code Callback</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<Session?> ExchangeCodeForSession(string codeVerifier, string authCode)
     {
         var url = new UriBuilder($"{this.Url}/token?grant_type=pkce");
@@ -1017,12 +895,7 @@ public class Api : IGotrueApi<User, Session>
         return result.ResponseMessage is { IsSuccessStatusCode: true };
     }
 
-    /// <summary>
-    /// Removes a logged-in session.
-    /// </summary>
-    /// <param name="jwt"></param>
-    /// <param name="scope"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<BaseResponse> SignOut(string jwt, SignOutScope scope = SignOutScope.Global) => this.SendSignOut(jwt, scope, CancellationToken.None);
 
     /// <inheritdoc />
@@ -1033,28 +906,14 @@ public class Api : IGotrueApi<User, Session>
         this.MakeRequestAsync(HttpMethod.Post, $"{this.Url}/logout?scope={Core.Helpers.GetMappedToAttr(scope).Mapping}", new Dictionary<string, string>(),
             this.CreateAuthedRequestHeaders(jwt), cancellationToken);
 
-    /// <summary>
-    /// Gets User Details
-    /// </summary>
-    /// <param name="jwt"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<User?> GetUser(string jwt) => this.GetUserAsync(jwt);
 
-    /// <summary>
-    /// Gets User Details
-    /// </summary>
-    /// <param name="jwt"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<User?> GetUserAsync(string jwt, CancellationToken cancellationToken = default) =>
         this.MakeRequestAsync<User>(HttpMethod.Get, $"{this.Url}/user", null, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
 
-    /// <summary>
-    /// Get User details by Id
-    /// </summary>
-    /// <param name="jwt">A valid JWT. Must be a full-access API key (e.g. service_role key).</param>
-    /// <param name="userId">userID</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<User?> GetUserById(string jwt, string userId) => this.GetUserByIdAsync(jwt, userId);
 
     /// <inheritdoc />
@@ -1065,24 +924,10 @@ public class Api : IGotrueApi<User, Session>
         return this.MakeRequestAsync<User>(HttpMethod.Get, $"{this.Url}/admin/users/{PathSegment.Escape(userId)}", data, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
     }
 
-    /// <summary>
-    /// Updates the User data
-    /// </summary>
-    /// <param name="jwt"></param>
-    /// <param name="attributes"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<User?> UpdateUser(string jwt, UserAttributes attributes) => this.MakeRequestAsync<User>(HttpMethod.Put, $"{this.Url}/user", attributes, this.CreateAuthedRequestHeaders(jwt));
 
-    /// <summary>
-    /// Lists users
-    /// </summary>
-    /// <param name="jwt">A valid JWT. Must be a full-access API key (e.g. service_role key).</param>
-    /// <param name="filter">A string for example part of the email</param>
-    /// <param name="sortBy">Snake case string of the given key, currently only created_at is supported</param>
-    /// <param name="sortOrder">asc or desc, if null desc is used</param>
-    /// <param name="page">page to show for pagination</param>
-    /// <param name="perPage">items per page for pagination</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<UserList<User>?> ListUsers(string jwt, string? filter = null, string? sortBy = null, SortOrder sortOrder = SortOrder.Descending, int? page = null, int? perPage = null) =>
         this.ListUsersAsync(jwt, filter, sortBy, sortOrder, page, perPage);
 
@@ -1123,12 +968,7 @@ public class Api : IGotrueApi<User, Session>
         return query;
     }
 
-    /// <summary>
-    /// Create a user
-    /// </summary>
-    /// <param name="jwt">A valid JWT. Must be a full-access API key (e.g. service_role key).</param>
-    /// <param name="attributes">Additional administrative details</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<User?> CreateUser(string jwt, AdminUserAttributes? attributes = null) => this.CreateUserAsync(jwt, attributes);
 
     /// <inheritdoc />
@@ -1139,35 +979,17 @@ public class Api : IGotrueApi<User, Session>
         return this.MakeRequestAsync<User>(HttpMethod.Post, $"{this.Url}/admin/users", attributes, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
     }
 
-    /// <summary>
-    /// Update user by Id
-    /// </summary>
-    /// <param name="jwt">A valid JWT. Must be a full-access API key (e.g. service_role key).</param>
-    /// <param name="userId">userID</param>
-    /// <param name="userData">User attributes e.g. email, password, etc.</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<User?> UpdateUserById(string jwt, string userId, UserAttributes userData) => this.UpdateUserByIdAsync(jwt, userId, userData);
 
     /// <inheritdoc />
     public Task<User?> UpdateUserByIdAsync(string jwt, string userId, UserAttributes userData, CancellationToken cancellationToken = default) =>
         this.MakeRequestAsync<User>(HttpMethod.Put, $"{this.Url}/admin/users/{PathSegment.Escape(userId)}", userData, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
 
-    /// <summary>
-    /// Sends a re-authentication request, used for password changes.
-    ///
-    /// See: https://github.com/supabase/gotrue#get-reauthenticate
-    /// </summary>
-    /// <param name="userJwt">The user's auth token.</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<BaseResponse> Reauthenticate(string userJwt) => this.MakeRequestAsync(HttpMethod.Get, $"{this.Url}/reauthenticate", null, this.CreateAuthedRequestHeaders(userJwt));
 
-    /// <summary>
-    /// Delete a user
-    /// </summary>
-    /// <param name="uid">The user uid you want to remove.</param>
-    /// <param name="jwt">A valid JWT. Must be a full-access API key (e.g. service_role key).</param>
-    /// <param name="shouldSoftDelete">When true, the user is soft-deleted (identifiable by the hashed user id but not reversible) instead of hard-deleted. Defaults to a hard delete.</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<BaseResponse> DeleteUser(string uid, string jwt, bool shouldSoftDelete = false) => this.SendDeleteUser(uid, jwt, shouldSoftDelete, CancellationToken.None);
 
     /// <inheritdoc />
@@ -1180,31 +1002,18 @@ public class Api : IGotrueApi<User, Session>
         return this.MakeRequestAsync(HttpMethod.Delete, $"{this.Url}/admin/users/{PathSegment.Escape(uid)}", data, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
     }
 
-    /// <summary>
-    /// Calls the GoTrue server to get the settings (for example, if email auto confirmation is turned on)
-    /// </summary>
-    /// <returns>mpose up -d
-    /// </returns>
+    /// <inheritdoc />
     public Task<Settings?> Settings() => this.SettingsAsync();
 
     /// <inheritdoc />
     public Task<Settings?> SettingsAsync(CancellationToken cancellationToken = default) =>
         this.MakeRequestAsync<Settings>(HttpMethod.Get, $"{this.Url}/settings", null, this.Headers, cancellationToken);
 
-    /// <summary>
-    /// Gets the server's public keys for verifying JWT signatures.
-    /// </summary>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<Jwks?> GetJwksAsync(CancellationToken cancellationToken = default) =>
         this.MakeRequestAsync<Jwks>(HttpMethod.Get, $"{this.Url}/.well-known/jwks.json", null, this.Headers, cancellationToken);
 
-    /// <summary>
-    /// Generates email links and OTPs to be sent via a custom email provider.
-    /// </summary>
-    /// <param name="jwt"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<BaseResponse> GenerateLink(string jwt, GenerateLinkOptions options) => this.GenerateLinkAsync(jwt, options);
 
     /// <inheritdoc />
@@ -1215,12 +1024,7 @@ public class Api : IGotrueApi<User, Session>
         return this.MakeRequestAsync(HttpMethod.Post, url, options, this.CreateAuthedRequestHeaders(jwt), cancellationToken);
     }
 
-    /// <summary>
-    /// Generates a new Session given a user's access token and refresh token.
-    /// </summary>
-    /// <param name="refreshToken"></param>
-    /// <param name="accessToken"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<Session?> RefreshAccessToken(string accessToken, string refreshToken)
     {
         var headers = new Dictionary<string, string>
@@ -1236,9 +1040,7 @@ public class Api : IGotrueApi<User, Session>
         return this.MakeRequestAsync<Session>(HttpMethod.Post, $"{this.Url}/token?grant_type=refresh_token", data, this.Headers.MergeLeft(headers));
     }
 
-    /// <summary>
-    /// Generates a new Session given only a user's refresh token.
-    /// </summary>
+    /// <inheritdoc />
     public Task<Session?> RefreshAccessToken(string refreshToken)
     {
         var data = new Dictionary<string, string>
@@ -1249,11 +1051,7 @@ public class Api : IGotrueApi<User, Session>
         return this.MakeRequestAsync<Session>(HttpMethod.Post, $"{this.Url}/token?grant_type=refresh_token", data, this.Headers);
     }
 
-    /// <summary>
-    /// Resends a confirmation code to a user's email or phone.
-    /// </summary>
-    /// <param name="resendParameters"></param>
-    /// <returns>BaseResponse</returns>
+    /// <inheritdoc />
     public Task<BaseResponse> Resend(ResendParameters resendParameters)
     {
         var body = resendParameters.ToDictionary();

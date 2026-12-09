@@ -18,18 +18,25 @@ using Supabase.Gotrue.UpdateSsoProvider;
 namespace Supabase.Gotrue.Interfaces;
 
 /// <summary>
-/// Interface for the Gotrue Admin Client (auth).
+/// Manages a project's users, MFA factors, passkeys, identity providers and OAuth clients with a service key. Call it
+/// from a server, never from a client app.
 /// </summary>
-/// <typeparam name="TUser"></typeparam>
+/// <typeparam name="TUser">The type the server's users are read into.</typeparam>
+/// <example>
+/// <code><![CDATA[
+/// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = "https://your-project.supabase.co/auth/v1" });
+/// var user = await admin.GetUserByIdAsync(userId);
+/// ]]></code>
+/// </example>
 public interface IGotrueAdminClient<TUser> : IGettableHeaders
     where TUser : User
 {
     /// <summary>
-    /// Creates a user using the admin key (not the anonymous key).
-    /// Used in trusted server environments, not client apps.
+    /// Creates a user with the service key. Favor <see cref="CreateUserAsync(AdminUserAttributes, CancellationToken)" />.
     /// </summary>
-    /// <param name="attributes"></param>
-    /// <returns></returns>
+    /// <param name="attributes">The new user's details.</param>
+    /// <returns>The created user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor CreateUserAsync instead. This member will be removed in v9.")]
     Task<TUser?> CreateUser(AdminUserAttributes attributes);
 
@@ -41,16 +48,28 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The created user.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
+    /// var user = await admin.CreateUserAsync(new AdminUserAttributes
+    /// {
+    ///     Email = "user@example.com",
+    ///     Password = "password",
+    ///     EmailConfirm = true,
+    /// });
+    /// ]]></code>
+    /// </example>
     Task<TUser?> CreateUserAsync(AdminUserAttributes attributes, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Creates a user using the admin key (not the anonymous key).
-    /// Used in trusted server environments, not client apps.
+    /// Creates a user who signs in with <paramref name="email" /> and <paramref name="password" />, with the service key.
+    /// Favor <see cref="CreateUserAsync(string, string, AdminUserAttributes, CancellationToken)" />.
     /// </summary>
-    /// <param name="email"></param>
-    /// <param name="password"></param>
-    /// <param name="attributes"></param>
-    /// <returns></returns>
+    /// <param name="email">The new user's email.</param>
+    /// <param name="password">The new user's password.</param>
+    /// <param name="attributes">The new user's other details.</param>
+    /// <returns>The created user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor CreateUserAsync instead. This member will be removed in v9.")]
     Task<TUser?> CreateUser(string email, string password, AdminUserAttributes? attributes = null);
 
@@ -68,11 +87,12 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
 #pragma warning restore RS0026
 
     /// <summary>
-    /// Deletes a user using the admin key (not the anonymous key).
-    /// Used in trusted server environments, not client apps.
+    /// Deletes the user who has <paramref name="uid" />, with the service key. Favor <see cref="DeleteUserAsync" />.
     /// </summary>
-    /// <param name="uid">The user uid you want to remove.</param>
+    /// <param name="uid">The user's id.</param>
     /// <param name="shouldSoftDelete">When true, the user is soft-deleted (identifiable by the hashed user id but not reversible) instead of hard-deleted. Defaults to a hard delete.</param>
+    /// <returns>True once the user is deleted.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor DeleteUserAsync instead. This member will be removed in v9.")]
     Task<bool> DeleteUser(string uid, bool shouldSoftDelete = false);
 
@@ -82,14 +102,22 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <param name="uid">The user's id.</param>
     /// <param name="shouldSoftDelete">When true, the user is soft-deleted (identifiable by the hashed user id but not reversible) instead of hard-deleted. Defaults to a hard delete.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes when the user is deleted.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
+    /// await admin.DeleteUserAsync(userId);
+    /// ]]></code>
+    /// </example>
     Task DeleteUserAsync(string uid, bool shouldSoftDelete = false, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets a user from a user's JWT. This is using the GoTrue server to validate a user's JWT.
+    /// Gets the user who owns <paramref name="jwt" />. The auth server validates the token. Favor <see cref="GetUserAsync" />.
     /// </summary>
-    /// <param name="jwt"></param>
-    /// <returns></returns>
+    /// <param name="jwt">The user's access token.</param>
+    /// <returns>The user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor GetUserAsync instead. This member will be removed in v9.")]
     Task<TUser?> GetUser(string jwt);
 
@@ -100,6 +128,12 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The user.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
+    /// var user = await admin.GetUserAsync(userAccessToken);
+    /// ]]></code>
+    /// </example>
     Task<TUser?> GetUserAsync(string jwt, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -114,6 +148,7 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <see cref="Constants.SignOutScope.Others" /> every session but the token's.
     /// </param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes when the sessions are revoked.</returns>
     /// <exception cref="ArgumentException"><paramref name="accessToken" /> is null, empty or whitespace. Nothing is sent.</exception>
     /// <exception cref="Exceptions.GotrueException">
     /// The server rejected the token. <see cref="Exceptions.GotrueException.ErrorCode" /> is <c>session_not_found</c>
@@ -122,18 +157,19 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// (error code <c>bad_jwt</c>) when the token is expired, malformed or not a user's token.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl, Headers = { ["apikey"] = anonKey } });
     /// await admin.SignOutAsync(userAccessToken, Constants.SignOutScope.Global);
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task SignOutAsync(string accessToken, Constants.SignOutScope scope = Constants.SignOutScope.Global, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets a user by ID from the server using the admin key (not the anonymous key).
+    /// Gets the user who has <paramref name="userId" />, with the service key. Favor <see cref="GetUserByIdAsync" />.
     /// </summary>
-    /// <param name="userId"></param>
-    /// <returns></returns>
+    /// <param name="userId">The user's id.</param>
+    /// <returns>The user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor GetUserByIdAsync instead. This member will be removed in v9.")]
     Task<TUser?> GetUserById(string userId);
 
@@ -144,14 +180,21 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The user.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
+    /// var user = await admin.GetUserByIdAsync("8d3f1c2a-5b6e-4f70-9a81-b2c3d4e5f607");
+    /// ]]></code>
+    /// </example>
     Task<TUser?> GetUserByIdAsync(string userId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Sends an email to the user.
+    /// Sends an invite link to <paramref name="email" />, with the service key. Favor <see cref="InviteUserByEmailAsync" />.
     /// </summary>
-    /// <param name="email"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="email">The email to invite.</param>
+    /// <param name="options">The URL the link redirects to and the new user's metadata.</param>
+    /// <returns>True once the invite is sent.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor InviteUserByEmailAsync instead. This member will be removed in v9.")]
     Task<bool> InviteUserByEmail(string email, InviteUserByEmailOptions? options = null);
 
@@ -163,17 +206,24 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The invited user.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
+    /// var invited = await admin.InviteUserByEmailAsync("user@example.com");
+    /// ]]></code>
+    /// </example>
     Task<TUser?> InviteUserByEmailAsync(string email, InviteUserByEmailOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Lists users
+    /// Lists the project's users, with the service key. Favor <see cref="ListUsersAsync" />.
     /// </summary>
-    /// <param name="filter">A string for example part of the email</param>
-    /// <param name="sortBy">Snake case string of the given key, currently only created_at is supported</param>
-    /// <param name="sortOrder">asc or desc, if null desc is used</param>
-    /// <param name="page">page to show for pagination</param>
-    /// <param name="perPage">items per page for pagination</param>
-    /// <returns></returns>
+    /// <param name="filter">A string the users must match, for example part of an email.</param>
+    /// <param name="sortBy">The snake case name of the column to sort by. Only <c>created_at</c> is supported.</param>
+    /// <param name="sortOrder">The direction of the sort. Defaults to descending.</param>
+    /// <param name="page">The page to return.</param>
+    /// <param name="perPage">The number of users in a page.</param>
+    /// <returns>The users of the page.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor ListUsersAsync instead. This member will be removed in v9.")]
     Task<UserList<TUser>?> ListUsers(string? filter = null, string? sortBy = null, Constants.SortOrder sortOrder = Constants.SortOrder.Descending, int? page = null,
         int? perPage = null);
@@ -189,23 +239,33 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The users of the page.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
+    /// var firstPage = await admin.ListUsersAsync(page: 1, perPage: 50);
+    /// foreach (var user in firstPage?.Users ?? new List<User>())
+    ///     Console.WriteLine(user.Email);
+    /// ]]></code>
+    /// </example>
     Task<UserList<TUser>?> ListUsersAsync(string? filter = null, string? sortBy = null, Constants.SortOrder sortOrder = Constants.SortOrder.Descending, int? page = null,
         int? perPage = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sends <c>PUT /user</c> with the service key, which Auth always rejects. Use <see cref="UpdateUserByIdAsync"/>.
     /// </summary>
-    /// <param name="attributes"></param>
-    /// <returns></returns>
+    /// <param name="attributes">The details to change.</param>
+    /// <returns>No user: the server always rejects the request.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request, as it always does.</exception>
     [Obsolete("Auth rejects it: a service key owns no user to update. Favor UpdateUserByIdAsync instead. This member will be removed in v9.")]
     Task<User?> Update(UserAttributes attributes);
 
     /// <summary>
-    /// Update user by Id
+    /// Updates the user who has <paramref name="userId" />, with the service key. Favor <see cref="UpdateUserByIdAsync" />.
     /// </summary>
-    /// <param name="userId"></param>
-    /// <param name="userData"></param>
-    /// <returns></returns>
+    /// <param name="userId">The user's id.</param>
+    /// <param name="userData">The details to change, such as the email or the password.</param>
+    /// <returns>The updated user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor UpdateUserByIdAsync instead. This member will be removed in v9.")]
     Task<User?> UpdateUserById(string userId, AdminUserAttributes userData);
 
@@ -217,13 +277,24 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The updated user.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
+    /// var updated = await admin.UpdateUserByIdAsync(userId, new AdminUserAttributes { Email = "new@example.com", EmailConfirm = true });
+    /// ]]></code>
+    /// </example>
     Task<User?> UpdateUserByIdAsync(string userId, AdminUserAttributes userData, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Generates email links and OTPs to be sent via a custom email provider.
+    /// Generates an email link and its one-time password, to send through a custom email provider. Favor
+    /// <see cref="GenerateLinkAsync" />.
     /// </summary>
-    /// <param name="options">Options for this call. `Password` is required for <see cref="GenerateLinkOptions.LinkType.SignUp"/>, `Data` is an optional parameter for <see cref="GenerateLinkOptions.LinkType.SignUp"/>.</param>
-    /// <returns></returns>
+    /// <param name="options">
+    /// The kind of link, the user's email and the URL the link redirects to. A <see cref="GenerateLinkOptions.LinkType.SignUp"/>
+    /// link also needs a password, and can carry user metadata.
+    /// </param>
+    /// <returns>The link, its one-time password and the user it is for.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor GenerateLinkAsync instead. This member will be removed in v9.")]
     Task<GenerateLinkResponse?> GenerateLink(GenerateLinkOptions options);
 
@@ -240,10 +311,11 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     Task<GenerateLinkResponse?> GenerateLinkAsync(GenerateLinkOptions options, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Lists all factors associated to a specific user.
+    /// Lists the MFA factors of a user, with the service key. Favor <see cref="ListFactorsAsync" />.
     /// </summary>
-    /// <param name="listFactorParams">A <see cref="MfaAdminListFactorsParams"/> object that contains the user id.</param>
-    /// <returns>A list of <see cref="Factor"/> that this user has enabled.</returns>
+    /// <param name="listFactorsParams">The user's id.</param>
+    /// <returns>The user's factors.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor ListFactorsAsync instead. This member will be removed in v9.")]
     Task<MfaAdminListFactorsResponse?> ListFactors(MfaAdminListFactorsParams listFactorsParams);
 
@@ -257,13 +329,14 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     Task<MfaAdminListFactorsResponse?> ListFactorsAsync(MfaAdminListFactorsParams listFactorsParams, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Deletes a factor on a user.
+    /// Deletes one of a user's MFA factors, with the service key. Favor <see cref="DeleteFactorAsync" />.
     /// </summary>
     /// <remarks>
     /// Sessions that reached <c>aal2</c> by verifying the deleted factor are downgraded to <c>aal1</c>.
     /// </remarks>
-    /// <param name="deleteFactorParams">A <see cref="MfaAdminDeleteFactorParams"/> object that contains the user id and factor id.</param>
-    /// <returns>A <see cref="MfaAdminDeleteFactorResponse"/> containing the deleted factor id.</returns>
+    /// <param name="deleteFactorParams">The user's id and the factor's id.</param>
+    /// <returns>The id of the deleted factor.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor DeleteFactorAsync instead. This member will be removed in v9.")]
     Task<MfaAdminDeleteFactorResponse?> DeleteFactor(MfaAdminDeleteFactorParams deleteFactorParams);
 
@@ -305,12 +378,12 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// status code 500.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// using Supabase.Gotrue.UpdateFactor;
     ///
     /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
     /// var factor = await admin.UpdateFactorAsync(userId, factorId, new FactorChanges { FriendlyName = "Work phone" });
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<Factor> UpdateFactorAsync(string userId, string factorId, FactorChanges changes, CancellationToken cancellationToken = default);
 
@@ -328,12 +401,12 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <see cref="Exceptions.FailureHint.Reason.AdminTokenRequired" /> when the key is not a full-access key.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
     /// var passkeys = await admin.ListPasskeysAsync(userId);
     /// foreach (var passkey in passkeys)
     ///     Console.WriteLine($"{passkey.FriendlyName ?? "Passkey"}, last used {passkey.LastUsedAt?.ToString() ?? "never"}");
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<IReadOnlyList<Passkey>> ListPasskeysAsync(Guid userId, CancellationToken cancellationToken = default);
 
@@ -345,6 +418,7 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <param name="userId">The id of the user who owns the passkey.</param>
     /// <param name="passkeyId">The id of the passkey, as listed by <see cref="ListPasskeysAsync" />.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes when the passkey is deleted.</returns>
     /// <exception cref="Exceptions.GotrueException">
     /// The server rejected the request. <see cref="Exceptions.GotrueException.Reason" /> is
     /// <see cref="Exceptions.FailureHint.Reason.UserNotFound" /> when no user has <paramref name="userId" />, and
@@ -353,12 +427,12 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// passkey with <paramref name="passkeyId" />, including a passkey of another user.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
     /// var passkeys = await admin.ListPasskeysAsync(user);
     /// var lost = passkeys.First(passkey => passkey.FriendlyName == "Old laptop");
     /// await admin.DeletePasskeyAsync(userId: user, passkeyId: lost.Id);
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task DeletePasskeyAsync(Guid userId, Guid passkeyId, CancellationToken cancellationToken = default);
 
@@ -368,6 +442,7 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// </summary>
     /// <param name="identifier">The provider identifier, starting with <c>custom:</c> (for example <c>custom:mycompany</c>).</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes when the provider is deleted.</returns>
     /// <exception cref="ArgumentException">
     /// The identifier lacks the <c>custom:</c> prefix or contains <c>/</c>, <c>\</c>, <c>?</c>, <c>#</c> or <c>%</c>.
     /// Nothing is sent.
@@ -378,10 +453,10 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <see cref="Exceptions.GotrueException.ErrorCode" /> is <c>feature_disabled</c> when custom providers are disabled on the project.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
     /// await admin.DeleteCustomProviderAsync("custom:mycompany");
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task DeleteCustomProviderAsync(string identifier, CancellationToken cancellationToken = default);
 
@@ -405,7 +480,7 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <see cref="Exceptions.FailureHint.Reason.AdminTokenRequired" /> when the key is not a full-access key.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// using Supabase.Gotrue.Common;
     /// using Supabase.Gotrue.CreateCustomProvider;
     ///
@@ -414,7 +489,7 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     ///     NewCustomProvider.Oidc("custom:mycompany", "My Company SSO", clientId: "id", clientSecret: "secret",
     ///         issuer: new Uri("https://accounts.mycompany.com")),
     ///     new CustomProviderOptions { Scopes = new[] { "email", "profile" } });
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<CustomProvider> CreateCustomProviderAsync(NewCustomProvider provider, CustomProviderOptions? options = null, CancellationToken cancellationToken = default);
 
@@ -441,7 +516,7 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <c>feature_disabled</c> when custom providers are disabled on the project.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// using Supabase.Gotrue.Common;
     /// using Supabase.Gotrue.UpdateCustomProvider;
     ///
@@ -451,7 +526,7 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     ///     Name = "My Company",
     ///     Options = new CustomProviderOptions { Enabled = false },
     /// });
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<CustomProvider> UpdateCustomProviderAsync(string identifier, CustomProviderChanges changes, CancellationToken cancellationToken = default);
 
@@ -473,10 +548,10 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <see cref="Exceptions.GotrueException.ErrorCode" /> is <c>feature_disabled</c> when custom providers are disabled on the project.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
     /// var provider = await admin.GetCustomProviderAsync("custom:mycompany");
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<CustomProvider> GetCustomProviderAsync(string identifier, CancellationToken cancellationToken = default);
 
@@ -493,12 +568,12 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <see cref="Exceptions.GotrueException.ErrorCode" /> is <c>feature_disabled</c> when custom providers are disabled on the project.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// using Supabase.Gotrue.Common;
     ///
     /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
     /// var oidcProviders = await admin.ListCustomProvidersAsync(CustomProviderType.Oidc);
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<IReadOnlyList<CustomProvider>> ListCustomProvidersAsync(CustomProviderType? type = null, CancellationToken cancellationToken = default);
 
@@ -520,13 +595,13 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// is not a full-access key.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// using Supabase.Gotrue.Common;
     ///
     /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
     /// var provider = await admin.GetSsoProviderAsync(SsoProviderReference.ByResourceId("acme"));
     /// Console.WriteLine(provider.Saml.EntityId);
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<SsoProvider> GetSsoProviderAsync(SsoProviderReference provider, CancellationToken cancellationToken = default);
 
@@ -549,12 +624,12 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <see cref="Exceptions.FailureHint.Reason.AdminTokenRequired" /> when the key is not a full-access key.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// using Supabase.Gotrue.ListSsoProviders;
     ///
     /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
     /// var acmeProviders = await admin.ListSsoProvidersAsync(SsoProviderFilter.ByResourceIdPrefix("acme-"));
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<IReadOnlyList<SsoProvider>> ListSsoProvidersAsync(SsoProviderFilter? filter = null, CancellationToken cancellationToken = default);
 
@@ -568,6 +643,7 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <see cref="SsoProviderReference.ByResourceId" />.
     /// </param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes when the provider is deleted.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="provider" /> is null. Nothing is sent.</exception>
     /// <exception cref="Exceptions.GotrueException">
     /// The server rejected the request. <see cref="Exceptions.GotrueException.Reason" /> is
@@ -576,12 +652,12 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <see cref="Exceptions.FailureHint.Reason.AdminTokenRequired" /> when the key is not a full-access key.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// using Supabase.Gotrue.Common;
     ///
     /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
     /// await admin.DeleteSsoProviderAsync(SsoProviderReference.ById(providerId));
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task DeleteSsoProviderAsync(SsoProviderReference provider, CancellationToken cancellationToken = default);
 
@@ -612,7 +688,7 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <see cref="Exceptions.FailureHint.Reason.AdminTokenRequired" /> when the key is not a full-access key.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// using Supabase.Gotrue.Common;
     /// using Supabase.Gotrue.CreateSsoProvider;
     ///
@@ -624,12 +700,12 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     ///         Domains = new[] { "acme.com" },
     ///         ResourceId = "acme",
     ///         NameIdFormat = SamlNameIdFormat.EmailAddress,
-    ///         AttributeMapping = new Dictionary&lt;string, SamlAttribute&gt;
+    ///         AttributeMapping = new Dictionary<string, SamlAttribute>
     ///         {
     ///             ["email"] = new() { Names = new[] { "mail", "email" } },
     ///         },
     ///     });
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<SsoProvider> CreateSsoProviderAsync(SamlMetadata metadata, SsoProviderOptions? options = null, CancellationToken cancellationToken = default);
 
@@ -669,7 +745,7 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// fetched.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// using Supabase.Gotrue.Common;
     /// using Supabase.Gotrue.UpdateSsoProvider;
     ///
@@ -678,7 +754,7 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// var updated = await admin.UpdateSsoProviderAsync(
     ///     SsoProviderReference.ById(current.Id),
     ///     SsoProviderChanges.KeepingNameIdFormatOf(current) with { Domains = new[] { "acme.com", "acme.org" } });
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<SsoProvider> UpdateSsoProviderAsync(SsoProviderReference provider, SsoProviderChanges changes, CancellationToken cancellationToken = default);
 
@@ -700,7 +776,7 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <see cref="Exceptions.FailureHint.Reason.AdminTokenRequired" /> when the key is not a full-access key.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// using Supabase.Gotrue.Common;
     /// using Supabase.Gotrue.CreateOAuthClient;
     ///
@@ -710,7 +786,7 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     ///     new OAuthClientOptions { ClientUri = new Uri("https://app.example.com") });
     /// var clientId = created.Client.ClientId;
     /// var clientSecret = created.ClientSecret;
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<OAuthClientCredentials> CreateOAuthClientAsync(NewOAuthClient client, OAuthClientOptions? options = null, CancellationToken cancellationToken = default);
 
@@ -721,6 +797,7 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// </summary>
     /// <param name="clientId">The id of the OAuth client to delete.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes when the client is deleted.</returns>
     /// <exception cref="Exceptions.GotrueException">
     /// The server rejected the request. <see cref="Exceptions.GotrueException.Reason" /> is
     /// <see cref="Exceptions.FailureHint.Reason.OAuthClientNotFound" /> when no OAuth client has this id, including
@@ -729,10 +806,10 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// the OAuth server is disabled on the project.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
     /// await admin.DeleteOAuthClientAsync(clientId);
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task DeleteOAuthClientAsync(Guid clientId, CancellationToken cancellationToken = default);
 
@@ -752,11 +829,11 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// it has no secret, and <c>feature_disabled</c> when the OAuth server is disabled on the project.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
     /// var rotated = await admin.RegenerateOAuthClientSecretAsync(clientId);
     /// var newSecret = rotated.ClientSecret;
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<OAuthClientCredentials> RegenerateOAuthClientSecretAsync(Guid clientId, CancellationToken cancellationToken = default);
 
@@ -775,11 +852,11 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// <see cref="Exceptions.GotrueException.ErrorCode" /> is <c>feature_disabled</c> when the OAuth server is disabled on the project.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
     /// var client = await admin.GetOAuthClientAsync(clientId);
     /// Console.WriteLine(client.Name);
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<OAuthClient> GetOAuthClientAsync(Guid clientId, CancellationToken cancellationToken = default);
 
@@ -797,11 +874,11 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// on the project.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
     /// foreach (var client in await admin.ListOAuthClientsAsync())
     ///     Console.WriteLine($"{client.ClientId} {client.Name}");
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<IReadOnlyList<OAuthClient>> ListOAuthClientsAsync(CancellationToken cancellationToken = default);
 
@@ -825,7 +902,7 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     /// URIs, or an unknown grant type) and <c>feature_disabled</c> when the OAuth server is disabled on the project.
     /// </exception>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// using Supabase.Gotrue.UpdateOAuthClient;
     ///
     /// var admin = new AdminClient(serviceRoleKey, new ClientOptions { Url = authUrl });
@@ -834,7 +911,7 @@ public interface IGotrueAdminClient<TUser> : IGettableHeaders
     ///     Name = "My App (production)",
     ///     RedirectUris = new[] { new Uri("https://app.example.com/callback") },
     /// });
-    /// </code>
+    /// ]]></code>
     /// </example>
     Task<OAuthClient> UpdateOAuthClientAsync(Guid clientId, OAuthClientChanges changes, CancellationToken cancellationToken = default);
 }

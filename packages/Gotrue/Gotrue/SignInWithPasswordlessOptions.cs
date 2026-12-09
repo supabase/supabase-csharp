@@ -56,6 +56,9 @@ public class SignInWithPasswordlessEmailOptions : SignInWithPasswordlessOptions
         set => this.chosenFlowType = value;
     }
 
+    /// <summary>
+    /// Creates the options for a passwordless sign-in by email.
+    /// </summary>
     /// <param name="email">The user's email address.</param>
     public SignInWithPasswordlessEmailOptions(string email) => this.Email = email;
 
@@ -97,6 +100,9 @@ public class SignInWithPasswordlessPhoneOptions : SignInWithPasswordlessOptions
     /// </summary>
     public MessagingChannel Channel { get; set; } = MessagingChannel.SMS;
 
+    /// <summary>
+    /// Creates the options for a passwordless sign-in by SMS or WhatsApp.
+    /// </summary>
     /// <param name="phone">The user's phone number</param>
     public SignInWithPasswordlessPhoneOptions(string phone) => this.Phone = phone;
 }

@@ -96,8 +96,8 @@ public class GenerateLinkOptions
     /// - <see cref="Password"/> is required for <see cref="LinkType.SignUp"/>
     /// - <see cref="Data"/> is optional for <see cref="LinkType.SignUp"/>
     /// </summary>
-    /// <param name="linkType"></param>
-    /// <param name="email"></param>
+    /// <param name="linkType">The kind of link to generate.</param>
+    /// <param name="email">The email address of the user the link is for.</param>
     public GenerateLinkOptions(LinkType linkType, string email)
     {
         this.Type = Core.Helpers.GetMappedToAttr(linkType).Mapping;
@@ -113,8 +113,8 @@ public class GenerateLinkSignupOptions : GenerateLinkOptions
     /// <summary>
     /// Constructs options for <see cref="GenerateLinkOptions.LinkType.SignUp"/>
     /// </summary>
-    /// <param name="email"></param>
-    /// <param name="password"></param>
+    /// <param name="email">The email address to sign up.</param>
+    /// <param name="password">The new user's password.</param>
     /// <remarks>
     /// <see cref="GenerateLinkOptions.Data"/> is optional
     /// </remarks>
@@ -129,8 +129,8 @@ public class GenerateLinkEmailChangeCurrentOptions : GenerateLinkOptions
     /// <summary>
     /// Constructs options for <see cref="GenerateLinkOptions.LinkType.EmailChangeCurrent"/>
     /// </summary>
-    /// <param name="email"></param>
-    /// <param name="newEmail"></param>
+    /// <param name="email">The user's current email address, which the link is sent to.</param>
+    /// <param name="newEmail">The email address the user is changing to.</param>
     public GenerateLinkEmailChangeCurrentOptions(string email, string newEmail) : base(LinkType.EmailChangeCurrent, email) => this.NewEmail = newEmail;
 }
 
@@ -142,7 +142,7 @@ public class GenerateLinkEmailChangeNewOptions : GenerateLinkOptions
     /// <summary>
     /// Constructs options for <see cref="GenerateLinkOptions.LinkType.EmailChangeNew"/>
     /// </summary>
-    /// <param name="email"></param>
-    /// <param name="newEmail"></param>
+    /// <param name="email">The user's current email address.</param>
+    /// <param name="newEmail">The email address the user is changing to, which the link is sent to.</param>
     public GenerateLinkEmailChangeNewOptions(string email, string newEmail) : base(LinkType.EmailChangeNew, email) => this.NewEmail = newEmail;
 }

@@ -41,12 +41,21 @@ public class Session
     [JsonPropertyName("refresh_token")]
     public string? RefreshToken { get; set; }
 
+    /// <summary>
+    /// The type of the access token, usually <c>bearer</c>.
+    /// </summary>
     [JsonPropertyName("token_type")]
     public string? TokenType { get; set; }
 
+    /// <summary>
+    /// The signed-in user.
+    /// </summary>
     [JsonPropertyName("user")]
     public User? User { get; set; }
 
+    /// <summary>
+    /// When the session was created on this device, in UTC. Used with <see cref="ExpiresIn" /> to work out when the access token expires.
+    /// </summary>
     [JsonPropertyName("created_at")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

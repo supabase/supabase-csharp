@@ -8,29 +8,37 @@ using static Supabase.Gotrue.StatelessClient;
 namespace Supabase.Gotrue.Interfaces;
 
 /// <summary>
-/// A Stateless Gotrue Client
+/// An auth client that keeps no state: it stores no session and refreshes nothing. Every call takes the tokens it
+/// needs and the <see cref="StatelessClientOptions" /> of the auth server to call.
 /// </summary>
+/// <typeparam name="TUser">The type the server's users are read into.</typeparam>
+/// <typeparam name="TSession">The type the server's sessions are read into.</typeparam>
 /// <example>
-/// var options = new StatelessClientOptions { Url = "https://mygotrueurl.com" };
-/// var user = await client.SignIn("user@email.com", "fancyPassword", options);
+/// <code><![CDATA[
+/// var client = new StatelessClient();
+/// var options = new StatelessClient.StatelessClientOptions { Url = "https://your-project.supabase.co/auth/v1" };
+/// options.Headers["apikey"] = anonKey;
+/// var session = await client.SignIn("user@example.com", "password", options);
+/// ]]></code>
 /// </example>
 public interface IGotrueStatelessClient<TUser, TSession>
     where TUser : User
     where TSession : Session
 {
     /// <summary>
-    /// Create a user
+    /// Creates a user. Favor <see cref="CreateUserAsync(string, StatelessClientOptions, AdminUserAttributes, CancellationToken)" />.
     /// </summary>
-    /// <param name="serviceRoleToken">A valid JWT. Must be a full-access API key (e.g. service_role key).</param>
-    /// <param name="options"></param>
-    /// <param name="attributes"></param>
-    /// <returns></returns>
+    /// <param name="serviceRoleToken">A full-access API key, such as the service role key.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="attributes">The new user's details.</param>
+    /// <returns>The created user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor CreateUserAsync instead. This member will be removed in v9.")]
     Task<TUser?> CreateUser(string serviceRoleToken, StatelessClientOptions options, AdminUserAttributes attributes);
 
 #pragma warning disable RS0026 // the overloads differ in their third parameter
     /// <summary>
-    /// Creates a user.
+    /// Creates a user. Call it from a server, never from a client app.
     /// </summary>
     /// <param name="serviceRoleToken">A full-access API key, such as the service role key.</param>
     /// <param name="options">The auth server to call and how to reach it.</param>
@@ -38,17 +46,31 @@ public interface IGotrueStatelessClient<TUser, TSession>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The created user.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var client = new StatelessClient();
+    /// var options = new StatelessClient.StatelessClientOptions { Url = authUrl };
+    /// var user = await client.CreateUserAsync(serviceRoleKey, options, new AdminUserAttributes
+    /// {
+    ///     Email = "user@example.com",
+    ///     Password = "password",
+    ///     EmailConfirm = true,
+    /// });
+    /// ]]></code>
+    /// </example>
     Task<TUser?> CreateUserAsync(string serviceRoleToken, StatelessClientOptions options, AdminUserAttributes attributes, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Create a user
+    /// Creates a user who signs in with <paramref name="email" /> and <paramref name="password" />. Favor
+    /// <see cref="CreateUserAsync(string, StatelessClientOptions, string, string, AdminUserAttributes, CancellationToken)" />.
     /// </summary>
-    /// <param name="serviceRoleToken">A valid JWT. Must be a full-access API key (e.g. service_role key).</param>
-    /// <param name="options"></param>
-    /// <param name="email"></param>
-    /// <param name="password"></param>
-    /// <param name="attributes"></param>
-    /// <returns></returns>
+    /// <param name="serviceRoleToken">A full-access API key, such as the service role key.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="email">The new user's email.</param>
+    /// <param name="password">The new user's password.</param>
+    /// <param name="attributes">The new user's other details.</param>
+    /// <returns>The created user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor CreateUserAsync instead. This member will be removed in v9.")]
     Task<TUser?> CreateUser(string serviceRoleToken, StatelessClientOptions options, string email, string password, AdminUserAttributes? attributes = null);
 
@@ -68,13 +90,14 @@ public interface IGotrueStatelessClient<TUser, TSession>
 #pragma warning restore RS0026
 
     /// <summary>
-    /// Deletes a User.
+    /// Deletes the user who has <paramref name="uid" />. Favor <see cref="DeleteUserAsync" />.
     /// </summary>
-    /// <param name="uid"></param>
-    /// <param name="serviceRoleToken">this token needs role 'supabase_admin' or 'service_role'</param>
-    /// <param name="options"></param>
+    /// <param name="uid">The user's id.</param>
+    /// <param name="serviceRoleToken">A full-access API key, such as the service role key.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
     /// <param name="shouldSoftDelete">When true, the user is soft-deleted (identifiable by the hashed user id but not reversible) instead of hard-deleted. Defaults to a hard delete.</param>
-    /// <returns></returns>
+    /// <returns>True once the user is deleted.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor DeleteUserAsync instead. This member will be removed in v9.")]
     Task<bool> DeleteUser(string uid, string serviceRoleToken, StatelessClientOptions options, bool shouldSoftDelete = false);
 
@@ -86,48 +109,68 @@ public interface IGotrueStatelessClient<TUser, TSession>
     /// <param name="options">The auth server to call and how to reach it.</param>
     /// <param name="shouldSoftDelete">When true, the user is soft-deleted (identifiable by the hashed user id but not reversible) instead of hard-deleted. Defaults to a hard delete.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes when the user is deleted.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task DeleteUserAsync(string uid, string serviceRoleToken, StatelessClientOptions options, bool shouldSoftDelete = false, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Logs in an existing user via a third-party provider.
+    /// Exchanges the authorization code of a PKCE sign-in, such as an OAuth sign-in started with
+    /// <see cref="SignIn(Provider, StatelessClientOptions, SignInOptions)" />, for a session.
     /// </summary>
-    /// <param name="codeVerifier"></param>
-    /// <param name="authCode"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="codeVerifier">The <see cref="ProviderAuthState.PKCEVerifier" /> kept when the sign-in started.</param>
+    /// <param name="authCode">The <c>code</c> query parameter of the redirect back to the app.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>The new session.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the code or the verifier.</exception>
     Task<TSession?> ExchangeCodeForSession(string codeVerifier, string authCode, StatelessClientOptions options);
 
     /// <summary>
-    /// Initialize/retrieve the underlying API for this client
+    /// Creates the API client that sends this client's requests to the auth server in <paramref name="options" />.
     /// </summary>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>A new API client for <paramref name="options" />.</returns>
     IGotrueApi<TUser, TSession> GetApi(StatelessClientOptions options);
 
     /// <summary>
-    /// Parses a <see cref="Session"/> out of a <see cref="Uri"/>'s Query parameters.
+    /// Reads the session from the query of the URL the auth server redirected to after an implicit-flow sign-in, and
+    /// fetches its user.
     /// </summary>
-    /// <param name="uri"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="uri">
+    /// The redirect URL, with <c>access_token</c>, <c>expires_in</c>, <c>refresh_token</c> and <c>token_type</c> in its query.
+    /// </param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>The session read from the URL.</returns>
+    /// <exception cref="Exception">
+    /// The query carries an <c>error_description</c>, or lacks one of the four parameters.
+    /// </exception>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the access token.</exception>
     Task<TSession?> GetSessionFromUrl(Uri uri, StatelessClientOptions options);
 
     /// <summary>
-    /// Get User details by JWT. Can be used to validate a JWT.
+    /// Gets the user who owns an access token. The auth server validates the token, so this also checks it.
     /// </summary>
-    /// <param name="serviceRoleToken">A valid JWT. Must be a JWT that originates from a user.</param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="serviceRoleToken">The user's access token.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>The user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the token.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var client = new StatelessClient();
+    /// var options = new StatelessClient.StatelessClientOptions { Url = authUrl };
+    /// options.Headers["apikey"] = anonKey;
+    /// var user = await client.GetUser(accessToken, options);
+    /// ]]></code>
+    /// </example>
     Task<TUser?> GetUser(string serviceRoleToken, StatelessClientOptions options);
 
     /// <summary>
-    /// Get User details by Id
+    /// Gets the user who has <paramref name="userId" />. Favor <see cref="GetUserByIdAsync" />.
     /// </summary>
-    /// <param name="serviceRoleToken">A valid JWT. Must be a full-access API key (e.g. service_role key).</param>
-    /// <param name="options"></param>
-    /// <param name="userId"></param>
-    /// <returns></returns>
+    /// <param name="serviceRoleToken">A full-access API key, such as the service role key.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="userId">The user's id.</param>
+    /// <returns>The user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor GetUserByIdAsync instead. This member will be removed in v9.")]
     Task<TUser?> GetUserById(string serviceRoleToken, StatelessClientOptions options, string userId);
 
@@ -143,26 +186,28 @@ public interface IGotrueStatelessClient<TUser, TSession>
     Task<TUser?> GetUserByIdAsync(string serviceRoleToken, StatelessClientOptions options, string userId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Sends an invite email link to the specified email.
+    /// Sends an invite link to <paramref name="email" />.
     /// </summary>
-    /// <param name="email"></param>
-    /// <param name="serviceRoleToken">this token needs role 'supabase_admin' or 'service_role'</param>
-    /// <param name="options"></param>
-    /// <param name="inviteOptions"></param>
-    /// <returns></returns>
+    /// <param name="email">The email to invite.</param>
+    /// <param name="serviceRoleToken">A full-access API key, such as the service role key.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="inviteOptions">The URL the link redirects to and the new user's metadata.</param>
+    /// <returns>True once the invite is sent.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<bool> InviteUserByEmail(string email, string serviceRoleToken, StatelessClientOptions options, InviteUserByEmailOptions? inviteOptions = null);
 
     /// <summary>
-    /// Lists users
+    /// Lists the project's users. Favor <see cref="ListUsersAsync" />.
     /// </summary>
-    /// <param name="serviceRoleToken">A valid JWT. Must be a full-access API key (e.g. service_role key).</param>
-    /// <param name="options"></param>
-    /// <param name="filter">A string for example part of the email</param>
-    /// <param name="sortBy">Snake case string of the given key, currently only created_at is supported</param>
-    /// <param name="sortOrder">asc or desc, if null desc is used</param>
-    /// <param name="page">page to show for pagination</param>
-    /// <param name="perPage">items per page for pagination</param>
-    /// <returns></returns>
+    /// <param name="serviceRoleToken">A full-access API key, such as the service role key.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="filter">A string the users must match, for example part of an email.</param>
+    /// <param name="sortBy">The snake case name of the column to sort by. Only <c>created_at</c> is supported.</param>
+    /// <param name="sortOrder">The direction of the sort.</param>
+    /// <param name="page">The page to return.</param>
+    /// <param name="perPage">The number of users in a page.</param>
+    /// <returns>The users of the page.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor ListUsersAsync instead. This member will be removed in v9.")]
     Task<UserList<User>?> ListUsers(string serviceRoleToken, StatelessClientOptions options, string? filter = null, string? sortBy = null, SortOrder sortOrder = SortOrder.Descending, int? page = null, int? perPage = null);
 
@@ -183,147 +228,224 @@ public interface IGotrueStatelessClient<TUser, TSession>
         int? perPage = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Refreshes a Token
+    /// Exchanges a refresh token for a new session, sending the current access token as the bearer token.
     /// </summary>
-    /// <param name="accessToken"></param>
-    /// <param name="refreshToken"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="accessToken">The session's current access token.</param>
+    /// <param name="refreshToken">The session's refresh token.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>The new session.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the refresh token.</exception>
     Task<TSession?> RefreshToken(string accessToken, string refreshToken, StatelessClientOptions options);
 
     /// <summary>
-    /// Same as <see cref="RefreshToken(string, string, StatelessClientOptions)"/>, without the access token.
+    /// Exchanges a refresh token for a new session.
     /// </summary>
+    /// <param name="refreshToken">The session's refresh token.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>The new session.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the refresh token.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var client = new StatelessClient();
+    /// var options = new StatelessClient.StatelessClientOptions { Url = authUrl };
+    /// options.Headers["apikey"] = anonKey;
+    /// var refreshed = await client.RefreshToken(session.RefreshToken!, options);
+    /// ]]></code>
+    /// </example>
     Task<TSession?> RefreshToken(string refreshToken, StatelessClientOptions options);
 
     /// <summary>
-    /// Sends a reset request to an email address.
+    /// Sends a password reset email to <paramref name="email" />.
     /// </summary>
-    /// <param name="email"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
-    /// <exception cref="Exception"></exception>
+    /// <param name="email">The user's email.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>True once the email is sent.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<bool> ResetPasswordForEmail(string email, StatelessClientOptions options);
 
     /// <summary>
-    /// Sends a Magic email login link to the specified email.
+    /// Sends a magic sign-in link to <paramref name="email" />. Same as <see cref="SignIn(string, StatelessClientOptions, SignInOptions)" />.
     /// </summary>
-    /// <param name="email"></param>
-    /// <param name="options"></param>
-    /// <param name="signInOptions"></param>
-    /// <returns></returns>
+    /// <param name="email">The user's email.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="signInOptions">The URL the link redirects to.</param>
+    /// <returns>True once the link is sent.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<bool> SendMagicLink(string email, StatelessClientOptions options, SignInOptions? signInOptions = null);
 
     /// <summary>
-    /// Retrieves a Url to redirect to for signing in with a <see cref="Provider"/>.
-    /// 
-    /// This method will need to be combined with <see cref="GetSessionFromUrl(Uri,StatelessClientOptions)"/> when the
-    /// Application receives the Oauth Callback.
+    /// Builds the URL to send the user to for signing in with a third-party <paramref name="provider" />. Nothing is sent
+    /// to the server. With the PKCE flow, pass the <c>code</c> of the redirect back to the app to
+    /// <see cref="ExchangeCodeForSession" />; with the implicit flow, pass the redirect URL to
+    /// <see cref="GetSessionFromUrl(Uri, StatelessClientOptions)" />.
     /// </summary>
+    /// <param name="provider">The provider to sign in with.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="signInOptions">The redirect URL, scopes, query parameters and flow type.</param>
+    /// <returns>The URL to send the user to and, with the PKCE flow, the verifier to keep for the exchange.</returns>
     /// <example>
-    /// var client = Supabase.Gotrue.Client.Initialize(options);
-    /// var url = client.SignIn(Provider.Github);
-    /// 
-    /// // Do Redirect User
-    /// 
-    /// // Example code
-    /// Application.HasReceivedOauth += async (uri) => {
-    ///     var session = await client.GetSessionFromUri(uri, true);
-    /// }
+    /// <code><![CDATA[
+    /// var client = new StatelessClient();
+    /// var options = new StatelessClient.StatelessClientOptions { Url = authUrl };
+    /// var state = client.SignIn(Provider.Github, options, new SignInOptions { FlowType = OAuthFlowType.PKCE, RedirectTo = "myapp://callback" });
+    /// OpenBrowser(state.Uri);
+    /// var session = await client.ExchangeCodeForSession(state.PKCEVerifier!, codeFromCallback, options);
+    /// ]]></code>
     /// </example>
-    /// <param name="provider"></param>
-    /// <param name="options"></param>
-    /// <param name="signInOptions"></param>
-    /// <returns></returns>
     ProviderAuthState SignIn(Provider provider, StatelessClientOptions options, SignInOptions? signInOptions = null);
 
     /// <summary>
-    /// Log in an existing user, or login via a third-party provider.
+    /// Signs in a user with an email or a phone number and a password. A phone number without a password sends the
+    /// user a one-time password by SMS instead, and returns null.
     /// </summary>
-    /// <param name="type">Type of Credentials being passed</param>
-    /// <param name="identifierOrToken">An email, phone, or RefreshToken</param>
-    /// <param name="password">Password to account (optional if `RefreshToken`)</param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="type">Whether <paramref name="identifierOrToken" /> is an email or a phone number.</param>
+    /// <param name="identifierOrToken">The user's email or phone number.</param>
+    /// <param name="password">The user's password. Optional for <see cref="SignInType.Phone" />.</param>
+    /// <param name="options">The auth server to call and how to reach it. Defaults to a new <see cref="StatelessClientOptions" />.</param>
+    /// <returns>
+    /// The new session, or null when a one-time password was sent, or when the user is not confirmed and
+    /// <see cref="StatelessClientOptions.AllowUnconfirmedUserSessions" /> is false.
+    /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="type" /> is not <see cref="SignInType.Email" /> or <see cref="SignInType.Phone" />. Nothing is sent.</exception>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the credentials.</exception>
     Task<TSession?> SignIn(SignInType type, string identifierOrToken, string? password = null, StatelessClientOptions? options = null);
 
     /// <summary>
-    /// Log in an existing user with an email or phone and password.
+    /// Signs in a user with an email or a phone number and a password, with a captcha token. A phone number without a
+    /// password sends the user a one-time password by SMS instead, and returns null.
     /// </summary>
+    /// <param name="type">Whether <paramref name="identifierOrToken" /> is an email or a phone number.</param>
+    /// <param name="identifierOrToken">The user's email or phone number.</param>
+    /// <param name="password">The user's password. Optional for <see cref="SignInType.Phone" />.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="signInOptions">The captcha token.</param>
+    /// <returns>
+    /// The new session, or null when a one-time password was sent, or when the user is not confirmed and
+    /// <see cref="StatelessClientOptions.AllowUnconfirmedUserSessions" /> is false.
+    /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="type" /> is not <see cref="SignInType.Email" /> or <see cref="SignInType.Phone" />. Nothing is sent.</exception>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the credentials.</exception>
     Task<TSession?> SignIn(SignInType type, string identifierOrToken, string? password, StatelessClientOptions options, SignInWithPasswordOptions signInOptions);
 
     /// <summary>
-    /// Sends a Magic email login link to the specified email.
+    /// Sends a magic sign-in link to <paramref name="email" />.
     /// </summary>
-    /// <param name="email"></param>
-    /// <param name="options"></param>
-    /// <param name="signInOptions"></param>
-    /// <returns></returns>
+    /// <param name="email">The user's email.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="signInOptions">The URL the link redirects to.</param>
+    /// <returns>True once the link is sent.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<bool> SignIn(string email, StatelessClientOptions options, SignInOptions? signInOptions = null);
 
     /// <summary>
-    /// Signs in a User with an email address and password.
+    /// Signs in a user with an email and a password.
     /// </summary>
-    /// <param name="email"></param>
-    /// <param name="password"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="email">The user's email.</param>
+    /// <param name="password">The user's password.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>
+    /// The new session, or null when the user is not confirmed and
+    /// <see cref="StatelessClientOptions.AllowUnconfirmedUserSessions" /> is false.
+    /// </returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the credentials.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var client = new StatelessClient();
+    /// var options = new StatelessClient.StatelessClientOptions { Url = authUrl };
+    /// options.Headers["apikey"] = anonKey;
+    /// var session = await client.SignIn("user@example.com", "password", options);
+    /// ]]></code>
+    /// </example>
     Task<TSession?> SignIn(string email, string password, StatelessClientOptions options);
 
     /// <summary>
-    /// Logout a User
-    /// This will revoke all refresh tokens for the user.
-    /// JWT tokens will still be valid for stateless auth until they expire.
+    /// Signs out the user who owns <paramref name="accessToken" /> from all of their sessions, revoking their refresh
+    /// tokens. Access tokens already issued stay valid until they expire.
     /// </summary>
-    /// <param name="accessToken"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="accessToken">The user's access token.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>True once the sessions are revoked.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<bool> SignOut(string accessToken, StatelessClientOptions options);
 
     /// <summary>
-    /// Signs out the user from the sessions in the given scope.
-    /// JWT tokens will still be valid for stateless auth until they expire.
+    /// Signs out the user who owns <paramref name="accessToken" /> from the sessions in <paramref name="scope" />,
+    /// revoking their refresh tokens. Access tokens already issued stay valid until they expire.
     /// </summary>
+    /// <param name="accessToken">The user's access token.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="scope">Which of the user's sessions to revoke.</param>
+    /// <returns>A task that completes when the sessions are revoked.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task SignOut(string accessToken, StatelessClientOptions options, SignOutScope scope);
 
     /// <summary>
-    /// Signs up a user
+    /// Signs up a user with an email or a phone number and a password.
     /// </summary>
-    /// <param name="type">Type of signup</param>
-    /// <param name="identifier">Phone or Email</param>
-    /// <param name="password"></param>
-    /// <param name="options"></param>
-    /// <param name="signUpOptions">Object containing redirectTo and optional user metadata (data)</param>
-    /// <returns></returns>
+    /// <param name="type">Whether <paramref name="identifier" /> is an email or a phone number.</param>
+    /// <param name="identifier">The new user's email or phone number.</param>
+    /// <param name="password">The new user's password.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="signUpOptions">The redirect URL, user metadata and captcha token.</param>
+    /// <returns>
+    /// The new session. While the user awaits confirmation, a session without tokens whose <see cref="Session.User" />
+    /// is the pending user. Null when the server returns no body, or when <paramref name="type" /> is neither email nor phone.
+    /// </returns>
+    /// <exception cref="Exceptions.GotrueException">
+    /// The server rejected the sign-up, or <paramref name="type" /> is <see cref="SignUpType.Phone" /> and
+    /// <paramref name="identifier" /> is empty.
+    /// </exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var client = new StatelessClient();
+    /// var options = new StatelessClient.StatelessClientOptions { Url = authUrl };
+    /// options.Headers["apikey"] = anonKey;
+    /// var session = await client.SignUp(SignUpType.Phone, "+15555550100", "password", options);
+    /// ]]></code>
+    /// </example>
     Task<TSession?> SignUp(SignUpType type, string identifier, string password, StatelessClientOptions options, SignUpOptions? signUpOptions = null);
 
     /// <summary>
-    /// Signs up a user by email address
+    /// Signs up a user with an email and a password.
     /// </summary>
-    /// <param name="email"></param>
-    /// <param name="password"></param>
-    /// <param name="options"></param>
-    /// <param name="signUpOptions">Object containing redirectTo and optional user metadata (data)</param>
-    /// <returns></returns>
+    /// <param name="email">The new user's email.</param>
+    /// <param name="password">The new user's password.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="signUpOptions">The redirect URL, user metadata and captcha token.</param>
+    /// <returns>
+    /// The new session. While the user awaits confirmation, a session without tokens whose <see cref="Session.User" />
+    /// is the pending user. Null when the server returns no body.
+    /// </returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the sign-up.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var client = new StatelessClient();
+    /// var options = new StatelessClient.StatelessClientOptions { Url = authUrl };
+    /// options.Headers["apikey"] = anonKey;
+    /// var session = await client.SignUp("user@example.com", "password", options);
+    /// ]]></code>
+    /// </example>
     Task<TSession?> SignUp(string email, string password, StatelessClientOptions options, SignUpOptions? signUpOptions = null);
 
     /// <summary>
-    /// Updates a User's attributes
+    /// Updates the user who owns <paramref name="accessToken" />.
     /// </summary>
-    /// <param name="accessToken"></param>
-    /// <param name="attributes"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="accessToken">The user's access token.</param>
+    /// <param name="attributes">The details to change, such as the email, the password or the metadata.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>The updated user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TUser?> Update(string accessToken, UserAttributes attributes, StatelessClientOptions options);
 
     /// <summary>
-    /// Update user by Id
+    /// Updates the user who has <paramref name="userId" />. Favor <see cref="UpdateUserByIdAsync" />.
     /// </summary>
-    /// <param name="serviceRoleToken">A valid JWT. Must be a full-access API key (e.g. service_role key).</param>
-    /// <param name="options"></param>
-    /// <param name="userId"></param>
-    /// <param name="userData"></param>
-    /// <returns></returns>
+    /// <param name="serviceRoleToken">A full-access API key, such as the service role key.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="userId">The user's id.</param>
+    /// <param name="userData">The details to change, such as the email or the password.</param>
+    /// <returns>The updated user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor UpdateUserByIdAsync instead. This member will be removed in v9.")]
     Task<TUser?> UpdateUserById(string serviceRoleToken, StatelessClientOptions options, string userId, AdminUserAttributes userData);
 
@@ -340,39 +462,43 @@ public interface IGotrueStatelessClient<TUser, TSession>
     Task<TUser?> UpdateUserByIdAsync(string serviceRoleToken, StatelessClientOptions options, string userId, AdminUserAttributes userData, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Log in a user given a User supplied OTP received via mobile.
+    /// Signs in a user with the one-time password sent to their phone.
     /// </summary>
     /// <param name="phone">The user's phone number.</param>
-    /// <param name="otpToken">Token sent to the user's phone.</param>
-    /// <param name="options"></param>
-    /// <param name="type"></param>
-    /// <returns></returns>
+    /// <param name="otpToken">The one-time password sent to the phone.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="type">What the one-time password was sent for.</param>
+    /// <returns>The new session, or null when the server returned no access token.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the one-time password.</exception>
     Task<TSession?> VerifyOTP(string phone, string otpToken, StatelessClientOptions options, MobileOtpType type = MobileOtpType.SMS);
 
     /// <summary>
-    /// Log in a user give a user supplied OTP received via email.
+    /// Signs in a user with the one-time password sent to their email.
     /// </summary>
-    /// <param name="email"></param>
-    /// <param name="otpToken"></param>
-    /// <param name="options"></param>
-    /// <param name="type"></param>
-    /// <returns></returns>
+    /// <param name="email">The user's email.</param>
+    /// <param name="otpToken">The one-time password sent to the email.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="type">What the one-time password was sent for.</param>
+    /// <returns>The new session, or null when the server returned no access token.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the one-time password.</exception>
     Task<TSession?> VerifyOTP(string email, string otpToken, StatelessClientOptions options, EmailOtpType type = EmailOtpType.MagicLink);
 
     /// <summary>
-    /// Log in a user given the token hash used in an email confirmation link.
+    /// Signs in a user with the token hash of an email confirmation link.
     /// </summary>
-    /// <param name="tokenHash"></param>
-    /// <param name="options"></param>
-    /// <param name="type"></param>
-    /// <returns></returns>
+    /// <param name="tokenHash">The token hash from the link.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <param name="type">What the link was sent for.</param>
+    /// <returns>The new session, or null when the server returned no access token.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the token hash.</exception>
     Task<TSession?> VerifyTokenHash(string tokenHash, StatelessClientOptions options, EmailOtpType type = EmailOtpType.Email);
 
     /// <summary>
-    /// Retrieve the current settings for the Gotrue instance.
+    /// Gets the settings of the auth server. Favor <see cref="SettingsAsync" />.
     /// </summary>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>The server's settings.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     [Obsolete("Favor SettingsAsync instead. This member will be removed in v9.")]
     Task<Settings?> Settings(StatelessClientOptions options);
 
@@ -387,74 +513,79 @@ public interface IGotrueStatelessClient<TUser, TSession>
 
 
     /// <summary>
-    /// Starts the enrollment process for a new Multi-Factor Authentication (MFA)
-    /// factor. This method creates a new `unverified` factor.
-    /// To verify a factor, present the QR code or secret to the user and ask them to add it to their
-    /// authenticator app.
-    /// The user has to enter the code from their authenticator app to verify it.
-    ///
-    /// Upon verifying a factor, all other sessions are logged out and the current session's authenticator level is promoted to `aal2`.
+    /// Starts enrolling a new MFA factor for the user. The factor stays unverified until the user enters a code from
+    /// their authenticator app, checked with <see cref="Verify" /> or <see cref="ChallengeAndVerify" />. Verifying a
+    /// factor signs the user out of their other sessions and raises the current session to <c>aal2</c>.
     /// </summary>
-    /// <param name="jwt"></param>
-    /// <param name="mfaEnrollParams"></param>
-    /// <param name="options"></param>
+    /// <param name="jwt">The user's access token.</param>
+    /// <param name="mfaEnrollParams">The factor type, issuer and friendly name.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>The new factor, with the QR code and secret to show the user for a TOTP factor.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<MfaEnrollResponse?> Enroll(string jwt, MfaEnrollParams mfaEnrollParams, StatelessClientOptions options);
 
     /// <summary>
-    /// Prepares a challenge used to verify that a user has access to a MFA
-    /// factor.
+    /// Creates a challenge that a code from one of the user's MFA factors can answer.
     /// </summary>
-    /// <param name="jwt"></param>
-    /// <param name="mfaChallengeParams"></param>
-    /// <param name="options"></param>
+    /// <param name="jwt">The user's access token.</param>
+    /// <param name="mfaChallengeParams">The factor's id.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>The challenge's id and expiry.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<MfaChallengeResponse?> Challenge(string jwt, MfaChallengeParams mfaChallengeParams, StatelessClientOptions options);
 
     /// <summary>
-    /// Verifies a code against a challenge. The verification code is
-    /// provided by the user by entering a code seen in their authenticator app. </summary>
-    /// <param name="jwt"></param>
-    /// <param name="mfaVerifyParams"></param>
-    /// <param name="options"></param>
+    /// Checks a code from the user's authenticator app against a challenge.
+    /// </summary>
+    /// <param name="jwt">The user's access token.</param>
+    /// <param name="mfaVerifyParams">The factor's id, the challenge's id and the code.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>The new tokens, at the <c>aal2</c> level.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the code.</exception>
     Task<MfaVerifyResponse?> Verify(string jwt, MfaVerifyParams mfaVerifyParams, StatelessClientOptions options);
 
     /// <summary>
-    /// Helper method which creates a challenge and immediately uses the given code to verify against it thereafter. The verification code is
-    /// provided by the user by entering a code seen in their authenticator app.
+    /// Creates a challenge for an MFA factor and checks a code from the user's authenticator app against it, in one call.
     /// </summary>
-    /// <param name="jwt"></param>
-    /// <param name="mfaChallengeAndVerifyParams"></param>
-    /// <param name="options"></param>
+    /// <param name="jwt">The user's access token.</param>
+    /// <param name="mfaChallengeAndVerifyParams">The factor's id and the code.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>The new tokens, at the <c>aal2</c> level, or null when the server returned no challenge.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the challenge or the code.</exception>
     Task<MfaVerifyResponse?> ChallengeAndVerify(string jwt, MfaChallengeAndVerifyParams mfaChallengeAndVerifyParams, StatelessClientOptions options);
 
     /// <summary>
-    /// Unenroll removes a MFA factor.
-    /// A user has to have an `aal2` authenticator level in order to unenroll a `verified` factor.
+    /// Removes one of the user's MFA factors. Removing a verified factor needs a session at the <c>aal2</c> level.
     /// </summary>
-    /// <param name="jwt"></param>
-    /// <param name="mfaUnenrollParams"></param>
-    /// <param name="options"></param>
+    /// <param name="jwt">The user's access token.</param>
+    /// <param name="mfaUnenrollParams">The factor's id.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>The id of the removed factor.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<MfaUnenrollResponse?> Unenroll(string jwt, MfaUnenrollParams mfaUnenrollParams, StatelessClientOptions options);
 
     /// <summary>
-    /// Returns the list of MFA factors enabled for this user
+    /// Lists the user's MFA factors, read from the user the server returns for <paramref name="jwt" />.
     /// </summary>
-    /// <param name="jwt"></param>
-    /// <param name="options"></param>
+    /// <param name="jwt">The user's access token.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>All of the user's factors and the verified TOTP ones, or null when the server returned no user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the token.</exception>
     Task<MfaListFactorsResponse?> ListFactors(string jwt, StatelessClientOptions options);
 
     /// <summary>
-    /// Returns the Authenticator Assurance Level (AAL) for the active session.
-    ///
-    /// - `aal1` (or `null`) means that the user's identity has been verified only
-    /// with a conventional login (email+password, OTP, magic link, social login,
-    /// etc.).
-    /// - `aal2` means that the user's identity has been verified both with a conventional login and at least one MFA factor.
-    ///
-    /// Although this method returns a promise, it's fairly quick (microseconds)
-    /// and rarely uses the network. You can use this to check whether the current
-    /// user needs to be shown a screen to verify their MFA factors.
+    /// Gets the authenticator assurance level (AAL) of the session that <paramref name="jwt" /> belongs to, and the level
+    /// it can reach. <c>aal1</c> means the user signed in with a conventional method (password, one-time password,
+    /// magic link, social sign-in); <c>aal2</c> means they also verified an MFA factor. The current level is read from
+    /// the token; the next level comes from the user's verified factors, which this call fetches from the server.
     /// </summary>
-    /// <param name="jwt"></param>
-    /// <param name="options"></param>
+    /// <param name="jwt">The user's access token.</param>
+    /// <param name="options">The auth server to call and how to reach it.</param>
+    /// <returns>
+    /// The current level, the next level and the methods the user authenticated with, or null when the server returned
+    /// no user.
+    /// </returns>
+    /// <exception cref="Exception">The token has no <c>exp</c> claim.</exception>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the token.</exception>
     Task<MfaGetAuthenticatorAssuranceLevelResponse?> GetAuthenticatorAssuranceLevel(string jwt, StatelessClientOptions options);
 }

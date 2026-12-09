@@ -57,6 +57,7 @@ public static class Helpers
     ///
     /// Sourced from: https://stackoverflow.com/a/65220376/3629438
     /// </summary>
+    /// <returns>A random 128-character string of lowercase letters and digits.</returns>
     public static string GenerateNonce()
     {
         // ReSharper disable once StringLiteralTypo
@@ -77,7 +78,8 @@ public static class Helpers
     ///
     /// Sourced from: https://stackoverflow.com/a/65220376/3629438
     /// </summary>
-    /// <param name="codeVerifier"></param>
+    /// <param name="codeVerifier">The code verifier, as returned by <see cref="GenerateNonce" />.</param>
+    /// <returns>The base64url-encoded SHA-256 hash of <paramref name="codeVerifier" />, without padding.</returns>
     public static string GeneratePKCENonceVerifier(string codeVerifier)
     {
         using var sha256 = SHA256.Create();
@@ -90,10 +92,10 @@ public static class Helpers
     }
 
     /// <summary>
-    /// Generates a SHA256 nonce given a rawNonce, used Apple/Google Sign in.
+    /// Generates a SHA256 nonce given a raw nonce, used with Apple and Google sign-in.
     /// </summary>
-    /// <param name="rawNonce"></param>
-    /// <returns></returns>
+    /// <param name="rawNonce">The raw nonce, as returned by <see cref="GenerateNonce" />.</param>
+    /// <returns>The lowercase hex SHA-256 hash of <paramref name="rawNonce" />.</returns>
     public static string GenerateSHA256NonceFromRawNonce(string rawNonce)
     {
         var sha = new SHA256Managed();

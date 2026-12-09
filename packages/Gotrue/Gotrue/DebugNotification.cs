@@ -19,14 +19,14 @@ public class DebugNotification
     /// <summary>
     /// Add a debug listener to the Gotrue Client. This will be called with debug information
     /// </summary>
-    /// <param name="listener"></param>
+    /// <param name="listener">Called with each debug message and the exception behind it, if any.</param>
     public void AddDebugListener(Action<string, Exception?> listener) => this.debugListeners.Add(listener);
 
     /// <summary>
     /// Send a debug message to all debug listeners
     /// </summary>
-    /// <param name="message"></param>
-    /// <param name="e"></param>
+    /// <param name="message">The debug message.</param>
+    /// <param name="e">The exception behind the message, if any.</param>
     public void Log(string message, Exception? e = null)
     {
         foreach (var l in this.debugListeners)

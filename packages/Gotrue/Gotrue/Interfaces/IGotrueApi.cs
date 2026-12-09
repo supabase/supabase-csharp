@@ -30,34 +30,219 @@ using static Supabase.Gotrue.Constants;
 
 namespace Supabase.Gotrue.Interfaces;
 
+/// <summary>
+/// The REST calls to the auth server. Each call takes the access token or API key it is made with; no session is kept.
+/// </summary>
+/// <typeparam name="TUser">The type a user is read into.</typeparam>
+/// <typeparam name="TSession">The type a session is read into.</typeparam>
 public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     where TUser : User
     where TSession : Session
 {
+    /// <summary>
+    /// Creates a user.
+    /// </summary>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="attributes">The new user's details.</param>
+    /// <returns>The created user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TUser?> CreateUser(string jwt, AdminUserAttributes? attributes = null);
+    /// <summary>
+    /// Deletes the user who has <paramref name="uid" />.
+    /// </summary>
+    /// <param name="uid">The user's id.</param>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="shouldSoftDelete">When true, the user is soft-deleted (identifiable by the hashed user id but not reversible) instead of hard-deleted. Defaults to a hard delete.</param>
+    /// <returns>The raw response of the server.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<BaseResponse> DeleteUser(string uid, string jwt, bool shouldSoftDelete = false);
+    /// <summary>
+    /// Gets the public keys the server signs access tokens with.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The server's JSON Web Key Set.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<Jwks?> GetJwksAsync(CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Gets the user who owns <paramref name="jwt" />.
+    /// </summary>
+    /// <param name="jwt">The user's access token.</param>
+    /// <returns>The user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TUser?> GetUser(string jwt);
+    /// <summary>
+    /// Gets the user who owns <paramref name="jwt" />.
+    /// </summary>
+    /// <param name="jwt">The user's access token.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TUser?> GetUserAsync(string jwt, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Gets the user who has <paramref name="userId" />.
+    /// </summary>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="userId">The user's id.</param>
+    /// <returns>The user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TUser?> GetUserById(string jwt, string userId);
+    /// <summary>
+    /// Sends an invite link to <paramref name="email" />.
+    /// </summary>
+    /// <param name="email">The email to invite.</param>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="options">The URL the link redirects to and the new user's metadata.</param>
+    /// <returns>The raw response of the server, whose content is the invited user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<BaseResponse> InviteUserByEmail(string email, string jwt, InviteUserByEmailOptions? options = null);
+    /// <summary>
+    /// Lists the project's users.
+    /// </summary>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="filter">A string the users must match, for example part of an email.</param>
+    /// <param name="sortBy">The snake case name of the column to sort by. Only <c>created_at</c> is supported.</param>
+    /// <param name="sortOrder">The direction of the sort.</param>
+    /// <param name="page">The page to return.</param>
+    /// <param name="perPage">The number of users in a page.</param>
+    /// <returns>A page of users.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<UserList<TUser>?> ListUsers(string jwt, string? filter = null, string? sortBy = null, SortOrder sortOrder = SortOrder.Descending, int? page = null, int? perPage = null);
+    /// <summary>
+    /// Exchanges a refresh token for a new session.
+    /// </summary>
+    /// <param name="accessToken">The current access token, sent as the bearer token.</param>
+    /// <param name="refreshToken">The refresh token of the session.</param>
+    /// <returns>The new session.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TSession?> RefreshAccessToken(string accessToken, string refreshToken);
+    /// <summary>
+    /// Exchanges a refresh token for a new session.
+    /// </summary>
+    /// <param name="refreshToken">The refresh token of the session.</param>
+    /// <returns>The new session.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TSession?> RefreshAccessToken(string refreshToken);
+    /// <summary>
+    /// Sends a password reset email to <paramref name="email" />.
+    /// </summary>
+    /// <param name="email">The user's email.</param>
+    /// <returns>The raw response of the server.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<BaseResponse> ResetPasswordForEmail(string email);
+    /// <summary>
+    /// Sends a password reset email, with a PKCE code challenge when <see cref="ResetPasswordForEmailOptions.FlowType" /> is PKCE.
+    /// </summary>
+    /// <param name="options">The user's email, the URL the link redirects to, the flow type and the CAPTCHA token.</param>
+    /// <returns>The PKCE verifier to exchange the code with, null on the implicit flow.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<ResetPasswordForEmailState> ResetPasswordForEmail(ResetPasswordForEmailOptions options);
+    /// <summary>
+    /// Sends a magic link to <paramref name="email" />.
+    /// </summary>
+    /// <param name="email">The user's email.</param>
+    /// <param name="options">The URL the link redirects to. The other options are not sent.</param>
+    /// <returns>The raw response of the server.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<BaseResponse> SendMagicLinkEmail(string email, SignInOptions? options = null);
+    /// <summary>
+    /// Sends a one-time password by SMS to <paramref name="phone" />. The server creates the user when no user has this number.
+    /// </summary>
+    /// <param name="phone">The phone number, with its international prefix.</param>
+    /// <returns>The raw response of the server.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<BaseResponse> SendMobileOTP(string phone);
+    /// <summary>
+    /// Signs in with an ID token issued by Google, Apple, Azure or Facebook. The server verifies the token and starts a session.
+    /// </summary>
+    /// <param name="provider">The provider that issued the token: Google, Apple, Azure or Facebook.</param>
+    /// <param name="idToken">The OIDC ID token. Its <c>iss</c> claim must match <paramref name="provider" />.</param>
+    /// <param name="accessToken">The access token issued with the ID token, required when the ID token has an <c>at_hash</c> claim.</param>
+    /// <param name="nonce">The raw nonce, required when the ID token has a <c>nonce</c> claim.</param>
+    /// <param name="captchaToken">The CAPTCHA token, when CAPTCHA protection is enabled.</param>
+    /// <returns>The new session.</returns>
+    /// <exception cref="Exceptions.GotrueException"><paramref name="provider" /> is not Google, Apple, Azure or Facebook, or the server rejected the request.</exception>
     Task<TSession?> SignInWithIdToken(Provider provider, string idToken, string? accessToken = null, string? nonce = null, string? captchaToken = null);
+    /// <summary>
+    /// Signs in a user with an email address and a password.
+    /// </summary>
+    /// <param name="email">The user's email.</param>
+    /// <param name="password">The user's password.</param>
+    /// <returns>The new session.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TSession?> SignInWithEmail(string email, string password);
+    /// <summary>
+    /// Signs in a user with a phone number and a password.
+    /// </summary>
+    /// <param name="phone">The user's phone number.</param>
+    /// <param name="password">The user's password.</param>
+    /// <returns>The new session.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TSession?> SignInWithPhone(string phone, string password);
+    /// <summary>
+    /// Signs in a user with an email address and a password.
+    /// </summary>
+    /// <param name="email">The user's email.</param>
+    /// <param name="password">The user's password.</param>
+    /// <param name="options">The CAPTCHA token.</param>
+    /// <returns>The new session.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TSession?> SignInWithEmail(string email, string password, SignInWithPasswordOptions options);
+    /// <summary>
+    /// Signs in a user with a phone number and a password.
+    /// </summary>
+    /// <param name="phone">The user's phone number.</param>
+    /// <param name="password">The user's password.</param>
+    /// <param name="options">The CAPTCHA token.</param>
+    /// <returns>The new session.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TSession?> SignInWithPhone(string phone, string password, SignInWithPasswordOptions options);
+    /// <summary>
+    /// Sends a magic link or a one-time password to an email address. The email template decides which:
+    /// <c>{{ .ConfirmationURL }}</c> sends a link and <c>{{ .Token }}</c> sends a code. The error does not tell an
+    /// unknown account apart from one that can only sign in with a social provider.
+    /// </summary>
+    /// <param name="options">The email, the URL the link redirects to, user metadata, whether to create the user, the flow type and the CAPTCHA token.</param>
+    /// <returns>The PKCE verifier to exchange the code with, null on the implicit flow.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<PasswordlessSignInState> SignInWithOtp(SignInWithPasswordlessEmailOptions options);
+    /// <summary>
+    /// Sends a one-time password to a phone number. The WhatsApp channel needs a WhatsApp sender configured on Twilio,
+    /// and no other SMS provider supports it.
+    /// </summary>
+    /// <param name="options">The phone number, user metadata, whether to create the user, the channel and the CAPTCHA token.</param>
+    /// <returns>A state with no PKCE verifier: the phone flow has none.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<PasswordlessSignInState> SignInWithOtp(SignInWithPasswordlessPhoneOptions options);
+    /// <summary>
+    /// Creates an anonymous user and signs it in.
+    /// </summary>
+    /// <param name="options">User metadata and the CAPTCHA token.</param>
+    /// <returns>A session whose access token has the <c>is_anonymous</c> claim set to true.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TSession?> SignInAnonymously(SignInAnonymouslyOptions? options = null);
+    /// <summary>
+    /// Starts a single sign-on with the identity provider that has <paramref name="providerId" />.
+    /// </summary>
+    /// <param name="providerId">The id of the identity provider.</param>
+    /// <param name="options">The URL to return to after sign-in, the flow type and the CAPTCHA token.</param>
+    /// <returns>The URL to send the user to and, on the PKCE flow, the verifier to exchange the code with.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<SSOResponse?> SignInWithSSO(Guid providerId, SignInWithSSOOptions? options = null);
+    /// <summary>
+    /// Starts a single sign-on with the identity provider registered for <paramref name="domain" />.
+    /// </summary>
+    /// <param name="domain">An email domain registered with an identity provider.</param>
+    /// <param name="options">The URL to return to after sign-in, the flow type and the CAPTCHA token.</param>
+    /// <returns>The URL to send the user to and, on the PKCE flow, the verifier to exchange the code with.</returns>
+    /// <exception cref="Exceptions.GotrueException"><paramref name="domain" /> is null, or the server rejected the request.</exception>
     Task<SSOResponse?> SignInWithSSO(string domain, SignInWithSSOOptions? options = null);
+    /// <summary>
+    /// Revokes the sessions of the user who owns <paramref name="jwt" />, within <paramref name="scope" />.
+    /// </summary>
+    /// <param name="jwt">The user's access token.</param>
+    /// <param name="scope">Which of the user's sessions to revoke.</param>
+    /// <returns>The raw response of the server.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<BaseResponse> SignOut(string jwt, SignOutScope scope = SignOutScope.Global);
 
     /// <summary>
@@ -66,9 +251,26 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="jwt">The user's access token.</param>
     /// <param name="scope">Which of the user's sessions to revoke.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes when the sessions are revoked.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task SignOutAsync(string jwt, SignOutScope scope = SignOutScope.Global, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Registers a user with an email address and a password.
+    /// </summary>
+    /// <param name="email">The new user's email.</param>
+    /// <param name="password">The new user's password.</param>
+    /// <param name="options">The URL the confirmation link redirects to, user metadata and the CAPTCHA token.</param>
+    /// <returns>The new session; a session with only the user while the email waits for confirmation; or null when the server returns neither.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TSession?> SignUpWithEmail(string email, string password, SignUpOptions? options = null);
+    /// <summary>
+    /// Registers a user with a phone number and a password.
+    /// </summary>
+    /// <param name="phone">The new user's phone number.</param>
+    /// <param name="password">The new user's password.</param>
+    /// <param name="options">The redirect URL, user metadata and the CAPTCHA token.</param>
+    /// <returns>The new session; a session with only the user while the phone waits for confirmation; or null when the server returns neither.</returns>
+    /// <exception cref="Exceptions.GotrueException"><paramref name="phone" /> is null or empty, or the server rejected the request.</exception>
     Task<TSession?> SignUpWithPhone(string phone, string password, SignUpOptions? options = null);
 
     /// <summary>
@@ -82,20 +284,83 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <returns>The session the server issued, if any, the signed-up user and the PKCE verifier.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the sign-up.</exception>
     Task<SignUpState> SignUpAsync(SignUpType type, string identifier, string password, SignUpOptions? options = null, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Updates the user who owns <paramref name="jwt" />.
+    /// </summary>
+    /// <param name="jwt">The user's access token.</param>
+    /// <param name="attributes">The details to change, such as the email, the password or the metadata.</param>
+    /// <returns>The updated user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TUser?> UpdateUser(string jwt, UserAttributes attributes);
+    /// <summary>
+    /// Updates the user who has <paramref name="userId" />.
+    /// </summary>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="userId">The user's id.</param>
+    /// <param name="userData">The details to change, such as the email or the password.</param>
+    /// <returns>The updated user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TUser?> UpdateUserById(string jwt, string userId, UserAttributes userData);
+    /// <summary>
+    /// Verifies a one-time password sent to a phone number.
+    /// </summary>
+    /// <param name="phone">The phone number, with its international prefix.</param>
+    /// <param name="token">The code the user received.</param>
+    /// <param name="type">What the code was sent for: a sign-in or a phone change.</param>
+    /// <returns>The new session.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TSession?> VerifyMobileOTP(string phone, string token, MobileOtpType type);
+    /// <summary>
+    /// Verifies a one-time password sent to an email address.
+    /// </summary>
+    /// <param name="email">The user's email.</param>
+    /// <param name="token">The code the user received.</param>
+    /// <param name="type">What the code was sent for, such as a sign-up, an invite or a password recovery.</param>
+    /// <returns>The new session.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TSession?> VerifyEmailOTP(string email, string token, EmailOtpType type);
+    /// <summary>
+    /// Verifies the token hash of an email confirmation link.
+    /// </summary>
+    /// <param name="tokenHash">The token hash from the link.</param>
+    /// <param name="type">What the link was sent for, such as <see cref="Constants.EmailOtpType.Email" />.</param>
+    /// <returns>The new session.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TSession?> VerifyTokenHash(string tokenHash, EmailOtpType type);
+    /// <summary>
+    /// Sends the user a one-time password that confirms a sensitive change, such as a new password.
+    /// </summary>
+    /// <param name="userJwt">The user's access token.</param>
+    /// <returns>The raw response of the server.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<BaseResponse> Reauthenticate(string userJwt);
+    /// <summary>
+    /// Builds the URL that starts an OAuth sign-in with <paramref name="provider" />. Nothing is sent.
+    /// </summary>
+    /// <param name="provider">The OAuth provider.</param>
+    /// <param name="options">The redirect URL, the scopes, extra query parameters and the flow type.</param>
+    /// <returns>The URL and, on the PKCE flow, the verifier to exchange the code with.</returns>
     ProviderAuthState GetUriForProvider(Provider provider, SignInOptions? options = null);
+    /// <summary>
+    /// Exchanges a PKCE authorization code for a session.
+    /// </summary>
+    /// <param name="codeVerifier">The verifier generated when the flow started, such as <see cref="ProviderAuthState.PKCEVerifier" />.</param>
+    /// <param name="authCode">The code the server sent to the redirect URL.</param>
+    /// <returns>The new session.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<Session?> ExchangeCodeForSession(string codeVerifier, string authCode);
+    /// <summary>
+    /// Gets the settings of the auth server, such as whether sign-ups are disabled.
+    /// </summary>
+    /// <returns>The server's settings.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<Settings?> Settings();
 
     /// <summary>
     /// Gets the settings of the auth server.
     /// </summary>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The server's settings.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<Settings?> SettingsAsync(CancellationToken cancellationToken = default);
 
@@ -105,6 +370,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="jwt">A full-access API key, such as the service role key.</param>
     /// <param name="attributes">The new user's details.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The created user.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TUser?> CreateUserAsync(string jwt, AdminUserAttributes? attributes = null, CancellationToken cancellationToken = default);
 
@@ -114,6 +380,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="jwt">A full-access API key, such as the service role key.</param>
     /// <param name="userId">The user's id.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The user.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TUser?> GetUserByIdAsync(string jwt, string userId, CancellationToken cancellationToken = default);
 
@@ -127,6 +394,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="page">The page to return.</param>
     /// <param name="perPage">The number of users in a page.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A page of users.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<UserList<TUser>?> ListUsersAsync(string jwt, string? filter = null, string? sortBy = null, SortOrder sortOrder = SortOrder.Descending, int? page = null, int? perPage = null,
         CancellationToken cancellationToken = default);
@@ -138,6 +406,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="userId">The user's id.</param>
     /// <param name="userData">The details to change, such as the email or the password.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The updated user.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<TUser?> UpdateUserByIdAsync(string jwt, string userId, UserAttributes userData, CancellationToken cancellationToken = default);
 
@@ -148,6 +417,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="jwt">A full-access API key, such as the service role key.</param>
     /// <param name="shouldSoftDelete">When true, the user is soft-deleted (identifiable by the hashed user id but not reversible) instead of hard-deleted. Defaults to a hard delete.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes when the user is deleted.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task DeleteUserAsync(string uid, string jwt, bool shouldSoftDelete = false, CancellationToken cancellationToken = default);
 
@@ -168,6 +438,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="jwt">A full-access API key, such as the service role key.</param>
     /// <param name="options">The kind of link, the user's email and the URL the link redirects to.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The raw response of the server, whose content holds the link and the code.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<BaseResponse> GenerateLinkAsync(string jwt, GenerateLinkOptions options, CancellationToken cancellationToken = default);
 
@@ -177,6 +448,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="jwt">A full-access API key, such as the service role key.</param>
     /// <param name="listFactorsParams">The user's id.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The raw response of the server, whose content is the user's factors.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<BaseResponse> ListFactorsAsync(string jwt, MfaAdminListFactorsParams listFactorsParams, CancellationToken cancellationToken = default);
 
@@ -186,12 +458,48 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="jwt">A full-access API key, such as the service role key.</param>
     /// <param name="deleteFactorParams">The user's id and the factor's id.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The id of the deleted factor.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<MfaAdminDeleteFactorResponse?> DeleteFactorAsync(string jwt, MfaAdminDeleteFactorParams deleteFactorParams, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Generates an email link and its one-time password, to send through a custom email provider.
+    /// </summary>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="options">The kind of link, the user's email and the URL the link redirects to.</param>
+    /// <returns>The raw response of the server, whose content holds the link and the code.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<BaseResponse> GenerateLink(string jwt, GenerateLinkOptions options);
+    /// <summary>
+    /// Enrolls a new MFA factor for the user who owns <paramref name="jwt" />.
+    /// </summary>
+    /// <param name="jwt">The user's access token.</param>
+    /// <param name="mfaEnrollParams">The factor type, the issuer and the friendly name.</param>
+    /// <returns>The new factor and, for a TOTP factor, its QR code and secret.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<MfaEnrollResponse?> Enroll(string jwt, MfaEnrollParams mfaEnrollParams);
+    /// <summary>
+    /// Creates a challenge for one of the user's MFA factors.
+    /// </summary>
+    /// <param name="jwt">The user's access token.</param>
+    /// <param name="mfaChallengeParams">The id of the factor.</param>
+    /// <returns>The challenge id and its expiry.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<MfaChallengeResponse?> Challenge(string jwt, MfaChallengeParams mfaChallengeParams);
+    /// <summary>
+    /// Verifies the code that answers an MFA challenge.
+    /// </summary>
+    /// <param name="jwt">The user's access token.</param>
+    /// <param name="mfaVerifyParams">The factor id, the challenge id and the code.</param>
+    /// <returns>The tokens of the new aal2 session and the user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<MfaVerifyResponse?> Verify(string jwt, MfaVerifyParams mfaVerifyParams);
+    /// <summary>
+    /// Removes one of the user's MFA factors.
+    /// </summary>
+    /// <param name="jwt">The user's access token.</param>
+    /// <param name="mfaVerifyParams">The id of the factor to remove.</param>
+    /// <returns>The id of the removed factor.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<MfaUnenrollResponse?> Unenroll(string jwt, MfaUnenrollParams mfaVerifyParams);
 
     /// <summary>
@@ -218,6 +526,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="jwt">The user's access token, at the aal2 assurance level when the user has MFA enabled.</param>
     /// <param name="passkeyId">The id of the passkey.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes when the passkey is deleted.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task DeletePasskeyAsync(string jwt, Guid passkeyId, CancellationToken cancellationToken = default);
 
@@ -325,10 +634,37 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// </summary>
     /// <param name="jwt">The user's access token, at the aal2 assurance level.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes when the recovery codes are removed.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task UnenrollRecoveryCodesAsync(string jwt, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Lists the MFA factors of the user who has <see cref="MfaAdminListFactorsParams.UserId" />.
+    /// </summary>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="listFactorsParams">The user's id.</param>
+    /// <returns>The raw response of the server, whose content is the user's factors.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<BaseResponse> ListFactors(string jwt, MfaAdminListFactorsParams listFactorsParams);
+    /// <summary>
+    /// Deletes one of a user's MFA factors.
+    /// </summary>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="deleteFactorParams">The user's id and the factor's id.</param>
+    /// <returns>The id of the deleted factor.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<MfaAdminDeleteFactorResponse?> DeleteFactor(string jwt, MfaAdminDeleteFactorParams deleteFactorParams);
+    /// <summary>
+    /// Changes the friendly name or the phone number of one of a user's MFA factors.
+    /// </summary>
+    /// <param name="jwt">A full-access API key, such as the service role key.</param>
+    /// <param name="userId">The id of the user who owns the factor, a UUID in its canonical, hyphenated form.</param>
+    /// <param name="factorId">The id of the factor, a UUID in its canonical, hyphenated form.</param>
+    /// <param name="changes">The changes; members left null keep their current value.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The updated factor.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="userId" />, <paramref name="factorId" /> or <paramref name="changes" /> is null. Nothing is sent.</exception>
+    /// <exception cref="ArgumentException"><paramref name="userId" /> or <paramref name="factorId" /> is not a UUID in its canonical, hyphenated form. Nothing is sent.</exception>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request, or answered with no factor.</exception>
     Task<Factor> UpdateFactorAsync(string jwt, string userId, string factorId, FactorChanges changes, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -348,6 +684,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="userId">The id of the user who owns the passkey.</param>
     /// <param name="passkeyId">The id of the passkey.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes when the passkey is deleted.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task AdminDeletePasskeyAsync(string jwt, Guid userId, Guid passkeyId, CancellationToken cancellationToken = default);
 
@@ -357,6 +694,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="jwt">A full-access API key, such as the service_role key.</param>
     /// <param name="identifier">The provider identifier, starting with <c>custom:</c>.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes when the provider is deleted.</returns>
     /// <exception cref="ArgumentException">The identifier lacks the <c>custom:</c> prefix or contains <c>/</c>, <c>\</c>, <c>?</c>, <c>#</c> or <c>%</c>.</exception>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task DeleteCustomProviderAsync(string jwt, string identifier, CancellationToken cancellationToken = default);
@@ -435,6 +773,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="jwt">A full-access API key, such as the service_role key.</param>
     /// <param name="provider">The provider, addressed by its id or by its resource ID.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes when the provider is deleted.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="provider" /> is null.</exception>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task DeleteSsoProviderAsync(string jwt, SsoProviderReference provider, CancellationToken cancellationToken = default);
@@ -469,11 +808,11 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     ///
     /// This method requires the PKCE flow.
     /// </summary>
-    /// <param name="token">User's token</param>
-    /// <param name="provider">Provider to Link</param>
-    /// <param name="options"></param>
-    /// <returns></returns>
-    /// <exception cref="Exceptions.GotrueException">Thrown when the server response does not contain a provider authorization url.</exception>
+    /// <param name="token">The user's access token.</param>
+    /// <param name="provider">The OAuth provider of the identity to link.</param>
+    /// <param name="options">The redirect URL, the scopes, extra query parameters and the flow type.</param>
+    /// <returns>The URL that starts the provider's sign-in and, on the PKCE flow, the verifier to exchange the code with.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request, or its response does not contain a provider authorization URL.</exception>
     Task<ProviderAuthState> LinkIdentity(string token, Provider provider, SignInOptions options);
 
     /// <summary>
@@ -484,29 +823,33 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="token">Current user's access token (Bearer JWT) the link is performed on behalf of.</param>
     /// <param name="options">The provider, ID token, and optional proofs describing the identity to link.</param>
     /// <returns>The session GoTrue returns for the linked user.</returns>
+    /// <exception cref="Exceptions.GotrueException">The provider is not Google, Apple, Azure or Facebook, or the server rejected the request.</exception>
     Task<TSession?> LinkIdentityWithIdToken(string token, LinkIdentityWithIdTokenOptions options);
 
     /// <summary>
     /// Unlinks an identity from a user by deleting it. The user will no longer be able to sign in with that identity once it's unlinked.
     /// </summary>
-    /// <param name="token">User's token</param>
-    /// <param name="userIdentity">Identity to be unlinked</param>
-    /// <returns></returns>
+    /// <param name="token">The user's access token.</param>
+    /// <param name="userIdentity">The identity to unlink.</param>
+    /// <returns>True when the server deleted the identity.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<bool> UnlinkIdentity(string token, UserIdentity userIdentity);
 
     /// <summary>
     /// Resends a confirmation code to a user's email or phone.
     /// </summary>
-    /// <param name="resendParameters"></param>
-    /// <returns></returns>
+    /// <param name="resendParameters">The kind of message, the email or the phone number, the redirect URL and the CAPTCHA token.</param>
+    /// <returns>The raw response of the server.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<BaseResponse> Resend(ResendParameters resendParameters);
 
     /// <summary>
     /// Resends a confirmation code to a user's email or phone, with the PKCE code challenge on the PKCE flow.
     /// </summary>
-    /// <param name="resendParameters"></param>
-    /// <param name="flowType"></param>
-    /// <returns></returns>
+    /// <param name="resendParameters">The kind of message, the email or the phone number, the redirect URL and the CAPTCHA token.</param>
+    /// <param name="flowType">The flow the user signs in with. On <see cref="Constants.OAuthFlowType.PKCE" />, an email resend carries a code challenge.</param>
+    /// <returns>The PKCE verifier to exchange the code with, null on the implicit flow and for a phone number.</returns>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task<ResendState> Resend(ResendParameters resendParameters, OAuthFlowType flowType);
 
     /// <summary>
@@ -527,6 +870,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="jwt">A full-access API key, such as the service_role key.</param>
     /// <param name="clientId">The id of the OAuth client to delete.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes when the client is deleted.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task DeleteOAuthClientAsync(string jwt, Guid clientId, CancellationToken cancellationToken = default);
 
@@ -576,6 +920,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="jwt">The access token of the user the request is for.</param>
     /// <param name="authorizationId">The id of the authorization request, from the redirect the OAuth server sent to the consent page.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>What to ask the user to consent to, or the redirect to follow when the user already consented.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request, or answered with no authorization.</exception>
     /// <exception cref="ArgumentException"><paramref name="authorizationId" /> is <c>.</c> or <c>..</c>.</exception>
     Task<OAuthAuthorizationResponse> GetAuthorizationDetailsAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default);
@@ -584,6 +929,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="jwt">The access token of the user the request is for.</param>
     /// <param name="authorizationId">The id of the authorization request.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The redirect back to the OAuth client, carrying the authorization code.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request, or answered with no redirect.</exception>
     /// <exception cref="ArgumentException"><paramref name="authorizationId" /> is <c>.</c> or <c>..</c>.</exception>
     Task<OAuthRedirect> ApproveAuthorizationAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default);
@@ -592,6 +938,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="jwt">The access token of the user the request is for.</param>
     /// <param name="authorizationId">The id of the authorization request.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The redirect back to the OAuth client, carrying the denial.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request, or answered with no redirect.</exception>
     /// <exception cref="ArgumentException"><paramref name="authorizationId" /> is <c>.</c> or <c>..</c>.</exception>
     Task<OAuthRedirect> DenyAuthorizationAsync(string jwt, string authorizationId, CancellationToken cancellationToken = default);
@@ -599,6 +946,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <summary>Lists the OAuth clients a user authorized.</summary>
     /// <param name="jwt">The access token of the user.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The OAuth clients the user authorized.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request, or answered with no grants.</exception>
     Task<IReadOnlyList<OAuthGrant>> ListGrantsAsync(string jwt, CancellationToken cancellationToken = default);
 
@@ -606,6 +954,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="jwt">The access token of the user.</param>
     /// <param name="clientId">The id of the OAuth client to revoke.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes when the authorization is revoked.</returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
     Task RevokeGrantAsync(string jwt, Guid clientId, CancellationToken cancellationToken = default);
 }

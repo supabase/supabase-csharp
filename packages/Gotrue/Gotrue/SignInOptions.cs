@@ -19,7 +19,7 @@ public class SignInOptions
     /// </remarks>
     /// <example>
     /// Server-side PKCE flow with CSRF correlation:
-    /// <code>
+    /// <code><![CDATA[
     /// // 1. Initiate: attach an anti-CSRF token to redirect_to and keep the PKCE verifier server-side.
     /// var auth = await client.SignIn(Provider.Google, new SignInOptions
     /// {
@@ -30,10 +30,10 @@ public class SignInOptions
     /// session["pkce"] = auth.PKCEVerifier; // needed to exchange the code
     /// return Redirect(auth.Uri.ToString());
     ///
-    /// // 2. Callback (GET /callback?code=...&amp;csrf=...): validate correlation, then exchange.
+    /// // 2. Callback (GET /callback?code=...&csrf=...): validate correlation, then exchange.
     /// if (query["csrf"] != session["csrf"]) return Forbid();
     /// var result = await client.ExchangeCodeForSession(session["pkce"], query["code"]);
-    /// </code>
+    /// ]]></code>
     /// </example>
     public string? RedirectTo { get; set; }
 

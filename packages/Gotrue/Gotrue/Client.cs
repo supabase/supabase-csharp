@@ -95,14 +95,15 @@ public class Client : IGotrueClient<User, Session>
     ///     and then refresh it. If your application is listening for session changes, a valid
     ///     persisted session raises UserUpdated when it is loaded from disk, and TokenRefreshed
     ///     once the refresh succeeds - neither step raises SignedIn.
-    ///     <remarks></remarks>
-    ///     <example>
-    ///         var client = new Supabase.Gotrue.Client(options);
-    ///         client.LoadSession();
-    ///         await client.RetrieveSessionAsync();
-    ///     </example>
     /// </summary>
-    /// <param name="options"></param>
+    /// <param name="options">The server URL, headers, flow type and refresh settings. Defaults to <see cref="ClientOptions" />'s defaults.</param>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var client = new Supabase.Gotrue.Client(options);
+    ///     client.LoadSession();
+    ///     await client.RetrieveSessionAsync();
+    ///     ]]></code>
+    /// </example>
     public Client(ClientOptions? options = null)
     {
         options ??= new ClientOptions();
@@ -118,7 +119,7 @@ public class Client : IGotrueClient<User, Session>
     }
 
     /// <summary>
-    ///     Get the TokenRefresh object, if it exists
+    ///     The background token refresh, created by <see cref="StartAutoRefresh" />; <c>null</c> until it first runs.
     /// </summary>
     public TokenRefresh? TokenRefresh { get; private set; }
 
@@ -776,12 +777,7 @@ public class Client : IGotrueClient<User, Session>
         return session;
     }
 
-    /// <summary>
-    ///     Parses a <see cref="Session" /> out of a <see cref="Uri" />'s Query parameters.
-    /// </summary>
-    /// <param name="uri"></param>
-    /// <param name="storeSession"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [NotApplicableCapability("client.authentication_integration.session_url_detection", "Redirect detection is browser-only: supabase-js reads the current page URL (window.location), which a .NET process does not have. .NET apps receive the OAuth callback through their own route, WebAuthenticator or NavigationManager and pass the callback URI explicitly to GetSessionFromUrl(Uri), or the code to ExchangeCodeForSession(verifier, code) for PKCE.")]
     public async Task<Session?> GetSessionFromUrl(Uri uri, bool storeSession = true)
     {
@@ -895,9 +891,7 @@ public class Client : IGotrueClient<User, Session>
         return null;
     }
 
-    /// <summary>
-    ///     Headers sent to the API on every request.
-    /// </summary>
+    /// <inheritdoc />
     public Func<Dictionary<string, string>>? GetHeaders
     {
         get => this.api.GetHeaders;
@@ -1256,6 +1250,7 @@ public class Client : IGotrueClient<User, Session>
         return Task.FromResult(response);
     }
 
+    /// <inheritdoc />
     [ImplementedCapability("auth.mfa.get_authenticator_assurance_level")]
     public Task<MfaGetAuthenticatorAssuranceLevelResponse?> GetAuthenticatorAssuranceLevel()
     {

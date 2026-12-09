@@ -27,19 +27,19 @@ namespace Supabase.Gotrue;
 public class AdminClient : IGotrueAdminClient<User>
 {
     /// <summary>
-    /// The initialized client options.
+    /// The options the client was created with.
     /// </summary>
     public ClientOptions Options { get; }
 
     /// <summary>
-    /// Initialize the client with a service key. 
+    /// Creates an admin client that authenticates with a service key. Use it on a server, never in a client app.
     /// </summary>
     /// <param name="serviceKey">
     /// A secret key (<c>sb_secret_</c>) or the legacy <c>service_role</c> JWT. A secret key is sent as the
     /// <c>apikey</c> header, in place of any <c>apikey</c> or <c>Authorization</c> header set in
     /// <paramref name="options" />. A legacy key is sent as the bearer token.
     /// </param>
-    /// <param name="options"></param>
+    /// <param name="options">The auth server's URL, headers, HTTP client and retry policy. Defaults to a new <see cref="ClientOptions" />.</param>
     public AdminClient(string serviceKey, ClientOptions? options = null)
     {
         this.serviceKey = serviceKey;

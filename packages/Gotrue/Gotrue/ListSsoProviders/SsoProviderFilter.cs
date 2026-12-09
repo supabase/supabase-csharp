@@ -30,6 +30,7 @@ public sealed record SsoProviderFilter
     /// <param name="resourceId">The provider's <see cref="SsoProvider.ResourceId" />, matched exactly.</param>
     /// <exception cref="ArgumentNullException"><paramref name="resourceId" /> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="resourceId" /> is empty.</exception>
+    /// <returns>A filter that matches <paramref name="resourceId" /> exactly.</returns>
     public static SsoProviderFilter ByResourceId(string resourceId) =>
         new(ResourceIdParameter, EnsureNotEmpty(resourceId, nameof(resourceId), "A resource ID cannot be empty."));
 
@@ -42,6 +43,7 @@ public sealed record SsoProviderFilter
     /// <exception cref="ArgumentException">
     /// <paramref name="prefix" /> is empty. List without a filter to get every provider.
     /// </exception>
+    /// <returns>A filter that matches the resource IDs that start with <paramref name="prefix" />.</returns>
     public static SsoProviderFilter ByResourceIdPrefix(string prefix) =>
         new(ResourceIdPrefixParameter, EscapeLikePattern(EnsureNotEmpty(prefix, nameof(prefix), "A resource ID prefix cannot be empty.")));
 

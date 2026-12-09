@@ -47,6 +47,7 @@ public sealed record NewOAuthClient
     /// <paramref name="name" /> is blank, <paramref name="redirectUris" /> is empty, or <paramref name="authMethod" /> is
     /// <see cref="OAuthClientTokenEndpointAuthMethod.None" />, which a client with a secret cannot use.
     /// </exception>
+    /// <returns>A confidential client to register.</returns>
     public static NewOAuthClient Confidential(string name, IReadOnlyList<Uri> redirectUris, OAuthClientTokenEndpointAuthMethod authMethod = OAuthClientTokenEndpointAuthMethod.ClientSecretBasic) =>
         authMethod == OAuthClientTokenEndpointAuthMethod.None
             ? throw new ArgumentException("A confidential client authenticates with its secret: use ClientSecretBasic or ClientSecretPost.", nameof(authMethod))
@@ -59,6 +60,7 @@ public sealed record NewOAuthClient
     /// <param name="redirectUris">The URIs the server may redirect to after an authorization: at least one, at most ten.</param>
     /// <exception cref="ArgumentNullException"><paramref name="name" /> or <paramref name="redirectUris" /> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="name" /> is blank or <paramref name="redirectUris" /> is empty.</exception>
+    /// <returns>A public client to register.</returns>
     public static NewOAuthClient Public(string name, IReadOnlyList<Uri> redirectUris) =>
         new(OAuthClientType.Public, name, redirectUris, OAuthClientTokenEndpointAuthMethod.None);
 

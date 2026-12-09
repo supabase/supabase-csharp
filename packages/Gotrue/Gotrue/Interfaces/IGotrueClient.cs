@@ -35,9 +35,13 @@ namespace Supabase.Gotrue.Interfaces;
 ///     user's session token.
 ///     Check out the test suite for examples of use.
 /// </summary>
+/// <typeparam name="TUser">The user model the client returns.</typeparam>
+/// <typeparam name="TSession">The session model the client keeps.</typeparam>
 /// <example>
+///     <code><![CDATA[
 ///     var client = new Supabase.Gotrue.Client(options);
-///     var user = await client.SignIn("user@email.com", "fancyPassword");
+///     var session = await client.SignIn("user@email.com", "fancyPassword");
+///     ]]></code>
 /// </example>
 public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     where TUser : User
@@ -47,6 +51,8 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// <summary>
     ///     The method that is called when there is a user state change.
     /// </summary>
+    /// <param name="sender">The client whose state changed.</param>
+    /// <param name="stateChanged">The new state.</param>
     delegate void AuthEventHandler(IGotrueClient<TUser, TSession> sender, AuthState stateChanged);
 
     /// <summary>
@@ -66,8 +72,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
 
     /// <summary>
     ///     The currently logged in User. This is a local cache of the current session User.
-    ///     To persist modifications to the User you'll want to use other methods.
-    ///     <see cref="Update" />>
+    ///     To persist modifications to the User, use <see cref="Update" />.
     /// </summary>
     TUser? CurrentUser { get; }
 
@@ -78,25 +83,25 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     client cannot tell why no user is signed in.
     /// </summary>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     client.AddStateChangedListener((sender, state) =>
     ///     {
-    ///         if (state == AuthState.SignedOut &amp;&amp; sender.SignOutReason == SignOutReason.SessionExpired)
+    ///         if (state == AuthState.SignedOut && sender.SignOutReason == SignOutReason.SessionExpired)
     ///             ShowSessionExpiredNotice();
     ///     });
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     SignOutReason? SignOutReason { get; }
 
     /// <summary>
-    ///     Returns the client options.
+    ///     The options the client was created with.
     /// </summary>
     ClientOptions Options { get; }
 
     /// <summary>
     ///     Sets the persistence implementation for the client (e.g. file system, local storage, etc).
     /// </summary>
-    /// <param name="persistence"></param>
+    /// <param name="persistence">The store that saves, loads and destroys the session.</param>
     void SetPersistence(IGotrueSessionPersistence<TSession> persistence);
 
     /// <summary>
@@ -104,13 +109,22 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     the token is refreshed, etc).
     ///     <see cref="AuthState" />
     /// </summary>
-    /// <param name="authEventHandler"></param>
+    /// <param name="authEventHandler">The handler to call on each state change. Adding the same handler twice has no effect.</param>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     client.AddStateChangedListener((sender, state) =>
+    ///     {
+    ///         if (state == AuthState.SignedIn)
+    ///             Console.WriteLine($"Signed in as {sender.CurrentUser?.Email}");
+    ///     });
+    ///     ]]></code>
+    /// </example>
     void AddStateChangedListener(AuthEventHandler authEventHandler);
 
     /// <summary>
     ///     Removes a specified listener from event state changes.
     /// </summary>
-    /// <param name="authEventHandler"></param>
+    /// <param name="authEventHandler">The handler to remove.</param>
     void RemoveStateChangedListener(AuthEventHandler authEventHandler);
 
     /// <summary>
@@ -124,7 +138,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     Notifies all listeners that the current user auth state has changed.
     ///     This is mainly used internally to fire notifications - most client applications won't need this.
     /// </summary>
-    /// <param name="stateChanged"></param>
+    /// <param name="stateChanged">The state to announce.</param>
     void NotifyAuthStateChange(AuthState stateChanged);
 
     /// <summary>
@@ -132,29 +146,45 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     write so an async store can be persisted before the call returns. This is mainly used internally
     ///     to fire notifications - most client applications won't need this.
     /// </summary>
-    /// <param name="stateChanged"></param>
-    /// <param name="cancellationToken"></param>
+    /// <param name="stateChanged">The state to announce.</param>
+    /// <param name="cancellationToken">Cancels the persistence write.</param>
+    /// <returns>A task that completes once the session is persisted and the listeners have run.</returns>
     Task NotifyAuthStateChangeAsync(AuthState stateChanged, CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Converts a URL to a session. For client apps, this probably requires setting up URL handlers.
+    ///     Reads a session from the <c>access_token</c>, <c>refresh_token</c>, <c>expires_in</c> and
+    ///     <c>token_type</c> parameters of a callback URL's fragment or query, and fetches its user.
+    ///     For client apps, this probably requires setting up URL handlers.
     /// </summary>
-    /// <param name="uri"></param>
-    /// <param name="storeSession"></param>
-    /// <returns></returns>
+    /// <param name="uri">The callback URL the auth server redirected to.</param>
+    /// <param name="storeSession">
+    ///     When true, the session becomes the current session, is persisted, and <see cref="AuthState.SignedIn" /> is
+    ///     raised, followed by <see cref="AuthState.PasswordRecovery" /> for a recovery link.
+    /// </param>
+    /// <returns>The session read from the URL.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.BadSessionUrl" /> when the URL carries an <c>error_description</c> or lacks
+    ///     one of the token parameters, or the server's rejection of the access token.
+    /// </exception>
     Task<TSession?> GetSessionFromUrl(Uri uri, bool storeSession = true);
 
     /// <summary>
     ///     Refreshes the currently logged in User's Session.
     /// </summary>
-    /// <returns></returns>
+    /// <returns>The refreshed session, with its user fetched again.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     or the server's rejection of the refresh.
+    /// </exception>
     Task<TSession?> RefreshSession();
 
     /// <summary>
     ///     Sends a reset request to an email address.
     /// </summary>
-    /// <param name="email"></param>
-    /// <returns></returns>
+    /// <param name="email">The address to send the password reset link to.</param>
+    /// <returns><c>true</c> once the server accepted the request.</returns>
+    /// <exception cref="GotrueException">The server rejected the request.</exception>
     Task<bool> ResetPasswordForEmail(string email);
 
     /// <summary>
@@ -162,8 +192,19 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     Supports the PKCE Flow (the `verifier` from <see cref="ResetPasswordForEmailState" /> will be combined with
     ///     <see cref="ExchangeCodeForSession" /> in response)
     /// </summary>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="options">The email address, redirect URL, CAPTCHA token and flow type.</param>
+    /// <returns>The PKCE verifier to pass to <see cref="ExchangeCodeForSession" /> when the flow is PKCE.</returns>
+    /// <exception cref="GotrueException">The server rejected the request.</exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var state = await client.ResetPasswordForEmail(new ResetPasswordForEmailOptions("user@example.com")
+    ///     {
+    ///         FlowType = OAuthFlowType.PKCE,
+    ///         RedirectTo = "https://app.example/reset",
+    ///     });
+    ///     var session = await client.ExchangeCodeForSession(state.PKCEVerifier!, codeFromLink);
+    ///     ]]></code>
+    /// </example>
     Task<ResetPasswordForEmailState> ResetPasswordForEmail(ResetPasswordForEmailOptions options);
 
     /// <summary>
@@ -174,7 +215,14 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     is not a guarantee that its access token is still valid. When the client is marked
     ///     offline the session is returned without a refresh attempt.
     /// </summary>
-    /// <returns></returns>
+    /// <returns>The current session, refreshed when possible, or <c>null</c> when no session is loaded.</returns>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     client.SetPersistence(new MySessionStore());
+    ///     client.LoadSession();
+    ///     var session = await client.RetrieveSessionAsync();
+    ///     ]]></code>
+    /// </example>
     Task<TSession?> RetrieveSessionAsync();
 
     /// <summary>
@@ -182,9 +230,12 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     Most of the interesting configuration for this flow is done in the
     ///     Supabase/GoTrue admin panel.
     /// </summary>
-    /// <param name="email"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="email">The address to send the link to.</param>
+    /// <param name="options">The URL the link redirects to and the flow type.</param>
+    /// <returns><c>true</c> once the server sent the email.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline, or the server's rejection of the request.
+    /// </exception>
     Task<bool> SendMagicLink(string email, SignInOptions? options = null);
 
     /// <summary>
@@ -193,14 +244,23 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     1a. If expired (or bool <paramref name="forceAccessTokenRefresh"></paramref> set), force an access token refresh.
     ///     1b. If not expired, set the <see cref="CurrentSession" /> and retrieve <see cref="CurrentUser" /> from the server
     ///     using the <paramref name="accessToken" />.
-    ///     2. Raise a `<see cref="AuthState.SignedIn" /> event if successful.
+    ///     2. Raise a <see cref="AuthState.SignedIn" /> event if successful.
     ///     The current session (if any) is kept until the new one replaces it.
     /// </summary>
-    /// <param name="accessToken"></param>
-    /// <param name="refreshToken"></param>
-    /// <param name="forceAccessTokenRefresh"></param>
-    /// <returns></returns>
-    /// <exception cref="GotrueException">Raised when token combination is invalid.</exception>
+    /// <param name="accessToken">The user's access token.</param>
+    /// <param name="refreshToken">The user's refresh token.</param>
+    /// <param name="forceAccessTokenRefresh">When true, the tokens are refreshed even if the access token has not expired.</param>
+    /// <returns>The new current session.</returns>
+    /// <exception cref="GotrueException">
+    ///     Either token is empty, the access token has no expiry, the refresh returned no session,
+    ///     or the server rejected the tokens.
+    /// </exception>
+    /// <exception cref="ArgumentException"><paramref name="accessToken" /> is not a well-formed JWT.</exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var session = await client.SetSession(storedAccessToken, storedRefreshToken);
+    ///     ]]></code>
+    /// </example>
     Task<TSession> SetSession(string accessToken, string refreshToken, bool forceAccessTokenRefresh = false);
 
     /// <summary>
@@ -208,24 +268,44 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// </summary>
     /// <param name="type">Type of Credentials being passed</param>
     /// <param name="identifierOrToken">An email, phone, or RefreshToken</param>
-    /// <param name="password">Password to account (optional if `RefreshToken`)</param>
-    /// <param name="scopes">A space-separated list of scopes granted to the OAuth application.</param>
-    /// <returns></returns>
+    /// <param name="password">Password to account (optional if `RefreshToken`). A phone sign-in without a password sends an OTP instead.</param>
+    /// <param name="scopes">Not used.</param>
+    /// <returns>
+    ///     The new session, or <c>null</c> when a phone sign-in has no password (an OTP is sent) or the user is not
+    ///     confirmed.
+    /// </returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> for a refresh token sign-in with no current session,
+    ///     or the server's rejection of the credentials.
+    /// </exception>
     Task<TSession?> SignIn(SignInType type, string identifierOrToken, string? password = null, string? scopes = null);
 
     /// <summary>
     ///     Sends a magic link login email to the specified email.
     /// </summary>
-    /// <param name="email"></param>
-    /// <param name="options"></param>
+    /// <param name="email">The address to send the link to.</param>
+    /// <param name="options">The URL the link redirects to and the flow type.</param>
+    /// <returns><c>true</c> once the server sent the email.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline, or the server's rejection of the request.
+    /// </exception>
     Task<bool> SignIn(string email, SignInOptions? options = null);
 
     /// <summary>
-    ///     Signs in a User.
+    ///     Signs in a user with an email address and password.
     /// </summary>
-    /// <param name="email"></param>
-    /// <param name="password"></param>
-    /// <returns></returns>
+    /// <param name="email">The user's email address.</param>
+    /// <param name="password">The user's password.</param>
+    /// <returns>The new session, or <c>null</c> when the user is not confirmed.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline, or the server's rejection of the credentials.
+    /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var session = await client.SignIn("user@example.com", "a-strong-password");
+    ///     ]]></code>
+    /// </example>
     Task<TSession?> SignIn(string email, string password);
 
     /// <summary>
@@ -240,8 +320,17 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     if you are using phone sign in with the 'whatsapp' channel. The whatsapp
     ///     channel is not supported on other providers at this time.
     /// </summary>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="options">The email address, redirect URL, user metadata, CAPTCHA token and flow type.</param>
+    /// <returns>The PKCE verifier to pass to <see cref="ExchangeCodeForSession" /> when the flow is PKCE.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline, or the server's rejection of the request.
+    /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     await client.SignInWithOtp(new SignInWithPasswordlessEmailOptions("user@example.com"));
+    ///     var session = await client.VerifyOTP("user@example.com", codeFromEmail, EmailOtpType.Email);
+    ///     ]]></code>
+    /// </example>
     Task<PasswordlessSignInState> SignInWithOtp(SignInWithPasswordlessEmailOptions options);
 
     /// <summary>
@@ -256,21 +345,55 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     if you are using phone sign in with the 'whatsapp' channel. The whatsapp
     ///     channel is not supported on other providers at this time.
     /// </summary>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="options">The phone number, messaging channel, user metadata and CAPTCHA token.</param>
+    /// <returns>An empty state: phone sign-ins carry no PKCE verifier. Check the code with <see cref="VerifyOTP(string, string, MobileOtpType)" />.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline, or the server's rejection of the request.
+    /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     await client.SignInWithOtp(new SignInWithPasswordlessPhoneOptions("+15555550100"));
+    ///     var session = await client.VerifyOTP("+15555550100", codeFromSms, MobileOtpType.SMS);
+    ///     ]]></code>
+    /// </example>
     Task<PasswordlessSignInState> SignInWithOtp(SignInWithPasswordlessPhoneOptions options);
 
     /// <summary>
-    ///     Log in an existing user with an email and password or phone and password.
+    ///     Log in an existing user with an email address and password.
     /// </summary>
-    /// <param name="email"></param>
-    /// <param name="password"></param>
-    /// <returns></returns>
+    /// <param name="email">The user's email address.</param>
+    /// <param name="password">The user's password.</param>
+    /// <returns>The new session, or <c>null</c> when the user is not confirmed.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline, or the server's rejection of the credentials.
+    /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var session = await client.SignInWithPassword("user@example.com", "a-strong-password");
+    ///     ]]></code>
+    /// </example>
     Task<TSession?> SignInWithPassword(string email, string password);
 
     /// <summary>
     ///     Log in an existing user with an email or phone and password.
     /// </summary>
+    /// <param name="type">Whether <paramref name="identifier" /> is an email address or a phone number.</param>
+    /// <param name="identifier">The user's email address or phone number.</param>
+    /// <param name="password">The user's password.</param>
+    /// <param name="options">The CAPTCHA token.</param>
+    /// <returns>The new session, or <c>null</c> when the user is not confirmed.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="type" /> is <see cref="SignInType.RefreshToken" />.</exception>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.UserBadLogin" /> when <paramref name="password" /> is empty,
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     or the server's rejection of the credentials.
+    /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var session = await client.SignInWithPassword(SignInType.Phone, "+15555550100", "a-strong-password",
+    ///         new SignInWithPasswordOptions { CaptchaToken = captchaToken });
+    ///     ]]></code>
+    /// </example>
     Task<TSession?> SignInWithPassword(SignInType type, string identifier, string password, SignInWithPasswordOptions options);
 
     /// <summary>
@@ -278,15 +401,28 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     This will likely be paired with a PKCE flow (set in SignInOptions) - after redirecting the
     ///     user to the flow, you should pair with <see cref="ExchangeCodeForSession(string, string)" />
     /// </summary>
-    /// <param name="provider"></param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="provider">The OAuth provider to sign in with.</param>
+    /// <param name="options">Redirect URL, scopes, query parameters and flow type.</param>
+    /// <returns>The URL to send the user to, and the PKCE verifier when the flow is PKCE.</returns>
+    /// <exception cref="GotrueException"><see cref="FailureHint.Reason.Offline" /> when the client is offline.</exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var state = await client.SignIn(Provider.Github, new SignInOptions
+    ///     {
+    ///         FlowType = OAuthFlowType.PKCE,
+    ///         RedirectTo = "myapp://callback",
+    ///     });
+    ///     OpenBrowser(state.Uri);
+    ///     var session = await client.ExchangeCodeForSession(state.PKCEVerifier!, codeFromCallback);
+    ///     ]]></code>
+    /// </example>
     Task<ProviderAuthState> SignIn(Provider provider, SignInOptions? options = null);
 
     /// <summary>
     ///     Allows signing in with an ID token issued by certain supported providers.
-    ///     The [idToken] is verified for validity and a new session is established.
-    ///     This method of signing in only supports [Provider.Google] or [Provider.Apple].
+    ///     The <paramref name="idToken" /> is verified for validity and a new session is established.
+    ///     This method of signing in only supports <see cref="Provider.Google" />, <see cref="Provider.Apple" />,
+    ///     <see cref="Provider.Azure" /> and <see cref="Provider.Facebook" />.
     /// </summary>
     /// <param name="provider">
     ///     Provider name or OIDC `iss` value identifying which provider should be used to verify the
@@ -306,16 +442,31 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     the ID token.
     /// </param>
     /// <param name="captchaToken">Verification token received when the user completes the captcha on the site.</param>
-    /// <exception>
-    ///     <cref>InvalidProviderException</cref>
+    /// <returns>The new session.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline, the provider is not one of the four
+    ///     supported, or the server's rejection of the token.
     /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var session = await client.SignInWithIdToken(Provider.Google, googleIdToken);
+    ///     ]]></code>
+    /// </example>
     Task<TSession?> SignInWithIdToken(Provider provider, string idToken, string? accessToken = null, string? nonce = null, string? captchaToken = null);
 
     /// <summary>
     ///     Creates a new anonymous user.
     /// </summary>
-    /// <param name="options"></param>
+    /// <param name="options">The new user's metadata and the CAPTCHA token.</param>
     /// <returns>A session where the is_anonymous claim in the access token JWT set to true</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline, or the server's rejection of the request.
+    /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var session = await client.SignInAnonymously();
+    ///     ]]></code>
+    /// </example>
     Task<TSession?> SignInAnonymously(SignInAnonymouslyOptions? options = null);
 
     /// <summary>
@@ -331,6 +482,9 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     <see cref="ProviderAuthState.PKCEVerifier" /> to pass to <see cref="ExchangeCodeForSession" /> with the code
     ///     the SSO callback returns.
     /// </returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline, or the server's rejection of the request.
+    /// </exception>
     Task<SSOResponse?> SignInWithSSO(Guid providerId, SignInWithSSOOptions? options = null);
 
     /// <summary>
@@ -350,13 +504,34 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     <see cref="ProviderAuthState.PKCEVerifier" /> to pass to <see cref="ExchangeCodeForSession" /> with the code
     ///     the SSO callback returns.
     /// </returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline, or the server's rejection of the request.
+    /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var sso = await client.SignInWithSSO("example.com", new SignInWithSSOOptions
+    ///     {
+    ///         FlowType = OAuthFlowType.PKCE,
+    ///         RedirectTo = "https://app.example/callback",
+    ///     });
+    ///     OpenBrowser(sso!.Uri);
+    ///     ]]></code>
+    /// </example>
     Task<SSOResponse?> SignInWithSSO(string domain, SignInWithSSOOptions? options = null);
 
     /// <summary>
-    ///     Logs in an existing user via a third-party provider.
+    ///     Completes a PKCE flow: exchanges the code from the callback for a session, which becomes the current
+    ///     session.
     /// </summary>
-    /// <param name="codeVerifier"></param>
-    /// <param name="authCode"></param>
+    /// <param name="codeVerifier">The PKCE verifier returned by the call that started the flow.</param>
+    /// <param name="authCode">The code from the callback URL.</param>
+    /// <returns>The new session, or <c>null</c> when the server returned none.</returns>
+    /// <exception cref="GotrueException">The server rejected the code or the verifier.</exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var session = await client.ExchangeCodeForSession(state.PKCEVerifier!, codeFromCallback);
+    ///     ]]></code>
+    /// </example>
     Task<TSession?> ExchangeCodeForSession(string codeVerifier, string authCode);
 
     /// <summary>
@@ -367,7 +542,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     session is usable depends on your project's Confirm email/phone settings:
     ///     - Confirmation required: the user must confirm first. The returned user is unconfirmed
     ///     (<see cref="User.ConfirmedAt" /> is null, <see cref="User.ConfirmationSentAt" /> is set) and the
-    ///     client does not sign them in — <see cref="CurrentUser" /> / <see cref="CurrentSession" /> stay unchanged.
+    ///     client does not sign them in: <see cref="CurrentUser" /> and <see cref="CurrentSession" /> stay unchanged.
     ///     - Confirmation disabled: the user is auto-confirmed, the session is adopted as the current session,
     ///     and a <c>SignedIn</c> state change fires.
     ///     If the identifier already belongs to an account, GoTrue avoids revealing that it exists, so the outcome
@@ -398,7 +573,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     session is usable depends on your project's Confirm email setting:
     ///     - Confirm email enabled: the user must confirm their address first. The returned user is unconfirmed
     ///     (<see cref="User.ConfirmedAt" /> is null, <see cref="User.ConfirmationSentAt" /> is set) and the
-    ///     client does not sign them in — <see cref="CurrentUser" /> / <see cref="CurrentSession" /> stay unchanged.
+    ///     client does not sign them in: <see cref="CurrentUser" /> and <see cref="CurrentSession" /> stay unchanged.
     ///     - Confirm email disabled: the user is auto-confirmed, the session is adopted as the current session,
     ///     and a <c>SignedIn</c> state change fires.
     ///     If the email already belongs to an account, GoTrue avoids revealing that it exists, so the outcome
@@ -447,25 +622,30 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// <returns>The session the user is signed in with, the signed-up user, and the PKCE verifier.</returns>
     /// <exception cref="GotrueException">The server rejected the sign-up, or the client is offline.</exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     var signedUp = await client.SignUpAsync(SignUpType.Email, "user@example.com", "a-strong-password",
     ///         new SignUpOptions { FlowType = OAuthFlowType.PKCE, RedirectTo = "https://app.example/confirm" });
     ///     if (signedUp.Session == null)
-    ///         keep(signedUp.PKCEVerifier);
-    ///     </code>
+    ///         SaveVerifier(signedUp.PKCEVerifier);
+    ///     ]]></code>
     /// </example>
     Task<SignUpState> SignUpAsync(SignUpType type, string identifier, string password, SignUpOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Used for re-authenticating a user in password changes.
+    ///     Used for re-authenticating a user in password changes: the server sends the signed-in user a nonce
+    ///     to pass as <see cref="UserAttributes.Nonce" /> to <see cref="Update" />.
     ///     See: https://github.com/supabase/gotrue#get-reauthenticate
     /// </summary>
-    /// <returns></returns>
-    /// <exception cref="GotrueException"></exception>
+    /// <returns><c>true</c> when the server accepted the request.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     or the server's rejection of the request.
+    /// </exception>
     Task<bool> Reauthenticate();
 
     /// <summary>
-    ///     Signs out and invalidates all sessions for a user.
+    ///     Signs the user out, ending the sessions <paramref name="scope" /> selects.
     /// </summary>
     /// <remarks>
     ///     What happens to this device's session depends on <paramref name="scope" />:
@@ -480,14 +660,30 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     Determines which sessions should be invalidated. By default, it will invalidate all session for a
     ///     user
     /// </param>
+    /// <returns>A task that completes once the sign-out is done.</returns>
     /// <exception cref="GotrueException">The server refused the sign-out or could not be reached.</exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     await client.SignOut();
+    ///     ]]></code>
+    /// </example>
     Task SignOut(SignOutScope scope = SignOutScope.Global);
 
     /// <summary>
-    ///     Updates a User.
+    ///     Updates the signed-in user. When the user is still the current session's, the session's user is replaced and
+    ///     <see cref="AuthState.UserUpdated" /> is raised.
     /// </summary>
-    /// <param name="attributes"></param>
-    /// <returns></returns>
+    /// <param name="attributes">The details to change, such as the email, the password or the user metadata.</param>
+    /// <returns>The updated user.</returns>
+    /// <exception cref="GotrueException">
+    ///     No user is signed in, <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     or the server's rejection of the change.
+    /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var user = await client.Update(new UserAttributes { Email = "new@example.com" });
+    ///     ]]></code>
+    /// </example>
     Task<TUser?> Update(UserAttributes attributes);
 
     /// <summary>
@@ -496,24 +692,38 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// <param name="phone">The user's phone number.</param>
     /// <param name="token">Token sent to the user's phone.</param>
     /// <param name="type">SMS or phone change</param>
-    /// <returns></returns>
+    /// <returns>The new session, or <c>null</c> when the server returned no access token.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline, or the server's rejection of the code.
+    /// </exception>
     Task<TSession?> VerifyOTP(string phone, string token, MobileOtpType type = MobileOtpType.SMS);
 
     /// <summary>
-    ///     Log in a user give a user supplied OTP received via email.
+    ///     Log in a user given a user supplied OTP received via email.
     /// </summary>
-    /// <param name="email"></param>
-    /// <param name="token"></param>
+    /// <param name="email">The user's email address.</param>
+    /// <param name="token">The code from the email.</param>
     /// <param name="type">Defaults to MagicLink</param>
-    /// <returns></returns>
+    /// <returns>The new session, or <c>null</c> when the server returned no access token.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline, or the server's rejection of the code.
+    /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var session = await client.VerifyOTP("user@example.com", codeFromEmail, EmailOtpType.Email);
+    ///     ]]></code>
+    /// </example>
     Task<TSession?> VerifyOTP(string email, string token, EmailOtpType type = EmailOtpType.MagicLink);
 
     /// <summary>
     ///     Log in a user given the token hash used in an email confirmation link.
     /// </summary>
-    /// <param name="tokenHash"></param>
-    /// <param name="type"></param>
-    /// <returns></returns>
+    /// <param name="tokenHash">The token hash from the confirmation link.</param>
+    /// <param name="type">The kind of link the token hash came from.</param>
+    /// <returns>The new session, or <c>null</c> when the server returned no access token.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline, or the server's rejection of the token hash.
+    /// </exception>
     Task<TSession?> VerifyTokenHash(string tokenHash, EmailOtpType type = EmailOtpType.Email);
 
     /// <summary>
@@ -521,8 +731,24 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     This method requires the PKCE flow.
     /// </summary>
     /// <param name="provider">Provider to Link</param>
-    /// <param name="options"></param>
-    /// <returns></returns>
+    /// <param name="options">
+    ///     Redirect URL, scopes and query parameters. The flow must be PKCE, set here or on
+    ///     <see cref="ClientOptions.FlowType" />.
+    /// </param>
+    /// <returns>The URL to send the user to, and the PKCE verifier to pass to <see cref="ExchangeCodeForSession" />.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
+    ///     <see cref="FailureHint.Reason.InvalidFlowType" /> when the flow is not PKCE,
+    ///     or the server's rejection of the request.
+    /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var state = await client.LinkIdentity(Provider.Github, new SignInOptions { FlowType = OAuthFlowType.PKCE });
+    ///     OpenBrowser(state.Uri);
+    ///     var session = await client.ExchangeCodeForSession(state.PKCEVerifier!, codeFromCallback);
+    ///     ]]></code>
+    /// </example>
     Task<ProviderAuthState> LinkIdentity(Provider provider, SignInOptions options);
 
     /// <summary>
@@ -532,11 +758,16 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// </summary>
     /// <param name="options">The provider, ID token, and optional proofs describing the identity to link.</param>
     /// <returns>The session reflecting the linked identity, or <c>null</c> when GoTrue returns no session.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in, the provider is not one of the
+    ///     four supported, or the server's rejection of the token.
+    /// </exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     var options = new LinkIdentityWithIdTokenOptions(Constants.Provider.Google, googleIdToken);
     ///     var session = await client.LinkIdentityWithIdToken(options);
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task<TSession?> LinkIdentityWithIdToken(LinkIdentityWithIdTokenOptions options);
 
@@ -545,14 +776,19 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     it's unlinked.
     /// </summary>
     /// <param name="userIdentity">Identity to be unlinked</param>
-    /// <returns></returns>
+    /// <returns><c>true</c> when the server removed the identity.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
+    ///     or the server's rejection of the request.
+    /// </exception>
     Task<bool> UnlinkIdentity(UserIdentity userIdentity);
 
     /// <summary>
     ///     Lists the external identities linked to the signed-in user, read from the server so identities linked
     ///     or unlinked since sign-in are included. Returns an empty list when the user has none.
     /// </summary>
-    /// <param name="cancellationToken"></param>
+    /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The identities linked to the signed-in user.</returns>
     /// <exception cref="GotrueException">
     ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
@@ -560,14 +796,14 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     or the server's rejection of the request.
     /// </exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     var identities = await client.GetUserIdentitiesAsync();
     ///     var github = identities.FirstOrDefault(identity => identity.Provider == "github");
     ///     if (github != null)
     ///     {
     ///         await client.UnlinkIdentity(github);
     ///     }
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task<IReadOnlyList<UserIdentity>> GetUserIdentitiesAsync(CancellationToken cancellationToken = default);
 
@@ -585,13 +821,13 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     (<c>passkey_disabled</c> when passkeys are disabled on the server).
     /// </exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     var passkeys = await client.ListPasskeysAsync();
     ///     foreach (var passkey in passkeys)
     ///     {
     ///         Console.WriteLine($"{passkey.FriendlyName ?? "Passkey"}, last used {passkey.LastUsedAt?.ToString() ?? "never"}");
     ///     }
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task<IReadOnlyList<Passkey>> ListPasskeysAsync(CancellationToken cancellationToken = default);
 
@@ -602,6 +838,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// </summary>
     /// <param name="passkeyId">The id of the passkey, as listed by <see cref="ListPasskeysAsync" />.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes once the passkey is deleted.</returns>
     /// <exception cref="GotrueException">
     ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
     ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
@@ -611,11 +848,11 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     <c>passkey_disabled</c> when passkeys are disabled on the server.
     /// </exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     var passkeys = await client.ListPasskeysAsync();
     ///     var lost = passkeys.First(passkey => passkey.FriendlyName == "Old laptop");
     ///     await client.DeletePasskeyAsync(lost.Id);
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task DeletePasskeyAsync(Guid passkeyId, CancellationToken cancellationToken = default);
 
@@ -638,10 +875,10 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     <c>passkey_disabled</c> when passkeys are disabled on the server.
     /// </exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     var passkeys = await client.ListPasskeysAsync();
     ///     var renamed = await client.RenamePasskeyAsync(passkeys[0].Id, "Work laptop");
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task<Passkey> RenamePasskeyAsync(Guid passkeyId, string friendlyName, CancellationToken cancellationToken = default);
 
@@ -665,11 +902,11 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     <c>passkey_disabled</c> when passkeys are disabled on the server.
     /// </exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     var challenge = await client.StartPasskeyRegistrationAsync();
-    ///     var credential = await js.InvokeAsync&lt;JsonElement&gt;("passkeys.create", challenge.Options);
+    ///     var credential = await js.InvokeAsync<JsonElement>("passkeys.create", challenge.Options);
     ///     var passkey = await client.RegisterPasskeyAsync(challenge.Id, credential);
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task<PasskeyChallenge> StartPasskeyRegistrationAsync(CancellationToken cancellationToken = default);
 
@@ -701,11 +938,11 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     <c>passkey_disabled</c> as for <see cref="StartPasskeyRegistrationAsync" />.
     /// </exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     var challenge = await client.StartPasskeyRegistrationAsync();
-    ///     var credential = await js.InvokeAsync&lt;JsonElement&gt;("passkeys.create", challenge.Options);
+    ///     var credential = await js.InvokeAsync<JsonElement>("passkeys.create", challenge.Options);
     ///     var passkey = await client.RegisterPasskeyAsync(challenge.Id, credential);
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task<Passkey> RegisterPasskeyAsync(Guid challengeId, JsonElement credential, CancellationToken cancellationToken = default);
 
@@ -726,11 +963,11 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     <c>passkey_disabled</c> when passkeys are disabled on the server).
     /// </exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     var challenge = await client.StartPasskeySignInAsync();
-    ///     var assertion = await js.InvokeAsync&lt;JsonElement&gt;("passkeys.get", challenge.Options);
+    ///     var assertion = await js.InvokeAsync<JsonElement>("passkeys.get", challenge.Options);
     ///     var session = await client.SignInWithPasskeyAsync(challenge.Id, assertion);
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task<PasskeyChallenge> StartPasskeySignInAsync(SignInWithPasskeyOptions? options = null, CancellationToken cancellationToken = default);
 
@@ -758,11 +995,11 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     <c>passkey_disabled</c> when passkeys are disabled on the server.
     /// </exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     var challenge = await client.StartPasskeySignInAsync();
-    ///     var assertion = await js.InvokeAsync&lt;JsonElement&gt;("passkeys.get", challenge.Options);
+    ///     var assertion = await js.InvokeAsync<JsonElement>("passkeys.get", challenge.Options);
     ///     var session = await client.SignInWithPasskeyAsync(challenge.Id, assertion);
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task<TSession> SignInWithPasskeyAsync(Guid challengeId, JsonElement credential, CancellationToken cancellationToken = default);
 
@@ -788,11 +1025,11 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     ago, or signed for a URI the project does not allow.
     /// </exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     var message = siweMessage.ToString();
     ///     var signature = await wallet.PersonalSignAsync(message);
     ///     var session = await client.SignInWithWeb3Async(Web3Credentials.ForEthereum(message, signature));
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task<TSession> SignInWithWeb3Async(Web3Credentials credentials, SignInWithWeb3Options? options = null, CancellationToken cancellationToken = default);
 
@@ -816,20 +1053,28 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     (e.g. Blazor WASM local storage) rather than blocking on it. An empty store clears the current
     ///     session; a store that fails to load is ignored.
     /// </summary>
-    /// <param name="cancellationToken"></param>
+    /// <param name="cancellationToken">Cancels the wait for the store.</param>
+    /// <returns>A task that completes once the stored session is loaded.</returns>
     Task LoadSessionAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Retrieves the settings from the server
     /// </summary>
-    /// <returns></returns>
+    /// <returns>The server's settings, or <c>null</c> when the client is offline.</returns>
+    /// <exception cref="GotrueException">The server rejected the request.</exception>
     Task<Settings?> Settings();
 
     /// <summary>
     ///     Get User details by JWT. Can be used to validate a JWT.
     /// </summary>
     /// <param name="jwt">A valid JWT. Must be a JWT that originates from a user.</param>
-    /// <returns></returns>
+    /// <returns>The user the token belongs to.</returns>
+    /// <exception cref="GotrueException">The server rejected the token.</exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var user = await client.GetUser(accessToken);
+    ///     ]]></code>
+    /// </example>
     Task<TUser?> GetUser(string jwt);
 
     /// <summary>
@@ -838,16 +1083,27 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// </summary>
     /// <param name="jwt">The token to read. Defaults to the current session's access token.</param>
     /// <param name="options">Set <see cref="GetClaimsOptions.AllowExpired" /> to skip the local exp check.</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="cancellationToken">Cancels the key set and user requests.</param>
+    /// <returns>The token's header, claims and signature.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no token is given and no user is signed in,
+    ///     <see cref="FailureHint.Reason.InvalidJwt" /> when the token cannot be read, has expired or fails local
+    ///     verification, or the server's rejection of the token.
+    /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var claims = await client.GetClaimsAsync();
+    ///     var userId = claims.Claims.Sub;
+    ///     ]]></code>
+    /// </example>
     Task<GetClaimsResponse> GetClaimsAsync(string? jwt = null, GetClaimsOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Posts messages and exceptions to the debug listener. This is particularly useful for sorting
     ///     out issues with the refresh token background thread.
     /// </summary>
-    /// <param name="message"></param>
-    /// <param name="e"></param>
+    /// <param name="message">The message to post.</param>
+    /// <param name="e">The exception to post with it, if any.</param>
     void Debug(string message, Exception? e = null);
 
     /// <summary>
@@ -870,9 +1126,15 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     void StopAutoRefresh();
 
     /// <summary>
-    ///     Refreshes a Token using the current session.
+    ///     Refreshes a Token using the current session. Concurrent calls share one refresh.
+    ///     If the server rejects the refresh token, the session is destroyed if it is still the current one.
     /// </summary>
-    /// <returns></returns>
+    /// <returns>A task that completes once the refreshed session is current.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when there is no session to refresh,
+    ///     or the server's rejection of the refresh.
+    /// </exception>
     Task RefreshToken();
 
     /// <summary>
@@ -881,11 +1143,15 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     the refresh token is one-time-use and never expires server-side, so it can mint a
     ///     new session even if the access token has long expired.
     ///     If the server rejects the refresh token, a
-    ///     <see cref="Exceptions.GotrueException" /> with reason and the
+    ///     <see cref="Exceptions.GotrueException" /> is thrown and the
     ///     session is destroyed if it is still the current one.
     /// </summary>
     /// <param name="accessToken">The access token to send as the bearer authorization.</param>
     /// <param name="refreshToken">The refresh token to exchange for a new session.</param>
+    /// <returns>A task that completes once the new session is current.</returns>
+    /// <exception cref="Exceptions.GotrueException">
+    ///     A token is empty, the client is offline, or the server rejected the refresh.
+    /// </exception>
     Task RefreshToken(string accessToken, string refreshToken);
 
     /// <summary>
@@ -897,6 +1163,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     thrown and the session is destroyed if it is still the current one.
     /// </summary>
     /// <param name="refreshToken">The refresh token to exchange for a new session.</param>
+    /// <returns>A task that completes once the new session is current.</returns>
     /// <exception cref="Exceptions.GotrueException">
     ///     The refresh token is empty, the client is offline, or the server rejected the refresh.
     /// </exception>
@@ -911,16 +1178,23 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// <summary>
     /// Resends a confirmation code to a user's email or phone.
     /// </summary>
-    /// <param name="resendParameters"></param>
-    /// <returns></returns>
+    /// <param name="resendParameters">The kind of code to resend, the email address or phone number, and the options.</param>
+    /// <returns>The server's response.</returns>
+    /// <exception cref="GotrueException">The server rejected the request.</exception>
     Task<BaseResponse> Resend(ResendParameters resendParameters);
 
     /// <summary>
     /// Resends a confirmation code to a user's email or phone, with the PKCE code challenge on the PKCE flow.
     /// </summary>
-    /// <param name="resendParameters"></param>
-    /// <param name="flowType"></param>
-    /// <returns></returns>
+    /// <param name="resendParameters">The kind of code to resend, the email address or phone number, and the options.</param>
+    /// <param name="flowType">The flow the resent link completes with. PKCE adds a code challenge.</param>
+    /// <returns>The PKCE verifier to pass to <see cref="ExchangeCodeForSession" /> when the flow is PKCE.</returns>
+    /// <exception cref="GotrueException">The server rejected the request.</exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var state = await client.Resend(new ResendParameters(ResendType.SignUp, "user@example.com", null, null), OAuthFlowType.PKCE);
+    ///     ]]></code>
+    /// </example>
     Task<ResendState> Resend(ResendParameters resendParameters, OAuthFlowType flowType);
 
     #region MFA
@@ -934,18 +1208,48 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     Upon verifying a factor, all other sessions are logged out and the current session's authenticator level is
     ///     promoted to `aal2`.
     /// </summary>
+    /// <param name="mfaEnrollParams">The factor type, issuer and friendly name.</param>
+    /// <returns>The new factor's id and, for TOTP, the QR code and secret to show the user.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     or the server's rejection of the request.
+    /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var enrolled = await client.Enroll(new MfaEnrollParams { FactorType = "totp", FriendlyName = "Phone" });
+    ///     ShowQrCode(enrolled!.Totp.QrCode);
+    ///     var session = await client.ChallengeAndVerify(new MfaChallengeAndVerifyParams { FactorId = enrolled.Id, Code = codeFromApp });
+    ///     ]]></code>
+    /// </example>
     Task<MfaEnrollResponse?> Enroll(MfaEnrollParams mfaEnrollParams);
 
     /// <summary>
     ///     Prepares a challenge used to verify that a user has access to a MFA
     ///     factor.
     /// </summary>
+    /// <param name="mfaChallengeParams">The id of the factor to challenge.</param>
+    /// <returns>The challenge's id and expiry.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     or the server's rejection of the request.
+    /// </exception>
     Task<MfaChallengeResponse?> Challenge(MfaChallengeParams mfaChallengeParams);
 
     /// <summary>
     ///     Verifies a code against a challenge. The verification code is
     ///     provided by the user by entering a code seen in their authenticator app.
+    ///     On success the new session replaces the current one and <see cref="AuthState.MfaChallengeVerified" /> is raised.
     /// </summary>
+    /// <param name="mfaVerifyParams">The factor id, the challenge id and the code from the authenticator app.</param>
+    /// <returns>The new session, at the <c>aal2</c> assurance level.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     <see cref="FailureHint.Reason.MfaChallengeUnverified" /> when the server returned no session,
+    ///     or the server's rejection of the code.
+    /// </exception>
     Task<Session?> Verify(MfaVerifyParams mfaVerifyParams);
 
     /// <summary>
@@ -953,17 +1257,40 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     verification code is
     ///     provided by the user by entering a code seen in their authenticator app.
     /// </summary>
+    /// <param name="mfaChallengeAndVerifyParams">The factor id and the code from the authenticator app.</param>
+    /// <returns>The new session, at the <c>aal2</c> assurance level, or <c>null</c> when the server returned no challenge.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     <see cref="FailureHint.Reason.MfaChallengeUnverified" /> when the server returned no session,
+    ///     or the server's rejection of the code.
+    /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var session = await client.ChallengeAndVerify(new MfaChallengeAndVerifyParams { FactorId = factorId, Code = codeFromApp });
+    ///     ]]></code>
+    /// </example>
     Task<Session?> ChallengeAndVerify(MfaChallengeAndVerifyParams mfaChallengeAndVerifyParams);
 
     /// <summary>
     ///     Unenroll removes a MFA factor.
     ///     A user has to have an `aal2` authenticator level in order to unenroll a `verified` factor.
     /// </summary>
+    /// <param name="mfaUnenrollParams">The id of the factor to remove.</param>
+    /// <returns>The id of the removed factor.</returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     or the server's rejection of the request.
+    /// </exception>
     Task<MfaUnenrollResponse?> Unenroll(MfaUnenrollParams mfaUnenrollParams);
 
     /// <summary>
-    ///     Returns the list of MFA factors enabled for this user
+    ///     Returns the list of MFA factors enabled for this user, read from the current session's user without a
+    ///     request.
     /// </summary>
+    /// <returns>All of the user's factors, and the verified TOTP factors.</returns>
+    /// <exception cref="GotrueException"><see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in.</exception>
     Task<MfaListFactorsResponse?> ListFactors();
 
     /// <summary>
@@ -973,10 +1300,23 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     etc.).
     ///     - `aal2` means that the user's identity has been verified both with a conventional login and at least one MFA
     ///     factor.
-    ///     Although this method returns a promise, it's fairly quick (microseconds)
-    ///     and rarely uses the network. You can use this to check whether the current
-    ///     user needs to be shown a screen to verify their MFA factors.
+    ///     It reads the current access token and user, and makes no request. You can use this to check whether the
+    ///     current user needs to be shown a screen to verify their MFA factors.
     /// </summary>
+    /// <returns>
+    ///     The current level, the level the user can reach with their verified factors, and the methods the user
+    ///     signed in with.
+    /// </returns>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in or the access token has no expiry.
+    /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var aal = await client.GetAuthenticatorAssuranceLevel();
+    ///     if (aal!.NextLevel == AuthenticatorAssuranceLevel.aal2 && aal.CurrentLevel != AuthenticatorAssuranceLevel.aal2)
+    ///         ShowMfaPrompt();
+    ///     ]]></code>
+    /// </example>
     Task<MfaGetAuthenticatorAssuranceLevelResponse?> GetAuthenticatorAssuranceLevel();
 
     /// <summary>
@@ -994,7 +1334,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     (<c>no_authorization</c> for an anonymous user).
     /// </exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     var status = await client.GetRecoveryCodesStatusAsync();
     ///     if (status == null)
     ///     {
@@ -1004,7 +1344,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     {
     ///         // every code is used: prompt the user to regenerate them
     ///     }
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task<RecoveryCodesStatus?> GetRecoveryCodesStatusAsync(CancellationToken cancellationToken = default);
 
@@ -1033,14 +1373,14 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     <c>no_authorization</c> for an anonymous user.
     /// </exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     await client.ChallengeAndVerify(new MfaChallengeAndVerifyParams { FactorId = totpFactorId, Code = code });
     ///     var recoveryCodes = await client.GenerateRecoveryCodesAsync(new GenerateRecoveryCodesOptions { FriendlyName = "Backup codes" });
     ///     foreach (var recoveryCode in recoveryCodes.Codes)
     ///     {
     ///         // show each code once; they cannot be retrieved again
     ///     }
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task<RecoveryCodes> GenerateRecoveryCodesAsync(GenerateRecoveryCodesOptions? options = null, CancellationToken cancellationToken = default);
 
@@ -1064,14 +1404,14 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     <c>no_authorization</c> for an anonymous user.
     /// </exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     await client.ChallengeAndVerify(new MfaChallengeAndVerifyParams { FactorId = totpFactorId, Code = code });
     ///     var recoveryCodes = await client.RegenerateRecoveryCodesAsync();
     ///     foreach (var recoveryCode in recoveryCodes.Codes)
     ///     {
     ///         // show each code once; the previous codes no longer work
     ///     }
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task<RecoveryCodes> RegenerateRecoveryCodesAsync(CancellationToken cancellationToken = default);
 
@@ -1103,11 +1443,11 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     The current session is kept on every failure.
     /// </exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     await client.SignIn(email, password);
     ///     var session = await client.VerifyRecoveryCodeAsync("K4M9-X7QP-2AB8-HT3Z");
     ///     // the session is now at aal2
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task<TSession> VerifyRecoveryCodeAsync(string code, CancellationToken cancellationToken = default);
 
@@ -1118,6 +1458,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     Recovery codes are experimental on the auth server.
     /// </summary>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes once the recovery codes are removed.</returns>
     /// <exception cref="GotrueException">
     ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
     ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
@@ -1127,10 +1468,10 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     <c>no_authorization</c> for an anonymous user.
     /// </exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     await client.ChallengeAndVerify(new MfaChallengeAndVerifyParams { FactorId = totpFactorId, Code = code });
     ///     await client.UnenrollRecoveryCodesAsync();
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task UnenrollRecoveryCodesAsync(CancellationToken cancellationToken = default);
 
@@ -1149,7 +1490,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// </exception>
     /// <exception cref="ArgumentException"><paramref name="authorizationId" /> is <c>.</c> or <c>..</c>.</exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     var authorization = await client.GetAuthorizationDetailsAsync(authorizationId);
     ///     if (authorization.Redirect != null)
     ///     {
@@ -1159,7 +1500,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     {
     ///         // ask the user to consent to authorization.Details.Scopes for authorization.Details.Client
     ///     }
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task<OAuthAuthorizationResponse> GetAuthorizationDetailsAsync(string authorizationId, CancellationToken cancellationToken = default);
 
@@ -1177,9 +1518,9 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// </exception>
     /// <exception cref="ArgumentException"><paramref name="authorizationId" /> is <c>.</c> or <c>..</c>.</exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     var redirect = await client.ApproveAuthorizationAsync(authorizationId);
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task<OAuthRedirect> ApproveAuthorizationAsync(string authorizationId, CancellationToken cancellationToken = default);
 
@@ -1197,9 +1538,9 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// </exception>
     /// <exception cref="ArgumentException"><paramref name="authorizationId" /> is <c>.</c> or <c>..</c>.</exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     var redirect = await client.DenyAuthorizationAsync(authorizationId);
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task<OAuthRedirect> DenyAuthorizationAsync(string authorizationId, CancellationToken cancellationToken = default);
 
@@ -1215,12 +1556,12 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     or the server's rejection of the request, with its <see cref="GotrueException.ErrorCode" />.
     /// </exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     foreach (var grant in await client.ListGrantsAsync())
     ///     {
     ///         Console.WriteLine($"{grant.Client.Name}: {string.Join(" ", grant.Scopes)}");
     ///     }
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task<IReadOnlyList<OAuthGrant>> ListGrantsAsync(CancellationToken cancellationToken = default);
 
@@ -1230,15 +1571,16 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// </summary>
     /// <param name="clientId">The id of the OAuth client to revoke.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that completes once the grant is revoked.</returns>
     /// <exception cref="GotrueException">
     ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
     ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
     ///     or the server's rejection of the request, with its <see cref="GotrueException.ErrorCode" />.
     /// </exception>
     /// <example>
-    ///     <code>
+    ///     <code><![CDATA[
     ///     await client.RevokeGrantAsync(clientId);
-    ///     </code>
+    ///     ]]></code>
     /// </example>
     Task RevokeGrantAsync(Guid clientId, CancellationToken cancellationToken = default);
 

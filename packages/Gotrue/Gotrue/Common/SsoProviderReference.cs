@@ -27,6 +27,7 @@ public sealed record SsoProviderReference
 
     /// <summary>The provider with this id.</summary>
     /// <param name="id">The provider's <see cref="SsoProvider.Id" />.</param>
+    /// <returns>A reference to the provider with <paramref name="id" />.</returns>
     public static SsoProviderReference ById(Guid id) => new(id.ToString(), $"Id = {id}");
 
     /// <summary>The provider registered with this resource ID.</summary>
@@ -36,6 +37,7 @@ public sealed record SsoProviderReference
     /// <paramref name="resourceId" /> is empty, or contains <c>/</c>: the auth server cannot address such a provider
     /// by its resource ID. Address it <see cref="ById" /> instead.
     /// </exception>
+    /// <returns>A reference to the provider registered with <paramref name="resourceId" />.</returns>
     public static SsoProviderReference ByResourceId(string resourceId) =>
         new(ResourceIdPrefix + EscapeForRoute(EnsureAddressable(resourceId)), $"ResourceId = {resourceId}");
 
