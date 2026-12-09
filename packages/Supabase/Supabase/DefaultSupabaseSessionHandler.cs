@@ -4,29 +4,29 @@ using Supabase.Gotrue.Interfaces;
 namespace Supabase;
 
 /// <summary>
-/// Represents the default session handler for Gotrue - it does nothing by default.
+/// A session handler that persists nothing, so the session lives only in memory.
 /// </summary>
 [System.Obsolete("Use SessionPersistence.Disabled. DefaultSupabaseSessionHandler is removed in 9.0.0.")]
 public class DefaultSupabaseSessionHandler : IGotrueSessionPersistence<Session>
 {
     /// <summary>
-    /// Default Session Save (does nothing by default)
+    /// Does nothing.
     /// </summary>
-    /// <param name="session"></param>
+    /// <param name="session">The session, which is not saved.</param>
     public void SaveSession(Session session)
     {
     }
 
     /// <summary>
-    /// Default Session Destroyer (does nothing by default)
+    /// Does nothing.
     /// </summary>
     public void DestroySession()
     {
     }
 
     /// <summary>
-    /// Default Session Loader (does nothing by default)
+    /// Loads nothing.
     /// </summary>
-    /// <returns></returns>
+    /// <returns>Always null.</returns>
     public Session? LoadSession() => null;
 }

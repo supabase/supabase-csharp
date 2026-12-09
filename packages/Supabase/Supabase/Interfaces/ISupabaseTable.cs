@@ -16,11 +16,20 @@ namespace Supabase.Interfaces
         where TChannel : IRealtimeChannel
     {
         /// <summary>
-        /// Add a realtime listener to this table.
+        /// Listens to this table's changes through Realtime. The first call joins a channel for the table, and
+        /// connects Realtime first when it is not connected.
         /// </summary>
-        /// <param name="listenType"></param>
-        /// <param name="handler"></param>
-        /// <returns></returns>
+        /// <param name="listenType">The changes to listen to: inserts, updates, deletes, or all of them.</param>
+        /// <param name="handler">Called with each change.</param>
+        /// <returns>A task whose result is the table's channel, once subscribed.</returns>
+        /// <example>
+        /// <code><![CDATA[
+        /// await client.From<Todo>().On(ListenType.Inserts, (sender, change) =>
+        /// {
+        ///     var todo = change.Model<Todo>();
+        /// });
+        /// ]]></code>
+        /// </example>
         Task<TChannel> On(ListenType listenType, IRealtimeChannel.PostgresChangesHandler handler);
     }
 }

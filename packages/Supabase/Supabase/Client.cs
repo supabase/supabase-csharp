@@ -22,16 +22,12 @@ using static Supabase.Gotrue.Constants;
 namespace Supabase;
 
 /// <summary>
-/// A class representing the Supabase Client, coordinating between all child APIs
+/// The Supabase client, which builds the Auth, Database, Realtime, Storage and Edge Functions clients of a project
+/// and keeps their auth headers in step with the signed-in user.
 /// </summary>
 public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeChannel, Bucket, FileObject>
 {
-    /// <summary>
-    /// Supabase Auth allows you to create and manage user sessions for access to data that is secured by access policies.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">
-    /// <see cref="SupabaseOptions.ThirdPartyAccessToken"/> is set, so the client has no Supabase Auth client.
-    /// </exception>
+    /// <inheritdoc />
     public IGotrueClient<User, Session> Auth
     {
         get => this.OwnAuth;
@@ -47,18 +43,7 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
 
     private IGotrueClient<User, Session> OwnAuth => this.auth ?? throw ThirdPartyAuthorization.AuthDisabled();
 
-    /// <summary>
-    /// Returns a Stateless Gotrue Admin client given a service_key JWT. This should really only be accessed from a
-    /// server environment where a private service_key would remain secure.
-    /// </summary>
-    /// <param name="serviceKey">
-    /// A secret key (<c>sb_secret_…</c>) or the legacy <c>service_role</c> key. It grants elevated,
-    /// RLS-bypassing access, so only supply it from a secure server environment.
-    /// </param>
-    /// <returns>An admin client scoped to the supplied service key.</returns>
-    /// <exception cref="InvalidOperationException">
-    /// <see cref="SupabaseOptions.ThirdPartyAccessToken"/> is set, so the client has no Supabase Auth client.
-    /// </exception>
+    /// <inheritdoc />
     public IGotrueAdminClient<User> AdminAuth(string serviceKey) =>
         this.auth is null ? throw ThirdPartyAuthorization.AuthDisabled() : this.AdminClientFor(serviceKey);
 
@@ -78,9 +63,7 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
             GetHeaders = () => this.GetAuthHeaders(),
         };
 
-    /// <summary>
-    /// Supabase Realtime allows for realtime feedback on database changes.
-    /// </summary>
+    /// <inheritdoc />
     public IRealtimeClient<RealtimeSocket, RealtimeChannel> Realtime
     {
         get => this.realtime;
@@ -94,9 +77,7 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
 
     private IRealtimeClient<RealtimeSocket, RealtimeChannel> realtime;
 
-    /// <summary>
-    /// Supabase Edge functions allow you to deploy and invoke edge functions.
-    /// </summary>
+    /// <inheritdoc />
     public IFunctionsClient Functions
     {
         get => this.functions;
@@ -105,9 +86,7 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
 
     private IFunctionsClient functions;
 
-    /// <summary>
-    /// Supabase Postgrest allows for strongly typed REST interactions with your database.
-    /// </summary>
+    /// <inheritdoc />
     public IPostgrestClient Postgrest
     {
         get => this.postgrest;
@@ -116,9 +95,7 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
 
     private IPostgrestClient postgrest;
 
-    /// <summary>
-    /// Supabase Storage allows you to manage user-generated content, such as photos or videos.
-    /// </summary>
+    /// <inheritdoc />
     public IStorageClient<Bucket, FileObject> Storage
     {
         get => this.storage;
@@ -169,6 +146,16 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
     /// (<c>sb_…</c>) keys are opaque, not JWTs, and are sent on the <c>apikey</c> header.
     /// </param>
     /// <param name="options">Client configuration; a default <see cref="SupabaseOptions"/> is used when null.</param>
+    /// <exception cref="ArgumentException">
+    /// <see cref="SupabaseOptions.ThirdPartyAccessToken"/> is set and <see cref="SupabaseOptions.Headers"/> also sets an
+    /// <c>Authorization</c> header.
+    /// </exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var client = new Supabase.Client("https://xyzcompany.supabase.co", publishableKey);
+    /// await client.InitializeAsync();
+    /// ]]></code>
+    /// </example>
     public Client(string supabaseUrl, string? supabaseKey, SupabaseOptions? options = null)
     {
         this.supabaseUrl = supabaseUrl;
@@ -269,10 +256,7 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
         return supabaseAuth;
     }
 
-    /// <summary>
-    /// Restores the session persisted by <see cref="SupabaseOptions.SessionHandler"/>, refreshes it, and connects to realtime (if `options.AutoConnectRealtime` is set).
-    /// With <see cref="SupabaseOptions.ThirdPartyAccessToken"/> set there is no session to restore, so it only connects to realtime.
-    /// </summary>
+    /// <inheritdoc />
     public async Task<ISupabaseClient<User, Session, RealtimeSocket, RealtimeChannel, Bucket, FileObject>>
         InitializeAsync()
     {
@@ -316,11 +300,7 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
         }
     }
 
-    /// <summary>
-    /// Gets the Postgrest client to prepare for a query.
-    /// </summary>
-    /// <typeparam name="TModel"></typeparam>
-    /// <returns></returns>
+    /// <inheritdoc />
     [ImplementedCapability("database.query.from_table")]
     public ISupabaseTable<TModel, RealtimeChannel> From<TModel>() where TModel : BaseModel, new() =>
         new SupabaseTable<TModel>(this.Postgrest, this.Realtime);

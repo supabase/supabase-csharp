@@ -12,10 +12,10 @@ using Supabase.Storage.Interfaces;
 namespace Supabase.Interfaces;
 
 /// <summary>
-/// Contract for what a SupabaseClient should implement
+/// The Supabase client: one entry point to Auth, the Database, Realtime, Storage and Edge Functions of a project.
 /// </summary>
-/// <typeparam name="TUser">Model representing User</typeparam>
-/// <typeparam name="TSession">Model representing Session</typeparam>
+/// <typeparam name="TUser">Model representing a User</typeparam>
+/// <typeparam name="TSession">Model representing a Session</typeparam>
 /// <typeparam name="TSocket">Class that conforms to <see cref="IRealtimeSocket"/></typeparam>
 /// <typeparam name="TChannel">Class that conforms to <see cref="IRealtimeChannel"/></typeparam>
 /// <typeparam name="TBucket">Model representing <see cref="Bucket"/></typeparam>
@@ -29,61 +29,116 @@ public interface ISupabaseClient<TUser, TSession, TSocket, TChannel, TBucket, TF
     where TFileObject : FileObject
 {
     /// <summary>
-    /// The Gotrue Auth Instance
+    /// Supabase Auth: signs users in and out and manages their sessions. Setting it replaces the Auth client, and the
+    /// client passes the new one's access token to Realtime as the session changes.
     /// </summary>
+    /// <exception cref="System.InvalidOperationException">
+    /// <see cref="SupabaseOptions.ThirdPartyAccessToken"/> is set, so the client has no Supabase Auth client.
+    /// </exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var session = await client.Auth.SignInWithPassword(email, password);
+    /// var user = client.Auth.CurrentUser;
+    /// ]]></code>
+    /// </example>
     IGotrueClient<TUser, TSession> Auth { get; set; }
 
     /// <summary>
-    /// Creates a Gotrue Admin Auth Client
+    /// Returns a stateless Auth admin client that authenticates with a secret key. Use it only from a server
+    /// environment where the key stays secret.
     /// </summary>
-    /// <param name="serviceKey"></param>
-    /// <returns></returns>
+    /// <param name="serviceKey">
+    /// A secret key (<c>sb_secret_…</c>) or the legacy <c>service_role</c> key. It grants elevated,
+    /// RLS-bypassing access, so only supply it from a secure server environment.
+    /// </param>
+    /// <returns>An admin client scoped to the supplied service key.</returns>
+    /// <exception cref="System.InvalidOperationException">
+    /// <see cref="SupabaseOptions.ThirdPartyAccessToken"/> is set, so the client has no Supabase Auth client.
+    /// </exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var admin = client.AdminAuth(secretKey);
+    /// var user = await admin.CreateUser("someone@example.com", "a-strong-password");
+    /// ]]></code>
+    /// </example>
     IGotrueAdminClient<User> AdminAuth(string serviceKey);
 
     /// <summary>
-    /// The Supabase Functions Client
+    /// Supabase Edge Functions: invokes the functions deployed to the project.
     /// </summary>
+    /// <example>
+    /// <code><![CDATA[
+    /// var reply = await client.Functions.Invoke("hello-world");
+    /// ]]></code>
+    /// </example>
     IFunctionsClient Functions { get; set; }
 
     /// <summary>
-    /// The Postgrest Client
+    /// The Database client: strongly typed queries against the project's tables and functions through PostgREST.
+    /// <see cref="From{TModel}"/> is the usual way in.
     /// </summary>
     IPostgrestClient Postgrest { get; set; }
 
     /// <summary>
-    /// The Realtime Client
+    /// Supabase Realtime: listens to database changes, broadcasts and presence over a WebSocket. Setting it
+    /// disconnects the Realtime client it replaces.
     /// </summary>
     IRealtimeClient<TSocket, TChannel> Realtime { get; set; }
 
     /// <summary>
-    /// The Storage Client
+    /// Supabase Storage: manages buckets and the files in them, such as photos or videos.
     /// </summary>
+    /// <example>
+    /// <code><![CDATA[
+    /// var path = await client.Storage.From("avatars").Upload(bytes, "users/42.png");
+    /// ]]></code>
+    /// </example>
     IStorageClient<TBucket, TFileObject> Storage { get; set; }
 
     /// <summary>
-    /// Used for interacting with a Postgrest Table + Model. Provides helpers
-    /// to be able to add realtime listeners and queries. 
+    /// Starts a query on the table <typeparamref name="TModel"/> maps to. The returned table also listens to that
+    /// table's changes through Realtime.
     /// </summary>
-    /// <typeparam name="TModel"></typeparam>
-    /// <returns></returns>
+    /// <typeparam name="TModel">The model that maps to the table.</typeparam>
+    /// <returns>A table to build the query on, or to listen to changes through.</returns>
+    /// <example>
+    /// <code><![CDATA[
+    /// var response = await client.From<Todo>()
+    ///     .Where(todo => todo.Done == false)
+    ///     .Get();
+    /// var todos = response.Models;
+    /// ]]></code>
+    /// </example>
     ISupabaseTable<TModel, TChannel> From<TModel>() where TModel : BaseModel, new();
 
 
     /// <summary>
-    /// Initializes a supabase client according to the provided <see cref="SupabaseOptions"/>.
-    /// If option is enabled:
-    /// - Will connect to realtime instance <see cref="SupabaseOptions.AutoConnectRealtime"/>
-    /// - Will restore session using a <see cref="IGotrueSessionPersistence{TSession}"/> specified in <see cref="SupabaseOptions.SessionHandler"/>
+    /// Restores the session that <see cref="SupabaseOptions.SessionHandler"/> persisted and refreshes it, then connects
+    /// Realtime when <see cref="SupabaseOptions.AutoConnectRealtime"/> is set. With
+    /// <see cref="SupabaseOptions.ThirdPartyAccessToken"/> set there is no session to restore, so it only connects Realtime.
     /// </summary>
-    /// <returns></returns>
+    /// <returns>A task whose result is this client, once initialized.</returns>
+    /// <example>
+    /// <code><![CDATA[
+    /// var client = new Supabase.Client(url, publishableKey, new SupabaseOptions { AutoConnectRealtime = true });
+    /// await client.InitializeAsync();
+    /// ]]></code>
+    /// </example>
     Task<ISupabaseClient<TUser, TSession, TSocket, TChannel, TBucket, TFileObject>> InitializeAsync();
 
     /// <summary>
-    /// Perform a stored procedure call.
+    /// Calls a database function (stored procedure).
     /// </summary>
     /// <param name="procedureName">The function name to call</param>
     /// <param name="parameters">The parameters to pass to the function call</param>
-    /// <returns></returns>
+    /// <returns>A task whose result is the raw response; its <c>Content</c> holds the returned JSON.</returns>
+    /// <exception cref="Supabase.Postgrest.Exceptions.PostgrestException">The server rejects the call.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var response = await client.Rpc("add_one", new Dictionary<string, object> { { "value", 41 } });
+    /// var json = response.Content;
+    /// ]]></code>
+    /// </example>
     /// <remarks>
     /// To filter, order or page the rows a function returns, call <c>Postgrest.CallFunction</c> instead. Rpc stays
     /// for a function that returns a single value, a type that is not a model, or nothing.
@@ -91,12 +146,20 @@ public interface ISupabaseClient<TUser, TSession, TSocket, TChannel, TBucket, TF
     Task<BaseResponse> Rpc(string procedureName, object? parameters);
 
     /// <summary>
-    /// Perform a stored procedure call.
+    /// Calls a database function (stored procedure) and deserializes what it returns.
     /// </summary>
     /// <param name="procedureName">The function name to call</param>
     /// <param name="parameters">The parameters to pass to the function call</param>
-    /// <typeparam name="TModeledResponse">A type used for hydrating the HTTP response content (hydration through System.Text.Json)</typeparam>
-    /// <returns>A hydrated model</returns>
+    /// <typeparam name="TModeledResponse">The type the response body is deserialized into.</typeparam>
+    /// <returns>A task whose result is the deserialized response, or the default value when the function returns nothing.</returns>
+    /// <exception cref="Supabase.Postgrest.Exceptions.PostgrestException">
+    /// The server rejects the call, or the response cannot be deserialized into <typeparamref name="TModeledResponse"/>.
+    /// </exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var total = await client.Rpc<int>("count_todos", null);
+    /// ]]></code>
+    /// </example>
     /// <remarks>
     /// To filter, order or page the rows a function returns, call <c>Postgrest.CallFunction</c> instead. Rpc stays
     /// for a function that returns a single value, a type that is not a model, or nothing.

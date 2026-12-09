@@ -12,17 +12,18 @@ using Supabase.Realtime.Sockets;
 namespace Supabase;
 
 /// <summary>
-/// Options available for Supabase Client Configuration
+/// Configures a <see cref="Client"/>: the options here are passed on to each of its sub-clients.
 /// </summary>
 public class SupabaseOptions
 {
     /// <summary>
-    /// Schema to be used in Postgres / Realtime
+    /// The database schema that Database requests target, unless a model's <c>Table</c> attribute names another.
+    /// Defaults to <c>public</c>.
     /// </summary>
     public string Schema = "public";
 
     /// <summary>
-    /// Should the Client automatically handle refreshing the User's Token?
+    /// Whether the Auth client refreshes the session before its access token expires. Defaults to true.
     /// </summary>
     public bool AutoRefreshToken { get; set; } = true;
 
@@ -33,17 +34,17 @@ public class SupabaseOptions
     /// Auth as <see cref="Gotrue.ClientOptions.FlowType"/>.
     /// </summary>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var client = new Supabase.Client(url, key, new SupabaseOptions { AuthFlowType = OAuthFlowType.PKCE });
     /// var state = await client.Auth.SignIn(Provider.Github);
     /// var session = await client.Auth.ExchangeCodeForSession(state.PKCEVerifier!, codeFromCallback);
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("client.authentication_integration.oauth_flow_type")]
     public Constants.OAuthFlowType AuthFlowType { get; set; } = Constants.OAuthFlowType.Implicit;
 
     /// <summary>
-    /// Should the Client automatically connect to Realtime?
+    /// Whether <see cref="Client.InitializeAsync"/> connects Realtime. Defaults to false.
     /// </summary>
     public bool AutoConnectRealtime { get; set; }
 
@@ -81,25 +82,27 @@ public class SupabaseOptions
     /// </para>
     /// </remarks>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var client = new Supabase.Client(url, publishableKey, new SupabaseOptions
     /// {
     ///     ThirdPartyAccessToken = cancellationToken => clerk.GetTokenAsync(cancellationToken)
     /// });
-    /// var todos = await client.From&lt;Todo&gt;().Get();
-    /// </code>
+    /// var todos = await client.From<Todo>().Get();
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("client.authentication_integration.third_party_auth")]
     public Func<CancellationToken, Task<string?>>? ThirdPartyAccessToken { get; set; }
 
     /// <summary>
-    /// Allows developer to specify options that will be passed to all child Supabase clients.
+    /// Headers sent with the requests of every sub-client. An <c>Authorization</c> entry replaces the signed-in user's
+    /// access token.
     /// </summary>
     [ImplementedCapability("client.request_configuration.global_headers")]
     public Dictionary<string, string> Headers = new();
 
     /// <summary>
-    /// Specifies Options passed to the StorageClient.
+    /// Options passed to the Storage client, combined with <see cref="HttpClient"/>, <see cref="TracePropagation"/>,
+    /// <see cref="TimeProvider"/> and <see cref="LoggerFactory"/>.
     /// </summary>
     public Storage.ClientOptions StorageClientOptions { get; set; } = new();
 
@@ -160,10 +163,10 @@ public class SupabaseOptions
     /// <see cref="System.Threading.Timeout.InfiniteTimeSpan"/> when you transfer large files.
     /// </remarks>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var http = new HttpClient(new MyLoggingHandler());
     /// var client = new Supabase.Client(url, key, new SupabaseOptions { HttpClient = http });
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("client.request_configuration.custom_http_client")]
     public HttpClient? HttpClient { get; set; }
@@ -220,9 +223,9 @@ public class SupabaseOptions
     /// Whether a session is due for refresh is still measured against the system clock, as is the HTTP timeout of Storage.
     /// </remarks>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var client = new Supabase.Client(url, key, new SupabaseOptions { TimeProvider = frameLoopClock });
-    /// </code>
+    /// ]]></code>
     /// </example>
     public TimeProvider TimeProvider { get; set; } = TimeProvider.System;
 
@@ -237,9 +240,9 @@ public class SupabaseOptions
     /// throws never changes the outcome of a call. Storage uploads and downloads and Realtime's HTTP broadcast are not logged.
     /// </remarks>
     /// <example>
-    /// <code>
+    /// <code><![CDATA[
     /// var client = new Supabase.Client(url, key, new SupabaseOptions { LoggerFactory = loggerFactory });
-    /// </code>
+    /// ]]></code>
     /// </example>
     [ImplementedCapability("client.observability.diagnostic_logging")]
     public Microsoft.Extensions.Logging.ILoggerFactory? LoggerFactory { get; set; }
@@ -247,27 +250,30 @@ public class SupabaseOptions
     internal Microsoft.Extensions.Logging.ILogger? LoggerFor(string category) => this.LoggerFactory?.CreateLogger(category);
 
     /// <summary>
-    /// The Supabase Auth Url Format
+    /// The format of the Auth URL, where <c>{0}</c> is the project URL. Defaults to <c>{0}/auth/v1</c>.
     /// </summary>
     public string AuthUrlFormat { get; set; } = "{0}/auth/v1";
 
     /// <summary>
-    /// The Supabase Postgrest Url Format
+    /// The format of the Database URL, where <c>{0}</c> is the project URL. Defaults to <c>{0}/rest/v1</c>.
     /// </summary>
     public string RestUrlFormat { get; set; } = "{0}/rest/v1";
 
     /// <summary>
-    /// The Supabase Realtime Url Format
+    /// The format of the Realtime URL, where <c>{0}</c> is the project URL. Defaults to <c>{0}/realtime/v1</c>; the
+    /// client turns <c>http</c> into <c>ws</c>.
     /// </summary>
     public string RealtimeUrlFormat { get; set; } = "{0}/realtime/v1";
 
     /// <summary>
-    /// The Supabase Storage Url Format
+    /// The format of the Storage URL, where <c>{0}</c> is the project URL. Defaults to <c>{0}/storage/v1</c>.
     /// </summary>
     public string StorageUrlFormat { get; set; } = "{0}/storage/v1";
 
     /// <summary>
-    /// The Supabase Functions Url Format
+    /// The format of the Edge Functions URL, where <c>{0}</c> is the project URL. Defaults to <c>{0}/functions/v1</c>.
+    /// <see cref="Client"/> does not use it for a hosted project (<c>supabase.co</c>), whose functions it calls on
+    /// <c>{ref}.functions.supabase.co</c>.
     /// </summary>
     public string FunctionsUrlFormat { get; set; } = "{0}/functions/v1";
 }
