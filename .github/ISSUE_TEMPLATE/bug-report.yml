@@ -1,0 +1,67 @@
+name: Bug report
+description: Something in the C# SDK doesn't work as expected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for bugs in the SDK. Ask usage questions in [Q&A](https://github.com/supabase/supabase-csharp/discussions/categories/q-a). Remove keys and tokens before you post.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened
+      description: Describe the bug.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: The smallest code sample that shows the bug.
+      render: csharp
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Error and stack trace
+      description: The full exception message and stack trace, if any.
+      render: shell
+  - type: input
+    id: sdk-version
+    attributes:
+      label: SDK version
+      description: The package and version you use.
+      placeholder: Supabase 8.16.0
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - ASP.NET Core
+        - Console or worker service
+        - Blazor WebAssembly
+        - Blazor Server
+        - .NET MAUI
+        - Unity
+        - Godot
+        - WPF or WinForms
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: dotnet-version
+    attributes:
+      label: .NET version
+      description: The target framework, or the Unity version and build target.
+      placeholder: net8.0, or Unity 6 on Android
+    validations:
+      required: true
