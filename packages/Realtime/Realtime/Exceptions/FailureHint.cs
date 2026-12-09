@@ -3,12 +3,12 @@ using Websocket.Client;
 namespace Supabase.Realtime.Exceptions;
 
 /// <summary>
-/// A failure hint
+/// Classifies why a Realtime operation failed.
 /// </summary>
 public static class FailureHint
 {
     /// <summary>
-    /// Reasons for a failure
+    /// The kinds of failure, carried by <see cref="RealtimeException.Reason"/>.
     /// </summary>
     public enum Reason
     {
@@ -70,10 +70,12 @@ public static class FailureHint
     }
 
     /// <summary>
-    /// Parses a Failure reason from a <see cref="DisconnectionInfo"/>
+    /// Reads the failure reason from a websocket disconnection.
     /// </summary>
-    /// <param name="info"></param>
-    /// <returns></returns>
+    /// <param name="info">What the websocket reported about the disconnection.</param>
+    /// <returns><see cref="Reason.SocketError"/> for an error, <see cref="Reason.ConnectionStale"/> when no message
+    /// arrived in time, <see cref="Reason.ConnectionLost"/> for a lost connection, and <see cref="Reason.Unknown"/>
+    /// otherwise.</returns>
     public static Reason Parse(DisconnectionInfo info)
     {
         return info.Type switch

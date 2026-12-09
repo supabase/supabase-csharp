@@ -22,27 +22,24 @@ using static Supabase.Realtime.Constants;
 namespace Supabase.Realtime;
 
 /// <summary>
-/// Singleton that represents a Client connection to a Realtime Server.
-///
-/// It maintains a singular Websocket with asynchronous listeners (RealtimeChannels).
+/// Connects to a Realtime server over one websocket and manages the channels that share it.
 /// </summary>
 /// <example>
-///     client = Client.Instance
+/// <code><![CDATA[
+/// var realtime = new Client("wss://your-project.supabase.co/realtime/v1", new ClientOptions { Parameters = { ApiKey = publishableKey } });
+/// await realtime.ConnectAsync();
+/// var channel = realtime.Channel("room");
+/// await channel.Subscribe();
+/// ]]></code>
 /// </example>
 [SuppressMessage("ReSharper", "InvalidXmlDocComment")]
 public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
 {
-    /// <summary>
-    /// Exposes all Realtime RealtimeChannel Subscriptions for R/O public consumption 
-    /// </summary>
+    /// <inheritdoc />
     [ImplementedCapability("realtime.client.get_channels")]
     public ReadOnlyDictionary<string, RealtimeChannel> Subscriptions => new(this.subscriptions);
 
-    /// <summary>
-    /// The backing Socket class.
-    ///
-    /// Most methods of the Client act as proxies to the Socket class.
-    /// </summary>
+    /// <inheritdoc />
     public IRealtimeSocket? Socket { get; private set; }
 
     /// <inheritdoc />
@@ -54,9 +51,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
         _ => ConnectionState.Connecting
     };
 
-    /// <summary>
-    /// Client Options - most of which are regarding Socket connection Options
-    /// </summary>
+    /// <inheritdoc />
     public ClientOptions Options { get; }
 
     private Func<Dictionary<string, string>>? getHeaders { get; set; }
@@ -74,12 +69,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
         }
     }
 
-    /// <summary>
-    /// Custom Serializer resolvers and converters that will be used for encoding and decoding Postgrest JSON responses.
-    ///
-    /// By default, Postgrest seems to use a date format that C# and Newtonsoft do not like, so this initial
-    /// configuration handles that.
-    /// </summary>
+    /// <inheritdoc />
     public JsonSerializerOptions SerializerSettings => RealtimeSerializerOptions.Build(this.Options);
 
     /// <summary>
@@ -115,11 +105,11 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
     private Task connecting = Task.CompletedTask;
 
     /// <summary>
-    /// Initializes a Client instance, this method should be called prior to any other method.
+    /// Initializes a client for the Realtime server at <paramref name="realtimeUrl"/>. It does not connect until
+    /// <see cref="ConnectAsync"/> or a channel's <c>Subscribe</c>.
     /// </summary>
-    /// <param name="realtimeUrl">The connection url (ex: "ws://localhost:4000/socket" - no trailing slash required)</param>
-    /// <param name="options"></param>
-    /// <returns>Client</returns>
+    /// <param name="realtimeUrl">The websocket url, without a trailing slash, such as <c>wss://your-project.supabase.co/realtime/v1</c>.</param>
+    /// <param name="options">The client options. Null uses the defaults.</param>
     public Client(string realtimeUrl, ClientOptions? options = null)
     {
         this.realtimeUrl = realtimeUrl;
@@ -132,12 +122,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
     }
 
 
-    /// <summary>
-    /// Attempts to connect to the Socket.
-    ///
-    /// Returns when socket has successfully connected.
-    /// </summary>
-    /// <returns></returns>
+    /// <inheritdoc />
     [ImplementedCapability("realtime.client.connect")]
     public async Task<IRealtimeClient<RealtimeSocket, RealtimeChannel>> ConnectAsync()
     {
@@ -187,13 +172,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
         return this;
     }
 
-    /// <summary>
-    /// Attempts to connect to the socket.
-    ///
-    /// Provides a callback for `Task` driven returns.
-    /// </summary>
-    /// <param name="callback"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [Obsolete("Please use ConnectAsync() instead.")]
     [ImplementedCapability("realtime.client.connect")]
     public IRealtimeClient<RealtimeSocket, RealtimeChannel> Connect(
@@ -239,9 +218,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
         return this;
     }
 
-    /// <summary>
-    /// Adds a listener to be notified when the socket state changes.
-    /// </summary>
+    /// <inheritdoc />
     [ImplementedCapability("realtime.client.connection_state")]
     public void AddStateChangedHandler(
         IRealtimeClient<RealtimeSocket, RealtimeChannel>.SocketStateEventHandler handler)
@@ -252,9 +229,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
         this.socketEventHandlers.Add(handler);
     }
 
-    /// <summary>
-    /// Removes a specified listener from socket state changes.
-    /// </summary>
+    /// <inheritdoc />
     public void RemoveStateChangedHandler(
         IRealtimeClient<RealtimeSocket, RealtimeChannel>.SocketStateEventHandler handler)
     {
@@ -264,9 +239,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
         this.socketEventHandlers.Remove(handler);
     }
 
-    /// <summary>
-    /// Clears all of the listeners from receiving socket state changes.
-    /// </summary>
+    /// <inheritdoc />
     public void ClearStateChangedHandlers() =>
         this.socketEventHandlers.Clear();
 
@@ -314,24 +287,16 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
             Debugger.Instance.Guard(this, () => handler.Invoke(this, status, latency));
     }
 
-    /// <summary>
-    /// Adds a debug handler, likely used within a logging solution of some kind.
-    /// </summary>
-    /// <param name="handler"></param>
+    /// <inheritdoc />
     public void AddDebugHandler(IRealtimeDebugger.DebugEventHandler handler) =>
         Debugger.Instance.AddDebugHandler(handler);
 
 
-    /// <summary>
-    /// Removes a debug handler
-    /// </summary>
-    /// <param name="handler"></param>
+    /// <inheritdoc />
     public void RemoveDebugHandler(IRealtimeDebugger.DebugEventHandler handler) =>
         Debugger.Instance.RemoveDebugHandler(handler);
 
-    /// <summary>
-    /// Clears debug handlers;
-    /// </summary>
+    /// <inheritdoc />
     public void ClearDebugHandlers() => Debugger.Instance.ClearDebugHandlers();
 
 
@@ -368,12 +333,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
             this.SetAuth(token!);
     }
 
-    /// <summary>
-    /// Disconnects from the socket server (if connected).
-    /// </summary>
-    /// <param name="code">Status Code</param>
-    /// <param name="reason">Reason for disconnect</param>
-    /// <returns></returns>
+    /// <inheritdoc />
     [ImplementedCapability("realtime.client.disconnect")]
     public IRealtimeClient<RealtimeSocket, RealtimeChannel> Disconnect(
         WebSocketCloseStatus code = WebSocketCloseStatus.NormalClosure, string reason = "Programmatic Disconnect")
@@ -393,11 +353,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
         return this;
     }
 
-    /// <summary>
-    /// Sets the JWT access token used for channel subscription authorization and Realtime RLS.
-    /// Ref: https://github.com/supabase/realtime-js/pull/117 | https://github.com/supabase/realtime-js/pull/117
-    /// </summary>
-    /// <param name="jwt"></param>
+    /// <inheritdoc />
     [ImplementedCapability("realtime.client.set_auth_token")]
     public void SetAuth(string jwt)
     {
@@ -415,16 +371,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
         }
     }
 
-    /// <summary>
-    /// Adds a RealtimeChannel subscription - if a subscription exists with the same signature, the existing subscription will be returned.
-    /// </summary>
-    /// <param name="channelName">
-    /// The name of the Channel to join (totally arbitrary). The topic is namespaced under a
-    /// <c>realtime:</c> prefix; a name that already begins with <c>realtime:</c> is used as-is
-    /// rather than prefixed again.
-    /// </param>
-    /// <returns></returns>
-    /// <exception cref="Exception"></exception>
+    /// <inheritdoc />
     [ImplementedCapability("realtime.client.channel", "Plain-topic form plus a typed convenience overload Channel(db, schema, table, col, value).")]
     public RealtimeChannel Channel(string channelName) =>
         this.Channel(channelName, ChannelOptions.Public(this.Options, () => this.AccessToken, this.SerializerSettings));
@@ -434,15 +381,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
     public RealtimeChannel PrivateChannel(string channelName) =>
         this.Channel(channelName, ChannelOptions.Private(this.Options, () => this.AccessToken, this.SerializerSettings));
 
-    /// <summary>
-    /// Adds a RealtimeChannel subscription with custom options - if a subscription exists with the same signature, the existing subscription will be returned.
-    /// </summary>
-    /// <param name="channelName">
-    /// The name of the Channel to join. The topic is namespaced under a <c>realtime:</c> prefix; a name
-    /// that already begins with <c>realtime:</c> is used as-is rather than prefixed again.
-    /// </param>
-    /// <param name="options">Custom channel options for configuring the subscription</param>
-    /// <returns>A RealtimeChannel instance representing the subscription</returns>
+    /// <inheritdoc />
     public RealtimeChannel Channel(string channelName, ChannelOptions options)
     {
         var topic = channelName.StartsWith("realtime:", StringComparison.Ordinal)
@@ -458,16 +397,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
         return subscription;
     }
 
-    /// <summary>
-    /// Adds a RealtimeChannel subscription - if a subscription exists with the same signature, the existing subscription will be returned.
-    /// </summary>
-    /// <param name="database">Database to connect to, with Supabase this will likely be `realtime`.</param>
-    /// <param name="schema">Postgres schema, usually `public`</param>
-    /// <param name="table">Postgres table name</param>
-    /// <param name="column">Postgres column name</param>
-    /// <param name="value">Value the specified column should have</param>
-    /// <param name="parameters"></param>
-    /// <returns></returns>
+    /// <inheritdoc />
     public RealtimeChannel Channel(string database = "realtime", string schema = "public", string table = "*",
         string? column = null, string? value = null, Dictionary<string, string>? parameters = null)
     {
@@ -530,10 +460,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
             this.Disconnect();
     }
 
-    /// <summary>
-    /// Removes a channel subscription.
-    /// </summary>
-    /// <param name="channel"></param>
+    /// <inheritdoc />
     [ImplementedCapability("realtime.client.remove_channel")]
     public void Remove(RealtimeChannel channel)
     {

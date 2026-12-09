@@ -10,21 +10,21 @@ namespace Supabase.Realtime.Broadcast;
 public class BroadcastOptions
 {
     /// <summary>
-    /// self option enables client to receive message it broadcast
+    /// Whether the client receives the broadcasts it sends.
     /// </summary>
     [JsonPropertyName("self")]
     [ImplementedCapability("realtime.subscriptions.broadcast_self")]
     public bool BroadcastSelf { get; set; } = false;
 
     /// <summary>
-    /// ack option instructs server to acknowledge that broadcast message was received
+    /// Whether the server acknowledges each broadcast it receives, so a send waits for the acknowledgment.
     /// </summary>
     [JsonPropertyName("ack")]
     [ImplementedCapability("realtime.subscriptions.broadcast_ack")]
     public bool BroadcastAck { get; set; } = false;
 
     /// <summary>
-    /// replay option instructs server to replay broadcast messages
+    /// Asks the server to replay stored broadcasts when the channel joins. Needs a private channel.
     /// </summary>
     [JsonPropertyName("replay")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -61,10 +61,10 @@ public class BroadcastOptions
     }
 
     /// <summary>
-    /// Initializes broadcast options
+    /// Initializes broadcast options.
     /// </summary>
-    /// <param name="broadcastSelf"></param>
-    /// <param name="broadcastAck"></param>
+    /// <param name="broadcastSelf">Whether the client receives the broadcasts it sends.</param>
+    /// <param name="broadcastAck">Whether the server acknowledges each broadcast it receives.</param>
     public BroadcastOptions(bool broadcastSelf = false, bool broadcastAck = false)
     {
         this.BroadcastSelf = broadcastSelf;

@@ -190,7 +190,7 @@ public static class Constants
     }
 
     /// <summary>
-    /// Mapping for event names that can be used with <see cref="RealtimeChannel.Push"/> to send arbitrary data.
+    /// The kinds of event <see cref="RealtimeChannel.Send"/> can send.
     /// This is unlikely to be used by the developer.
     /// </summary>
     public enum ChannelEventName
@@ -212,7 +212,7 @@ public static class Constants
     }
 
     /// <summary>
-    /// Timeout interval for requests (used in Socket and Push)
+    /// The default time, in milliseconds, a push waits for the server's reply.
     /// </summary>
     public const int DefaultTimeout = 10000;
 
@@ -247,7 +247,7 @@ public static class Constants
     public const string ChannelEventLeave = "phx_leave";
 
     /// <summary>
-    /// Phoenix Server Event: OK
+    /// The status of a reply the server accepted.
     /// </summary>
     public const string PhoenixStatusOk = "ok";
 
@@ -272,7 +272,7 @@ public static class Constants
     public const string ChannelEventPresenceDiff = "presence_diff";
 
     /// <summary>
-    /// Phoenix Server Event: ERROR
+    /// The status of a reply the server rejected.
     /// </summary>
     public const string PhoenixStatusError = "error";
 

@@ -1,40 +1,42 @@
 using System;
-using Supabase.Realtime.Exceptions;
 
 namespace Supabase.Realtime.Interfaces;
 
 /// <summary>
-/// Contract representing an internal debugger.
+/// Passes the client's debug messages to the handlers added to it.
 /// </summary>
 public interface IRealtimeDebugger
 {
     /// <summary>
-    /// A debug event handler
+    /// Handles a debug message.
     /// </summary>
+    /// <param name="sender">The object that logged the message.</param>
+    /// <param name="message">The message.</param>
+    /// <param name="exception">The exception the message is about, or null.</param>
     delegate void DebugEventHandler(object sender, string message, Exception? exception);
 
     /// <summary>
-    /// Adds a debug listener
+    /// Adds a handler called for every debug message.
     /// </summary>
-    /// <param name="handler"></param>
+    /// <param name="handler">The handler to add.</param>
     void AddDebugHandler(DebugEventHandler handler);
 
     /// <summary>
-    /// Removes a debug handler.
+    /// Removes a handler added with <see cref="AddDebugHandler"/>.
     /// </summary>
-    /// <param name="handler"></param>
+    /// <param name="handler">The handler to remove.</param>
     void RemoveDebugHandler(IRealtimeDebugger.DebugEventHandler handler);
 
     /// <summary>
-    /// Clears debug handlers.
+    /// Removes every debug handler.
     /// </summary>
     void ClearDebugHandlers();
 
     /// <summary>
-    /// Notifies debug listeners
+    /// Passes a debug message to every handler.
     /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="message"></param>
-    /// <param name="exception"></param>
+    /// <param name="sender">The object logging the message.</param>
+    /// <param name="message">The message.</param>
+    /// <param name="exception">The exception the message is about, or null.</param>
     void Log(object sender, string message, Exception? exception = null);
 }

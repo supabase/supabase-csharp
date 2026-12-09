@@ -28,14 +28,14 @@ namespace Supabase.Realtime;
 public class RealtimePresence<TPresenceModel> : IRealtimePresence where TPresenceModel : BasePresence
 {
     /// <summary>
-    /// The Last State of this Presence instance.
+    /// The presence state before the last change, keyed by presence key.
     /// </summary>
     [ImplementedCapability("realtime.presence.presence_state")]
     public Dictionary<string, List<TPresenceModel>> LastState { get; private set; } =
         new();
 
     /// <summary>
-    /// The Current State of this Presence instance.
+    /// The current presence state: the presences under each presence key.
     /// </summary>
     [ImplementedCapability("realtime.presence.presence_state")]
     public Dictionary<string, List<TPresenceModel>> CurrentState { get; } = new();
@@ -52,11 +52,12 @@ public class RealtimePresence<TPresenceModel> : IRealtimePresence where TPresenc
     private Push? trackedJoin;
 
     /// <summary>
-    /// Initializes a realtime presence helper class.
+    /// Initializes a presence helper for <paramref name="channel"/>. Prefer <see cref="RealtimeChannel.Register{TPresenceResponse}(PresenceOptions)"/>,
+    /// which also routes the channel's presence messages to the helper.
     /// </summary>
-    /// <param name="channel"></param>
-    /// <param name="options"></param>
-    /// <param name="serializerSettings"></param>
+    /// <param name="channel">The channel the helper tracks presence on.</param>
+    /// <param name="options">The presence options, which hold the presence key.</param>
+    /// <param name="serializerSettings">The JSON serializer options presence messages are read with.</param>
     public RealtimePresence(RealtimeChannel channel, PresenceOptions options,
         JsonSerializerOptions serializerSettings)
     {
@@ -65,11 +66,7 @@ public class RealtimePresence<TPresenceModel> : IRealtimePresence where TPresenc
         this.serializerSettings = serializerSettings;
     }
 
-    /// <summary>
-    /// Add presence event handler for a given event type.
-    /// </summary>
-    /// <param name="eventType"></param>
-    /// <param name="handler"></param>
+    /// <inheritdoc />
     public void AddPresenceEventHandler(IRealtimePresence.EventType eventType,
         IRealtimePresence.PresenceEventHandler handler)
     {
@@ -77,11 +74,7 @@ public class RealtimePresence<TPresenceModel> : IRealtimePresence where TPresenc
             .Add(handler);
     }
 
-    /// <summary>
-    /// Remove an event handler
-    /// </summary>
-    /// <param name="eventType"></param>
-    /// <param name="handler"></param>
+    /// <inheritdoc />
     public void RemovePresenceEventHandlers(IRealtimePresence.EventType eventType,
         IRealtimePresence.PresenceEventHandler handler)
     {
@@ -89,10 +82,7 @@ public class RealtimePresence<TPresenceModel> : IRealtimePresence where TPresenc
             list.Remove(handler);
     }
 
-    /// <summary>
-    /// Clears all event handlers for a given type (if specified) or clears all handlers.
-    /// </summary>
-    /// <param name="eventType"></param>
+    /// <inheritdoc />
     public void ClearPresenceEventHandlers(IRealtimePresence.EventType? eventType = null)
     {
         if (eventType is null or IRealtimePresence.EventType.Join)
@@ -169,9 +159,10 @@ public class RealtimePresence<TPresenceModel> : IRealtimePresence where TPresenc
     }
 
     /// <summary>
-    /// Called by `RealtimeChannel` when it receives a `presence_state` message, which replaces the state.
+    /// Replaces <see cref="CurrentState"/> with the full state in a <c>presence_state</c> message, then calls the
+    /// handlers. The <see cref="RealtimeChannel"/> calls it for each such message.
     /// </summary>
-    /// <param name="response"></param>
+    /// <param name="response">The <c>presence_state</c> message.</param>
     public void TriggerSync(SocketResponse response)
     {
         var state = JsonSerializer.Deserialize<PresenceStateSocketResponse<TPresenceModel>>(response.Json!,
@@ -183,10 +174,11 @@ public class RealtimePresence<TPresenceModel> : IRealtimePresence where TPresenc
     }
 
     /// <summary>
-    /// Triggers a diff comparison and emits events accordingly.
+    /// Applies the joins and leaves in a <c>presence_diff</c> message to <see cref="CurrentState"/>, then calls the
+    /// handlers. The <see cref="RealtimeChannel"/> calls it for each such message.
     /// </summary>
-    /// <param name="response"></param>
-    /// <exception cref="ArgumentException"></exception>
+    /// <param name="response">The <c>presence_diff</c> message.</param>
+    /// <exception cref="ArgumentException"><paramref name="response"/> is null or carries no JSON.</exception>
     public void TriggerDiff(SocketResponse response)
     {
         if (response == null || response.Json == null)
@@ -285,11 +277,7 @@ public class RealtimePresence<TPresenceModel> : IRealtimePresence where TPresenc
         }
     }
 
-    /// <summary>
-    /// "Tracks" an event, used with <see cref="Presence"/>.
-    /// </summary>
-    /// <param name="payload"></param>
-    /// <param name="timeoutMs"></param>
+    /// <inheritdoc />
     [ImplementedCapability("realtime.presence.track")]
     public Task<Push> Track(object? payload, int timeoutMs = DefaultTimeout)
     {
@@ -321,9 +309,7 @@ public class RealtimePresence<TPresenceModel> : IRealtimePresence where TPresenc
         return tcs.Task;
     }
 
-    /// <summary>
-    /// Untracks an event.
-    /// </summary>
+    /// <inheritdoc />
     [ImplementedCapability("realtime.presence.untrack")]
     public Task<Push> Untrack()
     {

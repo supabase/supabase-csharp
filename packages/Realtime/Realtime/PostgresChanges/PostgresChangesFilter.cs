@@ -1,14 +1,14 @@
 namespace Supabase.Realtime.PostgresChanges;
 
 /// <summary>
-/// Optional targeting for an <c>OnPostgresChange</c> listener — which schema, table, and rows to
+/// Optional targeting for an <c>OnPostgresChange</c> listener: which schema, table, and rows to
 /// listen to. The event to listen for is passed separately as a <see cref="PostgresChangesOptions.ListenType"/>
 /// parameter; this object carries only the remaining, optional criteria (all with safe defaults).
 /// </summary>
 /// <example>
-/// <code>
+/// <code><![CDATA[
 /// new PostgresChangesFilter { Table = "todos", Filter = "id=eq.1" }
-/// </code>
+/// ]]></code>
 /// </example>
 public class PostgresChangesFilter
 {

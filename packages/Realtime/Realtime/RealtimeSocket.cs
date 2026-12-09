@@ -22,13 +22,12 @@ using static Supabase.Realtime.Constants;
 
 namespace Supabase.Realtime;
 /// <summary>
-/// Socket connection handler.
+/// The websocket connection of a <see cref="Client"/>: sends heartbeats, reconnects with backoff after a lost
+/// connection, and buffers messages sent while it is down.
 /// </summary>
 public class RealtimeSocket : IDisposable, IRealtimeSocket
 {
-    /// <summary>
-    /// Returns whether or not the connection is alive.
-    /// </summary>
+    /// <inheritdoc />
     public bool IsConnected => this.connection.IsRunning;
 
     /// <summary>
@@ -118,10 +117,11 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
     private Action stopWatchingNetworkPath = () => { };
 
     /// <summary>
-    /// Initializes this Socket instance.
+    /// Initializes a socket for the Realtime server at <paramref name="endpoint"/>. It does not connect until
+    /// <see cref="Connect"/>.
     /// </summary>
-    /// <param name="endpoint"></param>
-    /// <param name="options"></param>
+    /// <param name="endpoint">The Realtime url, without a trailing slash; the socket connects to its <c>/websocket</c> path.</param>
+    /// <param name="options">The client options, which set the heartbeat, reconnect delays, headers and transport.</param>
     public RealtimeSocket(string endpoint, ClientOptions options)
     {
         this.endpoint = $"{endpoint}/{TransportWebsocket}";
@@ -144,9 +144,7 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
         this.DisposeConnection();
     }
 
-    /// <summary>
-    /// Connects to a socket server and registers event listeners.
-    /// </summary>
+    /// <inheritdoc />
     public async Task Connect()
     {
         if (this.connection.IsRunning) return;
@@ -173,11 +171,7 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
         }
     }
 
-    /// <summary>
-    /// Disconnects from the socket server.
-    /// </summary>
-    /// <param name="code"></param>
-    /// <param name="reason"></param>
+    /// <inheritdoc />
     public void Disconnect(WebSocketCloseStatus code = WebSocketCloseStatus.NormalClosure, string reason = "")
     {
         this.disconnectRequested = true;
@@ -189,16 +183,10 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
 
     #region Event Listeners
 
-    /// <summary>
-    /// Adds a listener to be notified when the socket state changes.
-    /// </summary>
-    /// <param name="handler"></param>
+    /// <inheritdoc />
     public void AddStateChangedHandler(IRealtimeSocket.StateEventHandler handler) => this.socketEventHandlers.Add(handler);
 
-    /// <summary>
-    /// Removes a specified listener from socket state changes.
-    /// </summary>
-    /// <param name="handler"></param>
+    /// <inheritdoc />
     public void RemoveStateChangedHandler(IRealtimeSocket.StateEventHandler handler) => this.socketEventHandlers.Remove(handler);
 
     /// <summary>
@@ -217,22 +205,14 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
             Debugger.Instance.Guard(this, () => handler.Invoke(this, newState));
     }
 
-    /// <summary>
-    /// Clears all of the listeners from receiving event state changes.
-    /// </summary>
+    /// <inheritdoc />
     public void ClearStateChangedHandlers() =>
         this.socketEventHandlers.Clear();
 
-    /// <summary>
-    /// Adds a listener to be notified when a message is received.
-    /// </summary>
-    /// <param name="handler"></param>
+    /// <inheritdoc />
     public void AddMessageReceivedHandler(IRealtimeSocket.MessageEventHandler handler) => this.messageEventHandlers.Add(handler);
 
-    /// <summary>
-    /// Removes a specified listener from messages received.
-    /// </summary>
-    /// <param name="handler"></param>
+    /// <inheritdoc />
     public void RemoveMessageReceivedHandler(IRealtimeSocket.MessageEventHandler handler) => this.messageEventHandlers.Remove(handler);
 
     /// <summary>
@@ -245,22 +225,14 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
             Debugger.Instance.Guard(this, () => handler.Invoke(this, heartbeat));
     }
 
-    /// <summary>
-    /// Clears all of the listeners from receiving event state changes.
-    /// </summary>
+    /// <inheritdoc />
     public void ClearMessageReceivedHandlers() =>
         this.messageEventHandlers.Clear();
 
-    /// <summary>
-    /// Adds a listener to be notified when a message is received.
-    /// </summary>
-    /// <param name="handler"></param>
+    /// <inheritdoc />
     public void AddHeartbeatHandler(IRealtimeSocket.HeartbeatEventHandler handler) => this.heartbeatEventHandlers.Add(handler);
 
-    /// <summary>
-    /// Removes a specified listener from messages received.
-    /// </summary>
-    /// <param name="handler"></param>
+    /// <inheritdoc />
     public void RemoveHeartbeatHandler(IRealtimeSocket.HeartbeatEventHandler handler) => this.heartbeatEventHandlers.Remove(handler);
 
     /// <summary>
@@ -273,28 +245,17 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
             Debugger.Instance.Guard(this, () => handler.Invoke(this, heartbeat));
     }
 
-    /// <summary>
-    /// Clears all of the listeners from receiving event state changes.
-    /// </summary>
+    /// <inheritdoc />
     public void ClearHeartbeatHandlers() =>
         this.heartbeatEventHandlers.Clear();
 
-    /// <summary>
-    /// Adds an error event handler.
-    /// </summary>
-    /// <param name="handler"></param>
+    /// <inheritdoc />
     public void AddErrorHandler(IRealtimeSocket.ErrorEventHandler handler) => this.errorEventHandlers.Add(handler);
 
-    /// <summary>
-    /// Removes an error event handler
-    /// </summary>
-    /// <param name="handler"></param>
-    /// <exception cref="NotImplementedException"></exception>
+    /// <inheritdoc />
     public void RemoveErrorHandler(IRealtimeSocket.ErrorEventHandler handler) => this.errorEventHandlers.Remove(handler);
 
-    /// <summary>
-    /// Clears Error Event Handlers
-    /// </summary>
+    /// <inheritdoc />
     public void ClearErrorHandlers() =>
         this.errorEventHandlers.Clear();
 
@@ -308,12 +269,7 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
 
     #endregion
 
-    /// <summary>
-    /// Pushes formatted data to the socket server.
-    ///
-    /// If the connection is not alive, the data will be placed into a buffer to be sent when reconnected.
-    /// </summary>
-    /// <param name="data"></param>
+    /// <inheritdoc />
     public void Push(SocketRequest data)
     {
         Debugger.Instance.Log(this,
@@ -363,10 +319,7 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
             this.options.Encode!(data, encoded => this.connection.Send(this.options.ProtocolVersion == ProtocolVersion.V2 ? WireFrame.ToTextFrame(encoded) : encoded));
     }
 
-    /// <summary>
-    /// Returns the latency (in millis) of roundtrip time from socket to server and back.
-    /// </summary>
-    /// <returns></returns>
+    /// <inheritdoc />
     public Task<double> GetLatency()
     {
         var tsc = new TaskCompletionSource<double>();
@@ -691,18 +644,14 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
 
     #endregion
 
-    /// <summary>
-    /// Generates an incrementing identifier for message references - this reference is used
-    /// to coordinate requests with their responses.
-    /// </summary>
-    /// <returns></returns>
+    /// <inheritdoc />
     public string MakeMsgRef() => Guid.NewGuid().ToString();
 
     /// <summary>
-    /// Returns the expected reply event name based off a generated message ref.
+    /// Returns the name of the event the reply to the message with <paramref name="msgRef"/> is expected under.
     /// </summary>
-    /// <param name="msgRef"></param>
-    /// <returns></returns>
+    /// <param name="msgRef">The ref of the message, from <see cref="MakeMsgRef"/>.</param>
+    /// <returns>The reply event name, <c>chan_reply_</c> followed by the ref.</returns>
     public string ReplyEventName(string msgRef) => $"chan_reply_{msgRef}";
 
     /// <summary>
