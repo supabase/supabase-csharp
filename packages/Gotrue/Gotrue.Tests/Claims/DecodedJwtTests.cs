@@ -1,6 +1,7 @@
 #region
 
 using System;
+using System.Globalization;
 using FluentAssertions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.Gotrue.Claims;
@@ -68,6 +69,31 @@ public class DecodedJwtTests
         var token = DecodedJwt.Read(Unsigned("{}", header));
         (token.Alg, token.Kid).Should().Be((alg, kid), "non-text parameters read as IdentityModel read them");
     }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("")]
+    public void Read_ShouldThrowArgumentNullException_GivenNoToken(string? token)
+    {
+        var read = () => DecodedJwt.Read(token!);
+        read.Should().ThrowExactly<ArgumentNullException>().WithParameterName("token");
+    }
+
+    [TestMethod]
+    [DataRow("""{"c":"aal1"}""", "aal1")]
+    [DataRow("""{"c":true}""", "True")]
+    [DataRow("""{"c":false}""", "False")]
+    [DataRow("""{"c":42}""", "42")]
+    [DataRow("""{"c":{"a":1}}""", """{"a":1}""")]
+    [DataRow("""{"c":null}""", null)]
+    [DataRow("""{"d":"aal1"}""", null)]
+    public void ClaimText_ShouldReadTheClaimAsText(string payload, string? expected) =>
+        DecodedJwt.Read(Unsigned(payload)).ClaimText("c").Should().Be(expected);
+
+    [TestMethod]
+    public void ClaimText_ShouldFormatAFractionalNumberWithTheCurrentCulture() =>
+        DecodedJwt.Read(Unsigned("""{"c":1.5}""")).ClaimText("c").Should()
+            .Be(1.5.ToString(CultureInfo.CurrentCulture), "IdentityModel formatted claim values with the current culture");
 
     [TestMethod]
     public void Read_ShouldThrowArgumentException_GivenPayloadThatIsNotUtf8()

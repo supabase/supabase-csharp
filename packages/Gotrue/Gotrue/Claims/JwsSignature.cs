@@ -9,9 +9,13 @@ namespace Supabase.Gotrue.Claims;
 /// </summary>
 internal static class JwsSignature
 {
+    /// <summary>The smallest RSA modulus accepted, in bits, as supabase-swift enforces.</summary>
+    private const int MinimumRsaKeySize = 2048;
+
     /// <summary>
     /// Whether the token's signature verifies against the key. A key of the wrong type, a malformed key or
-    /// signature, an encrypted token, or an algorithm other than RS256 and ES256 all mean it does not.
+    /// signature, an RSA key under 2048 bits, an ES256 key on a curve other than P-256, an encrypted token, or an
+    /// algorithm other than RS256 and ES256 all mean it does not.
     /// </summary>
     internal static bool IsValid(DecodedJwt token, Jwk jwk)
     {
@@ -52,16 +56,17 @@ internal static class JwsSignature
         }
         using var rsa = RSA.Create();
         rsa.ImportParameters(new RSAParameters { Modulus = modulus, Exponent = exponent });
-        return rsa.VerifyData(signingInput, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        return rsa.KeySize >= MinimumRsaKeySize &&
+               rsa.VerifyData(signingInput, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
     }
 
     /// <summary>
-    /// Verifies an ES256 signature. JWS carries ECDSA signatures as IEEE P1363 r||s, the format VerifyData
-    /// expects.
+    /// Verifies an ES256 signature, which RFC 7518 §3.4 defines on P-256 only. JWS carries ECDSA signatures as
+    /// IEEE P1363 r||s, the format VerifyData expects.
     /// </summary>
     private static bool VerifyEs256(byte[] signingInput, byte[] signature, Jwk jwk)
     {
-        if (jwk.Kty != "EC" || jwk.X == null || jwk.Y == null || NamedCurve(jwk.Crv) is not { } curve)
+        if (jwk.Kty != "EC" || jwk.Crv != "P-256" || jwk.X == null || jwk.Y == null)
         {
             return false;
         }
@@ -70,19 +75,7 @@ internal static class JwsSignature
         {
             return false;
         }
-        using var ecdsa = ECDsa.Create(new ECParameters { Curve = curve, Q = point });
+        using var ecdsa = ECDsa.Create(new ECParameters { Curve = ECCurve.NamedCurves.nistP256, Q = point });
         return ecdsa.VerifyData(signingInput, signature, HashAlgorithmName.SHA256);
     }
-
-    /// <summary>
-    /// The curve the key's crv names. ES256 fixes the hash, SHA-256; the key's crv picks the curve, as it did
-    /// under IdentityModel.
-    /// </summary>
-    private static ECCurve? NamedCurve(string? crv) => crv switch
-    {
-        "P-256" => ECCurve.NamedCurves.nistP256,
-        "P-384" => ECCurve.NamedCurves.nistP384,
-        "P-521" => ECCurve.NamedCurves.nistP521,
-        _ => null,
-    };
 }
