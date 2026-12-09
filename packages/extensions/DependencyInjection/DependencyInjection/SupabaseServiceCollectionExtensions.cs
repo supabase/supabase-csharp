@@ -7,16 +7,10 @@ using Supabase.Core.Http;
 namespace Supabase.Extensions.DependencyInjection;
 
 /// <summary>
-/// Registers a <see cref="Supabase.Client"/> — and each of its sub-clients individually — against
-/// <see cref="IHttpClientFactory"/>-managed, pooled <see cref="HttpClient"/>s. This is the fix for the
-/// socket/connection-pool exhaustion that an SDK building its own <see cref="HttpClient"/> per instance
-/// causes under sustained ASP.NET Core load.
-///
-/// This package adds no new injection seams of its own: <see cref="SupabaseOptions.HttpClient"/>,
-/// <see cref="SupabaseOptions.Proxy"/>, the per-package retry options, and Storage's three named
-/// clients on <see cref="Storage.ClientOptions"/> already exist. <see cref="AddSupabase"/> only wires
-/// <see cref="IHttpClientFactory"/>-created clients into those existing seams and calls the
-/// already-public <see cref="Client(string, string?, SupabaseOptions?)"/> constructor.
+/// Registers a <see cref="Supabase.Client"/> and each of its sub-clients in an
+/// <see cref="IServiceCollection"/>. Every client sends its requests through pooled
+/// <see cref="HttpClient"/>s from <see cref="IHttpClientFactory"/>, so resolving a client per request
+/// does not open a new connection per request.
 /// </summary>
 public static class SupabaseServiceCollectionExtensions
 {
@@ -26,20 +20,35 @@ public static class SupabaseServiceCollectionExtensions
     private const string StorageDownloadHttpClientName = "Supabase.Storage.Download";
 
     /// <summary>
-    /// Registers a scoped <see cref="Supabase.Client"/>, plus each of its sub-clients individually
-    /// (<c>IGotrueClient&lt;User, Session&gt;</c>, <c>IPostgrestClient</c>, <c>IStorageClient&lt;Bucket, FileObject&gt;</c>,
-    /// <c>IFunctionsClient</c>, <c>IRealtimeClient&lt;RealtimeSocket, RealtimeChannel&gt;</c>) so a handler can inject
-    /// just the one it needs instead of the whole umbrella client.
+    /// Registers a scoped <see cref="Supabase.Client"/> and each of its sub-clients under its interface
+    /// type (<see cref="Client.Auth"/>, <see cref="Client.Postgrest"/>, <see cref="Client.Storage"/>,
+    /// <see cref="Client.Functions"/> and <see cref="Client.Realtime"/>), so a handler can inject only the
+    /// one it needs. All of them use <see cref="HttpClient"/>s created by <see cref="IHttpClientFactory"/>.
     /// </summary>
-    /// <param name="services"></param>
-    /// <param name="supabaseUrl">The project's Supabase URL, e.g. "https://xyz.supabase.co".</param>
+    /// <param name="services">The service collection to add the registrations to.</param>
+    /// <param name="supabaseUrl">The project's Supabase URL, for example <c>https://xyz.supabase.co</c>.</param>
     /// <param name="supabaseKey">The project's anon or service-role API key.</param>
     /// <param name="configureOptions">
-    /// Configures the <see cref="SupabaseOptions"/> passed to every sub-client. Any
-    /// <see cref="SupabaseOptions.HttpClient"/> or <see cref="Storage.ClientOptions"/> HttpXClient
-    /// properties set here are overwritten — <see cref="AddSupabase"/> supplies those from
-    /// <see cref="IHttpClientFactory"/> so they come from the pooled, DI-managed handlers instead.
+    /// Configures the <see cref="SupabaseOptions"/> of each new <see cref="Supabase.Client"/>. It runs once
+    /// at registration to read the proxy and timeout settings, and again for every scope. The
+    /// <see cref="SupabaseOptions.HttpClient"/> and the Storage <c>HttpRequestClient</c>,
+    /// <c>HttpUploadClient</c> and <c>HttpDownloadClient</c> set here are replaced with clients from
+    /// <see cref="IHttpClientFactory"/>. The <see cref="SupabaseOptions.Proxy"/> and Storage proxy set here
+    /// are applied to those clients. When <see cref="SupabaseOptions.LoggerFactory"/> is not set, the
+    /// <see cref="ILoggerFactory"/> registered in the container is used.
     /// </param>
+    /// <returns>The same <paramref name="services"/>, so calls can be chained.</returns>
+    /// <example>
+    /// <code><![CDATA[
+    /// builder.Services.AddSupabase(
+    ///     supabaseUrl: "https://xyz.supabase.co",
+    ///     supabaseKey: builder.Configuration["Supabase:Key"]!,
+    ///     configureOptions: options => options.AutoConnectRealtime = true);
+    ///
+    /// app.MapGet("/todos", async (IPostgrestClient postgrest) =>
+    ///     await postgrest.Table<Todo>().Get());
+    /// ]]></code>
+    /// </example>
     public static IServiceCollection AddSupabase(
         this IServiceCollection services,
         string supabaseUrl,
