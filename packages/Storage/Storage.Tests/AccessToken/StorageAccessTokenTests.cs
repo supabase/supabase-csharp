@@ -146,7 +146,7 @@ public class StorageAccessTokenTests
     {
         var signedUrl = new UploadSignedUrl(new Uri($"{this.server.Url}/storage/v1/object/upload/sign/{Bucket}/a.bin?token=signed-token"), "signed-token", "a.bin");
         await this.client.From(Bucket).UploadToSignedUrlAsync(Payload, signedUrl);
-        this.AuthorizationOf("POST").Should().Equal(["Bearer signed-token"], "a signed upload URL authorizes with its own token");
+        this.AuthorizationOf("PUT").Should().Equal(["Bearer signed-token"], "a signed upload URL authorizes with its own token");
     }
 
 #pragma warning disable CS0618
@@ -313,7 +313,7 @@ public class StorageAccessTokenTests
             .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("{\"hasNext\":false}"));
         this.server.Given(Request.Create().WithPath($"/storage/v1/object/{Bucket}/a.bin").UsingPost())
             .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("{\"Key\":\"x\"}"));
-        this.server.Given(Request.Create().WithPath($"/storage/v1/object/upload/sign/{Bucket}/a.bin").UsingPost())
+        this.server.Given(Request.Create().WithPath($"/storage/v1/object/upload/sign/{Bucket}/a.bin").UsingPut())
             .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("{\"Key\":\"x\"}"));
         this.server.Given(Request.Create().WithPath(ResumablePath).UsingPost())
             .RespondWith(Response.Create().WithStatusCode(201)
