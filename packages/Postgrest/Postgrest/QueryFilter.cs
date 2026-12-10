@@ -97,9 +97,9 @@ public class QueryFilter : IPostgrestQueryFilter
     /// </param>
     /// <exception cref="PostgrestException">
     /// <paramref name="op"/> is a list operator and <paramref name="criteria"/> is neither a list nor a dictionary (nor a
-    /// string for <c>Contains</c>, <c>ContainedIn</c> and <c>Overlap</c>), or
-    /// <paramref name="op"/> is a full text search operator, <c>Or</c>, or a range operator other than <c>Adjacent</c>, which take
-    /// another constructor.
+    /// string or an <see cref="IntRange"/> for <c>Contains</c>, <c>ContainedIn</c> and <c>Overlap</c>), <paramref name="op"/>
+    /// is a range operator and <paramref name="criteria"/> is not an <see cref="IntRange"/>, or <paramref name="op"/> is a full
+    /// text search operator or <c>Or</c>, which take another constructor.
     /// </exception>
     public QueryFilter(string property, Operator op, object? criteria)
     {
@@ -118,13 +118,25 @@ public class QueryFilter : IPostgrestQueryFilter
             case Operator.LessThanOrEqual:
             case Operator.NotEqual:
             case Operator.Is:
-            case Operator.Adjacent:
             case Operator.Not:
             case Operator.Like:
             case Operator.ILike:
             case Operator.RegexMatch:
             case Operator.RegexIMatch:
             case Operator.IsDistinct:
+                this.Retain(property, op, criteria);
+                break;
+            case Operator.Contains or Operator.ContainedIn or Operator.Overlap when criteria is IntRange:
+                this.Retain(property, op, criteria);
+                break;
+            case Operator.StrictlyLeft:
+            case Operator.StrictlyRight:
+            case Operator.NotRightOf:
+            case Operator.NotLeftOf:
+            case Operator.Adjacent:
+                if (criteria is not IntRange)
+                    throw new PostgrestException("Range filters such as Adjacent take an IntRange as criteria.")
+                    { Reason = FailureHint.Reason.InvalidArgument };
                 this.Retain(property, op, criteria);
                 break;
             case Operator.Contains:
