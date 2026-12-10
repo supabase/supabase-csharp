@@ -239,6 +239,55 @@ public class FilterSerializationTests
     }
 
     [TestMethod]
+    public void PrepareFilter_ShouldQuoteTheRange_GivenARangeInsideGroup()
+    {
+        var result = Prepare(new QueryFilter(Operator.Or, new List<IPostgrestQueryFilter>
+        {
+            new QueryFilter("age_range", Operator.Contains, new IntRange(1, 2)),
+            new QueryFilter("age_range", Operator.Adjacent, new IntRange(3, 4))
+        }));
+        (result.Key + "=" + result.Value).Should().Be("or=(age_range.cs.\"[1,2]\",age_range.adj.\"[3,4]\")",
+            "PostgREST's logic-tree parser splits an unquoted value at its comma");
+    }
+
+    [TestMethod]
+    public void PrepareFilter_ShouldQuoteAndEscapeTheValue_GivenReservedCharactersInsideGroup()
+    {
+        var result = Prepare(new QueryFilter(Operator.And, new List<IPostgrestQueryFilter>
+        {
+            new QueryFilter("name", Operator.Equals, "Smith, \"Jr\" (\\)"),
+            new QueryFilter("name", Operator.Like, "a,b%"),
+            new QueryFilter("catchphrase", Operator.FTS, new FullTextSearchConfig("fat (cat)", "english"))
+        }));
+        (result.Key + "=" + result.Value).Should().Be(
+            "and=(name.eq.\"Smith, \\\"Jr\\\" (\\\\)\",name.like.\"a,b*\",catchphrase.fts(english).\"fat (cat)\")");
+    }
+
+    [TestMethod]
+    public void PrepareFilter_ShouldQuoteTheNegatedValue_GivenANegatedFilterInsideGroup()
+    {
+        var result = Prepare(new QueryFilter(Operator.Or, new List<IPostgrestQueryFilter>
+        {
+            new QueryFilter(Operator.Not, new QueryFilter("name", Operator.Equals, "a,b"))
+        }));
+        (result.Key + "=" + result.Value).Should().Be("or=(name.not.eq.\"a,b\")");
+    }
+
+    [TestMethod]
+    public void PrepareFilter_ShouldQuoteTheValue_GivenALeadingDelimiterInsideGroup()
+    {
+        var result = Prepare(new QueryFilter(Operator.Or, new List<IPostgrestQueryFilter>
+        {
+            new QueryFilter("status", Operator.Equals, "(draft)")
+        }));
+        (result.Key + "=" + result.Value).Should().Be("or=(status.eq.\"(draft)\")");
+    }
+
+    [TestMethod]
+    public void PrepareFilter_ShouldKeepTheValueVerbatim_GivenReservedCharactersOutsideGroup() =>
+        Prepare(new QueryFilter("name", Operator.Equals, "a,b")).Value.Should().Be("eq.a,b");
+
+    [TestMethod]
     public void PrepareFilter_ShouldKeepTheDot_GivenValueOperatorsInsideGroup()
     {
         var result = Prepare(new QueryFilter(Operator.Or, new List<IPostgrestQueryFilter>

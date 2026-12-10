@@ -172,6 +172,29 @@ public class FilterQueryTests
     }
 
     [TestMethod]
+    public async Task OrWithRange_ShouldSelectRowsMatchingEitherFilter()
+    {
+        var filtered = await LocalStack.Client().Table<User>().Or(new List<Supabase.Postgrest.Interfaces.IPostgrestQueryFilter>
+        {
+            new Supabase.Postgrest.QueryFilter("age_range", Operator.Contains, new IntRange(26, 27)),
+            new Supabase.Postgrest.QueryFilter("username", Operator.Equals, "supabot")
+        }).Get();
+        filtered.Models.Should().Equal((await AllUsers())
+            .Where(m => m.Username == "supabot" || m.AgeRange?.Start.Value <= 26 && m.AgeRange?.End.Value >= 27).ToList());
+    }
+
+    [TestMethod]
+    public async Task OrWithComma_ShouldSelectRowsMatchingEitherFilter()
+    {
+        var filtered = await LocalStack.Client().Table<User>().Or(new List<Supabase.Postgrest.Interfaces.IPostgrestQueryFilter>
+        {
+            new Supabase.Postgrest.QueryFilter("username", Operator.Equals, "a,b"),
+            new Supabase.Postgrest.QueryFilter("username", Operator.Equals, "supabot")
+        }).Get();
+        filtered.Models.Should().ContainSingle().Which.Username.Should().Be("supabot");
+    }
+
+    [TestMethod]
     public async Task NotContains_ShouldExcludeRowsWhoseRangeContainsTheArgument()
     {
         var excluded = await LocalStack.Client().Table<User>().Filter("age_range", Operator.Contains, new IntRange(25, 30)).Get();
