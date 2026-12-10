@@ -482,6 +482,32 @@ public class StorageFileApiContractTests
     }
 
     [TestMethod]
+    public async Task UpdateAsync_ShouldPutTheBytes()
+    {
+        this.Respond($"/storage/v1/object/{Bucket}/a.bin", "PUT", 200, "{\"Key\":\"x\"}");
+        await this.client.From(Bucket).UpdateAsync(new byte[] { 0x1 }, "a.bin");
+        this.SingleRequest().Method.Should().Be("PUT", "a POST creates the file and fails when it already exists");
+    }
+
+    [TestMethod]
+    public async Task UpdateAsync_ShouldPutTheLocalFile()
+    {
+        this.Respond($"/storage/v1/object/{Bucket}/a.bin", "PUT", 200, "{\"Key\":\"x\"}");
+        var localPath = Path.GetTempFileName();
+
+        try
+        {
+            await this.client.From(Bucket).UpdateAsync(localPath, "a.bin");
+        }
+        finally
+        {
+            File.Delete(localPath);
+        }
+
+        this.SingleRequest().Method.Should().Be("PUT", "a POST creates the file and fails when it already exists");
+    }
+
+    [TestMethod]
     public async Task Upload_ShouldSurfaceStorageException_GivenNonJsonError()
     {
         const string body = "<html><head><title>413 Request Entity Too Large</title></head></html>";
