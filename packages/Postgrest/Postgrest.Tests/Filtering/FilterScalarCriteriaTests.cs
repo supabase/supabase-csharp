@@ -52,7 +52,15 @@ public class FilterScalarCriteriaTests
     [TestMethod]
     public void Filter_ShouldRenderADateOnly() =>
         Parameter(this.client.Table<KitchenSink>().Filter("date_value", Operator.Equals, new DateOnly(2024, 2, 1)),
-            "date_value").Should().Be("eq.02/01/2024");
+            "date_value").Should().Be("eq.2024-02-01", "a DateOnly is sent in the ISO form System.Text.Json writes");
+
+    [TestMethod]
+    [DataRow(12, 30, 15, 0, "eq.12:30:15")]
+    [DataRow(12, 30, 0, 500, "eq.12:30:00.5")]
+    public void Filter_ShouldRenderATimeOnlyWithItsSeconds(int hour, int minute, int second, int millisecond, string expected) =>
+        Parameter(this.client.Table<KitchenSink>().Filter("time_value", Operator.Equals,
+            new TimeOnly(hour, minute, second, millisecond)), "time_value").Should().Be(expected,
+            "a TimeOnly is sent in the ISO form System.Text.Json writes, seconds included");
 
     [TestMethod]
     public void Filter_ShouldRenderAGuid() =>
