@@ -172,6 +172,21 @@ public class FilterQueryTests
     }
 
     [TestMethod]
+    public async Task NotContains_ShouldExcludeRowsWhoseRangeContainsTheArgument()
+    {
+        var excluded = await LocalStack.Client().Table<User>().Filter("age_range", Operator.Contains, new IntRange(25, 30)).Get();
+        var filtered = await LocalStack.Client().Table<User>().Not("age_range", Operator.Contains, new IntRange(25, 30)).Get();
+        filtered.Models.Should().NotBeEmpty().And.NotIntersectWith(excluded.Models);
+    }
+
+    [TestMethod]
+    public async Task FilterAdjacent_ShouldThrowBeforeTheRequest_GivenAString()
+    {
+        var act = () => LocalStack.Client().Table<User>().Filter("age_range", Operator.Adjacent, "[1,2)").Get();
+        await act.Should().ThrowAsync<Supabase.Postgrest.Exceptions.PostgrestException>();
+    }
+
+    [TestMethod]
     public async Task FilterStrictlyLeft_ShouldSelectRowsEntirelyBelowTheArgument()
     {
         var client = LocalStack.Client();

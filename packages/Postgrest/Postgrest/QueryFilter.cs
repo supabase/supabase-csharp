@@ -92,9 +92,10 @@ public class QueryFilter : IPostgrestQueryFilter
     /// <param name="op">A comparison, pattern or list operator, such as <c>Equals</c>, <c>ILike</c> or <c>In</c>.</param>
     /// <param name="criteria">The value to compare with; a list or a dictionary for a list operator such as <c>In</c>.</param>
     /// <exception cref="PostgrestException">
-    /// <paramref name="op"/> is a list operator and <paramref name="criteria"/> is neither a list nor a dictionary, or
-    /// <paramref name="op"/> is a full text search operator, <c>Or</c>, or a range operator other than <c>Adjacent</c>, which take
-    /// another constructor.
+    /// <paramref name="op"/> is a list operator and <paramref name="criteria"/> is neither a list nor a dictionary (nor an
+    /// <see cref="IntRange"/> for <c>Contains</c>, <c>ContainedIn</c> and <c>Overlap</c>), <paramref name="op"/> is a range
+    /// operator and <paramref name="criteria"/> is not an <see cref="IntRange"/>, or <paramref name="op"/> is a full text
+    /// search operator or <c>Or</c>, which take another constructor.
     /// </exception>
     public QueryFilter(string property, Operator op, object? criteria)
     {
@@ -113,16 +114,26 @@ public class QueryFilter : IPostgrestQueryFilter
             case Operator.LessThanOrEqual:
             case Operator.NotEqual:
             case Operator.Is:
-            case Operator.Adjacent:
             case Operator.Not:
             case Operator.Like:
             case Operator.ILike:
             case Operator.RegexMatch:
             case Operator.RegexIMatch:
             case Operator.IsDistinct:
-                this.Property = property;
-                this.Op = op;
-                this.Criteria = criteria;
+                this.Retain(property, op, criteria);
+                break;
+            case Operator.Contains or Operator.ContainedIn or Operator.Overlap when criteria is IntRange:
+                this.Retain(property, op, criteria);
+                break;
+            case Operator.StrictlyLeft:
+            case Operator.StrictlyRight:
+            case Operator.NotRightOf:
+            case Operator.NotLeftOf:
+            case Operator.Adjacent:
+                if (criteria is not IntRange)
+                    throw new PostgrestException("Range filters such as Adjacent take an IntRange as criteria.")
+                    { Reason = FailureHint.Reason.InvalidArgument };
+                this.Retain(property, op, criteria);
                 break;
             case Operator.In:
             case Operator.Contains:
@@ -132,23 +143,23 @@ public class QueryFilter : IPostgrestQueryFilter
             case Operator.LikeAll:
             case Operator.ILikeAny:
             case Operator.ILikeAll:
-                if (criteria is IList or IDictionary)
-                {
-                    this.Property = property;
-                    this.Op = op;
-                    this.Criteria = criteria;
-                }
-                else
-                {
+                if (criteria is not (IList or IDictionary))
                     throw new PostgrestException(
                             "List or Dictionary must be used supplied as criteria with filters that accept an array of arguments.")
                     { Reason = FailureHint.Reason.InvalidArgument };
-                }
+                this.Retain(property, op, criteria);
                 break;
             default:
                 throw new PostgrestException("Advanced filters require a constructor with more specific arguments")
                 { Reason = FailureHint.Reason.InvalidArgument };
         }
+    }
+
+    private void Retain(string property, Operator op, object? criteria)
+    {
+        this.Property = property;
+        this.Op = op;
+        this.Criteria = criteria;
     }
 
     /// <summary>
