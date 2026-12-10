@@ -15,12 +15,15 @@ using Supabase.Core.Diagnostics;
 using Supabase.Core.Http;
 using Supabase.Storage.Exceptions;
 using Supabase.Storage.RetryTransientFailures;
+using Supabase.Storage.SetHeader;
 
 [assembly: InternalsVisibleTo("Storage.Tests")]
 namespace Supabase.Storage;
 
 internal static class Helpers
 {
+    private const string AuthorizationHeader = "Authorization";
+
     /// <summary>
     /// Serialization settings tuned to match the previous Newtonsoft.Json behavior: case-insensitive
     /// property matching on deserialize, relaxed escaping so characters such as '+', '&amp;' and
@@ -183,23 +186,27 @@ internal static class Helpers
 
     /// <summary>
     /// Returns the headers with <c>Authorization: Bearer</c> set to the token from
-    /// <see cref="ClientOptions.RetrieveAccessToken"/>, or the headers unchanged when there is no token.
+    /// <see cref="ClientOptions.RetrieveAccessToken"/>, or the headers unchanged when there is no token or the caller
+    /// set <c>Authorization</c> with <c>SetHeader</c>.
     /// </summary>
     internal static async Task<Dictionary<string, string>> AuthorizeAsync(ClientOptions options, Dictionary<string, string> headers, CancellationToken cancellationToken)
     {
-        var accessToken = options.RetrieveAccessToken is null
+        var accessToken = options.RetrieveAccessToken is null || IsAuthorizationOverridden(headers)
             ? null
             : await options.RetrieveAccessToken(cancellationToken).ConfigureAwait(false);
 
         return accessToken is null ? headers : WithBearer(headers, accessToken);
     }
 
+    private static bool IsAuthorizationOverridden(Dictionary<string, string> headers) =>
+        HeaderOverrides.CarriedBy(headers).Contains(AuthorizationHeader);
+
     private static Dictionary<string, string> WithBearer(Dictionary<string, string> headers, string accessToken)
     {
         var authorized = headers
-            .Where(header => !string.Equals(header.Key, "Authorization", StringComparison.OrdinalIgnoreCase))
+            .Where(header => !string.Equals(header.Key, AuthorizationHeader, StringComparison.OrdinalIgnoreCase))
             .ToDictionary(header => header.Key, header => header.Value);
-        authorized["Authorization"] = $"Bearer {accessToken}";
+        authorized[AuthorizationHeader] = $"Bearer {accessToken}";
         return authorized;
     }
 }

@@ -86,6 +86,21 @@ var publicUrl = bucket.GetPublicUrl("me.png", null);
 var signedUrl = await bucket.CreateSignedUrlAsync("me.png", 3600);
 ```
 
+### Headers
+
+`SetHeader` adds a header to every later request of the client, or of one bucket's file operations. It
+replaces a header of the same name from any other source, the access token included. The headers of a
+single upload (`FileOptions.Headers`) still win over it. File operations opened with `From` before the
+call keep the headers they had.
+
+```csharp
+var storage = client.SetHeader("x-request-id", requestId);
+
+await storage.From("avatars")
+    .SetHeader("x-upsert", "true")
+    .Upload(bytes, "me.png");
+```
+
 ## Error handling
 
 Storage failures throw a `SupabaseStorageException`. Use `Code` for the exact service error (for

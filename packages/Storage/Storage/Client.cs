@@ -48,6 +48,13 @@ public class Client : StorageBucketApi, IStorageClient<Bucket, FileObject>
         new StorageFileApi(this.Url, id, this.Options, this.Headers, this.requestClient, this.uploadClient, this.downloadClient);
 
     /// <inheritdoc />
+    public IStorageClient<Bucket, FileObject> SetHeader(string name, string value)
+    {
+        this.OverrideHeader(name, value);
+        return this;
+    }
+
+    /// <inheritdoc />
     public IStorageVectorBucketApi Vectors =>
         new StorageVectorBucketApi(this.Url, this.Options, this.requestClient, () => this.Headers);
 }
