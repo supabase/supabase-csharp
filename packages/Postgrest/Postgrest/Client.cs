@@ -11,6 +11,7 @@ using Supabase.Postgrest.CallTypedFunction;
 using Supabase.Postgrest.Common;
 using Supabase.Postgrest.Interfaces;
 using Supabase.Postgrest.Models;
+using Supabase.Postgrest.QueryTableByName;
 using Supabase.Postgrest.Responses;
 
 namespace Supabase.Postgrest;
@@ -140,6 +141,13 @@ public class Client : IPostgrestClient
     public T Attach<T>(T model) where T : BaseModel
     {
         model.AttachTo(this.BaseUrl, this.Options, this.GetHeaders);
+        return model;
+    }
+
+    /// <inheritdoc />
+    public T Attach<T>(T model, string tableName) where T : BaseModel
+    {
+        model.AttachTo(this.BaseUrl, this.Options, this.GetHeaders, RelationName.Of(tableName));
         return model;
     }
 

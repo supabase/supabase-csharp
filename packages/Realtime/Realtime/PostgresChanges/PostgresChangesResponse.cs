@@ -44,7 +44,7 @@ public class PostgresChangesResponse : SocketResponse<PostgresChangesPayload<Soc
 
     /// <summary>
     /// Reads the changed record into <typeparamref name="TModel"/>. When <see cref="ClientOptions.PostgrestClient"/>
-    /// is set, the model is attached to it, so it can be updated or deleted directly.
+    /// is set, the model is attached to it, so it can be updated or deleted directly in the table the change happened in.
     /// </summary>
     /// <typeparam name="TModel">The model the record is read into.</typeparam>
     /// <returns>The record, or null when the change carries none, such as a delete.</returns>
@@ -62,13 +62,13 @@ public class PostgresChangesResponse : SocketResponse<PostgresChangesPayload<Soc
         var response = JsonSerializer.Deserialize<PostgresChangesResponse<TModel>>(this.Json, this.SerializerSettings);
         var model = response?.Payload?.Data?.Record;
         if (model != null)
-            this.PostgrestClient?.Attach(model);
+            this.AttachToTheTableOfTheChange(model);
         return model;
     }
 
     /// <summary>
     /// Reads the record as it was before an update or delete into <typeparamref name="TModel"/>. When
-    /// <see cref="ClientOptions.PostgrestClient"/> is set, the model is attached to it.
+    /// <see cref="ClientOptions.PostgrestClient"/> is set, the model is attached to it, for the table the change happened in.
     /// The server sends the whole previous row only when the table's replica identity is full:
     /// <c>ALTER TABLE your_table REPLICA IDENTITY FULL</c>.
     /// </summary>
@@ -82,8 +82,17 @@ public class PostgresChangesResponse : SocketResponse<PostgresChangesPayload<Soc
         var response = JsonSerializer.Deserialize<PostgresChangesResponse<TModel>>(this.Json, this.SerializerSettings);
         var model = response?.Payload?.Data?.OldRecord;
         if (model != null)
-            this.PostgrestClient?.Attach(model);
+            this.AttachToTheTableOfTheChange(model);
         return model;
+    }
+
+    private void AttachToTheTableOfTheChange<TModel>(TModel model) where TModel : BaseModel
+    {
+        var table = this.Payload?.Data?.Table;
+        if (table == null)
+            this.PostgrestClient?.Attach(model);
+        else
+            this.PostgrestClient?.Attach(model, table);
     }
 }
 

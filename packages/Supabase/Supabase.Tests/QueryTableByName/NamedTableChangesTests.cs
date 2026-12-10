@@ -48,7 +48,20 @@ public class NamedTableChangesTests
     }
 
     [TestMethod]
-    public async Task On_ShouldReceiveAnInsertIntoTheNamedTable()
+    public async Task On_ShouldReceiveAnInsertIntoTheNamedTable() =>
+        (await this.ReceiveTheInsert()).Name.Should().Be("archived");
+
+    [TestMethod]
+    public async Task Update_ShouldWriteToTheNamedTable_GivenAModelFromAChange()
+    {
+        var item = await this.ReceiveTheInsert();
+        item.Name = "updated";
+        await item.Update<ShelfItem>();
+        (await this.client.From<ShelfItem>(Archive).Filter("code", Operator.Equals, this.code).Single())!.Name
+            .Should().Be("updated", "the model of a change writes back to the table the change happened in");
+    }
+
+    private async Task<ShelfItem> ReceiveTheInsert()
     {
         var inserted = new TaskCompletionSource<ShelfItem>(TaskCreationOptions.RunContinuationsAsynchronously);
         this.channel = await this.client.From<ShelfItem>(Archive).On(ListenType.Inserts, (_, change) =>
@@ -57,6 +70,6 @@ public class NamedTableChangesTests
                 inserted.TrySetResult(item);
         });
         await this.client.From<ShelfItem>(Archive).Insert(new ShelfItem { Code = this.code, Name = "archived" });
-        (await inserted.Task.WaitAsync(ChangeDeadline)).Name.Should().Be("archived");
+        return await inserted.Task.WaitAsync(ChangeDeadline);
     }
 }

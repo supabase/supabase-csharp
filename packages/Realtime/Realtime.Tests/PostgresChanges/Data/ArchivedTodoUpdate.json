@@ -1,0 +1,1 @@
+{"topic": "realtime:public:todos_archive", "event": "postgres_changes", "payload": {"data": {"schema": "public", "table": "todos_archive", "type": "UPDATE", "old_record": {"id": 12, "details": "previous"}, "record": {"id": 12, "details": "test..."}}, "ids": [1]}, "ref": null}

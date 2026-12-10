@@ -1,4 +1,6 @@
 #nullable enable
+Supabase.Postgrest.Client.Attach<T>(T! model, string! tableName) -> T!
 Supabase.Postgrest.Client.From<T>(string! tableName) -> Supabase.Postgrest.Interfaces.IPostgrestTable<T!>!
+Supabase.Postgrest.Interfaces.IPostgrestClient.Attach<T>(T! model, string! tableName) -> T!
 Supabase.Postgrest.Interfaces.IPostgrestClient.From<T>(string! tableName) -> Supabase.Postgrest.Interfaces.IPostgrestTable<T!>!
 Supabase.Postgrest.Table<TModel>.Table(string! baseUrl, string! tableName, System.Text.Json.JsonSerializerOptions! serializerSettings, Supabase.Postgrest.ClientOptions? options) -> void

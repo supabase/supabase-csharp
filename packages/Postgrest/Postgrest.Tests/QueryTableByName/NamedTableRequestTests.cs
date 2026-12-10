@@ -78,6 +78,15 @@ public class NamedTableRequestTests
     }
 
     [TestMethod]
+    public async Task Attach_ShouldActOnTheNamedTable_GivenATableName()
+    {
+        this.RespondWith("[]");
+        await this.Client().Attach(new ShelfItem { Code = "tea-1" }, Archive).Delete<ShelfItem>();
+        this.LastRequest().Should().Be(new SentRequest("DELETE", ArchivePath, "anon-key", "Bearer user-token"),
+            "a model attached with a table name acts on its row in that table, with the client's options and headers");
+    }
+
+    [TestMethod]
     public async Task Attach_ShouldKeepTheNamedTable_GivenAModelReadByName()
     {
         this.RespondWith(Row);

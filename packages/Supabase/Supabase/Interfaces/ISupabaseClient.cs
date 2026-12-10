@@ -118,10 +118,8 @@ public interface ISupabaseClient<TUser, TSession, TSocket, TChannel, TBucket, TF
     /// model's <see cref="Supabase.Postgrest.Attributes.TableAttribute"/> or the database client selects.
     /// </summary>
     /// <remarks>
-    /// The models the query returns update and delete their rows in <paramref name="tableName"/>. A model read from a
-    /// Realtime change is attached without the name, so its <c>Update</c> and <c>Delete</c> act on the table its
-    /// <see cref="Supabase.Postgrest.Attributes.TableAttribute"/> names: write it back through
-    /// <c>From&lt;TModel&gt;(tableName)</c> instead.
+    /// The models the query returns, and the models of the changes it listens to, update and delete their rows in
+    /// <paramref name="tableName"/>.
     /// </remarks>
     /// <param name="tableName">
     /// The table or view to query, in place of the one <typeparamref name="TModel"/>'s
