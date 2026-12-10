@@ -74,7 +74,7 @@ await supabase.Auth.SignIn("user@example.com", "password");
 var movies = await supabase.From<Movie>().Get();
 
 // Storage
-await supabase.Storage.From("avatars").Download("me.png", null);
+await supabase.Storage.From("avatars").DownloadAsync("me.png");
 ```
 
 Each service is reached from the initialized client: `supabase.Auth`, `supabase.From<T>()` /
