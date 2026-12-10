@@ -273,6 +273,36 @@ public interface IPostgrestClient : IGettableHeaders
     IPostgrestTable<T> Table<T>() where T : BaseModel, new();
 
     /// <summary>
+    /// Starts a query on the table or view named <paramref name="tableName"/>, whose rows have the shape
+    /// <typeparamref name="T"/> maps, so one model serves several tables with the same columns. Only the name changes:
+    /// the schema is still the one <see cref="Attributes.TableAttribute.Schema"/> or <see cref="WithSchema"/> selects.
+    /// Each call returns a new query builder.
+    /// </summary>
+    /// <remarks>
+    /// The models the query returns update and delete their rows in <paramref name="tableName"/>. A model read from a
+    /// Realtime change is attached without the name, so its <c>Update</c> and <c>Delete</c> act on the table its
+    /// <see cref="Attributes.TableAttribute"/> names: write it back through <c>From&lt;T&gt;(tableName)</c> instead.
+    /// </remarks>
+    /// <param name="tableName">
+    /// The table or view to query, in place of the one <typeparamref name="T"/>'s <see cref="Attributes.TableAttribute"/>
+    /// names. It is sent as one path segment, escaped; a dot is part of the name, not a schema separator.
+    /// </param>
+    /// <typeparam name="T">The model the table's rows are read into.</typeparam>
+    /// <returns>A query builder for the table.</returns>
+    /// <exception cref="ArgumentException"><paramref name="tableName"/> is null, empty, whitespace, <c>.</c> or <c>..</c>.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var response = await client.From<Product>("products_archive")
+    ///     .Filter("category", Operator.Equals, "tea")
+    ///     .Get();
+    /// var product = response.Models.First();
+    /// product.Price = "9.99";
+    /// await product.Update<Product>();
+    /// ]]></code>
+    /// </example>
+    IPostgrestTable<T> From<T>(string tableName) where T : BaseModel, new();
+
+    /// <summary>
     /// Starts a query on the table or view <typeparamref name="T"/> maps, whose reads answer from
     /// <paramref name="cacheProvider"/> first, then from the server.
     /// </summary>

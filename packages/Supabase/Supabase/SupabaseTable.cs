@@ -49,6 +49,16 @@ public class SupabaseTable<TModel> : Table<TModel>, ISupabaseTable<TModel, Realt
         IRealtimeClient<RealtimeSocket, RealtimeChannel> realtimeClient, string schema = "public")
         : this(postgrestClient, realtimeClient) => this.listeningSchema = schema;
 
+    internal SupabaseTable(string tableName, IPostgrestClient postgrestClient,
+        IRealtimeClient<RealtimeSocket, RealtimeChannel> realtimeClient) : base(
+        postgrestClient.BaseUrl, tableName, Postgrest.Client.SerializerSettings(postgrestClient.Options),
+        postgrestClient.Options)
+    {
+        this.postgrestClient = postgrestClient;
+        this.realtimeClient = realtimeClient;
+        this.GetHeaders = postgrestClient.GetHeaders;
+    }
+
     /// <inheritdoc />
     [ImplementedCapability("realtime.subscriptions.postgres_changes", "Model-typed path via SupabaseTable.On (blessed) plus the low-level Channel().Register(PostgresChangesOptions).")]
     public async Task<RealtimeChannel> On(ListenType listenType, IRealtimeChannel.PostgresChangesHandler handler)

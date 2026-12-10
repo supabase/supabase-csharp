@@ -95,6 +95,13 @@ public class Client : IPostgrestClient
         };
 
     /// <inheritdoc />
+    public IPostgrestTable<T> From<T>(string tableName) where T : BaseModel, new() =>
+        new Table<T>(this.BaseUrl, tableName, SerializerSettings(this.Options), this.Options)
+        {
+            GetHeaders = this.GetHeaders
+        };
+
+    /// <inheritdoc />
     public IPostgrestTableWithCache<T> Table<T>(IPostgrestCacheProvider cacheProvider)
         where T : BaseModel, new() =>
         new TableWithCache<T>(this.BaseUrl, cacheProvider, SerializerSettings(this.Options), this.Options)

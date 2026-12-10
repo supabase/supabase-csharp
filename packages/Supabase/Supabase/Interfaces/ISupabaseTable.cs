@@ -17,7 +17,9 @@ public interface ISupabaseTable<TModel, TChannel> : IPostgrestTable<TModel>
 {
     /// <summary>
     /// Listens to this table's changes through Realtime. The first call joins a channel for the table, and
-    /// connects Realtime first when it is not connected.
+    /// connects Realtime first when it is not connected. A table opened by name listens to the table of that name; the
+    /// models its changes carry are attached without the name, so write them back through the table, not through the
+    /// model's own <c>Update</c> or <c>Delete</c>.
     /// </summary>
     /// <param name="listenType">The changes to listen to: inserts, updates, deletes, or all of them.</param>
     /// <param name="handler">Called with each change.</param>
