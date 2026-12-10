@@ -149,8 +149,10 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// Value to filter with. Comparison and pattern operators (<c>Equals</c>, <c>Like</c>, <c>ILike</c>, ...) take a
     /// <c>string</c> or a scalar. List operators (<c>In</c>, <c>Contains</c>, <c>ContainedIn</c>, <c>Overlap</c>,
     /// <c>LikeAny</c>, <c>LikeAll</c>, <c>ILikeAny</c>, <c>ILikeAll</c>) take a list, and <c>In</c>, <c>Contains</c>,
-    /// <c>ContainedIn</c> and <c>Overlap</c> also take a <c>Dictionary&lt;string, object&gt;</c>. Full text search operators take a
-    /// <see cref="FullTextSearchConfig"/>. Range operators take an <see cref="IntRange"/>. A null criterion matches
+    /// <c>ContainedIn</c> and <c>Overlap</c> also take a <c>Dictionary&lt;string, object&gt;</c>. <c>Contains</c>, <c>ContainedIn</c>
+    /// and <c>Overlap</c> also take a <c>string</c>, sent as is: a literal of the column's type, such as
+    /// <c>"[2024-01-01 09:00, 2024-01-01 10:00)"</c> for a <c>tsrange</c> or <c>"&lt;(0,0),2&gt;"</c> for a <c>circle</c>. Full
+    /// text search operators take a <see cref="FullTextSearchConfig"/>. Range operators take an <see cref="IntRange"/>. A null criterion matches
     /// null values with <c>Equals</c> or <c>Is</c>, and non-null values with <c>Not</c>, <c>NotEqual</c> or <c>IsDistinct</c>.
     /// </param>
     /// <typeparam name="TCriterion">The type of the criterion.</typeparam>
@@ -163,6 +165,9 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// <code><![CDATA[
     /// var users = await client.Table<User>()
     ///     .Filter("username", Operator.LikeAny, new List<string> { "super%", "kiwi%" })
+    ///     .Get();
+    /// var zones = await client.Table<DeliveryZone>()
+    ///     .Filter("area", Operator.Contains, "<(1,1),0>")
     ///     .Get();
     /// ]]></code>
     /// </example>
@@ -391,8 +396,9 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// <typeparam name="TCriterion">The type of the value.</typeparam>
     /// <returns>The same table, for chaining.</returns>
     /// <exception cref="Exceptions.PostgrestException">
-    /// The criterion does not suit <paramref name="op"/>: a list operator given neither a list nor a dictionary, or a full
-    /// text search or range operator, which this overload does not take.
+    /// The criterion does not suit <paramref name="op"/>: a list operator given neither a list nor a dictionary (nor a string
+    /// for <c>Contains</c>, <c>ContainedIn</c> and <c>Overlap</c>), or a full text search or range operator, which this
+    /// overload does not take.
     /// </exception>
     /// <example>
     /// <code><![CDATA[
@@ -413,8 +419,9 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// <returns>The same table, for chaining.</returns>
     /// <exception cref="ArgumentException"><paramref name="predicate"/> returns no column of the model, or more than one.</exception>
     /// <exception cref="Exceptions.PostgrestException">
-    /// The criterion does not suit <paramref name="op"/>: a list operator given neither a list nor a dictionary, or a full
-    /// text search or range operator, which this overload does not take.
+    /// The criterion does not suit <paramref name="op"/>: a list operator given neither a list nor a dictionary (nor a string
+    /// for <c>Contains</c>, <c>ContainedIn</c> and <c>Overlap</c>), or a full text search or range operator, which this
+    /// overload does not take.
     /// </exception>
     /// <example>
     /// <code><![CDATA[

@@ -110,19 +110,23 @@ public static class Constants
         [ImplementedCapability("database.using_filters.text_search", "FTS family: fts/plfts/phfts/wfts.")]
         WFTS,
         /// <summary>
-        /// Keeps the rows where the array, range or JSON column contains every given value (<c>@&gt;</c>).
+        /// Keeps the rows where the array, range or JSON column contains every given value (<c>@&gt;</c>). The criterion is a
+        /// list, a dictionary, an <see cref="IntRange"/>, or a string sent as a literal of the column's type, such as a
+        /// <c>tsrange</c> or a <c>circle</c>.
         /// </summary>
         [MapTo("cs")]
         [ImplementedCapability("database.using_filters.contains")]
         Contains,
         /// <summary>
-        /// Keeps the rows where every element of the array, range or JSON column is among the given values (<c>&lt;@</c>).
+        /// Keeps the rows where every element of the array, range or JSON column is among the given values (<c>&lt;@</c>). The
+        /// criterion is a list, a dictionary, an <see cref="IntRange"/>, or a string sent as a literal of the column's type.
         /// </summary>
         [MapTo("cd")]
         [ImplementedCapability("database.using_filters.contained_by")]
         ContainedIn,
         /// <summary>
         /// Keeps the rows where the array or range column shares at least one element with the given values (<c>&amp;&amp;</c>).
+        /// The criterion is a list, an <see cref="IntRange"/>, or a string sent as a literal of the column's type.
         /// </summary>
         [MapTo("ov")]
         [ImplementedCapability("database.using_filters.overlaps")]
