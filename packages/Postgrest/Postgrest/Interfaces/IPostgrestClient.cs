@@ -279,9 +279,7 @@ public interface IPostgrestClient : IGettableHeaders
     /// Each call returns a new query builder.
     /// </summary>
     /// <remarks>
-    /// The models the query returns update and delete their rows in <paramref name="tableName"/>. A model read from a
-    /// Realtime change is attached without the name, so its <c>Update</c> and <c>Delete</c> act on the table its
-    /// <see cref="Attributes.TableAttribute"/> names: write it back through <c>From&lt;T&gt;(tableName)</c> instead.
+    /// The models the query returns update and delete their rows in <paramref name="tableName"/>.
     /// </remarks>
     /// <param name="tableName">
     /// The table or view to query, in place of the one <typeparamref name="T"/>'s <see cref="Attributes.TableAttribute"/>
@@ -330,4 +328,23 @@ public interface IPostgrestClient : IGettableHeaders
     /// <typeparam name="T">The model type, derived from <see cref="BaseModel"/>.</typeparam>
     /// <returns>The same model instance, for convenience.</returns>
     T Attach<T>(T model) where T : BaseModel;
+
+    /// <summary>
+    /// Attaches this client's context to a model whose row is in the table or view named <paramref name="tableName"/>,
+    /// so that <c>Update</c>/<c>Delete</c> called on the model act on its row in that table rather than in the table
+    /// its <see cref="Attributes.TableAttribute"/> names. Realtime attaches the models of a change this way, with the
+    /// table the change happened in.
+    /// </summary>
+    /// <param name="model">The model to attach context to. Mutated in place and also returned for chaining.</param>
+    /// <param name="tableName">The table or view the model's row is in, sent as one path segment, escaped.</param>
+    /// <typeparam name="T">The model type, derived from <see cref="BaseModel"/>.</typeparam>
+    /// <returns>The same model instance, for convenience.</returns>
+    /// <exception cref="ArgumentException"><paramref name="tableName"/> is null, empty, whitespace, <c>.</c> or <c>..</c>.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var product = client.Attach(new Product { Id = 42, Price = "9.99" }, "products_archive");
+    /// await product.Update<Product>();
+    /// ]]></code>
+    /// </example>
+    T Attach<T>(T model, string tableName) where T : BaseModel;
 }

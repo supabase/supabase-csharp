@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using FluentAssertions;
 using FluentAssertions.Execution;
@@ -53,5 +54,41 @@ public class AttachTests
         var client = new Client(BaseUrl, new ClientOptions { Schema = "public" });
         var model = new Movie { Name = "Realtime-hydrated Movie" };
         client.Attach(model).Should().BeSameAs(model);
+    }
+
+    [TestMethod]
+    public void Attach_ShouldPopulateClientContext_GivenATableName()
+    {
+        var options = new ClientOptions { Schema = "public" };
+        var client = new Client(BaseUrl, options)
+        {
+            GetHeaders = () => new Dictionary<string, string> { { "Authorization", "Bearer test" } }
+        };
+        var result = client.Attach(new Movie { Name = "Archived Movie" }, "movie_archive");
+        using (new AssertionScope())
+        {
+            result.BaseUrl.Should().Be(BaseUrl);
+            result.RequestClientOptions.Should().BeSameAs(options);
+            result.GetHeaders.Should().BeSameAs(client.GetHeaders);
+        }
+    }
+
+    [TestMethod]
+    public void Attach_ShouldReturnTheSameInstanceForChaining_GivenATableName()
+    {
+        var model = new Movie { Name = "Archived Movie" };
+        new Client(BaseUrl).Attach(model, "movie_archive").Should().BeSameAs(model);
+    }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("")]
+    [DataRow(" ")]
+    [DataRow(".")]
+    [DataRow("..")]
+    public void Attach_ShouldThrowArgumentException_GivenANameThatIsNotOnePathSegment(string? name)
+    {
+        var act = () => new Client(BaseUrl).Attach(new Movie(), name!);
+        act.Should().Throw<ArgumentException>().WithMessage("The table name must be*").Which.ParamName.Should().Be("tableName");
     }
 }
