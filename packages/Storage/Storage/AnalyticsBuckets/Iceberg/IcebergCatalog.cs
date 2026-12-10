@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using Supabase.Core.Attributes;
 using Supabase.Storage.AnalyticsBuckets.Iceberg.Common;
 using Supabase.Storage.AnalyticsBuckets.Iceberg.CreateNamespace;
 using Supabase.Storage.AnalyticsBuckets.Iceberg.CreateTable;
@@ -16,9 +15,6 @@ using Supabase.Storage.Exceptions;
 
 namespace Supabase.Storage.AnalyticsBuckets.Iceberg;
 
-[NotApplicableCapability("storage.analytics.register_table", "Deprecated: the capability is being removed from the matrix because the Storage Iceberg REST catalog has no route for registering a table, so the SDK does not expose it.")]
-[NotApplicableCapability("storage.analytics.rename_table", "Deprecated: the capability is being removed from the matrix because the Storage Iceberg REST catalog has no route for renaming a table, so the SDK does not expose it.")]
-[NotApplicableCapability("storage.analytics.update_namespace_properties", "Deprecated: the capability is being removed from the matrix because the Storage Iceberg REST catalog has no route for updating namespace properties, so the SDK does not expose it.")]
 internal sealed class IcebergCatalog : IIcebergCatalog
 {
     private const int NotFoundStatus = 404;
