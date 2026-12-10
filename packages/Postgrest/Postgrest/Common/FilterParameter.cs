@@ -75,7 +75,7 @@ internal static class FilterParameter
                 if (filter is { Criteria: IList inCriteria, Property: not null })
                 {
                     foreach (var item in inCriteria)
-                        strBuilder.Append($"\"{item}\",");
+                        strBuilder.Append($"\"{CriterionText.Of(item)}\",");
 
                     return new KeyValuePair<string, string>(filter.Property,
                         $"{asAttribute.Mapping}.({strBuilder.ToString().Trim(',')})");
@@ -96,7 +96,7 @@ internal static class FilterParameter
                     case IList listCriteria when filter.Property != null:
                         {
                             foreach (var item in listCriteria)
-                                strBuilder.Append($"{item},");
+                                strBuilder.Append($"{CriterionText.Of(item)},");
 
                             return new KeyValuePair<string, string>(filter.Property,
                                 $"{asAttribute.Mapping}.{{{strBuilder.ToString().Trim(',')}}}");
@@ -138,7 +138,7 @@ internal static class FilterParameter
                 break;
             default:
                 return new KeyValuePair<string, string>(filter.Property ?? "",
-                    $"{asAttribute.Mapping}.{filter.Criteria}");
+                    $"{asAttribute.Mapping}.{CriterionText.Of(filter.Criteria)}");
         }
 
         return new KeyValuePair<string, string>();
