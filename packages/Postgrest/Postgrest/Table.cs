@@ -651,7 +651,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         this.Clear();
         var collection = Helpers.DeserializeBody<GeoJsonFeatureCollection<TModel>>(await request.ConfigureAwait(false), this.serializerSettings)!;
         foreach (var feature in collection.Features)
-            this.AttachToThisTable(feature.Properties);
+            this.Attachment.Apply(feature.Properties);
         return collection;
     }
 
@@ -867,20 +867,12 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
 
         var call = PostgrestCall.OnTable(PostgrestInstrumentation.ResolveOperation(method, isInsert, isUpdate, isUpsert), this.TableName);
         var response = Helpers.MakeRequestAsync<TU>(this.options, this.httpClient, method, call, this.requestedRetry, url, this.serializerSettings, preparedData, requestHeaders, this.GetHeaders, cancellationToken);
-        return this.relation is null ? response : this.AttachToThisTable(response);
+        return this.Attachment.ApplyToModelsOfAsync(response);
     }
 
     private string PathToTable => this.relation?.Segment ?? this.TableName;
 
-    private async Task<ModeledResponse<TU>> AttachToThisTable<TU>(Task<ModeledResponse<TU>> pending) where TU : BaseModel, new()
-    {
-        var response = await pending.ConfigureAwait(false);
-        foreach (var model in response.Models)
-            this.AttachToThisTable(model);
-        return response;
-    }
-
-    private void AttachToThisTable(BaseModel model) => model.AttachTo(this.BaseUrl, this.options, this.GetHeaders, this.relation);
+    private ModelAttachment Attachment => new(this.BaseUrl, this.options, this.GetHeaders, this.relation);
 
     private void RequestRollbackOnDryRun(Dictionary<string, string> headers)
     {
