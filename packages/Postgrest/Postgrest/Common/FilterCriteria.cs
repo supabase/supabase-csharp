@@ -15,12 +15,11 @@ internal static class FilterCriteria
         criterion switch
         {
             null => ForNull(columnName, op),
-            string or int or long or float or IDictionary or IList => new QueryFilter(columnName, op, (object?) criterion),
+            string or bool or IFormattable or IDictionary or IList => new QueryFilter(columnName, op, (object?) criterion),
             IntRange range => new QueryFilter(columnName, op, range),
             FullTextSearchConfig search => new QueryFilter(columnName, op, search),
-            DateTime or DateTimeOffset => new QueryFilter(columnName, op, (object?) criterion),
             _ => throw new PostgrestException(
-                "Unknown criterion type, is it of type `string`, `int`, `long`, `float`, `List`, `DateTime`, `DateTimeOffset`, `Dictionary<string, object>`, `FullTextSearchConfig`, or `Range`?")
+                "Unknown criterion type, is it a `string`, a `bool`, a number, a date or time, a `Guid`, an enum, a `List`, a `Dictionary<string, object>`, a `FullTextSearchConfig`, or an `IntRange`?")
             {
                 Reason = FailureHint.Reason.InvalidArgument
             }
