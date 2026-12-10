@@ -867,6 +867,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
 
         var call = PostgrestCall.OnTable(PostgrestInstrumentation.ResolveOperation(method, isInsert, isUpdate, isUpsert), this.TableName);
         var response = Helpers.MakeRequestAsync<TU>(this.options, this.httpClient, method, call, this.requestedRetry, url, this.serializerSettings, preparedData, requestHeaders, this.GetHeaders, cancellationToken);
+        // Stryker disable once Conditional : re-attaching a model of the [Table] table to this table gives the URL, options and headers ModeledResponse already attached
         return this.relation is null ? response : this.AttachToThisTable(response);
     }
 
