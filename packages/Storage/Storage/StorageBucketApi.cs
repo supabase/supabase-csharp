@@ -13,6 +13,7 @@ using Supabase.Storage.FileBuckets.Common;
 using Supabase.Storage.FileBuckets.GetBucketLifecycle;
 using Supabase.Storage.FileBuckets.UpdateBucketLifecycle;
 using Supabase.Storage.Interfaces;
+using Supabase.Storage.SetHeader;
 
 namespace Supabase.Storage;
 
@@ -33,6 +34,8 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
     private protected readonly HttpClient downloadClient;
 
     private readonly Dictionary<string, string> initializedHeaders;
+    private readonly object headerOverridesGate = new();
+    private HeaderOverrides headerOverrides = HeaderOverrides.None;
     private Dictionary<string, string> headers;
     /// <inheritdoc />
     public Dictionary<string, string> Headers
@@ -42,7 +45,7 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
             if (this.GetHeaders != null)
                 this.headers = this.GetHeaders();
 
-            return this.headers.MergeLeft(this.initializedHeaders);
+            return this.CurrentHeaderOverrides().AppliedTo(this.headers.MergeLeft(this.initializedHeaders));
         }
         set
         {
@@ -51,6 +54,18 @@ public class StorageBucketApi : IStorageBucketApi<Bucket>
             if (!this.headers.ContainsKey("X-Client-Info"))
                 this.headers.Add("X-Client-Info", Util.GetAssemblyVersion(typeof(Client)));
         }
+    }
+
+    private protected void OverrideHeader(string name, string value)
+    {
+        lock (this.headerOverridesGate)
+            this.headerOverrides = this.headerOverrides.With(name, value);
+    }
+
+    private HeaderOverrides CurrentHeaderOverrides()
+    {
+        lock (this.headerOverridesGate)
+            return this.headerOverrides;
     }
 
     /// <inheritdoc />

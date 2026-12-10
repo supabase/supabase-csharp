@@ -1,1 +1,5 @@
 #nullable enable
+Supabase.Storage.Client.SetHeader(string! name, string! value) -> Supabase.Storage.Interfaces.IStorageClient<Supabase.Storage.Bucket!, Supabase.Storage.FileObject!>!
+Supabase.Storage.Interfaces.IStorageClient<TBucket, TFileObject>.SetHeader(string! name, string! value) -> Supabase.Storage.Interfaces.IStorageClient<TBucket!, TFileObject!>!
+Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.SetHeader(string! name, string! value) -> Supabase.Storage.Interfaces.IStorageFileApi<TFileObject!>!
+Supabase.Storage.StorageFileApi.SetHeader(string! name, string! value) -> Supabase.Storage.Interfaces.IStorageFileApi<Supabase.Storage.FileObject!>!
