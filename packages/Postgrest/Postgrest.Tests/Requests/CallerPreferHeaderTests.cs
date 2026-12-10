@@ -91,6 +91,13 @@ public class CallerPreferHeaderTests
     }
 
     [TestMethod]
+    public async Task Get_ShouldSkipEmptyCallerPreferences_GivenAStrayComma()
+    {
+        await this.ClientPreferring($"{Timezone},").Table<Todo>().Get();
+        this.SentPreferHeaders().Should().Equal($"{Timezone},count=estimated");
+    }
+
+    [TestMethod]
     public async Task Count_ShouldSendTheCallerPreferencesFirst()
     {
         await this.ClientPreferring(Timezone).Table<Todo>().Count(CountType.Exact);
