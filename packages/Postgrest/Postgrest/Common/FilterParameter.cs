@@ -49,7 +49,7 @@ internal static class FilterParameter
 
                 break;
             case Operator.Not:
-                if (filter.Criteria is QueryFilter notFilter)
+                if (filter.Criteria is IPostgrestQueryFilter notFilter)
                     return NegatePreparedFilter(notFilter, Render(notFilter, literal));
 
                 break;
@@ -151,7 +151,7 @@ internal static class FilterParameter
     /// `not.and=(...)` / `not.or=(...)`, with the `not.` prefixing the key; a negated column filter keeps
     /// the `not.` on the value (`not.eq.foo`).
     /// </summary>
-    private static KeyValuePair<string, string> NegatePreparedFilter(QueryFilter inner, KeyValuePair<string, string> prepared) =>
+    private static KeyValuePair<string, string> NegatePreparedFilter(IPostgrestQueryFilter inner, KeyValuePair<string, string> prepared) =>
         inner.Op is Operator.And or Operator.Or
             ? new KeyValuePair<string, string>($"not.{prepared.Key}", prepared.Value)
             : new KeyValuePair<string, string>(prepared.Key, $"not.{prepared.Value}");
@@ -163,5 +163,5 @@ internal static class FilterParameter
 
     private static bool IsLogicalGroup(IPostgrestQueryFilter filter) =>
         filter.Op is Operator.And or Operator.Or ||
-        (filter.Op is Operator.Not && filter.Criteria is QueryFilter { Op: Operator.And or Operator.Or });
+        (filter.Op is Operator.Not && filter.Criteria is IPostgrestQueryFilter { Op: Operator.And or Operator.Or });
 }

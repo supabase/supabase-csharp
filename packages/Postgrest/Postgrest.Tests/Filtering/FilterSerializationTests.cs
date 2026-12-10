@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NSubstitute;
 using Postgrest.Tests.Models;
 using Supabase.Postgrest;
 using Supabase.Postgrest.Interfaces;
@@ -286,6 +287,36 @@ public class FilterSerializationTests
     [TestMethod]
     public void PrepareFilter_ShouldKeepTheValueVerbatim_GivenReservedCharactersOutsideGroup() =>
         Prepare(new QueryFilter("name", Operator.Equals, "a,b")).Value.Should().Be("eq.a,b");
+
+    [TestMethod]
+    public void PrepareFilter_ShouldNegateTheColumnFilter_GivenATypedFilter() =>
+        Prepare(new QueryFilter(Operator.Not, new QueryFilter<User, string>(user => user.Username!, Operator.Equals, "supabot")))
+            .Should().Be(new KeyValuePair<string, string>("username", "not.eq.supabot"));
+
+    [TestMethod]
+    public void PrepareFilter_ShouldNegateTheTypedFilterWithoutADot_GivenANegatedTypedFilterInsideGroup()
+    {
+        var result = Prepare(new QueryFilter(Operator.Or, new List<IPostgrestQueryFilter>
+        {
+            new QueryFilter(Operator.Not, new QueryFilter<User, string>(user => user.Username!, Operator.Equals, "supabot")),
+            new QueryFilter("status", Operator.Equals, "ONLINE")
+        }));
+        (result.Key + "=" + result.Value).Should().Be("or=(username.not.eq.supabot,status.eq.ONLINE)");
+    }
+
+    [TestMethod]
+    public void PrepareFilter_ShouldNegateTheGroupKey_GivenAGroupImplementedOutsideTheSdk()
+    {
+        var group = Substitute.For<IPostgrestQueryFilter>();
+        group.Op.Returns(Operator.Or);
+        group.Criteria.Returns(new List<IPostgrestQueryFilter> { new QueryFilter("a", Operator.Equals, "1") });
+        var result = Prepare(new QueryFilter(Operator.And, new List<IPostgrestQueryFilter>
+        {
+            new QueryFilter(Operator.Not, group),
+            new QueryFilter("b", Operator.Equals, "2")
+        }));
+        (result.Key + "=" + result.Value).Should().Be("and=(not.or(a.eq.1),b.eq.2)");
+    }
 
     [TestMethod]
     public void PrepareFilter_ShouldKeepTheDot_GivenValueOperatorsInsideGroup()
