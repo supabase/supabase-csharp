@@ -38,8 +38,8 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     string BaseUrl { get; }
 
     /// <summary>
-    /// The name of the table, from the model's <see cref="Attributes.TableAttribute"/>, or the model's class name
-    /// when it has none.
+    /// The name of the table: the name passed to <see cref="IPostgrestClient.From{T}(string)"/>, otherwise the name the
+    /// model's <see cref="Attributes.TableAttribute"/> gives, or the model's class name when it has none.
     /// </summary>
     string TableName { get; }
 

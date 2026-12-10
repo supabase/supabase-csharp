@@ -306,6 +306,10 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
         new SupabaseTable<TModel>(this.Postgrest, this.Realtime);
 
     /// <inheritdoc />
+    public ISupabaseTable<TModel, RealtimeChannel> From<TModel>(string tableName) where TModel : BaseModel, new() =>
+        new SupabaseTable<TModel>(tableName, this.Postgrest, this.Realtime);
+
+    /// <inheritdoc />
     public Task<BaseResponse> Rpc(string procedureName, object? parameters) => this.postgrest.Rpc(procedureName, parameters);
 
     /// <inheritdoc />

@@ -18,6 +18,7 @@ using Supabase.Postgrest.Interfaces;
 using Supabase.Postgrest.LimitAffectedRows;
 using Supabase.Postgrest.Linq;
 using Supabase.Postgrest.Models;
+using Supabase.Postgrest.QueryTableByName;
 using Supabase.Postgrest.ReadProjection;
 using Supabase.Postgrest.Responses;
 using Supabase.Postgrest.RetryTransientFailures;
@@ -47,6 +48,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     private readonly ClientOptions options;
     private readonly JsonSerializerOptions serializerSettings;
     private readonly HttpClient? httpClient;
+    private readonly RelationName? relation;
 
     private HttpMethod method = HttpMethod.Get;
 
@@ -95,6 +97,23 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         }
 
         this.TableName = FindTableName();
+    }
+
+    /// <summary>
+    /// Creates a query builder for the table or view named <paramref name="tableName"/>, whose rows have the shape
+    /// <typeparamref name="TModel"/> maps. Usually obtained from <see cref="IPostgrestClient.From{T}(string)"/> instead,
+    /// which passes the client's settings.
+    /// </summary>
+    /// <param name="baseUrl">The PostgREST API URL, such as <c>http://localhost:3000</c>, without a trailing slash.</param>
+    /// <param name="tableName">The table or view to query, in place of the one the model's <see cref="TableAttribute"/> names.</param>
+    /// <param name="serializerSettings">The JSON options used to read and write rows, such as <see cref="Client.SerializerSettings"/> returns.</param>
+    /// <param name="options">The client configuration, or null for the defaults.</param>
+    /// <exception cref="ArgumentException"><paramref name="tableName"/> is null, empty, whitespace, <c>.</c> or <c>..</c>.</exception>
+    protected internal Table(string baseUrl, string tableName, JsonSerializerOptions serializerSettings, ClientOptions? options)
+        : this(baseUrl, serializerSettings, options)
+    {
+        this.relation = RelationName.Of(tableName);
+        this.TableName = this.relation.Value;
     }
 
     /// <inheritdoc />
@@ -632,7 +651,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         this.Clear();
         var collection = Helpers.DeserializeBody<GeoJsonFeatureCollection<TModel>>(await request.ConfigureAwait(false), this.serializerSettings)!;
         foreach (var feature in collection.Features)
-            feature.Properties.AttachTo(this.BaseUrl, this.options, this.GetHeaders);
+            this.AttachToThisTable(feature.Properties);
         return collection;
     }
 
@@ -681,7 +700,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     /// <inheritdoc />
     public string GenerateUrl()
     {
-        var builder = new UriBuilder($"{this.BaseUrl}/{this.TableName}");
+        var builder = new UriBuilder($"{this.BaseUrl}/{this.PathToTable}");
         var query = HttpUtility.ParseQueryString(builder.Query);
 
         foreach (var param in this.options.QueryParams)
@@ -847,8 +866,21 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
             $"Data:\n\t{JsonSerializer.Serialize(preparedData, PostgrestSerializerOptions.Passthrough)}");
 
         var call = PostgrestCall.OnTable(PostgrestInstrumentation.ResolveOperation(method, isInsert, isUpdate, isUpsert), this.TableName);
-        return Helpers.MakeRequestAsync<TU>(this.options, this.httpClient, method, call, this.requestedRetry, url, this.serializerSettings, preparedData, requestHeaders, this.GetHeaders, cancellationToken);
+        var response = Helpers.MakeRequestAsync<TU>(this.options, this.httpClient, method, call, this.requestedRetry, url, this.serializerSettings, preparedData, requestHeaders, this.GetHeaders, cancellationToken);
+        return this.relation is null ? response : this.AttachToThisTable(response);
     }
+
+    private string PathToTable => this.relation?.Segment ?? this.TableName;
+
+    private async Task<ModeledResponse<TU>> AttachToThisTable<TU>(Task<ModeledResponse<TU>> pending) where TU : BaseModel, new()
+    {
+        var response = await pending.ConfigureAwait(false);
+        foreach (var model in response.Models)
+            this.AttachToThisTable(model);
+        return response;
+    }
+
+    private void AttachToThisTable(BaseModel model) => model.AttachTo(this.BaseUrl, this.options, this.GetHeaders, this.relation);
 
     private void RequestRollbackOnDryRun(Dictionary<string, string> headers)
     {
