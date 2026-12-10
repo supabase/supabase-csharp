@@ -51,6 +51,14 @@ public class CallFunctionResultTests
     }
 
     [TestMethod]
+    public async Task Get_ShouldAttachEachRowToTheUrlOfTheClient()
+    {
+        this.RespondWith(200, OneRow);
+        (await this.client.CallFunction<User>("f").Get()).Model!.BaseUrl.Should().Be(this.server.Url,
+            "a row a function returns updates and deletes through its table at the client's URL, not under rpc/f");
+    }
+
+    [TestMethod]
     public async Task Get_ShouldHydrateTheRows()
     {
         this.RespondWith(200, TwoRows);

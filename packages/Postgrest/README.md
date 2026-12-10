@@ -106,6 +106,16 @@ await client.Table<Movie>()
             .Update();
 ```
 
+### Date and time columns
+
+| Postgres column | Model property |
+|---|---|
+| `timestamp`, `timestamptz`, `date` | `DateTime` or `DateTimeOffset` (`DateOnly` for `date`) |
+| `time` | `TimeSpan`, or `TimeOnly` |
+| `timetz` | `string`, such as `"12:30:00+05"` |
+
+A `DateTime` or `DateTimeOffset` is sent as a full timestamp, which `time` and `timetz` columns reject. Filter values use the same forms: `DateOnly` as `2024-02-01`, `TimeOnly` as `12:30:15`.
+
 Full API reference: [Supabase C# reference](https://supabase.com/docs/reference/csharp/introduction).
 
 ## Foreign keys, join tables, and relationships

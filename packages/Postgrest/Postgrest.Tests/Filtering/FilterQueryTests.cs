@@ -31,6 +31,14 @@ public class FilterQueryTests
     }
 
     [TestMethod]
+    public async Task NotTypedFilter_ShouldExcludeMatchingRows()
+    {
+        var filter = new Supabase.Postgrest.QueryFilter<User, string>(user => user.Username!, Operator.Equals, "supabot");
+        var filtered = await LocalStack.Client().Table<User>().Not(filter).Get();
+        filtered.Models.Should().Equal((await AllUsers()).Where(u => u.Username != "supabot").ToList());
+    }
+
+    [TestMethod]
     public async Task NotShorthand_ShouldExcludeMatchingRows()
     {
         var filtered = await LocalStack.Client().Table<User>().Not("username", Operator.Equals, "supabot").Get();
