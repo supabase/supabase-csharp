@@ -45,8 +45,9 @@ public class ClientOptions
     public bool SerializeEnumsAsStrings { get; set; }
 
     /// <summary>
-    /// Headers sent with every request, such as <c>apikey</c>. A header the client sets itself for a request, such as
-    /// <c>Prefer</c>, replaces the one given here.
+    /// Headers sent with every request, such as <c>apikey</c>. A header the client sets itself for a request replaces the one
+    /// given here, except <c>Prefer</c>: its preferences are sent first, then the ones the request sets, so PostgREST honors
+    /// the caller's on a conflict. <c>Get</c> and <c>Count</c> on a function call send only their count preference.
     /// </summary>
     public Dictionary<string, string> Headers { get; set; } = new Dictionary<string, string>();
 

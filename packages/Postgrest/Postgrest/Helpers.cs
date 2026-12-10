@@ -229,6 +229,20 @@ internal static class Helpers
         return headers;
     }
 
+    internal static Dictionary<string, string> ComposeRequestHeaders(HttpMethod method, Dictionary<string, string>? operationHeaders,
+        ClientOptions options, Func<Dictionary<string, string>>? getHeaders, CallerPreferences callerPreferences,
+        int rangeFrom = int.MinValue, int rangeTo = int.MinValue)
+    {
+        var callerHeaders = getHeaders?.Invoke();
+        var headers = PrepareRequestHeaders(method, operationHeaders, options, rangeFrom, rangeTo);
+
+        if (callerHeaders != null)
+            headers = callerHeaders.MergeLeft(headers);
+
+        PreferHeader.Compose(headers, [options.Headers, callerHeaders], operationHeaders, callerPreferences);
+        return headers;
+    }
+
     private static string ProfileHeaderFor(HttpMethod method) =>
         method == HttpMethod.Get || method == HttpMethod.Head ? "Accept-Profile" : "Content-Profile";
 }

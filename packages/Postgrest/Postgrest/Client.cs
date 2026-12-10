@@ -5,7 +5,6 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Attributes;
-using Supabase.Core.Extensions;
 using Supabase.Postgrest.CallFunction;
 using Supabase.Postgrest.CallTypedFunction;
 using Supabase.Postgrest.Common;
@@ -197,11 +196,8 @@ public class Client : IPostgrestClient
             this.FunctionHeaders(options), cancellationToken);
     }
 
-    private Dictionary<string, string> FunctionHeaders(ClientOptions options)
-    {
-        var headers = Helpers.PrepareRequestHeaders(HttpMethod.Post, new Dictionary<string, string>(options.Headers), options);
-        return this.GetHeaders == null ? headers : this.GetHeaders().MergeLeft(headers);
-    }
+    private Dictionary<string, string> FunctionHeaders(ClientOptions options) =>
+        Helpers.ComposeRequestHeaders(HttpMethod.Post, null, options, this.GetHeaders, CallerPreferences.SentFirst);
 
     /// <inheritdoc />
     public async Task<TModeledResponse?> Rpc<TModeledResponse>(string procedureName, object? parameters = null)
