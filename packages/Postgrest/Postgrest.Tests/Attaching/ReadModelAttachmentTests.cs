@@ -5,7 +5,9 @@ using FluentAssertions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Postgrest.Tests.Models;
 using Supabase.Postgrest;
+using Supabase.Postgrest.Attributes;
 using Supabase.Postgrest.Interfaces;
+using Supabase.Postgrest.Models;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;
@@ -52,6 +54,17 @@ public class ReadModelAttachmentTests
             "a model from a single object acts on its row with the table's client options and headers");
     }
 
+    [TestMethod]
+    public async Task Get_ShouldAttachTheModelToTheUrlOfTheTable_GivenATableNamedLikeASegmentOfThatUrl()
+    {
+        this.server.Given(Request.Create().UsingAnyMethod())
+            .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("[{\"id\": 1}]"));
+        var model = (await new Client($"{this.server.Url}/rest/v1").Table<RestRow>().Get()).Models.Single();
+        await model.Delete<RestRow>();
+        this.server.LogEntries.Last().RequestMessage!.Path.Should().Be("/rest/v1/rest",
+            "a model acts on its row at the URL of the table it was read from, even when the table's name also appears in that URL");
+    }
+
     private IPostgrestTable<Todo> Table()
     {
         var options = new ClientOptions { Headers = new Dictionary<string, string> { ["apikey"] = "anon-key" } };
@@ -71,4 +84,11 @@ public class ReadModelAttachmentTests
             .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody(body));
 
     private sealed record SentRequest(string Method, string Path, string ApiKey, string Authorization);
+
+    [Table("rest")]
+    private sealed class RestRow : BaseModel
+    {
+        [PrimaryKey("id")]
+        public int Id { get; set; }
+    }
 }
