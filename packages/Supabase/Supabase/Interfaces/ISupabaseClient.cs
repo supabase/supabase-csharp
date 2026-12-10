@@ -75,7 +75,7 @@ public interface ISupabaseClient<TUser, TSession, TSocket, TChannel, TBucket, TF
 
     /// <summary>
     /// The Database client: strongly typed queries against the project's tables and functions through PostgREST.
-    /// <see cref="From{TModel}"/> is the usual way in.
+    /// <see cref="From{TModel}()"/> is the usual way in.
     /// </summary>
     IPostgrestClient Postgrest { get; set; }
 
@@ -110,6 +110,37 @@ public interface ISupabaseClient<TUser, TSession, TSocket, TChannel, TBucket, TF
     /// ]]></code>
     /// </example>
     ISupabaseTable<TModel, TChannel> From<TModel>() where TModel : BaseModel, new();
+
+    /// <summary>
+    /// Starts a query on the table or view named <paramref name="tableName"/>, whose rows have the shape
+    /// <typeparamref name="TModel"/> maps, so one model serves several tables with the same columns. The returned table
+    /// also listens to that table's changes through Realtime. Only the name changes: the schema is still the one the
+    /// model's <see cref="Supabase.Postgrest.Attributes.TableAttribute"/> or the database client selects.
+    /// </summary>
+    /// <remarks>
+    /// The models the query returns update and delete their rows in <paramref name="tableName"/>. A model read from a
+    /// Realtime change is attached without the name, so its <c>Update</c> and <c>Delete</c> act on the table its
+    /// <see cref="Supabase.Postgrest.Attributes.TableAttribute"/> names: write it back through
+    /// <c>From&lt;TModel&gt;(tableName)</c> instead.
+    /// </remarks>
+    /// <param name="tableName">
+    /// The table or view to query, in place of the one <typeparamref name="TModel"/>'s
+    /// <see cref="Supabase.Postgrest.Attributes.TableAttribute"/> names. It is sent as one path segment, escaped.
+    /// </param>
+    /// <typeparam name="TModel">The model the table's rows are read into.</typeparam>
+    /// <returns>A table to build the query on, or to listen to changes through.</returns>
+    /// <exception cref="System.ArgumentException"><paramref name="tableName"/> is null, empty, whitespace, <c>.</c> or <c>..</c>.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// var response = await client.From<Product>("products_archive")
+    ///     .Filter("category", Operator.Equals, "tea")
+    ///     .Get();
+    /// var product = response.Models.First();
+    /// product.Price = "9.99";
+    /// await product.Update<Product>();
+    /// ]]></code>
+    /// </example>
+    ISupabaseTable<TModel, TChannel> From<TModel>(string tableName) where TModel : BaseModel, new();
 
 
     /// <summary>

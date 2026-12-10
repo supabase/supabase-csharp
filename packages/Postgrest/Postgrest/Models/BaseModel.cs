@@ -5,6 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Postgrest.Attributes;
 using Supabase.Postgrest.Exceptions;
+using Supabase.Postgrest.Interfaces;
+using Supabase.Postgrest.QueryTableByName;
 using Supabase.Postgrest.Responses;
 
 #pragma warning disable CS1591
@@ -49,6 +51,8 @@ public abstract class BaseModel
     [JsonIgnore]
     internal Func<Dictionary<string, string>>? GetHeaders { get; set; }
 
+    private RelationName? readFrom;
+
     internal void AttachTo(string? baseUrl, ClientOptions? options, Func<Dictionary<string, string>>? getHeaders)
     {
         this.BaseUrl = baseUrl;
@@ -56,10 +60,17 @@ public abstract class BaseModel
         this.GetHeaders = getHeaders;
     }
 
+    internal void AttachTo(string? baseUrl, ClientOptions? options, Func<Dictionary<string, string>>? getHeaders, RelationName? relation)
+    {
+        this.AttachTo(baseUrl, options, getHeaders);
+        this.readFrom = relation;
+    }
+
 
     /// <summary>
     /// Updates the row whose primary key matches this model's with the model's values, through the client the model
-    /// was read from.
+    /// was read from. A model read from a table opened by name with <see cref="IPostgrestClient.From{T}(string)"/>
+    /// updates its row in that table; any other model updates its row in the table its <see cref="TableAttribute"/> names.
     /// </summary>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <typeparam name="T">The model type, the type of this instance.</typeparam>
@@ -79,14 +90,16 @@ public abstract class BaseModel
             {
                 GetHeaders = this.GetHeaders
             };
-            return client.Table<T>().Update((T) this, cancellationToken: cancellationToken);
+            return this.TableOfThisRow<T>(client).Update((T) this, cancellationToken: cancellationToken);
         }
 
         throw new PostgrestException("`BaseUrl` should be set in the model.");
     }
 
     /// <summary>
-    /// Deletes the row whose primary key matches this model's, through the client the model was read from.
+    /// Deletes the row whose primary key matches this model's, through the client the model was read from. A model read
+    /// from a table opened by name with <see cref="IPostgrestClient.From{T}(string)"/> deletes its row in that table; any
+    /// other model deletes its row in the table its <see cref="TableAttribute"/> names.
     /// </summary>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <typeparam name="T">The model type, the type of this instance.</typeparam>
@@ -102,8 +115,11 @@ public abstract class BaseModel
             GetHeaders = this.GetHeaders
         };
 
-        return client.Table<T>().Delete((T) this, cancellationToken: cancellationToken);
+        return this.TableOfThisRow<T>(client).Delete((T) this, cancellationToken: cancellationToken);
     }
+
+    private IPostgrestTable<T> TableOfThisRow<T>(Client client) where T : BaseModel, new() =>
+        this.readFrom is null ? client.Table<T>() : client.From<T>(this.readFrom.Value);
 
 
     /// <summary>

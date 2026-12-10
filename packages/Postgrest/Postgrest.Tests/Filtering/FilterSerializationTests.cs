@@ -77,6 +77,45 @@ public class FilterSerializationTests
     }
 
     [TestMethod]
+    public void PrepareFilter_ShouldRenderTheLiteralVerbatim_GivenContainmentOperatorsWithAString()
+    {
+        using (new AssertionScope())
+        {
+            Prepare(new QueryFilter("foo", Operator.Contains, "<(1,1),0>")).Value.Should().Be("cs.<(1,1),0>");
+            Prepare(new QueryFilter("foo", Operator.ContainedIn, "[1,5)")).Value.Should().Be("cd.[1,5)");
+            Prepare(new QueryFilter("foo", Operator.Overlap, "{1,2}")).Value.Should().Be("ov.{1,2}");
+        }
+    }
+
+    [TestMethod]
+    public void PrepareFilter_ShouldQuoteAndEscapeTheLiteral_GivenAStringContainmentInsideGroup()
+    {
+        var result = Prepare(new QueryFilter(Operator.Or, new List<IPostgrestQueryFilter>
+        {
+            new QueryFilter("foo", Operator.Contains, "[1,5)"),
+            new QueryFilter("bar", Operator.Contains, "{\"a\\b\":1}")
+        }));
+        (result.Key + "=" + result.Value).Should().Be("or=(foo.cs.\"[1,5)\",bar.cs.\"{\\\"a\\\\b\\\":1}\")");
+    }
+
+    [TestMethod]
+    public void PrepareFilter_ShouldQuoteTheNegatedLiteral_GivenANegatedStringContainmentInsideGroup()
+    {
+        var result = Prepare(new QueryFilter(Operator.And, new List<IPostgrestQueryFilter>
+        {
+            new QueryFilter(Operator.Not, new QueryFilter("foo", Operator.Contains, "[1,5)"))
+        }));
+        (result.Key + "=" + result.Value).Should().Be("and=(foo.not.cs.\"[1,5)\")");
+    }
+
+    [TestMethod]
+    public void PrepareFilter_ShouldKeepTheNegatedLiteralVerbatim_GivenANegatedStringContainment()
+    {
+        var result = Prepare(new QueryFilter(Operator.Not, new QueryFilter("foo", Operator.Contains, "[1,5)")));
+        (result.Key + "=" + result.Value).Should().Be("foo=not.cs.[1,5)");
+    }
+
+    [TestMethod]
     public void PrepareFilter_ShouldRenderJsonObject_GivenDictionaryCriteria()
     {
         var value = new Dictionary<string, object> { { "bar", 100 }, { "buzz", "zap" } };

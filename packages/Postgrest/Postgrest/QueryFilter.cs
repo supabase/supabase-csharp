@@ -90,12 +90,16 @@ public class QueryFilter : IPostgrestQueryFilter
     /// </summary>
     /// <param name="property">The column name.</param>
     /// <param name="op">A comparison, pattern or list operator, such as <c>Equals</c>, <c>ILike</c> or <c>In</c>.</param>
-    /// <param name="criteria">The value to compare with; a list or a dictionary for a list operator such as <c>In</c>.</param>
+    /// <param name="criteria">
+    /// The value to compare with; a list or a dictionary for a list operator such as <c>In</c>. <c>Contains</c>,
+    /// <c>ContainedIn</c> and <c>Overlap</c> also take a string, sent as is: a literal of the column's type, such as
+    /// <c>"[2024-01-01 09:00, 2024-01-01 10:00)"</c> for a <c>tsrange</c> or <c>"&lt;(0,0),2&gt;"</c> for a <c>circle</c>.
+    /// </param>
     /// <exception cref="PostgrestException">
-    /// <paramref name="op"/> is a list operator and <paramref name="criteria"/> is neither a list nor a dictionary (nor an
-    /// <see cref="IntRange"/> for <c>Contains</c>, <c>ContainedIn</c> and <c>Overlap</c>), <paramref name="op"/> is a range
-    /// operator and <paramref name="criteria"/> is not an <see cref="IntRange"/>, or <paramref name="op"/> is a full text
-    /// search operator or <c>Or</c>, which take another constructor.
+    /// <paramref name="op"/> is a list operator and <paramref name="criteria"/> is neither a list nor a dictionary (nor a
+    /// string or an <see cref="IntRange"/> for <c>Contains</c>, <c>ContainedIn</c> and <c>Overlap</c>), <paramref name="op"/>
+    /// is a range operator and <paramref name="criteria"/> is not an <see cref="IntRange"/>, or <paramref name="op"/> is a full
+    /// text search operator or <c>Or</c>, which take another constructor.
     /// </exception>
     public QueryFilter(string property, Operator op, object? criteria)
     {
@@ -135,10 +139,16 @@ public class QueryFilter : IPostgrestQueryFilter
                     { Reason = FailureHint.Reason.InvalidArgument };
                 this.Retain(property, op, criteria);
                 break;
-            case Operator.In:
             case Operator.Contains:
             case Operator.ContainedIn:
             case Operator.Overlap:
+                if (criteria is not (IList or IDictionary or string))
+                    throw new PostgrestException(
+                            "List, Dictionary or string must be supplied as criteria with containment and overlap filters.")
+                    { Reason = FailureHint.Reason.InvalidArgument };
+                this.Retain(property, op, criteria);
+                break;
+            case Operator.In:
             case Operator.LikeAny:
             case Operator.LikeAll:
             case Operator.ILikeAny:

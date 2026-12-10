@@ -12,7 +12,9 @@ namespace Supabase.Postgrest.Common;
 
 internal static class FilterParameter
 {
-    internal static KeyValuePair<string, string> From(IPostgrestQueryFilter filter)
+    internal static KeyValuePair<string, string> From(IPostgrestQueryFilter filter) => Render(filter, Verbatim);
+
+    private static KeyValuePair<string, string> Render(IPostgrestQueryFilter filter, Func<string, string> literal)
     {
         var asAttribute = filter.Op.GetAttribute<MapToAttribute>();
         var strBuilder = new StringBuilder();
@@ -32,7 +34,7 @@ internal static class FilterParameter
                             throw new ArgumentException(
                                 $"Expected all filters supplied to a `{filter.Op}` filter to be non-null.");
 
-                        var preppedFilter = From(subFilter);
+                        var preppedFilter = Render(subFilter, Quoted);
 
                         // PostgREST wants `or(a,b)`, not `or.(a,b)` - only column filters take the dot (issue #336).
                         var separator = IsLogicalGroup(subFilter) ? "" : ".";
@@ -46,7 +48,7 @@ internal static class FilterParameter
                 break;
             case Operator.Not:
                 if (filter.Criteria is QueryFilter notFilter)
-                    return NegatePreparedFilter(notFilter, From(notFilter));
+                    return NegatePreparedFilter(notFilter, Render(notFilter, literal));
 
                 break;
             case Operator.Like:
@@ -73,7 +75,7 @@ internal static class FilterParameter
                 if (filter is { Criteria: IList inCriteria, Property: not null })
                 {
                     foreach (var item in inCriteria)
-                        strBuilder.Append($"\"{item}\",");
+                        strBuilder.Append($"\"{CriterionText.Of(item)}\",");
 
                     return new KeyValuePair<string, string>(filter.Property,
                         $"{asAttribute.Mapping}.({strBuilder.ToString().Trim(',')})");
@@ -94,7 +96,7 @@ internal static class FilterParameter
                     case IList listCriteria when filter.Property != null:
                         {
                             foreach (var item in listCriteria)
-                                strBuilder.Append($"{item},");
+                                strBuilder.Append($"{CriterionText.Of(item)},");
 
                             return new KeyValuePair<string, string>(filter.Property,
                                 $"{asAttribute.Mapping}.{{{strBuilder.ToString().Trim(',')}}}");
@@ -105,6 +107,9 @@ internal static class FilterParameter
                     case IntRange rangeCriteria when filter.Property != null:
                         return new KeyValuePair<string, string>(filter.Property,
                             $"{asAttribute.Mapping}.{rangeCriteria.ToPostgresString()}");
+                    case string literalCriteria when filter.Property != null:
+                        return new KeyValuePair<string, string>(filter.Property,
+                            $"{asAttribute.Mapping}.{literal(literalCriteria)}");
                 }
 
                 break;
@@ -133,7 +138,7 @@ internal static class FilterParameter
                 break;
             default:
                 return new KeyValuePair<string, string>(filter.Property ?? "",
-                    $"{asAttribute.Mapping}.{filter.Criteria}");
+                    $"{asAttribute.Mapping}.{CriterionText.Of(filter.Criteria)}");
         }
 
         return new KeyValuePair<string, string>();
@@ -148,6 +153,11 @@ internal static class FilterParameter
         inner.Op is Operator.And or Operator.Or
             ? new KeyValuePair<string, string>($"not.{prepared.Key}", prepared.Value)
             : new KeyValuePair<string, string>(prepared.Key, $"not.{prepared.Value}");
+
+    private static string Verbatim(string literal) => literal;
+
+    private static string Quoted(string literal) =>
+        $"\"{literal.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
 
     private static bool IsLogicalGroup(IPostgrestQueryFilter filter) =>
         filter.Op is Operator.And or Operator.Or ||
