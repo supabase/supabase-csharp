@@ -83,6 +83,14 @@ public class StorageBucketTests : StorageE2EFixture
     }
 
     [TestMethod]
+    public async Task UpdateBucket_ShouldKeepTheFileSizeLimit_GivenNone()
+    {
+        var id = await this.NewBucket(new BucketUpsertOptions { FileSizeLimit = "1mb" });
+        await this.Storage.UpdateBucketAsync(id, new BucketUpsertOptions { Public = true });
+        (await this.Storage.GetBucketAsync(id))!.FileSizeLimitInBytes.Should().Be(1000000L);
+    }
+
+    [TestMethod]
     public async Task EmptyBucket_ShouldRemoveAllObjects()
     {
         var id = await this.NewBucket();
