@@ -46,12 +46,18 @@ public class FilterCultureTests
             .Should().Be("gt.1.5", "PostgREST parses numbers with a decimal point");
 
     [TestMethod]
-    public void Where_ShouldRenderMonthFirst_GivenADateOnly()
+    public void Where_ShouldRenderTheIsoDate_GivenADateOnly()
     {
         var day = new DateOnly(2024, 2, 1);
         Parameter(this.client.Table<DatedRow>().Where(row => row.Day == day), "day")
-            .Should().Be("eq.02/01/2024", "Postgres reads a slashed date month first under its default DateStyle");
+            .Should().Be("eq.2024-02-01", "an ISO date reads the same under every DateStyle");
     }
+
+    [TestMethod]
+    public void Filter_ShouldRenderEachItemInIsoForm_GivenInWithDateOnlyAndTimeOnly() =>
+        Parameter(this.client.Table<KitchenSink>().Filter("string_value", Operator.In,
+                new List<object> { new DateOnly(2024, 2, 1), new TimeOnly(9, 5, 7) }), "string_value")
+            .Should().Be("in.(\"2024-02-01\",\"09:05:07\")");
 
     [TestMethod]
     public void Filter_ShouldRenderEachItemInvariantly_GivenInWithDoubles() =>

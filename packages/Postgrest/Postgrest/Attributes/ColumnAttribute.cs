@@ -7,6 +7,13 @@ namespace Supabase.Postgrest.Attributes;
 /// <summary>
 /// Maps a property of a model to a column of its table.
 /// </summary>
+/// <remarks>
+/// Date and time columns map to these property types: <c>timestamp</c>, <c>timestamptz</c> and <c>date</c> to
+/// <see cref="DateTime"/> or <see cref="DateTimeOffset"/> (or <c>DateOnly</c> for <c>date</c>); <c>time</c> to
+/// <see cref="TimeSpan"/> or <c>TimeOnly</c>; <c>timetz</c> to <see cref="string"/>, such as <c>"12:30:00+05"</c>. A
+/// <see cref="DateTime"/> or <see cref="DateTimeOffset"/> is sent as a full timestamp, which <c>time</c> and
+/// <c>timetz</c> columns reject.
+/// </remarks>
 /// <example>
 /// <code><![CDATA[
 /// class User : BaseModel
