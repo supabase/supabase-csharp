@@ -52,6 +52,29 @@ public class PendingQueryUrlTests
             .Should().Be("ov.[2,3]");
 
     [TestMethod]
+    public void Filter_ShouldRenderTheLiteral_GivenContainsAndAString() =>
+        Parameter(this.client.Table<User>().Filter("age_range", Operator.Contains, "[20,30)"), "age_range")
+            .Should().Be("cs.[20,30)");
+
+    [TestMethod]
+    public void Filter_ShouldRenderTheLiteralOnTheModelColumn_GivenAnExpressionAndAString() =>
+        Parameter(this.client.Table<User>().Filter(user => user.AgeRange!, Operator.ContainedIn, "[0,100)"), "age_range")
+            .Should().Be("cd.[0,100)");
+
+    [TestMethod]
+    public void Not_ShouldNegateTheLiteral_GivenOverlapAndAString() =>
+        Parameter(this.client.Table<User>().Not("age_range", Operator.Overlap, "[20,30)"), "age_range")
+            .Should().Be("not.ov.[20,30)");
+
+    [TestMethod]
+    public void Or_ShouldQuoteTheLiteral_GivenATypedFilterWithAString() =>
+        Parameter(this.client.Table<User>().Or(new List<IPostgrestQueryFilter>
+        {
+            new QueryFilter<User, string>(user => user.AgeRange!, Operator.Contains, "[20,30)"),
+            new QueryFilter("username", Operator.Equals, "supabot")
+        }), "or").Should().Be("(age_range.cs.\"[20,30)\",username.eq.supabot)");
+
+    [TestMethod]
     public void Filter_ShouldRenderTheSearchConfig_GivenFullTextSearch() =>
         Parameter(this.client.Table<User>().Filter("catchphrase", Operator.FTS,
             new FullTextSearchConfig("fat", "english")), "catchphrase").Should().Be("fts(english).fat");

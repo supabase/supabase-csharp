@@ -63,6 +63,22 @@ public class QueryFilterConstructionTests
     }
 
     [TestMethod]
+    [DataRow(Operator.Contains)]
+    [DataRow(Operator.ContainedIn)]
+    [DataRow(Operator.Overlap)]
+    public void Constructor_ShouldRetainStringCriteria_GivenContainmentOperator(Operator op) =>
+        new QueryFilter("area", op, "<(0,0),2>").Criteria.Should().Be("<(0,0),2>");
+
+    [TestMethod]
+    public void Constructor_ShouldReject_GivenContainmentOperatorWithScalarCriteria()
+    {
+        var act = () => new QueryFilter("area", Operator.Contains, 5);
+        act.Should().Throw<PostgrestException>()
+            .Where(exception => exception.Reason == FailureHint.Reason.InvalidArgument)
+            .WithMessage("*List, Dictionary or string*");
+    }
+
+    [TestMethod]
     public void Constructor_ShouldReject_GivenOperatorUnsupportedByTheScalarOverload()
     {
         var act = () => new QueryFilter("username", Operator.FTS, "supabot");
