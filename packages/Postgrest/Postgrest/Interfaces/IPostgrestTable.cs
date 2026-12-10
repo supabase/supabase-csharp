@@ -147,7 +147,8 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// <param name="op">The operator to apply.</param>
     /// <param name="criterion">
     /// Value to filter with. Comparison and pattern operators (<c>Equals</c>, <c>Like</c>, <c>ILike</c>, ...) take a
-    /// <c>string</c> or a scalar. List operators (<c>In</c>, <c>Contains</c>, <c>ContainedIn</c>, <c>Overlap</c>,
+    /// <c>string</c> or a scalar: a <c>bool</c>, a number, a <see cref="DateTime"/>, <see cref="DateTimeOffset"/>,
+    /// <see cref="TimeSpan"/>, a <see cref="Guid"/>, an enum, or any other <see cref="IFormattable"/> value. List operators (<c>In</c>, <c>Contains</c>, <c>ContainedIn</c>, <c>Overlap</c>,
     /// <c>LikeAny</c>, <c>LikeAll</c>, <c>ILikeAny</c>, <c>ILikeAll</c>) take a list, and <c>In</c>, <c>Contains</c>,
     /// <c>ContainedIn</c> and <c>Overlap</c> also take a <c>Dictionary&lt;string, object&gt;</c>. <c>Contains</c>, <c>ContainedIn</c>
     /// and <c>Overlap</c> also take a <c>string</c>, sent as is: a literal of the column's type, such as
