@@ -28,6 +28,29 @@ public interface IStorageFileApi<TFileObject>
     /// </summary>
     ClientOptions Options { get; }
     /// <summary>
+    /// Sets a header on every later request of these file operations. Nothing is sent to the service.
+    /// </summary>
+    /// <remarks>
+    /// The header replaces any header of the same name, compared without regard to case, that these file operations
+    /// had from their client. An <c>Authorization</c> header set here also wins over
+    /// <see cref="ClientOptions.RetrieveAccessToken"/>. Headers that an operation sets for itself, such as the token of
+    /// a signed upload URL, and <see cref="FileOptions.Headers"/>, still win over it. The client and the file
+    /// operations of other buckets don't send it.
+    /// </remarks>
+    /// <param name="name">The header name, such as <c>x-request-id</c>.</param>
+    /// <param name="value">The header value. An empty value is sent as is.</param>
+    /// <returns>These file operations, to chain further calls.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="name"/> or <paramref name="value"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="name"/> is empty or whitespace.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// await storage.From("avatars")
+    ///     .SetHeader("x-upsert", "true")
+    ///     .Upload(bytes, "user-1/avatar.png");
+    /// ]]></code>
+    /// </example>
+    IStorageFileApi<TFileObject> SetHeader(string name, string value);
+    /// <summary>
     /// Creates a signed download URL. Favor <see cref="CreateSignedUrlAsync"/>.
     /// </summary>
     /// <param name="path">The file path within the bucket, including the file name (for example, <c>folder/image.png</c>).</param>

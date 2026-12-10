@@ -19,6 +19,7 @@ using Supabase.Storage.FileBuckets.DownloadStream;
 using Supabase.Storage.FileBuckets.ResumableUpload;
 using Supabase.Storage.Interfaces;
 using Supabase.Storage.Responses;
+using Supabase.Storage.SetHeader;
 
 namespace Supabase.Storage;
 
@@ -61,6 +62,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     private readonly HttpClient requestClient;
     private readonly HttpClient uploadClient;
     private readonly HttpClient downloadClient;
+    private readonly object headersGate = new();
 
     /// <summary>
     /// Creates the file operations of a bucket. Favor <see cref="Client.From"/>, which shares the client's HTTP clients.
@@ -135,6 +137,15 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         this.requestClient = Helpers.ResolveRequestClient(this.Options);
         this.uploadClient = Helpers.ResolveUploadClient(this.Options);
         this.downloadClient = Helpers.ResolveDownloadClient(this.Options);
+    }
+
+    /// <inheritdoc />
+    public IStorageFileApi<FileObject> SetHeader(string name, string value)
+    {
+        lock (this.headersGate)
+            this.Headers = HeaderOverrides.CarriedBy(this.Headers).With(name, value).AppliedTo(this.Headers);
+
+        return this;
     }
 
     /// <inheritdoc />
@@ -434,7 +445,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             options.ContentType = MimeMapping.MimeUtility.GetMimeMapping(localFilePath);
 
         var headers = new Header();
-        headers.Add(this.StorageHeader.Get());
+        headers.Add(this.UploadHeaders());
         headers.Add("Authorization", $"Bearer {signedUrl.Token}");
         headers.Add("cache-control", $"max-age={options.CacheControl}");
         headers.Add("content-type", options.ContentType);
@@ -492,7 +503,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
             options.ContentType = MimeMapping.MimeUtility.GetMimeMapping(signedUrl.Key);
 
         var headers = new Header();
-        headers.Add(this.StorageHeader.Get());
+        headers.Add(this.UploadHeaders());
         headers.Add("Authorization", $"Bearer {signedUrl.Token}");
         headers.Add("cache-control", $"max-age={options.CacheControl}");
         headers.Add("content-type", options.ContentType);
@@ -962,7 +973,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         var uri = new Uri($"{this.Url}/object/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}");
 
         var headers = new Header();
-        headers.Add(await Helpers.AuthorizeAsync(this.Options, this.StorageHeader.Get(), cancellationToken).ConfigureAwait(false));
+        headers.Add(await Helpers.AuthorizeAsync(this.Options, this.UploadHeaders(), cancellationToken).ConfigureAwait(false));
         headers.Add("cache-control", $"max-age={options.CacheControl}");
         headers.Add("content-type", options.ContentType);
 
@@ -998,7 +1009,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         var uri = new Uri($"{this.Url}/upload/resumable");
 
         var headers = new Header();
-        headers.Add(await Helpers.AuthorizeAsync(this.Options, this.StorageHeader.Get(), cancellationToken).ConfigureAwait(false));
+        headers.Add(await Helpers.AuthorizeAsync(this.Options, this.UploadHeaders(), cancellationToken).ConfigureAwait(false));
         headers.Add("cache-control", $"max-age={options.CacheControl}");
 
         var metadata = new MetadataCollection
@@ -1048,7 +1059,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         var uri = new Uri($"{this.Url}/upload/resumable");
 
         var headers = new Header();
-        headers.Add(await Helpers.AuthorizeAsync(this.Options, this.StorageHeader.Get(), cancellationToken).ConfigureAwait(false));
+        headers.Add(await Helpers.AuthorizeAsync(this.Options, this.UploadHeaders(), cancellationToken).ConfigureAwait(false));
         headers.Add("cache-control", $"max-age={options.CacheControl}");
 
         var metadata = new MetadataCollection
@@ -1106,7 +1117,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         var uri = new Uri($"{this.Url}/object/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}");
 
         var headers = new Header();
-        headers.Add(await Helpers.AuthorizeAsync(this.Options, this.StorageHeader.Get(), cancellationToken).ConfigureAwait(false));
+        headers.Add(await Helpers.AuthorizeAsync(this.Options, this.UploadHeaders(), cancellationToken).ConfigureAwait(false));
         headers.Add("cache-control", $"max-age={options.CacheControl}");
         headers.Add("content-type", options.ContentType);
 
@@ -1216,8 +1227,14 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         return builder.Uri;
     }
 
+    private Dictionary<string, string> UploadHeaders()
+    {
+        lock (this.headersGate)
+            return HeaderOverrides.CarriedBy(this.Headers).AppliedTo(this.StorageHeader.Get());
+    }
+
     private ResumableUploadLauncher ResumableUploads() =>
-        new(this.uploadClient, this.Options, () => this.StorageHeader.Get(), this.Url, this.BucketId!);
+        new(this.uploadClient, this.Options, () => this.UploadHeaders(), this.Url, this.BucketId!);
 
     private string ValidObjectPath(string supabasePath)
     {
