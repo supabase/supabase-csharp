@@ -7,7 +7,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
 using Supabase.Core.Attributes;
-using Supabase.Core.Extensions;
 using Supabase.Postgrest.Common;
 using Supabase.Postgrest.Extensions;
 using Supabase.Postgrest.Interfaces;
@@ -185,11 +184,8 @@ internal sealed class FunctionCall<TModel> : IPostgrestFunctionCall<TModel> wher
     private PreparedCall Prepare(Dictionary<string, string>? headers)
     {
         var window = this.pending.Window;
-        var requestHeaders = Helpers.PrepareRequestHeaders(HttpMethod.Post, headers, this.options,
-            window.RangeFrom ?? int.MinValue, window.RangeTo ?? int.MinValue);
-
-        if (this.getHeaders != null)
-            requestHeaders = this.getHeaders().MergeLeft(requestHeaders);
+        var requestHeaders = Helpers.ComposeRequestHeaders(HttpMethod.Post, headers, this.options, this.getHeaders,
+            CallerPreferences.ReplacedByTheOperation, window.RangeFrom ?? int.MinValue, window.RangeTo ?? int.MinValue);
 
         this.pending.Representation.ApplyTo(requestHeaders);
 

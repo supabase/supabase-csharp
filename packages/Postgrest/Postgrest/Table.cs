@@ -8,7 +8,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
 using Supabase.Core.Attributes;
-using Supabase.Core.Extensions;
 using Supabase.Postgrest.Attributes;
 using Supabase.Postgrest.Common;
 using Supabase.Postgrest.Explain;
@@ -810,12 +809,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         CancellationToken cancellationToken = default, bool isInsert = false,
         bool isUpdate = false, bool isUpsert = false)
     {
-        var requestHeaders = Helpers.PrepareRequestHeaders(method, headers, this.options, this.pending.Window.RangeFrom ?? int.MinValue, this.pending.Window.RangeTo ?? int.MinValue);
-
-        if (this.GetHeaders != null)
-        {
-            requestHeaders = this.GetHeaders().MergeLeft(requestHeaders);
-        }
+        var requestHeaders = this.RequestHeaders(method, headers);
 
         this.affectedRowsLimit?.ApplyTo(method, requestHeaders);
         this.RequestRollbackOnDryRun(requestHeaders);
@@ -843,10 +837,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
         bool isInsert = false,
         bool isUpdate = false, bool isUpsert = false) where TU : BaseModel, new()
     {
-        var requestHeaders = Helpers.PrepareRequestHeaders(method, headers, this.options, this.pending.Window.RangeFrom ?? int.MinValue, this.pending.Window.RangeTo ?? int.MinValue);
-
-        if (this.GetHeaders != null)
-            requestHeaders = this.GetHeaders().MergeLeft(requestHeaders);
+        var requestHeaders = this.RequestHeaders(method, headers);
 
         this.affectedRowsLimit?.ApplyTo(method, requestHeaders);
         this.RequestRollbackOnDryRun(requestHeaders);
@@ -881,6 +872,10 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     }
 
     private void AttachToThisTable(BaseModel model) => model.AttachTo(this.BaseUrl, this.options, this.GetHeaders, this.relation);
+
+    private Dictionary<string, string> RequestHeaders(HttpMethod method, Dictionary<string, string>? operationHeaders) =>
+        Helpers.ComposeRequestHeaders(method, operationHeaders, this.options, this.GetHeaders, CallerPreferences.SentFirst,
+            this.pending.Window.RangeFrom ?? int.MinValue, this.pending.Window.RangeTo ?? int.MinValue);
 
     private void RequestRollbackOnDryRun(Dictionary<string, string> headers)
     {
