@@ -12,6 +12,8 @@ namespace Supabase.Postgrest.Common;
 
 internal static class FilterParameter
 {
+    private static readonly char[] LogicTreeDelimiters = { ',', '(', ')', '"' };
+
     internal static KeyValuePair<string, string> From(IPostgrestQueryFilter filter) => Render(filter, Verbatim);
 
     private static KeyValuePair<string, string> Render(IPostgrestQueryFilter filter, Func<string, string> literal)
@@ -34,7 +36,7 @@ internal static class FilterParameter
                             throw new ArgumentException(
                                 $"Expected all filters supplied to a `{filter.Op}` filter to be non-null.");
 
-                        var preppedFilter = Render(subFilter, Quoted);
+                        var preppedFilter = Render(subFilter, QuotedWhenDelimited);
 
                         // PostgREST wants `or(a,b)`, not `or.(a,b)` - only column filters take the dot (issue #336).
                         var separator = IsLogicalGroup(subFilter) ? "" : ".";
@@ -56,7 +58,7 @@ internal static class FilterParameter
                 if (filter is { Criteria: string likeCriteria, Property: not null })
                 {
                     return new KeyValuePair<string, string>(filter.Property,
-                        $"{asAttribute.Mapping}.{likeCriteria.Replace("%", "*")}");
+                        $"{asAttribute.Mapping}.{literal(likeCriteria.Replace("%", "*"))}");
                 }
 
                 break;
@@ -106,7 +108,7 @@ internal static class FilterParameter
                             $"{asAttribute.Mapping}.{JsonSerializer.Serialize(dictCriteria, dictCriteria.GetType(), PostgrestSerializerOptions.Passthrough)}");
                     case IntRange rangeCriteria when filter.Property != null:
                         return new KeyValuePair<string, string>(filter.Property,
-                            $"{asAttribute.Mapping}.{rangeCriteria.ToPostgresString()}");
+                            $"{asAttribute.Mapping}.{literal(rangeCriteria.ToPostgresString())}");
                     case string literalCriteria when filter.Property != null:
                         return new KeyValuePair<string, string>(filter.Property,
                             $"{asAttribute.Mapping}.{literal(literalCriteria)}");
@@ -121,7 +123,7 @@ internal static class FilterParameter
                 if (filter is { Criteria: IntRange rangeCriterion, Property: not null })
                 {
                     return new KeyValuePair<string, string>(filter.Property,
-                        $"{asAttribute.Mapping}.{rangeCriterion.ToPostgresString()}");
+                        $"{asAttribute.Mapping}.{literal(rangeCriterion.ToPostgresString())}");
                 }
 
                 break;
@@ -132,13 +134,13 @@ internal static class FilterParameter
                 if (filter is { Criteria: FullTextSearchConfig searchConfig, Property: not null })
                 {
                     return new KeyValuePair<string, string>(filter.Property,
-                        $"{asAttribute.Mapping}({searchConfig.Config}).{searchConfig.QueryText}");
+                        $"{asAttribute.Mapping}({searchConfig.Config}).{literal(searchConfig.QueryText)}");
                 }
 
                 break;
             default:
                 return new KeyValuePair<string, string>(filter.Property ?? "",
-                    $"{asAttribute.Mapping}.{CriterionText.Of(filter.Criteria)}");
+                    $"{asAttribute.Mapping}.{literal(CriterionText.Of(filter.Criteria))}");
         }
 
         return new KeyValuePair<string, string>();
@@ -156,8 +158,8 @@ internal static class FilterParameter
 
     private static string Verbatim(string literal) => literal;
 
-    private static string Quoted(string literal) =>
-        $"\"{literal.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
+    private static string QuotedWhenDelimited(string literal) =>
+        literal.IndexOfAny(LogicTreeDelimiters) < 0 ? literal : $"\"{literal.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
 
     private static bool IsLogicalGroup(IPostgrestQueryFilter filter) =>
         filter.Op is Operator.And or Operator.Or ||
