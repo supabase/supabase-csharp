@@ -36,4 +36,11 @@
     <PackageValidationBaselineVersion>8.17.0</PackageValidationBaselineVersion>
     <NoWarn>$(NoWarn);CP0006</NoWarn>
   </PropertyGroup>
+  <!--
+    A package that has never been published has no NuGet release to compare with. Its csproj sets
+    SupabaseUnpublishedPackage until its first release, so packing still validates the package itself.
+  -->
+  <PropertyGroup Condition="'$(SupabaseUnpublishedPackage)' == 'true'">
+    <PackageValidationBaselineVersion></PackageValidationBaselineVersion>
+  </PropertyGroup>
 </Project>

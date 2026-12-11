@@ -21,10 +21,11 @@ Use the `Supabase` meta-package for the full client, or reference an individual 
 | **Supabase.Realtime** | [![NuGet](https://img.shields.io/nuget/vpre/Supabase.Realtime)](https://www.nuget.org/packages/Supabase.Realtime/) | [`packages/Realtime`](./packages/Realtime) | Realtime — Postgres changes, Broadcast, and Presence over websockets. |
 | **Supabase.Functions** | [![NuGet](https://img.shields.io/nuget/vpre/Supabase.Functions)](https://www.nuget.org/packages/Supabase.Functions/) | [`packages/Functions`](./packages/Functions) | Invoke Edge Functions. |
 | **Supabase.Extensions.DependencyInjection** | [![NuGet](https://img.shields.io/nuget/vpre/Supabase.Extensions.DependencyInjection)](https://www.nuget.org/packages/Supabase.Extensions.DependencyInjection/) | [`packages/extensions/DependencyInjection`](./packages/extensions/DependencyInjection) | Registers the client and its sub-clients with `Microsoft.Extensions.DependencyInjection`, on pooled `HttpClient`s. For ASP.NET Core. |
+| **Supabase.AspNetCore.Authentication** | [![NuGet](https://img.shields.io/nuget/vpre/Supabase.AspNetCore.Authentication)](https://www.nuget.org/packages/Supabase.AspNetCore.Authentication/) | [`packages/extensions/AspNetCore.Authentication`](./packages/extensions/AspNetCore.Authentication) | Secures an ASP.NET Core API with Supabase Auth access tokens. |
 | **Supabase.Typegen** | [![NuGet](https://img.shields.io/nuget/vpre/Supabase.Typegen)](https://www.nuget.org/packages/Supabase.Typegen/) | [`packages/Typegen`](./packages/Typegen) | `dotnet` tool that generates typed Postgrest models from the database schema. |
 | **Supabase.Core** | [![NuGet](https://img.shields.io/nuget/vpre/Supabase.Core)](https://www.nuget.org/packages/Supabase.Core/) | [`packages/Core`](./packages/Core) | Shared primitives used by the packages above. Rarely referenced directly. |
 
-Every package targets .NET Standard 2.1, so it runs on .NET Core 3.0+ / .NET 5+, recent MAUI, Xamarin, and Unity.
+Every package targets .NET Standard 2.1, so it runs on .NET Core 3.0+ / .NET 5+, recent MAUI, Xamarin, and Unity. Supabase.AspNetCore.Authentication, which depends on ASP.NET Core, targets .NET 8 and .NET 10.
 
 ## Installation
 
@@ -154,6 +155,7 @@ packages/
   Core/        Shared      (NuGet: Supabase.Core)
   extensions/
     DependencyInjection/  ASP.NET Core DI (NuGet: Supabase.Extensions.DependencyInjection)
+    AspNetCore.Authentication/  ASP.NET Core token validation (NuGet: Supabase.AspNetCore.Authentication)
 ```
 
 Each `packages/<Name>/` holds the library project and its test project. Package metadata common to

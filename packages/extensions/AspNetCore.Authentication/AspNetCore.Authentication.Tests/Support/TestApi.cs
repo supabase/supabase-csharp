@@ -1,0 +1,70 @@
+using System;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Security.Claims;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Supabase.AspNetCore.Authentication;
+
+namespace AspNetCore.Authentication.Tests.Support;
+
+/// <summary>
+/// A customer's API, in memory, protected by the authentication its test registers, and reaching the fake project's
+/// Auth server when one is given. <c>/user</c> needs any
+/// signed-in user, <c>/non-anonymous</c> and <c>/mfa</c> need the Supabase policies, and <c>/claims</c> echoes what the
+/// claim helpers read.
+/// </summary>
+internal sealed class TestApi : IAsyncDisposable
+{
+    private readonly WebApplication app;
+    private readonly HttpClient client;
+
+    private TestApi(WebApplication app)
+    {
+        this.app = app;
+        this.client = app.GetTestClient();
+    }
+
+    internal static async Task<TestApi> StartAsync(FakeSupabaseProject? project, Action<AuthenticationBuilder> addAuthentication, ILoggerProvider? logging = null)
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseTestServer();
+        if (project is not null)
+            builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, jwtBearer => jwtBearer.BackchannelHttpHandler = project.CreateHandler());
+        builder.Logging.ClearProviders();
+        if (logging is not null)
+            builder.Logging.AddProvider(logging);
+        addAuthentication(builder.Services.AddAuthentication());
+        builder.Services.AddAuthorization();
+        var app = builder.Build();
+        app.MapGet("/user", (ClaimsPrincipal user) => user.GetSupabaseUserId().ToString()).RequireAuthorization();
+        app.MapGet("/non-anonymous", () => Results.Ok()).RequireAuthorization(SupabasePolicies.NonAnonymousUser);
+        app.MapGet("/mfa", () => Results.Ok()).RequireAuthorization(SupabasePolicies.Mfa);
+        app.MapGet("/claims", (ClaimsPrincipal user) => new ClaimsSeen(user.Identity!.Name, user.FindFirst("email")?.Value, user.IsInRole("authenticated"),
+            user.IsAnonymous(), user.GetAppMetadata().GetProperty("plan").GetString())).RequireAuthorization();
+        await app.StartAsync();
+        return new TestApi(app);
+    }
+
+    internal Task<HttpResponseMessage> GetAsync(string path, string? accessToken)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, path);
+        if (accessToken is not null)
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return this.client.SendAsync(request);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        this.client.Dispose();
+        await this.app.DisposeAsync();
+    }
+
+    internal sealed record ClaimsSeen(string? Name, string? Email, bool InAuthenticatedRole, bool IsAnonymous, string? Plan);
+}

@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "package": "AspNetCore.Authentication",
+  "project": "AspNetCore.Authentication/AspNetCore.Authentication.csproj",
+  "testProject": "AspNetCore.Authentication.Tests/AspNetCore.Authentication.Tests.csproj",
+  "warnings": { "total": 0, "byCode": {} },
+  "updated": "2026-12-11T15:28:54Z"
+}

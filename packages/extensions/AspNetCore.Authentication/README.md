@@ -1,0 +1,89 @@
+# Supabase.AspNetCore.Authentication
+
+[![Build and Test](https://github.com/supabase/supabase-csharp/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/supabase/supabase-csharp/actions/workflows/build-and-test.yml)
+[![NuGet](https://img.shields.io/nuget/vpre/Supabase.AspNetCore.Authentication)](https://www.nuget.org/packages/Supabase.AspNetCore.Authentication/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/supabase/supabase-csharp/blob/master/LICENSE)
+
+Secures an ASP.NET Core API with Supabase Auth: requests carrying a Supabase access token are authenticated as that user.
+It does not sign users in: it is not for Blazor apps or server-side sign-in with cookies.
+
+## Installation
+
+```sh
+dotnet add package Supabase.AspNetCore.Authentication
+```
+
+Targets .NET 8 and .NET 10.
+
+## Usage
+
+`appsettings.json`:
+
+```json
+{
+  "Supabase": { "Url": "https://xyz.supabase.co" }
+}
+```
+
+`Program.cs`:
+
+```csharp
+using System.Security.Claims;
+using Supabase.AspNetCore.Authentication;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddAuthentication()
+    .AddSupabaseJwtBearer(builder.Configuration.GetSection("Supabase"));
+builder.Services.AddAuthorization();
+
+var app = builder.Build();
+app.MapGet("/me", (ClaimsPrincipal user) => user.GetSupabaseUserId())
+    .RequireAuthorization();
+app.Run();
+```
+
+The client sends the user's access token in the `Authorization: Bearer <token>` header. A missing or invalid token gets `401`.
+
+## What it checks
+
+| Check | Default |
+|---|---|
+| Signature | The project's signing keys, read from its Auth server and refreshed when the keys rotate |
+| Issuer | The project's Auth server, as it announces itself (custom domains included) |
+| Audience | `authenticated` (`Audiences` to change) |
+| Expiry | Expired tokens are rejected |
+
+Claim names stay as Supabase writes them (`sub`, `role`, `aal`, `is_anonymous`, ...). Every rejection is logged with its reason under the `Supabase.AspNetCore.Authentication` category; tokens and claim values never are.
+
+## Users
+
+| Call | Returns |
+|---|---|
+| `user.GetSupabaseUserId()` | The user's id (`auth.uid()`), as a `Guid` |
+| `user.IsAnonymous()` | Whether the user signed in anonymously |
+| `user.GetAppMetadata<T>()` | `app_metadata`, which only the server can change |
+| `user.GetUserMetadata<T>()` | `user_metadata`, which the user can change: never use it for authorization |
+
+## Policies
+
+| Policy | Lets through |
+|---|---|
+| `RequireAuthorization()` | Any signed-in user, anonymous users included |
+| `RequireAuthorization(SupabasePolicies.NonAnonymousUser)` | Signed-in users who did not sign in anonymously |
+| `RequireAuthorization(SupabasePolicies.Mfa)` | Users who completed multi-factor authentication (`aal2` or higher) |
+
+`RequireNonAnonymousUser()` and `RequireMfa()` add the same requirements to your own policies.
+
+## Options
+
+| Option | Meaning |
+|---|---|
+| `Url` | The project's URL. Required. |
+| `Audiences` | The audiences a token may carry. Default: `authenticated`. |
+| `LegacyJwtSecret` | Legacy. The JWT secret of a project that still signs tokens with it (HS256). Signing keys stay accepted. Remove it once the project has moved to signing keys. |
+
+The underlying `JwtBearerOptions`, events included, stay yours: pass a second delegate to `AddSupabaseJwtBearer`.
+
+## Local development
+
+Point `Url` at the local stack (`http://127.0.0.1:54321`). HTTP is accepted for loopback addresses only.
