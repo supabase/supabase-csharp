@@ -1,0 +1,14 @@
+{
+  "stryker-config": {
+    "project": "AspNetCore.Authentication.csproj",
+    "test-projects": [
+      "AspNetCore.Authentication.Tests.csproj"
+    ],
+    "target-framework": "net10.0",
+    "reporters": [
+      "json",
+      "progress"
+    ],
+    "test-case-filter": "TestCategory!=E2E"
+  }
+}

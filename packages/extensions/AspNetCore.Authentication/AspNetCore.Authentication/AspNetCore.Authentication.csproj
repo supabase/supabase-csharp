@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+		<PackOnBuild>true</PackOnBuild>
+		<PackageId>Supabase.AspNetCore.Authentication</PackageId>
+		<PackageProjectUrl>https://github.com/supabase/supabase-csharp/tree/master/packages/extensions/AspNetCore.Authentication</PackageProjectUrl>
+		<RootNamespace>Supabase.AspNetCore.Authentication</RootNamespace>
+		<AssemblyName>Supabase.AspNetCore.Authentication</AssemblyName>
+		<NeutralLanguage>en</NeutralLanguage>
+		<Description>Official Supabase Auth token validation for ASP.NET Core APIs: JWT bearer authentication, claim helpers and authorization policies.</Description>
+		<PackageTags>supabase;official;aspnetcore;authentication;jwt;jwks</PackageTags>
+		<!-- x-release-please-start-version -->
+		<PackageVersion>8.17.0</PackageVersion>
+		<ReleaseVersion>8.17.0</ReleaseVersion>
+		<!-- x-release-please-end -->
+		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<IncludeSymbols>true</IncludeSymbols>
+		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<Nullable>enable</Nullable>
+		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+		<SupabaseUnpublishedPackage>true</SupabaseUnpublishedPackage>
+	</PropertyGroup>
+
+	<PropertyGroup Condition=" '$(Version)' == '' ">
+		<VersionPrefix Condition=" '$(VersionPrefix)' == '' ">8.17.0</VersionPrefix> <!-- x-release-please-version -->
+		<VersionSuffix Condition=" '$(VersionSuffix)' == '' "></VersionSuffix>
+		<Version Condition=" '$(VersionSuffix)' != '' ">$(VersionPrefix)-$(VersionSuffix)</Version>
+		<Version Condition=" '$(Version)' == '' ">$(VersionPrefix)</Version>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers">
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+			<PrivateAssets>all</PrivateAssets>
+		</PackageReference>
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+		<PackageReference Include="Microsoft.Bcl.Cryptography" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="..\README.md" Pack="true" PackagePath="\" Visible="false" />
+	</ItemGroup>
+</Project>

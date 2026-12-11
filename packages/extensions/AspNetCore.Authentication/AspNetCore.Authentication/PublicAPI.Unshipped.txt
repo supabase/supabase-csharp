@@ -1,0 +1,27 @@
+#nullable enable
+const Supabase.AspNetCore.Authentication.SupabasePolicies.Mfa = "Supabase.Mfa" -> string!
+const Supabase.AspNetCore.Authentication.SupabasePolicies.NonAnonymousUser = "Supabase.NonAnonymousUser" -> string!
+static Supabase.AspNetCore.Authentication.SupabaseAuthenticationBuilderExtensions.AddSupabaseJwtBearer(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+static Supabase.AspNetCore.Authentication.SupabaseAuthenticationBuilderExtensions.AddSupabaseJwtBearer(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration, System.Action<Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions!>! configureJwtBearer) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+static Supabase.AspNetCore.Authentication.SupabaseAuthenticationBuilderExtensions.AddSupabaseJwtBearer(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, System.Action<Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions!>! configureOptions) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+static Supabase.AspNetCore.Authentication.SupabaseAuthenticationBuilderExtensions.AddSupabaseJwtBearer(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, System.Action<Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions!>! configureOptions, System.Action<Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions!>! configureJwtBearer) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+static Supabase.AspNetCore.Authentication.SupabaseAuthorizationPolicyBuilderExtensions.RequireMfa(this Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder! builder) -> Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder!
+static Supabase.AspNetCore.Authentication.SupabaseAuthorizationPolicyBuilderExtensions.RequireNonAnonymousUser(this Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder! builder) -> Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder!
+static Supabase.AspNetCore.Authentication.SupabaseClaimsPrincipalExtensions.GetAppMetadata(this System.Security.Claims.ClaimsPrincipal! user) -> System.Text.Json.JsonElement
+static Supabase.AspNetCore.Authentication.SupabaseClaimsPrincipalExtensions.GetAppMetadata<T>(this System.Security.Claims.ClaimsPrincipal! user) -> T?
+static Supabase.AspNetCore.Authentication.SupabaseClaimsPrincipalExtensions.GetSupabaseUserId(this System.Security.Claims.ClaimsPrincipal! user) -> System.Guid
+static Supabase.AspNetCore.Authentication.SupabaseClaimsPrincipalExtensions.GetUserMetadata(this System.Security.Claims.ClaimsPrincipal! user) -> System.Text.Json.JsonElement
+static Supabase.AspNetCore.Authentication.SupabaseClaimsPrincipalExtensions.GetUserMetadata<T>(this System.Security.Claims.ClaimsPrincipal! user) -> T?
+static Supabase.AspNetCore.Authentication.SupabaseClaimsPrincipalExtensions.IsAnonymous(this System.Security.Claims.ClaimsPrincipal! user) -> bool
+Supabase.AspNetCore.Authentication.SupabaseAuthenticationBuilderExtensions
+Supabase.AspNetCore.Authentication.SupabaseAuthorizationPolicyBuilderExtensions
+Supabase.AspNetCore.Authentication.SupabaseClaimsPrincipalExtensions
+Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions
+Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.Audiences.get -> string![]!
+Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.Audiences.set -> void
+Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.LegacyJwtSecret.get -> string?
+Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.LegacyJwtSecret.set -> void
+Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.SupabaseJwtBearerOptions() -> void
+Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.Url.get -> string!
+Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.Url.set -> void
+Supabase.AspNetCore.Authentication.SupabasePolicies
