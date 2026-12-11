@@ -30,4 +30,11 @@ public class DefaultHttpClientFactoryTests
         using var handler = DefaultHttpClientFactory.CreateHandler(proxy);
         handler.Proxy.Should().BeSameAs(proxy);
     }
+
+    [TestMethod]
+    public void CreateHandler_ShouldDecompressGzipAndDeflate()
+    {
+        using var handler = DefaultHttpClientFactory.CreateHandler(null);
+        handler.AutomaticDecompression.Should().Be(DecompressionMethods.GZip | DecompressionMethods.Deflate);
+    }
 }
