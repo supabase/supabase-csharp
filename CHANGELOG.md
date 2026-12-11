@@ -1,5 +1,34 @@
 # Changelog
 
+## [8.18.0](https://github.com/supabase/supabase-csharp/compare/v8.17.0...v8.18.0) (2026-12-11)
+
+
+### Features
+
+* **postgrest:** filter containment and overlap with a literal of the column's type ([#1144](https://github.com/supabase/supabase-csharp/issues/1144)) ([96021d8](https://github.com/supabase/supabase-csharp/commit/96021d8468a6a031d78feddcf25ccbcb7feb957f))
+* **postgrest:** query a table by name with From&lt;T&gt;(tableName) ([#1147](https://github.com/supabase/supabase-csharp/issues/1147)) ([3ca1c46](https://github.com/supabase/supabase-csharp/commit/3ca1c46697b5839f09d573695a1a80328721ab41))
+* **postgrest:** record the client span and request duration of every call per the client_spans spec ([#1127](https://github.com/supabase/supabase-csharp/issues/1127)) ([dfd1943](https://github.com/supabase/supabase-csharp/commit/dfd1943eeaed642cae70daf8056b5a85001f9da8))
+* **realtime:** attach a change's models to the table the change happened in ([#1156](https://github.com/supabase/supabase-csharp/issues/1156)) ([cfa6e78](https://github.com/supabase/supabase-csharp/commit/cfa6e782a463ab60c723a764aab59894a4687b0a))
+* **storage:** set a header on every request of the storage client or a file API ([#1150](https://github.com/supabase/supabase-csharp/issues/1150)) ([22fa9ce](https://github.com/supabase/supabase-csharp/commit/22fa9ce7a8a7d91a2d2e2036f78a0c7c9be9ac5c))
+
+
+### Bug Fixes
+
+* **auth:** mark AdminClient.Update obsolete ([#1128](https://github.com/supabase/supabase-csharp/issues/1128)) ([b9b9865](https://github.com/supabase/supabase-csharp/commit/b9b9865f883876336f236f2827cbd092ab9f537f))
+* **core:** ask for compressed responses ([#1162](https://github.com/supabase/supabase-csharp/issues/1162)) ([afae7b8](https://github.com/supabase/supabase-csharp/commit/afae7b89d53afad6e8f1fc369e105def2c0d677c))
+* **postgrest:** accept double, decimal, Guid, enum and time criteria in Filter ([#1148](https://github.com/supabase/supabase-csharp/issues/1148)) ([983d41f](https://github.com/supabase/supabase-csharp/commit/983d41f2478b50debebc83269181bcd193da9f4c))
+* **postgrest:** attach returned models to the table's own URL ([#1154](https://github.com/supabase/supabase-csharp/issues/1154)) ([9df7cf5](https://github.com/supabase/supabase-csharp/commit/9df7cf5f613c2dd6e12c1a2f1f2f0dbae9b29600))
+* **postgrest:** keep the caller's Prefer header ([#1155](https://github.com/supabase/supabase-csharp/issues/1155)) ([54d9d8f](https://github.com/supabase/supabase-csharp/commit/54d9d8f12f3317fec6ce0447f0e751cecc2037e2))
+* **postgrest:** negate a typed QueryFilter in Not instead of dropping it ([#1152](https://github.com/supabase/supabase-csharp/issues/1152)) ([2628f04](https://github.com/supabase/supabase-csharp/commit/2628f04ad7009f43ee0950d1261190c0eba75dd1))
+* **postgrest:** quote grouped filter values that hold logic-tree delimiters ([#1151](https://github.com/supabase/supabase-csharp/issues/1151)) ([0a4048a](https://github.com/supabase/supabase-csharp/commit/0a4048a52433c213e233c86f3550a24986aebeca))
+* **postgrest:** read a hand-built ModeledResponse without a request ([#1142](https://github.com/supabase/supabase-csharp/issues/1142)) ([b3eb23f](https://github.com/supabase/supabase-csharp/commit/b3eb23fdba43168f229fa5466316f63a0cf1e92b))
+* **postgrest:** reject a non-range Adjacent criterion instead of dropping the filter ([#1149](https://github.com/supabase/supabase-csharp/issues/1149)) ([9cedaf7](https://github.com/supabase/supabase-csharp/commit/9cedaf7d1115ff10ae38e24486b16b10b5c78b1f))
+* **postgrest:** send DateOnly and TimeOnly filter values in ISO form ([#1153](https://github.com/supabase/supabase-csharp/issues/1153)) ([987e851](https://github.com/supabase/supabase-csharp/commit/987e851498baeaaed1ccb91d2f3474576ec7f449))
+* **postgrest:** send filter values in the invariant culture ([#1146](https://github.com/supabase/supabase-csharp/issues/1146)) ([d105538](https://github.com/supabase/supabase-csharp/commit/d1055383b78ba7d699acdc05efd28a73b0f52f48))
+* **storage:** keep the bucket size limit on update ([#1160](https://github.com/supabase/supabase-csharp/issues/1160)) ([937abae](https://github.com/supabase/supabase-csharp/commit/937abae1813c68858ead22235c79f4539da98ec8))
+* **storage:** update a file with PUT ([#1159](https://github.com/supabase/supabase-csharp/issues/1159)) ([a20d543](https://github.com/supabase/supabase-csharp/commit/a20d5433371d070dec332cd48dd9ee657cc8f1fa))
+* **storage:** upload to a signed URL with PUT ([#1141](https://github.com/supabase/supabase-csharp/issues/1141)) ([8e1c9b6](https://github.com/supabase/supabase-csharp/commit/8e1c9b6c57bcbf05dbe46d0f542fc2dca148f359))
+
 ## [8.17.0](https://github.com/supabase/supabase-csharp/compare/v8.16.0...v8.17.0) (2026-12-09)
 
 
