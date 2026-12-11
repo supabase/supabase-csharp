@@ -74,6 +74,8 @@ public class Client : IGotrueClient<User, Session>
     /// </summary>
     internal RefreshAttempt? refreshAttempt;
 
+    private object sessionMarker = new();
+
     /// <summary>
     ///     How long a fetched key set is reused before the server is asked again.
     /// </summary>
@@ -504,15 +506,15 @@ public class Client : IGotrueClient<User, Session>
         using var activity = GotrueInstrumentation.Source.StartActivity(GotrueInstrumentation.Spans.LinkIdentityWithIdToken);
         activity?.SetTag(GotrueInstrumentation.Tags.Provider, options.Provider.ToString());
         this.ThrowWhenOffline();
-        if (this.CurrentSession == null || this.CurrentUser == null)
+        var (markerAtStart, session) = this.CaptureSession();
+        if (session?.User == null)
         {
             throw new GotrueException("A valid session is required.", NoSessionFound);
         }
-        var result = await this.api.LinkIdentityWithIdToken(this.CurrentSession.AccessToken!, options).ConfigureAwait(false);
+        var result = await this.api.LinkIdentityWithIdToken(session.AccessToken!, options).ConfigureAwait(false);
         if (result?.AccessToken != null)
         {
-            await this.UpdateSessionAsync(result).ConfigureAwait(false);
-            await this.NotifyAuthStateChangeAsync(SignedIn).ConfigureAwait(false);
+            await this.ContinueSessionAsync(result, markerAtStart, SignedIn).ConfigureAwait(false);
         }
         return result;
     }
@@ -1159,12 +1161,13 @@ public class Client : IGotrueClient<User, Session>
     [ImplementedCapability("auth.mfa.verify")]
     public async Task<Session?> Verify(MfaVerifyParams mfaVerifyParams)
     {
-        if (this.CurrentSession == null || string.IsNullOrEmpty(this.CurrentSession.AccessToken))
+        var (markerAtStart, signedIn) = this.CaptureSession();
+        if (string.IsNullOrEmpty(signedIn?.AccessToken))
         {
             throw new GotrueException("Not Logged in.", NoSessionFound);
         }
         this.ThrowWhenOffline();
-        var result = await this.api.Verify(this.CurrentSession.AccessToken, mfaVerifyParams).ConfigureAwait(false);
+        var result = await this.api.Verify(signedIn!.AccessToken!, mfaVerifyParams).ConfigureAwait(false);
         if (result == null || string.IsNullOrEmpty(result.AccessToken))
         {
             throw new GotrueException("Could not verify MFA.", MfaChallengeUnverified);
@@ -1177,8 +1180,7 @@ public class Client : IGotrueClient<User, Session>
             ExpiresIn = result.ExpiresIn,
             User = result.User,
         };
-        await this.UpdateSessionAsync(session).ConfigureAwait(false);
-        await this.NotifyAuthStateChangeAsync(MfaChallengeVerified).ConfigureAwait(false);
+        await this.ContinueSessionAsync(session, markerAtStart, MfaChallengeVerified).ConfigureAwait(false);
         return session;
     }
 
@@ -1186,12 +1188,14 @@ public class Client : IGotrueClient<User, Session>
     [ImplementedCapability("auth.mfa.challenge_and_verify")]
     public async Task<Session?> ChallengeAndVerify(MfaChallengeAndVerifyParams mfaChallengeAndVerifyParams)
     {
-        if (this.CurrentSession == null || string.IsNullOrEmpty(this.CurrentSession.AccessToken))
+        var (markerAtStart, signedIn) = this.CaptureSession();
+        if (string.IsNullOrEmpty(signedIn?.AccessToken))
         {
             throw new GotrueException("Not Logged in.", NoSessionFound);
         }
         this.ThrowWhenOffline();
-        var challengeResponse = await this.api.Challenge(this.CurrentSession.AccessToken, new MfaChallengeParams
+        var accessToken = signedIn!.AccessToken!;
+        var challengeResponse = await this.api.Challenge(accessToken, new MfaChallengeParams
         {
             FactorId = mfaChallengeAndVerifyParams.FactorId,
         }).ConfigureAwait(false);
@@ -1199,7 +1203,7 @@ public class Client : IGotrueClient<User, Session>
         {
             return null;
         }
-        var result = await this.api.Verify(this.CurrentSession.AccessToken, new MfaVerifyParams
+        var result = await this.api.Verify(accessToken, new MfaVerifyParams
         {
             FactorId = mfaChallengeAndVerifyParams.FactorId,
             Code = mfaChallengeAndVerifyParams.Code,
@@ -1217,8 +1221,7 @@ public class Client : IGotrueClient<User, Session>
             ExpiresIn = result.ExpiresIn,
             User = result.User,
         };
-        await this.UpdateSessionAsync(session).ConfigureAwait(false);
-        await this.NotifyAuthStateChangeAsync(MfaChallengeVerified).ConfigureAwait(false);
+        await this.ContinueSessionAsync(session, markerAtStart, MfaChallengeVerified).ConfigureAwait(false);
         return session;
     }
 
@@ -1242,10 +1245,10 @@ public class Client : IGotrueClient<User, Session>
     /// <inheritdoc />
     [ImplementedCapability("auth.mfa.verify")]
     public Task<Session> VerifyWebAuthnFactorAsync(string factorId, WebAuthnFactorChallenge challenge, JsonElement credential, CancellationToken cancellationToken = default) =>
-        this.AsSignedInUserAsync(GotrueInstrumentation.Spans.VerifyWebAuthnFactor, async accessToken =>
+        this.AsSignedInUserAsync(GotrueInstrumentation.Spans.VerifyWebAuthnFactor, async (accessToken, markerAtStart) =>
         {
             var verified = await this.api.VerifyWebAuthnFactorAsync(accessToken, factorId, challenge, credential, cancellationToken).ConfigureAwait(false);
-            return await this.AdoptVerifiedSessionAsync(verified, cancellationToken).ConfigureAwait(false);
+            return await this.AdoptVerifiedSessionAsync(verified, markerAtStart, cancellationToken).ConfigureAwait(false);
         });
 
     /// <inheritdoc />
@@ -1311,9 +1314,10 @@ public class Client : IGotrueClient<User, Session>
         using var activity = GotrueInstrumentation.Source.StartActivity(GotrueInstrumentation.Spans.VerifyRecoveryCode);
         RequireRecoveryCode(code);
         this.ThrowWhenOffline();
-        var accessToken = this.RetrieveAccessTokenOrThrow();
+        var (markerAtStart, session) = this.CaptureSession();
+        var accessToken = AccessTokenOrThrow(session);
         var verified = await this.api.VerifyRecoveryCodeAsync(accessToken, code, cancellationToken).ConfigureAwait(false);
-        return await this.AdoptVerifiedSessionAsync(verified, cancellationToken).ConfigureAwait(false);
+        return await this.AdoptVerifiedSessionAsync(verified, markerAtStart, cancellationToken).ConfigureAwait(false);
     }
 
     private static void RequireRecoveryCode(string code)
@@ -1327,11 +1331,10 @@ public class Client : IGotrueClient<User, Session>
     private static Session RequireVerifiedSession(Session? verified) =>
         string.IsNullOrEmpty(verified?.AccessToken) ? throw new GotrueException("Could not verify MFA.", MfaChallengeUnverified) : verified!;
 
-    private async Task<Session> AdoptVerifiedSessionAsync(Session? verified, CancellationToken cancellationToken)
+    private async Task<Session> AdoptVerifiedSessionAsync(Session? verified, object markerAtStart, CancellationToken cancellationToken)
     {
         var session = RequireVerifiedSession(verified);
-        await this.UpdateSessionAsync(session, cancellationToken).ConfigureAwait(false);
-        await this.NotifyAuthStateChangeAsync(MfaChallengeVerified, cancellationToken).ConfigureAwait(false);
+        await this.ContinueSessionAsync(session, markerAtStart, MfaChallengeVerified, cancellationToken).ConfigureAwait(false);
         return session;
     }
 
@@ -1424,6 +1427,15 @@ public class Client : IGotrueClient<User, Session>
         return await call(this.RetrieveAccessTokenOrThrow()).ConfigureAwait(false);
     }
 
+    // Hands the call the marker read together with the token, so its answer can be adopted only for that session.
+    private async Task<T> AsSignedInUserAsync<T>(string span, Func<string, object, Task<T>> call)
+    {
+        using var activity = GotrueInstrumentation.Source.StartActivity(span);
+        this.ThrowWhenOffline();
+        var (marker, session) = this.CaptureSession();
+        return await call(AccessTokenOrThrow(session), marker).ConfigureAwait(false);
+    }
+
     private async Task AsSignedInUserAsync(string span, Func<string, Task> call)
     {
         using var activity = GotrueInstrumentation.Source.StartActivity(span);
@@ -1439,30 +1451,65 @@ public class Client : IGotrueClient<User, Session>
         }
     }
 
-    private string RetrieveAccessTokenOrThrow() =>
-        this.CurrentSession?.AccessToken ?? throw new GotrueException("A valid session is required.", NoSessionFound);
+    private string RetrieveAccessTokenOrThrow() => AccessTokenOrThrow(this.CurrentSession);
+
+    private static string AccessTokenOrThrow(Session? session) =>
+        session?.AccessToken ?? throw new GotrueException("A valid session is required.", NoSessionFound);
 
     private AuthState? SetCurrentSession(Session? session) => this.SetCurrentSession(session, null);
 
     private AuthState? SetCurrentSession(Session? session, SignOutReason? reason)
     {
-        bool dirty;
         lock (this.refreshGate)
         {
-            dirty = this.CurrentSession != session;
-            this.CurrentSession = session;
-            this.SignOutReason = reason;
-            if (session == null)
-            {
-                // The session and the in-flight attempt clear together, so a concurrent RefreshToken cannot see one without the other.
-                this.refreshAttempt = null;
-            }
+            this.sessionMarker = new object();
+            return this.WriteSession(session, reason);
         }
+    }
+
+    // Callers hold refreshGate.
+    private AuthState? WriteSession(Session? session, SignOutReason? reason)
+    {
+        var dirty = this.CurrentSession != session;
+        this.CurrentSession = session;
+        this.SignOutReason = reason;
         if (session == null)
         {
+            // The session and the in-flight attempt clear together, so a concurrent RefreshToken cannot see one without the other.
+            this.refreshAttempt = null;
             return SignedOut;
         }
         return dirty ? UserUpdated : null;
+    }
+
+    // The marker and the session are read together, so a sign-in halfway through cannot pair its marker with the old token.
+    private (object Marker, Session? Session) CaptureSession()
+    {
+        lock (this.refreshGate)
+        {
+            return (this.sessionMarker, this.CurrentSession);
+        }
+    }
+
+    private async Task ContinueSessionAsync(Session session, object markerAtStart, AuthState outcome, CancellationToken cancellationToken = default)
+    {
+        var changed = this.TryContinueSession(session, markerAtStart);
+        if (changed == null)
+        {
+            return;
+        }
+        await this.NotifyAuthStateChangeAsync(changed.Value, cancellationToken).ConfigureAwait(false);
+        await this.NotifyAuthStateChangeAsync(outcome, cancellationToken).ConfigureAwait(false);
+    }
+
+    private AuthState? TryContinueSession(Session session, object markerAtStart)
+    {
+        lock (this.refreshGate)
+        {
+            // A rejected refresh token signs out without a new marker, so the marker alone is not enough.
+            var sessionStillCurrent = ReferenceEquals(this.sessionMarker, markerAtStart) && this.CurrentSession != null;
+            return sessionStillCurrent ? this.WriteSession(session, null) : null;
+        }
     }
 
     // Writes the session only while the given refresh token is still the current one.
@@ -1477,7 +1524,7 @@ public class Client : IGotrueClient<User, Session>
             {
                 return false;
             }
-            this.SetCurrentSession(session, reason);
+            this.WriteSession(session, reason);
             return true;
         }
     }

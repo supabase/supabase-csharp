@@ -1,0 +1,13 @@
+{
+  "access_token": "another-users-access-token",
+  "token_type": "bearer",
+  "expires_in": 3600,
+  "refresh_token": "another-users-refresh-token",
+  "user": {
+    "id": "22222222-2222-2222-2222-222222222222",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "another@email.com",
+    "email_confirmed_at": "2026-06-26T06:08:11Z"
+  }
+}

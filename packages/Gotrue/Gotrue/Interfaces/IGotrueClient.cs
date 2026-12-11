@@ -755,6 +755,11 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     Links a native OIDC identity to the currently signed-in user using an ID token.
     ///     Unlike <see cref="LinkIdentity(Provider, SignInOptions)" /> this does not require the PKCE flow, and
     ///     is only defined for the native providers: Google, Apple, Azure, and Facebook.
+    ///     The returned session replaces the current one and <see cref="AuthState.SignedIn" /> is raised. If the user signs
+    ///     out or another session is installed while the call is in flight, the session is returned but not adopted and
+    ///     nothing is raised.
+    ///     Refreshing the current session with <see cref="RefreshToken()" /> in the meantime does not count, but
+    ///     <see cref="RefreshToken(string, string)" /> and <see cref="RefreshToken(string)" /> install a supplied session and do.
     /// </summary>
     /// <param name="options">The provider, ID token, and optional proofs describing the identity to link.</param>
     /// <returns>The session reflecting the linked identity, or <c>null</c> when GoTrue returns no session.</returns>
@@ -1243,6 +1248,10 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     Verifies a code against a challenge. The verification code is
     ///     provided by the user by entering a code seen in their authenticator app.
     ///     On success the new session replaces the current one and <see cref="AuthState.MfaChallengeVerified" /> is raised.
+    ///     If the user signs out or another session is installed while the call is in flight, the new session is returned
+    ///     but not adopted and nothing is raised.
+    ///     Refreshing the current session with <see cref="RefreshToken()" /> in the meantime does not count, but
+    ///     <see cref="RefreshToken(string, string)" /> and <see cref="RefreshToken(string)" /> install a supplied session and do.
     /// </summary>
     /// <param name="mfaVerifyParams">The factor id, the challenge id and the code from the authenticator app.</param>
     /// <returns>The new session, at the <c>aal2</c> assurance level.</returns>
@@ -1258,6 +1267,11 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     Helper method which creates a challenge and immediately uses the given code to verify against it thereafter. The
     ///     verification code is
     ///     provided by the user by entering a code seen in their authenticator app.
+    ///     On success the new session replaces the current one and <see cref="AuthState.MfaChallengeVerified" /> is raised.
+    ///     If the user signs out or another session is installed while the call is in flight, the new session is returned
+    ///     but not adopted and nothing is raised.
+    ///     Refreshing the current session with <see cref="RefreshToken()" /> in the meantime does not count, but
+    ///     <see cref="RefreshToken(string, string)" /> and <see cref="RefreshToken(string)" /> install a supplied session and do.
     /// </summary>
     /// <param name="mfaChallengeAndVerifyParams">The factor id and the code from the authenticator app.</param>
     /// <returns>The new session, at the <c>aal2</c> assurance level, or <c>null</c> when the server returned no challenge.</returns>
@@ -1324,6 +1338,10 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     one and is persisted, listeners receive <see cref="Constants.AuthState.UserUpdated" /> then
     ///     <see cref="Constants.AuthState.MfaChallengeVerified" />, and the server signs out the user's other
     ///     <c>aal1</c> sessions.
+    ///     If the user signs out or another session is installed while the call is in flight, the new session is returned
+    ///     but not adopted, persisted or announced.
+    ///     Refreshing the current session with <see cref="RefreshToken()" /> in the meantime does not count, but
+    ///     <see cref="RefreshToken(string, string)" /> and <see cref="RefreshToken(string)" /> install a supplied session and do.
     /// </summary>
     /// <param name="factorId">The id of the factor the challenge belongs to.</param>
     /// <param name="challenge">The challenge to complete, as <see cref="ChallengeWebAuthnFactorAsync" /> returned it.</param>
@@ -1498,6 +1516,10 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     On success the new session replaces the current one and is persisted, listeners receive
     ///     <see cref="Constants.AuthState.UserUpdated" /> then <see cref="Constants.AuthState.MfaChallengeVerified" />,
     ///     and the server signs out the user's other <c>aal1</c> sessions.
+    ///     If the user signs out or another session is installed while the call is in flight, the new session is returned
+    ///     but not adopted, persisted or announced.
+    ///     Refreshing the current session with <see cref="RefreshToken()" /> in the meantime does not count, but
+    ///     <see cref="RefreshToken(string, string)" /> and <see cref="RefreshToken(string)" /> install a supplied session and do.
     ///     Recovery codes are experimental on the auth server.
     /// </summary>
     /// <param name="code">The recovery code as the user typed it.</param>

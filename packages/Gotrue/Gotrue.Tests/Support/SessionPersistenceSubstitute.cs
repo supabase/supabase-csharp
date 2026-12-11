@@ -44,6 +44,14 @@ internal static class SessionPersistenceSubstitute
         return persistence;
     }
 
+    /// <summary>A store whose asynchronous save completes later, as a real backend's does.</summary>
+    internal static IGotrueSessionPersistence<Session> SavingLater()
+    {
+        var persistence = Tracking();
+        persistence.SaveSessionAsync(Arg.Any<Session>(), Arg.Any<CancellationToken>()).Returns(_ => Task.Delay(TimeSpan.FromMilliseconds(10)));
+        return persistence;
+    }
+
     /// <summary>
     ///     An async-only store, the canonical shape for a backend that can only be reached asynchronously
     ///     (e.g. Blazor WASM local storage over JS interop): the synchronous members throw, so any test using

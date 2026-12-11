@@ -3,9 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Net;
 using System.Net.Http;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -266,6 +264,88 @@ public class VerifyRecoveryCodeContractTests
             "announcing the verification must not resume on the caller's context, even when every earlier step stayed on it");
     }
 
+    [TestMethod]
+    public async Task VerifyRecoveryCodeAsync_ShouldLeaveTheUserSignedOut_GivenSignOutWhileVerifying()
+    {
+        await this.VerifyWhile(this.SignOut);
+        this.client.CurrentSession.Should().BeNull("the user signed out before the answer arrived, and a late answer must not sign them back in");
+    }
+
+    [TestMethod]
+    public async Task VerifyRecoveryCodeAsync_ShouldNotPersistTheVerifiedSession_GivenSignOutWhileVerifying()
+    {
+        await this.VerifyWhile(this.SignOut);
+        (await this.persistence.LoadSessionAsync()).Should().BeNull("a late answer must not bring the signed-out session back on the next start");
+    }
+
+    [TestMethod]
+    public async Task VerifyRecoveryCodeAsync_ShouldReturnTheVerifiedSessionWithoutAnnouncingIt_GivenSignOutWhileVerifying()
+    {
+        var stateChanges = new List<Constants.AuthState>();
+        var session = await this.VerifyWhile(async () =>
+        {
+            await this.SignOut();
+            this.client.AddStateChangedListener((_, state) => stateChanges.Add(state));
+        });
+        using (new AssertionScope())
+        {
+            session.AccessToken.Should().Be(VerifiedAccessToken, "the server did verify the code, so the caller still gets its answer");
+            stateChanges.Should().BeEmpty("nothing changed for listeners: the client stays signed out");
+        }
+    }
+
+    [TestMethod]
+    public async Task VerifyRecoveryCodeAsync_ShouldKeepTheOtherUsersSession_GivenAnotherSignInWhileVerifying()
+    {
+        await this.VerifyWhile(this.SignInAnotherUser);
+        this.client.CurrentSession!.AccessToken.Should().Be("another-users-access-token", "a late answer for the previous user must not replace the user who signed in since");
+    }
+
+    [TestMethod]
+    public async Task VerifyRecoveryCodeAsync_ShouldAdoptTheVerifiedSession_GivenRefreshWhileVerifying()
+    {
+        await this.VerifyWhile(this.Refresh);
+        this.client.CurrentSession!.AccessToken.Should().Be(VerifiedAccessToken, "a refresh keeps the same session, so the aal2 answer still belongs to it");
+    }
+
+    private async Task<Session> VerifyWhile(Func<Task> meanwhile)
+    {
+        var held = new HeldRequestHandler("/factors/recovery-codes/verify");
+        using var http = new HttpClient(held);
+        this.client = TestClients.Against(this.server, httpClient: http);
+        this.SignIn();
+        this.MockVerifyResponse(200, Fixture("verified_session.json"));
+        var verifying = this.client.VerifyRecoveryCodeAsync(RecoveryCode);
+        await held.ReleaseAfter(meanwhile);
+        return await verifying;
+    }
+
+    private Task SignOut()
+    {
+        this.server.StubLogout();
+        return this.client.SignOut();
+    }
+
+    private Task SignInAnotherUser()
+    {
+        this.MockTokenResponse("password", "another_user_session.json");
+        return this.client.SignInWithPassword("another@email.com", "a-password");
+    }
+
+    private Task Refresh()
+    {
+        this.MockTokenResponse("refresh_token", "refreshed_session.json");
+        return this.client.RefreshToken();
+    }
+
+    private void MockTokenResponse(string grantType, string fixture) =>
+        this.server
+            .Given(Request.Create().WithPath("/token").WithParam("grant_type", grantType).UsingPost())
+            .RespondWith(Response.Create()
+                .WithStatusCode(200)
+                .WithHeader("Content-Type", "application/json")
+                .WithBody(Fixture(fixture)));
+
     private void SignIn() => this.SignIn(this.client);
 
     private void SignIn(Session session) => this.SignIn(this.client, session);
@@ -282,7 +362,7 @@ public class VerifyRecoveryCodeContractTests
     }
 
     private IGotrueClient<User, Session> ClientAnsweringSynchronously() =>
-        TestClients.Against(this.server, httpClient: new HttpClient(new SynchronousVerificationHandler(Fixture("verified_session.json"))));
+        TestClients.Against(this.server, httpClient: new HttpClient(new SynchronousAnswerHandler(Fixture("verified_session.json"))));
 
     private static async Task SaveLater() => await Task.Delay(TimeSpan.FromMilliseconds(10)).ConfigureAwait(false);
 
@@ -296,14 +376,4 @@ public class VerifyRecoveryCodeContractTests
 
     private static string Fixture(string name) =>
         File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "VerifyRecoveryCode", "Data", name));
-
-    /// <summary>
-    ///     Answers every request with the verified session without yielding, so the SDK continues on the caller's
-    ///     thread and context after the request, as a cached or in-process transport would let it.
-    /// </summary>
-    private sealed class SynchronousVerificationHandler(string body) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
-    }
 }

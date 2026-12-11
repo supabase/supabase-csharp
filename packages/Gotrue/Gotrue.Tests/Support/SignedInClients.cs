@@ -1,5 +1,6 @@
 #region
 
+using System.Net.Http;
 using System.Threading.Tasks;
 using Supabase.Gotrue;
 using Supabase.Gotrue.Interfaces;
@@ -25,15 +26,18 @@ internal static class SignedInClients
         { "access_token": "{{AccessToken}}", "refresh_token": "{{RefreshToken}}", "token_type": "bearer", "expires_in": 3600, "user": {{UserJson}} }
         """;
 
-    internal static async Task<IGotrueClient<User, Session>> Create(MockGotrueServer server)
+    internal static async Task<IGotrueClient<User, Session>> Create(MockGotrueServer server, HttpClient? httpClient = null)
     {
         server.Given(Request.Create().WithPath("/token").WithParam("grant_type", "password").UsingPost())
             .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody(SessionJson));
-        var client = TestClients.Against(server);
+        var client = TestClients.Against(server, httpClient: httpClient);
         await client.SignInWithPassword("signed-in@example.com", "password");
         return client;
     }
 
     internal static void StubJson(this MockGotrueServer server, IRequestBuilder request, string body) =>
         server.Given(request).RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody(body));
+
+    internal static void StubLogout(this MockGotrueServer server) =>
+        server.Given(Request.Create().WithPath("/logout").UsingPost()).RespondWith(Response.Create().WithStatusCode(204));
 }
