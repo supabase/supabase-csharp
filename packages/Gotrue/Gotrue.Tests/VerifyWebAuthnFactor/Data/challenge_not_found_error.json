@@ -1,0 +1,5 @@
+{
+  "code": 422,
+  "error_code": "mfa_factor_not_found",
+  "msg": "MFA factor with the provided challenge ID not found"
+}

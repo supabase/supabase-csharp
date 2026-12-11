@@ -24,6 +24,14 @@ public class ClientMfaContractTests
     private const string VerifiedSession =
         """{ "access_token": "elevated-access-token", "refresh_token": "elevated-refresh-token", "token_type": "bearer", "expires_in": 3600 }""";
 
+    private const string SessionWithWebAuthnFactors =
+        """
+        { "access_token": "an-access-token", "refresh_token": "a-refresh-token", "token_type": "bearer", "expires_in": 3600, "user": { "id": "user-1", "factors": [
+          { "id": "factor-totp", "factor_type": "totp", "status": "verified" },
+          { "id": "factor-webauthn-pending", "factor_type": "webauthn", "status": "unverified" },
+          { "id": "factor-webauthn", "factor_type": "webauthn", "status": "verified" } ] } }
+        """;
+
     private MockGotrueServer server = null!;
 
     [TestInitialize]
@@ -87,5 +95,16 @@ public class ClientMfaContractTests
         using var scope = new AssertionScope();
         response!.Id.Should().Be("factor-1");
         this.server.VerifySingleReceivedRequestTo("/factors/factor-1").WithMethod(HttpMethod.Delete).WithHeader("Authorization", $"Bearer {SignedInClients.AccessToken}");
+    }
+
+    [TestMethod]
+    public async Task ListFactors_ShouldListTheVerifiedWebAuthnFactors_GivenASession()
+    {
+        this.server.StubJson(Request.Create().WithPath("/token").UsingPost(), SessionWithWebAuthnFactors);
+        var client = TestClients.Against(this.server);
+        await client.SignInWithPassword("signed-in@example.com", "password");
+        var factors = await client.ListFactors();
+        factors!.WebAuthn.Should().ContainSingle("only a verified WebAuthn factor can answer a challenge that raises the session to aal2")
+            .Which.Id.Should().Be("factor-webauthn", "the pending WebAuthn factor and the verified TOTP factor are left out");
     }
 }

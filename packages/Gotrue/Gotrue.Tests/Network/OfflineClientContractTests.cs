@@ -77,6 +77,8 @@ public class OfflineClientContractTests
             Operation("GenerateRecoveryCodes", client => client.GenerateRecoveryCodesAsync()),
             Operation("RegenerateRecoveryCodes", client => client.RegenerateRecoveryCodesAsync()),
             Operation("VerifyRecoveryCode", client => client.VerifyRecoveryCodeAsync("a-recovery-code")),
+            Operation("ChallengeWebAuthnFactor", client => client.ChallengeWebAuthnFactorAsync(Guid.NewGuid())),
+            Operation("VerifyWebAuthnFactor", client => client.VerifyWebAuthnFactorAsync(Guid.NewGuid(), Guid.NewGuid(), "create", JsonDocument.Parse("{}").RootElement)),
             Operation("UnenrollRecoveryCodes", client => client.UnenrollRecoveryCodesAsync()),
         };
 

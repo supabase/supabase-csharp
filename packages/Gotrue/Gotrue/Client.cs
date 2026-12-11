@@ -10,6 +10,7 @@ using System.Web;
 using Supabase.Core.Attributes;
 using Supabase.Core.Diagnostics;
 using Supabase.Core.Logging;
+using Supabase.Gotrue.ChallengeWebAuthnFactor;
 using Supabase.Gotrue.Claims;
 using Supabase.Gotrue.Common;
 using Supabase.Gotrue.Exceptions;
@@ -1235,6 +1236,20 @@ public class Client : IGotrueClient<User, Session>
     }
 
     /// <inheritdoc />
+    [ImplementedCapability("auth.mfa.challenge")]
+    public Task<WebAuthnFactorChallenge> ChallengeWebAuthnFactorAsync(Guid factorId, CancellationToken cancellationToken = default) =>
+        this.AsSignedInUserAsync(GotrueInstrumentation.Spans.ChallengeWebAuthnFactor, accessToken => this.api.ChallengeWebAuthnFactorAsync(accessToken, factorId, cancellationToken));
+
+    /// <inheritdoc />
+    [ImplementedCapability("auth.mfa.verify")]
+    public Task<Session> VerifyWebAuthnFactorAsync(Guid factorId, Guid challengeId, string type, JsonElement credential, CancellationToken cancellationToken = default) =>
+        this.AsSignedInUserAsync(GotrueInstrumentation.Spans.VerifyWebAuthnFactor, async accessToken =>
+        {
+            var verified = await this.api.VerifyWebAuthnFactorAsync(accessToken, factorId, challengeId, type, credential, cancellationToken).ConfigureAwait(false);
+            return await this.AdoptVerifiedSessionAsync(verified, cancellationToken).ConfigureAwait(false);
+        });
+
+    /// <inheritdoc />
     [ImplementedCapability("auth.mfa.list_factors")]
     public Task<MfaListFactorsResponse?> ListFactors()
     {
@@ -1320,6 +1335,14 @@ public class Client : IGotrueClient<User, Session>
 
     private static Session RequireVerifiedSession(Session? verified) =>
         string.IsNullOrEmpty(verified?.AccessToken) ? throw new GotrueException("Could not verify MFA.", MfaChallengeUnverified) : verified!;
+
+    private async Task<Session> AdoptVerifiedSessionAsync(Session? verified, CancellationToken cancellationToken)
+    {
+        var session = RequireVerifiedSession(verified);
+        await this.UpdateSessionAsync(session, cancellationToken).ConfigureAwait(false);
+        await this.NotifyAuthStateChangeAsync(MfaChallengeVerified, cancellationToken).ConfigureAwait(false);
+        return session;
+    }
 
     /// <inheritdoc />
     [ImplementedCapability("auth.mfa_recovery_codes.unenroll")]
