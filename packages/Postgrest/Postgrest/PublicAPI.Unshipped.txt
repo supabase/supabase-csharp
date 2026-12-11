@@ -1,4 +1,5 @@
 #nullable enable
+override Supabase.Postgrest.Attributes.ReferenceAttribute.GetHashCode() -> int
 Supabase.Postgrest.Client.Attach<T>(T! model, string! tableName) -> T!
 Supabase.Postgrest.Client.From<T>(string! tableName) -> Supabase.Postgrest.Interfaces.IPostgrestTable<T!>!
 Supabase.Postgrest.Interfaces.IPostgrestClient.Attach<T>(T! model, string! tableName) -> T!

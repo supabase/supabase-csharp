@@ -90,7 +90,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
 
             foreach (ReferenceAttribute attr in attrs)
             {
-                attr.ParseProperties(new List<ReferenceAttribute> { attr });
+                attr.ParseProperties(new HashSet<ReferenceAttribute> { attr });
                 this.references.Add(attr);
             }
         }
