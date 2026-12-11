@@ -29,6 +29,7 @@ internal sealed class BucketRequest
     public bool Public { get; set; }
 
     [JsonPropertyName("file_size_limit")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FileSizeLimit { get; set; }
 
     [JsonPropertyName("allowed_mime_types")]

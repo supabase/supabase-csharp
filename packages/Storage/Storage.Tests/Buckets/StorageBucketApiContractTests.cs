@@ -160,13 +160,22 @@ public class StorageBucketApiContractTests
     }
 
     [TestMethod]
+    public async Task UpdateBucket_ShouldLeaveOutTheFileSizeLimit_GivenNone()
+    {
+        this.Respond("/storage/v1/bucket/photos", "PUT", 200, "{\"id\":\"photos\"}");
+        await this.client.UpdateBucketAsync("photos", new BucketUpsertOptions { Public = true });
+
+        this.SingleRequest().Body.Should().NotContain("file_size_limit", "a null limit removes the one the bucket has");
+    }
+
+    [TestMethod]
     public async Task CreateBucket_ShouldOmitOrNullFileSizeLimitWhenNotProvided()
     {
         this.Respond("/storage/v1/bucket", "POST", 200, "{\"name\":\"photos\"}");
         await this.client.CreateBucketAsync("photos");
 
         this.SingleRequest().Body.Should().Be(
-            "{\"id\":\"photos\",\"name\":\"photos\",\"owner\":null,\"created_at\":null,\"updated_at\":null,\"public\":false,\"file_size_limit\":null}");
+            "{\"id\":\"photos\",\"name\":\"photos\",\"owner\":null,\"created_at\":null,\"updated_at\":null,\"public\":false}");
     }
 
     [TestMethod]

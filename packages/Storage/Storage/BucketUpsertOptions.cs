@@ -18,7 +18,7 @@ public class BucketUpsertOptions
     public bool Public { get; set; } = false;
 
     /// <summary>
-    /// The maximum size of an uploaded object, such as <c>1kb</c>, <c>50mb</c> or a number of bytes. Null sets no limit.
+    /// The maximum size of an uploaded object, such as <c>1kb</c>, <c>50mb</c> or a number of bytes. Null sets no limit on a new bucket and keeps the limit of an updated one.
     /// </summary>
     [JsonPropertyName("file_size_limit")]
     public string? FileSizeLimit { get; set; }
