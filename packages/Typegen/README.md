@@ -1,10 +1,10 @@
 # Supabase.Typegen
 
 [![NuGet](https://img.shields.io/nuget/vpre/Supabase.Typegen)](https://www.nuget.org/packages/Supabase.Typegen/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/supabase/supabase-csharp/blob/master/LICENSE)
 
 `supabase-typegen` turns the database schema that `supabase gen types` describes into C# types for
-[`Supabase.Postgrest`](../Postgrest/README.md): queries, inserts and updates are then checked by the compiler.
+[`Supabase.Postgrest`](https://github.com/supabase/supabase-csharp/blob/master/packages/Postgrest/README.md): queries, inserts and updates are then checked by the compiler.
 
 ## Installation
 

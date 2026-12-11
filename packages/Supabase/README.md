@@ -2,7 +2,7 @@
 
 [![Build and Test](https://github.com/supabase/supabase-csharp/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/supabase/supabase-csharp/actions/workflows/build-and-test.yml)
 [![NuGet](https://img.shields.io/nuget/vpre/Supabase)](https://www.nuget.org/packages/Supabase/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/supabase/supabase-csharp/blob/master/LICENSE)
 
 The official, unified C# client for [Supabase](https://supabase.com). One client composes Auth, Database,
 Storage, Realtime, and Edge Functions, so you configure your project once and reach every service
@@ -31,11 +31,11 @@ upgrading the SDK.
 
 | Service   | SDK package                                    | Server releases                                                            | Lowest supported version |
 | --------- | ---------------------------------------------- | -------------------------------------------------------------------------- | ------------------------ |
-| Auth      | [`Supabase.Gotrue`](../Gotrue/README.md)       | [supabase/auth](https://github.com/supabase/auth/releases)                 | Latest release           |
-| Storage   | [`Supabase.Storage`](../Storage/README.md)     | [supabase/storage](https://github.com/supabase/storage/releases)           | Latest release           |
-| Functions | [`Supabase.Functions`](../Functions/README.md) | [supabase/edge-runtime](https://github.com/supabase/edge-runtime/releases) | Latest release           |
-| PostgREST | [`Supabase.Postgrest`](../Postgrest/README.md) | [PostgREST/postgrest](https://github.com/PostgREST/postgrest/releases)     | Latest release           |
-| Realtime  | [`Supabase.Realtime`](../Realtime/README.md)   | [supabase/realtime](https://github.com/supabase/realtime/releases)         | Latest release           |
+| Auth      | [`Supabase.Gotrue`](https://github.com/supabase/supabase-csharp/blob/master/packages/Gotrue/README.md)       | [supabase/auth](https://github.com/supabase/auth/releases)                 | Latest release           |
+| Storage   | [`Supabase.Storage`](https://github.com/supabase/supabase-csharp/blob/master/packages/Storage/README.md)     | [supabase/storage](https://github.com/supabase/storage/releases)           | Latest release           |
+| Functions | [`Supabase.Functions`](https://github.com/supabase/supabase-csharp/blob/master/packages/Functions/README.md) | [supabase/edge-runtime](https://github.com/supabase/edge-runtime/releases) | Latest release           |
+| PostgREST | [`Supabase.Postgrest`](https://github.com/supabase/supabase-csharp/blob/master/packages/Postgrest/README.md) | [PostgREST/postgrest](https://github.com/PostgREST/postgrest/releases)     | Latest release           |
+| Realtime  | [`Supabase.Realtime`](https://github.com/supabase/supabase-csharp/blob/master/packages/Realtime/README.md)   | [supabase/realtime](https://github.com/supabase/realtime/releases)         | Latest release           |
 
 ## Getting started
 
@@ -118,7 +118,7 @@ var supabase = new Supabase.Client(url, key, options);
 await supabase.InitializeAsync();
 ```
 
-`FileSessionPersistence` is the example in the [Gotrue README](../Gotrue/README.md#sessions-persist-retrieve-destroy).
+`FileSessionPersistence` is the example in the [Gotrue README](https://github.com/supabase/supabase-csharp/blob/master/packages/Gotrue/README.md#sessions-persist-retrieve-destroy).
 
 > **A note on keys:** some APIs (user administration, bypassing RLS, etc.) require an elevated key
 > rather than the public/publishable one. Never expose an elevated key in client-side code, and use a
@@ -178,11 +178,11 @@ Each service is also published as a standalone package, useful when you only nee
 
 | Service | Package | Docs |
 | --- | --- | --- |
-| Auth | `Supabase.Gotrue` | [README](../Gotrue/README.md) |
-| Database | `Supabase.Postgrest` | [README](../Postgrest/README.md) |
-| Storage | `Supabase.Storage` | [README](../Storage/README.md) |
-| Realtime | `Supabase.Realtime` | [README](../Realtime/README.md) |
-| Functions | `Supabase.Functions` | [README](../Functions/README.md) |
+| Auth | `Supabase.Gotrue` | [README](https://github.com/supabase/supabase-csharp/blob/master/packages/Gotrue/README.md) |
+| Database | `Supabase.Postgrest` | [README](https://github.com/supabase/supabase-csharp/blob/master/packages/Postgrest/README.md) |
+| Storage | `Supabase.Storage` | [README](https://github.com/supabase/supabase-csharp/blob/master/packages/Storage/README.md) |
+| Realtime | `Supabase.Realtime` | [README](https://github.com/supabase/supabase-csharp/blob/master/packages/Realtime/README.md) |
+| Functions | `Supabase.Functions` | [README](https://github.com/supabase/supabase-csharp/blob/master/packages/Functions/README.md) |
 
 ## Documentation
 
@@ -196,4 +196,4 @@ for how to build and test the SDK.
 
 ## License
 
-[MIT](../../LICENSE)
+[MIT](https://github.com/supabase/supabase-csharp/blob/master/LICENSE)

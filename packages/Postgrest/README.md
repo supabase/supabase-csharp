@@ -2,14 +2,14 @@
 
 [![Build and Test](https://github.com/supabase/supabase-csharp/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/supabase/supabase-csharp/actions/workflows/build-and-test.yml)
 [![NuGet](https://img.shields.io/nuget/vpre/Supabase.Postgrest)](https://www.nuget.org/packages/Supabase.Postgrest/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/supabase/supabase-csharp/blob/master/LICENSE)
 
 The official C# client for [PostgREST](https://postgrest.org) — query your Supabase database through the
 auto-generated REST API, with strongly-typed models and LINQ. It is a C#-ification of
 [postgrest-js](https://github.com/supabase/postgrest-js).
 
 Part of the official [Supabase C# SDK](https://github.com/supabase/supabase-csharp), maintained by Supabase. Most projects
-use it through the [`Supabase`](../Supabase/README.md) meta-package (`supabase.From<T>()`); reference
+use it through the [`Supabase`](https://github.com/supabase/supabase-csharp/blob/master/packages/Supabase/README.md) meta-package (`supabase.From<T>()`); reference
 this package directly to use PostgREST on its own. It also works outside the Supabase ecosystem
 against any PostgREST server.
 
@@ -361,4 +361,4 @@ for how to build and test the SDK.
 
 ## License
 
-[MIT](../../LICENSE)
+[MIT](https://github.com/supabase/supabase-csharp/blob/master/LICENSE)
