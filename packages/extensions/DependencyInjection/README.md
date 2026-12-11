@@ -48,3 +48,10 @@ Any `HttpClient` set directly via `configureOptions` is overwritten — this pac
 supplies those from `IHttpClientFactory` so every client's traffic goes through the pooled,
 DI-managed handlers instead of a handler the SDK builds and owns itself. A proxy set via
 `configureOptions` (`Proxy`, `StorageClientOptions.Proxy`) is kept and applied to those handlers.
+
+## Platform guides
+
+Step-by-step setup with this package for a specific platform:
+
+- [ASP.NET Core](https://supabase.com/docs/guides/getting-started/quickstarts/aspnet-core)
+- [Blazor WebAssembly](https://supabase.com/docs/guides/getting-started/quickstarts/blazor-webassembly)

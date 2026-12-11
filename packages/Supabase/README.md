@@ -84,6 +84,15 @@ await channel.Subscribe();
 await supabase.Functions.Invoke("hello-world");
 ```
 
+### Platform guides
+
+Step-by-step setup for a specific platform:
+
+- [ASP.NET Core](https://supabase.com/docs/guides/getting-started/quickstarts/aspnet-core)
+- [Blazor WebAssembly](https://supabase.com/docs/guides/getting-started/quickstarts/blazor-webassembly)
+- [.NET MAUI](https://supabase.com/docs/guides/getting-started/quickstarts/dotnet-maui)
+- [Unity](https://supabase.com/docs/guides/getting-started/quickstarts/unity)
+
 ## Configuration
 
 Pass a `SupabaseOptions` to the constructor:
