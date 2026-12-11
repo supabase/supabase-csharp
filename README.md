@@ -85,6 +85,15 @@ single service on its own, see that package's README.
 > rather than the public/anon key. Never expose a `service_key` in client-side code, and use a
 > separate client instance for service and user contexts.
 
+### Platform guides
+
+Step-by-step setup for a specific platform:
+
+- [ASP.NET Core](https://supabase.com/docs/guides/getting-started/quickstarts/aspnet-core)
+- [Blazor WebAssembly](https://supabase.com/docs/guides/getting-started/quickstarts/blazor-webassembly)
+- [.NET MAUI](https://supabase.com/docs/guides/getting-started/quickstarts/dotnet-maui)
+- [Unity](https://supabase.com/docs/guides/getting-started/quickstarts/unity)
+
 ## Observability (OpenTelemetry)
 
 The clients emit traces and metrics through `System.Diagnostics`, so you can wire them into
