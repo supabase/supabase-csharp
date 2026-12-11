@@ -557,7 +557,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     )
     {
         options ??= new FileOptions();
-        return this.UploadOrUpdate(localFilePath, supabasePath, options, onProgress, cancellationToken);
+        return this.UploadOrUpdate(localFilePath, supabasePath, options, onProgress, cancellationToken, method: HttpMethod.Put);
     }
 
     /// <inheritdoc />
@@ -579,7 +579,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     )
     {
         options ??= new FileOptions();
-        return this.UploadOrUpdate(data, supabasePath, options, onProgress, cancellationToken);
+        return this.UploadOrUpdate(data, supabasePath, options, onProgress, cancellationToken, method: HttpMethod.Put);
     }
 #pragma warning restore RS0026
 
@@ -967,7 +967,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         string supabasePath,
         FileOptions options,
         EventHandler<float>? onProgress = null,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        HttpMethod? method = null
     )
     {
         var uri = new Uri($"{this.Url}/object/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}");
@@ -993,7 +994,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         if (onProgress != null)
             progress.ProgressChanged += onProgress;
 
-        await this.uploadClient.UploadFileAsync(uri, localPath, headers.Get(), progress, cancellationToken, this.Options.TracePropagation, options.Progress).ConfigureAwait(false);
+        await this.uploadClient.UploadFileAsync(uri, localPath, headers.Get(), progress, cancellationToken, this.Options.TracePropagation, options.Progress, method).ConfigureAwait(false);
 
         return this.GetFinalPath(supabasePath);
     }
@@ -1111,7 +1112,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         string supabasePath,
         FileOptions options,
         EventHandler<float>? onProgress = null,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        HttpMethod? method = null
     )
     {
         var uri = new Uri($"{this.Url}/object/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}");
@@ -1137,7 +1139,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         if (onProgress != null)
             progress.ProgressChanged += onProgress;
 
-        await this.uploadClient.UploadBytesAsync(uri, data, headers.Get(), progress, cancellationToken, this.Options.TracePropagation, options.Progress).ConfigureAwait(false);
+        await this.uploadClient.UploadBytesAsync(uri, data, headers.Get(), progress, cancellationToken, this.Options.TracePropagation, options.Progress, method).ConfigureAwait(false);
 
         return this.GetFinalPath(supabasePath);
     }

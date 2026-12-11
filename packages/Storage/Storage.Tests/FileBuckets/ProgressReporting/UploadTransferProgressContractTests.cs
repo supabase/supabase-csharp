@@ -51,7 +51,7 @@ public class UploadTransferProgressContractTests
         this.client = new Client($"{this.server.Url}/storage/v1", new Dictionary<string, string> { { "Authorization", "Bearer test-key" } });
         this.server.Given(Request.Create().UsingPost().WithPath(ObjectRoute, RedirectedRoute))
             .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("""{"Key":"bucket/a.bin"}"""));
-        this.server.Given(Request.Create().UsingPut().WithPath(SignedRoute))
+        this.server.Given(Request.Create().UsingPut().WithPath(SignedRoute, ObjectRoute))
             .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody("""{"Key":"bucket/a.bin"}"""));
     }
 
