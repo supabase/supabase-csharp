@@ -2,13 +2,13 @@
 
 [![Build and Test](https://github.com/supabase/supabase-csharp/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/supabase/supabase-csharp/actions/workflows/build-and-test.yml)
 [![NuGet](https://img.shields.io/nuget/vpre/Supabase.Gotrue)](https://www.nuget.org/packages/Supabase.Gotrue/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/supabase/supabase-csharp/blob/master/LICENSE)
 
 The official C# client for [Supabase Auth](https://supabase.com/docs/guides/auth) (GoTrue) — email/password,
 OAuth providers, SSO, magic links, and user management.
 
 Part of the official [Supabase C# SDK](https://github.com/supabase/supabase-csharp), maintained by Supabase. Most projects
-use it through the [`Supabase`](../Supabase/README.md) meta-package (`supabase.Auth`); reference this
+use it through the [`Supabase`](https://github.com/supabase/supabase-csharp/blob/master/packages/Supabase/README.md) meta-package (`supabase.Auth`); reference this
 package directly to use Auth on its own. The client is written to be platform-agnostic and works on
 .NET, Xamarin, MAUI, and Unity — see the [Unity session-persistence example](https://gist.github.com/wiverson/fbb07498743dff19b72c9c58599931e9).
 
@@ -234,4 +234,4 @@ for how to build and test the SDK.
 
 ## License
 
-[MIT](../../LICENSE)
+[MIT](https://github.com/supabase/supabase-csharp/blob/master/LICENSE)

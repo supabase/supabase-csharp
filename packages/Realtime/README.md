@@ -2,14 +2,14 @@
 
 [![Build and Test](https://github.com/supabase/supabase-csharp/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/supabase/supabase-csharp/actions/workflows/build-and-test.yml)
 [![NuGet](https://img.shields.io/nuget/vpre/Supabase.Realtime)](https://www.nuget.org/packages/Supabase.Realtime/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/supabase/supabase-csharp/blob/master/LICENSE)
 
 The official C# client for [Supabase Realtime](https://supabase.com/docs/guides/realtime) — listen to Postgres
 changes, and use Broadcast and Presence over a single websocket connection. It is a C#-ification of
 [realtime-js](https://github.com/supabase/realtime-js).
 
 Part of the official [Supabase C# SDK](https://github.com/supabase/supabase-csharp), maintained by Supabase. Most projects
-use it through the [`Supabase`](../Supabase/README.md) meta-package (`supabase.Realtime`); reference
+use it through the [`Supabase`](https://github.com/supabase/supabase-csharp/blob/master/packages/Supabase/README.md) meta-package (`supabase.Realtime`); reference
 this package directly to use Realtime on its own.
 
 ## Installation
@@ -191,4 +191,4 @@ for how to build and test the SDK.
 
 ## License
 
-[MIT](../../LICENSE)
+[MIT](https://github.com/supabase/supabase-csharp/blob/master/LICENSE)

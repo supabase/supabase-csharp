@@ -2,13 +2,13 @@
 
 [![Build and Test](https://github.com/supabase/supabase-csharp/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/supabase/supabase-csharp/actions/workflows/build-and-test.yml)
 [![NuGet](https://img.shields.io/nuget/vpre/Supabase.Storage)](https://www.nuget.org/packages/Supabase.Storage/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/supabase/supabase-csharp/blob/master/LICENSE)
 
 The official C# client for [Supabase Storage](https://supabase.com/docs/guides/storage) — upload, download, and
 serve files from buckets, with signed and public URLs.
 
 Part of the official [Supabase C# SDK](https://github.com/supabase/supabase-csharp), maintained by Supabase. Most projects
-use it through the [`Supabase`](../Supabase/README.md) meta-package (`supabase.Storage`); reference
+use it through the [`Supabase`](https://github.com/supabase/supabase-csharp/blob/master/packages/Supabase/README.md) meta-package (`supabase.Storage`); reference
 this package directly when you only need storage.
 
 ## Installation
@@ -171,4 +171,4 @@ for how to build and test the SDK.
 
 ## License
 
-[MIT](../../LICENSE)
+[MIT](https://github.com/supabase/supabase-csharp/blob/master/LICENSE)
