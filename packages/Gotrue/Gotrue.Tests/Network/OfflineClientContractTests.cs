@@ -8,6 +8,7 @@ using FluentAssertions;
 using Gotrue.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.Gotrue;
+using Supabase.Gotrue.ChallengeWebAuthnFactor;
 using Supabase.Gotrue.Exceptions;
 using Supabase.Gotrue.Interfaces;
 using Supabase.Gotrue.Mfa;
@@ -77,6 +78,8 @@ public class OfflineClientContractTests
             Operation("GenerateRecoveryCodes", client => client.GenerateRecoveryCodesAsync()),
             Operation("RegenerateRecoveryCodes", client => client.RegenerateRecoveryCodesAsync()),
             Operation("VerifyRecoveryCode", client => client.VerifyRecoveryCodeAsync("a-recovery-code")),
+            Operation("ChallengeWebAuthnFactor", client => client.ChallengeWebAuthnFactorAsync(Guid.NewGuid().ToString())),
+            Operation("VerifyWebAuthnFactor", client => client.VerifyWebAuthnFactorAsync(Guid.NewGuid().ToString(), new WebAuthnFactorChallenge { Type = "create" }, JsonDocument.Parse("{}").RootElement)),
             Operation("UnenrollRecoveryCodes", client => client.UnenrollRecoveryCodesAsync()),
         };
 

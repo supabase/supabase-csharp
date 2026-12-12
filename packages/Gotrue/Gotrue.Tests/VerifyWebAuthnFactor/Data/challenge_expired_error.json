@@ -1,0 +1,5 @@
+{
+  "code": 422,
+  "error_code": "mfa_challenge_expired",
+  "msg": "MFA challenge 64c24623-e24e-4c57-a75b-9107b0d4700d has expired, verify against another challenge or create a new challenge."
+}

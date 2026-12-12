@@ -23,8 +23,10 @@ namespace Gotrue.Tests.Support;
 ///     <c>POST /passkeys/registration/options</c> for a challenge, answers it with a fresh P-256 key under the
 ///     <c>none</c> attestation format (the format the server's own tests use), and submits the answer to
 ///     <c>POST /passkeys/registration/verify</c>. It can also answer creation options the SDK fetched, leaving the
-///     submission to the code under test. Assertions answer a discoverable sign-in challenge the way
-///     supabase/auth's <c>virtualAuthenticator.getAssertion</c> does. The relying party below matches
+///     submission to the code under test, and keep the passkey it answered them with, which is how the WebAuthn MFA
+///     tests later sign an assertion with a factor's credential. Options are accepted bare, as the passkey endpoints
+///     send them, or wrapped in <c>publicKey</c>, as the MFA challenge sends them. Assertions answer a discoverable
+///     sign-in challenge the way supabase/auth's <c>virtualAuthenticator.getAssertion</c> does. The relying party below matches
 ///     <c>[auth.webauthn]</c> in <c>supabase/config.toml</c>.
 /// </summary>
 internal static class SoftwareAuthenticator
@@ -61,23 +63,23 @@ internal static class SoftwareAuthenticator
         return new SoftwarePasskey(passkey.Id, credentialId, key.ExportParameters(true), Base64UrlDecode(challenge.Options.User.Id));
     }
 
-    internal static JsonElement CreateCredential(JsonElement creationOptions)
+    internal static JsonElement CreateCredential(JsonElement creationOptions) => CreateCredential(CreatePasskey(creationOptions), creationOptions);
+
+    internal static SoftwarePasskey CreatePasskey(JsonElement creationOptions) =>
+        NewPasskey(Base64UrlDecode(PublicKey(creationOptions).GetProperty("user").GetProperty("id").GetString()!));
+
+    internal static JsonElement CreateCredential(SoftwarePasskey passkey, JsonElement creationOptions)
     {
-        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var credential = CreateCredential(creationOptions.GetProperty("challenge").GetString()!, RandomNumberGenerator.GetBytes(CredentialIdLength), key);
-        return JsonSerializer.SerializeToElement(credential);
+        using var key = ECDsa.Create(passkey.Key);
+        return JsonSerializer.SerializeToElement(CreateCredential(PublicKey(creationOptions).GetProperty("challenge").GetString()!, passkey.CredentialId, key));
     }
 
-    internal static SoftwarePasskey CreateUnregisteredPasskey()
-    {
-        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        return new SoftwarePasskey(Guid.Empty, RandomNumberGenerator.GetBytes(CredentialIdLength), key.ExportParameters(true), Encoding.UTF8.GetBytes(Guid.NewGuid().ToString()));
-    }
+    internal static SoftwarePasskey CreateUnregisteredPasskey() => NewPasskey(Encoding.UTF8.GetBytes(Guid.NewGuid().ToString()));
 
     internal static JsonElement SignAssertion(SoftwarePasskey passkey, JsonElement requestOptions)
     {
         using var key = ECDsa.Create(passkey.Key);
-        var clientData = JsonSerializer.SerializeToUtf8Bytes(new { type = "webauthn.get", challenge = requestOptions.GetProperty("challenge").GetString(), origin = Origin });
+        var clientData = JsonSerializer.SerializeToUtf8Bytes(new { type = "webauthn.get", challenge = PublicKey(requestOptions).GetProperty("challenge").GetString(), origin = Origin });
         var authenticatorData = AssertionAuthenticatorData();
         var signature = key.SignData(authenticatorData.Concat(SHA256.HashData(clientData)).ToArray(), HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
         return JsonSerializer.SerializeToElement(new
@@ -94,6 +96,14 @@ internal static class SoftwareAuthenticator
             },
         });
     }
+
+    private static SoftwarePasskey NewPasskey(byte[] userHandle)
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        return new SoftwarePasskey(Guid.Empty, RandomNumberGenerator.GetBytes(CredentialIdLength), key.ExportParameters(true), userHandle);
+    }
+
+    private static JsonElement PublicKey(JsonElement options) => options.TryGetProperty("publicKey", out var wrapped) ? wrapped : options;
 
     private static async Task<T> PostAsync<T>(string path, string accessToken, object body)
     {

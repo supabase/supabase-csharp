@@ -26,6 +26,22 @@ public class MultiFactorApprovalTests : RequestApprovalFixture
     }
 
     [TestMethod]
+    public async Task EnrollRequest_ShouldSerializeToExpectedPayload_GivenWebAuthnFactor()
+    {
+        await this.Api.Enroll("user-jwt",
+            new MfaEnrollParams { FactorType = "webauthn", FriendlyName = "Security key" });
+        await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
+    }
+
+    [TestMethod]
+    public async Task EnrollRequest_ShouldSerializeToExpectedPayload_GivenWebAuthnFactorWithoutFriendlyName()
+    {
+        await this.Api.Enroll("user-jwt",
+            new MfaEnrollParams { FactorType = "webauthn" });
+        await this.Verify(this.EmittedRequestBody).UseDirectory("Data");
+    }
+
+    [TestMethod]
     public async Task VerifyRequest_ShouldSerializeToExpectedPayload_GivenCodeAndChallenge()
     {
         await this.Api.Verify("user-jwt",

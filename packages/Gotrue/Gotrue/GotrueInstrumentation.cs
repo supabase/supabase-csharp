@@ -70,6 +70,8 @@ internal static class GotrueInstrumentation
         internal const string ListGrants = "gotrue.list_grants";
         internal const string RevokeGrant = "gotrue.revoke_grant";
         internal const string VerifyRecoveryCode = "gotrue.verify_recovery_code";
+        internal const string ChallengeWebAuthnFactor = "gotrue.challenge_webauthn_factor";
+        internal const string VerifyWebAuthnFactor = "gotrue.verify_webauthn_factor";
         internal const string SignInWithOtp = "gotrue.sign_in.otp";
         internal const string SignIn = "gotrue.sign_in";
         internal const string SignInAnonymously = "gotrue.sign_in.anonymous";

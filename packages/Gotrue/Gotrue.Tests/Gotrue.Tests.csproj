@@ -56,6 +56,8 @@
     <None Update="AdminListPasskeys\Data\*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="AdminDeletePasskey\Data\*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Pkce\Data\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="ChallengeWebAuthnFactor\Data\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="VerifyWebAuthnFactor\Data\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
