@@ -1,15 +1,16 @@
 using System;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Supabase.Gotrue.ChallengeWebAuthnFactor;
 
 namespace Supabase.Gotrue.VerifyWebAuthnFactor;
 
 internal sealed record VerifyWebAuthnFactorBody
 {
-    private VerifyWebAuthnFactorBody(Guid challengeId, WebAuthnCredential webAuthn)
+    private VerifyWebAuthnFactorBody(WebAuthnFactorChallenge challenge, JsonElement credential)
     {
-        this.ChallengeId = challengeId;
-        this.WebAuthn = webAuthn;
+        this.ChallengeId = challenge.Id;
+        this.WebAuthn = new WebAuthnCredential(challenge.Type, credential);
     }
 
     [JsonPropertyName("challenge_id")]
@@ -18,9 +19,9 @@ internal sealed record VerifyWebAuthnFactorBody
     [JsonPropertyName("webauthn")]
     public WebAuthnCredential WebAuthn { get; }
 
-    internal static VerifyWebAuthnFactorBody For(Guid challengeId, string type, JsonElement credential) =>
+    internal static VerifyWebAuthnFactorBody For(WebAuthnFactorChallenge challenge, JsonElement credential) =>
         credential.ValueKind == JsonValueKind.Object
-            ? new VerifyWebAuthnFactorBody(challengeId, new WebAuthnCredential(type, credential))
+            ? new VerifyWebAuthnFactorBody(challenge ?? throw new ArgumentNullException(nameof(challenge)), credential)
             : throw new ArgumentException("The WebAuthn credential must be a JSON object.", nameof(credential));
 
     internal sealed record WebAuthnCredential(

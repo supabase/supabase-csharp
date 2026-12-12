@@ -1,6 +1,5 @@
 #region
 
-using System;
 using System.Threading.Tasks;
 using Gotrue.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -18,7 +17,7 @@ namespace Gotrue.Tests.ChallengeWebAuthnFactor;
 public class ChallengeWebAuthnFactorApprovalTests : RequestApprovalFixture
 {
     private const string Challenge = """{"id":"64c24623-e24e-4c57-a75b-9107b0d4700d","type":"webauthn","expires_at":1793717400,"webauthn":{"type":"create","credential_options":{"publicKey":{"challenge":"j1XAvbnbXGbxrrCGzwm5WIvhRKkxM5KtGSDCcNUxFCg"}}}}""";
-    private static readonly Guid FactorId = Guid.Parse("eb505b28-b3b5-4db1-b611-12e845eeaf43");
+    private const string FactorId = "eb505b28-b3b5-4db1-b611-12e845eeaf43";
 
     [TestMethod]
     public async Task ChallengeWebAuthnFactorRequest_ShouldSendAnEmptyObject()

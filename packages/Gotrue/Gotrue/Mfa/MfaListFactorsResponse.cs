@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -23,5 +24,16 @@ public class MfaListFactorsResponse
     /// <summary>
     /// The user's verified WebAuthn factors, a subset of <see cref="All" />.
     /// </summary>
-    public IReadOnlyList<Factor> WebAuthn => this.All.Where(factor => factor.FactorType == "webauthn" && factor.Status == "verified").ToList();
+    public IReadOnlyList<Factor> WebAuthn { get; init; } = Array.Empty<Factor>();
+
+    internal static MfaListFactorsResponse Of(List<Factor> factors) =>
+        new()
+        {
+            All = factors,
+            Totp = Verified(factors, "totp"),
+            WebAuthn = Verified(factors, "webauthn"),
+        };
+
+    private static List<Factor> Verified(List<Factor>? factors, string factorType) =>
+        factors?.Where(factor => factor.FactorType == factorType && factor.Status == "verified").ToList() ?? new List<Factor>();
 }

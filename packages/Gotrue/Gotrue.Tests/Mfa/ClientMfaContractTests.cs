@@ -32,6 +32,11 @@ public class ClientMfaContractTests
           { "id": "factor-webauthn", "factor_type": "webauthn", "status": "verified" } ] } }
         """;
 
+    private const string SessionWithNullFactors =
+        """
+        { "access_token": "an-access-token", "refresh_token": "a-refresh-token", "token_type": "bearer", "expires_in": 3600, "user": { "id": "user-1", "factors": null } }
+        """;
+
     private MockGotrueServer server = null!;
 
     [TestInitialize]
@@ -106,5 +111,17 @@ public class ClientMfaContractTests
         var factors = await client.ListFactors();
         factors!.WebAuthn.Should().ContainSingle("only a verified WebAuthn factor can answer a challenge that raises the session to aal2")
             .Which.Id.Should().Be("factor-webauthn", "the pending WebAuthn factor and the verified TOTP factor are left out");
+    }
+
+    [TestMethod]
+    public async Task ListFactors_ShouldListNoVerifiedFactors_GivenUserWhoseFactorsAreNull()
+    {
+        this.server.StubJson(Request.Create().WithPath("/token").UsingPost(), SessionWithNullFactors);
+        var client = TestClients.Against(this.server);
+        await client.SignInWithPassword("signed-in@example.com", "password");
+        var factors = await client.ListFactors();
+        using var scope = new AssertionScope();
+        factors!.Totp.Should().BeEmpty("a user without factors has no verified TOTP factor");
+        factors.WebAuthn.Should().BeEmpty("a user without factors has no verified WebAuthn factor");
     }
 }

@@ -6,8 +6,8 @@ namespace Supabase.Gotrue.ChallengeWebAuthnFactor;
 /// <summary>
 /// A WebAuthn challenge issued by the auth server for an MFA factor. Hand <see cref="Options" /> to the platform's
 /// WebAuthn API (for example <c>navigator.credentials.create()</c> or <c>navigator.credentials.get()</c> through
-/// JavaScript interop, or Android's Credential Manager), then pass the credential it produces with <see cref="Id" />
-/// and <see cref="Type" /> to <see cref="Interfaces.IGotrueClient{TUser,TSession}.VerifyWebAuthnFactorAsync" />.
+/// JavaScript interop, or Android's Credential Manager), then pass the challenge and the credential it produces to
+/// <see cref="Interfaces.IGotrueClient{TUser,TSession}.VerifyWebAuthnFactorAsync" />.
 /// </summary>
 public sealed record WebAuthnFactorChallenge
 {

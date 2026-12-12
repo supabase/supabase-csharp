@@ -32,7 +32,7 @@ namespace Gotrue.Tests.ChallengeWebAuthnFactor;
 public class ChallengeWebAuthnFactorContractTests
 {
     private const string AccessToken = "an-access-token";
-    private static readonly Guid FactorId = Guid.Parse("eb505b28-b3b5-4db1-b611-12e845eeaf43");
+    private const string FactorId = "eb505b28-b3b5-4db1-b611-12e845eeaf43";
     private static readonly string ChallengePath = $"/factors/{FactorId}/challenge";
     private IGotrueClient<User, Session> client = null!;
     private MockGotrueServer server = null!;
@@ -127,6 +127,36 @@ public class ChallengeWebAuthnFactorContractTests
         var challenging = () => this.client.ChallengeWebAuthnFactorAsync(FactorId);
         (await challenging.Should().ThrowAsync<GotrueException>()).Which.ErrorCode.Should().Be(errorCode,
             "a factor the user does not have, and every WebAuthn factor when its verification is off, are refused a challenge (supabase/auth ChallengeFactor)");
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("not-a-uuid")]
+    [DataRow("eb505b28b3b54db1b61112e845eeaf43")]
+    [DataRow("x/../../factors/eb505b28-b3b5-4db1-b611-12e845eeaf43")]
+    public async Task ChallengeWebAuthnFactorAsync_ShouldThrowArgument_GivenFactorIdThatIsNotCanonicalUuid(string factorId)
+    {
+        this.SignIn();
+        var challenging = () => this.client.ChallengeWebAuthnFactorAsync(factorId);
+        await challenging.Should().ThrowExactlyAsync<ArgumentException>()
+            .WithParameterName("factorId", "a factor id that is not a UUID could name another route");
+    }
+
+    [TestMethod]
+    public async Task ChallengeWebAuthnFactorAsync_ShouldThrowArgumentNull_GivenNullFactorId()
+    {
+        this.SignIn();
+        var challenging = () => this.client.ChallengeWebAuthnFactorAsync(null!);
+        await challenging.Should().ThrowExactlyAsync<ArgumentNullException>().WithParameterName("factorId");
+    }
+
+    [TestMethod]
+    public async Task ChallengeWebAuthnFactorAsync_ShouldNotSendARequest_GivenFactorIdThatIsNotCanonicalUuid()
+    {
+        this.SignIn();
+        var challenging = () => this.client.ChallengeWebAuthnFactorAsync("not-a-uuid");
+        await challenging.Should().ThrowAsync<ArgumentException>();
+        this.server.CountReceivedRequests().Should().Be(0, "argument misuse is detected before the wire");
     }
 
     [TestMethod]

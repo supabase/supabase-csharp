@@ -46,7 +46,7 @@ public class ChallengeWebAuthnFactorTests : MfaFixture
     public async Task ChallengeWebAuthnFactorAsync_ShouldThrowFactorNotFound_GivenFactorTheUserDoesNotHave()
     {
         await this.SignUpNewUser();
-        var challenging = () => this.Client.ChallengeWebAuthnFactorAsync(Guid.NewGuid());
+        var challenging = () => this.Client.ChallengeWebAuthnFactorAsync(Guid.NewGuid().ToString());
         (await challenging.Should().ThrowAsync<GotrueException>()).Which.ErrorCode.Should().Be("mfa_factor_not_found",
             "a factor is looked up among the signed-in user's own factors (supabase/auth loadFactor)");
     }

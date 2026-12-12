@@ -1293,15 +1293,15 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     the factor with <see cref="Enroll" /> and the <c>webauthn</c> factor type. The challenge of a factor that is
     ///     not verified yet asks the platform to create a credential; the challenge of a verified factor asks for an
     ///     assertion from that credential. Pass <see cref="WebAuthnFactorChallenge.Options" /> to the platform's
-    ///     WebAuthn API (the SDK cannot run the ceremony: .NET has no cross-platform credential API; in a browser,
-    ///     decode <c>publicKey</c> with <c>PublicKeyCredential.parseCreationOptionsFromJSON()</c> or
-    ///     <c>PublicKeyCredential.parseRequestOptionsFromJSON()</c> first), then complete
+    ///     WebAuthn API (the SDK cannot run the ceremony: .NET has no cross-platform credential API), then complete
     ///     the challenge with <see cref="VerifyWebAuthnFactorAsync" /> before
     ///     <see cref="WebAuthnFactorChallenge.ExpiresAt" />.
     /// </summary>
     /// <param name="factorId">The id of the factor, as <see cref="Enroll" /> and <see cref="ListFactors" /> return it.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The challenge and the WebAuthn options to hand to the platform.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="factorId" /> is null. Nothing is sent.</exception>
+    /// <exception cref="ArgumentException"><paramref name="factorId" /> is not a UUID in its canonical, hyphenated form. Nothing is sent.</exception>
     /// <exception cref="GotrueException">
     ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
     ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
@@ -1313,13 +1313,12 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// <example>
     ///     <code><![CDATA[
     ///     var enrolled = await client.Enroll(new MfaEnrollParams { FactorType = "webauthn", FriendlyName = "Security key" });
-    ///     var factorId = Guid.Parse(enrolled.Id);
-    ///     var challenge = await client.ChallengeWebAuthnFactorAsync(factorId);
+    ///     var challenge = await client.ChallengeWebAuthnFactorAsync(enrolled.Id);
     ///     var credential = await js.InvokeAsync<JsonElement>("webauthn.create", challenge.Options);
-    ///     var session = await client.VerifyWebAuthnFactorAsync(factorId, challenge.Id, challenge.Type, credential);
+    ///     var session = await client.VerifyWebAuthnFactorAsync(enrolled.Id, challenge, credential);
     ///     ]]></code>
     /// </example>
-    Task<WebAuthnFactorChallenge> ChallengeWebAuthnFactorAsync(Guid factorId, CancellationToken cancellationToken = default);
+    Task<WebAuthnFactorChallenge> ChallengeWebAuthnFactorAsync(string factorId, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Completes a challenge started with <see cref="ChallengeWebAuthnFactorAsync" />: the server checks the
@@ -1330,8 +1329,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     <c>aal1</c> sessions.
     /// </summary>
     /// <param name="factorId">The id of the factor the challenge belongs to.</param>
-    /// <param name="challengeId">The <see cref="WebAuthnFactorChallenge.Id" /> the credential answers.</param>
-    /// <param name="type">The <see cref="WebAuthnFactorChallenge.Type" /> of the challenge, passed back as the server sent it.</param>
+    /// <param name="challenge">The challenge the credential answers, as <see cref="ChallengeWebAuthnFactorAsync" /> returned it.</param>
     /// <param name="credential">
     ///     The credential the ceremony produced, as the W3C <c>RegistrationResponseJSON</c> object for a <c>create</c>
     ///     challenge or <c>AuthenticationResponseJSON</c> for a <c>request</c> challenge (what
@@ -1339,14 +1337,18 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// </param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The new session, at the <c>aal2</c> assurance level.</returns>
-    /// <exception cref="ArgumentException"><paramref name="credential" /> is not a JSON object. Nothing is sent.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="factorId" /> or <paramref name="challenge" /> is null. Nothing is sent.</exception>
+    /// <exception cref="ArgumentException">
+    ///     <paramref name="factorId" /> is not a UUID in its canonical, hyphenated form, or <paramref name="credential" />
+    ///     is not a JSON object. Nothing is sent.
+    /// </exception>
     /// <exception cref="GotrueException">
     ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
     ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
     ///     <see cref="FailureHint.Reason.MfaChallengeUnverified" /> when the challenge expired
     ///     (<c>mfa_challenge_expired</c>) or the server answered without a session,
     ///     or the server's rejection of the request, with its <see cref="GotrueException.ErrorCode" />:
-    ///     <c>validation_failed</c> when the credential does not match <paramref name="type" />,
+    ///     <c>validation_failed</c> when the credential is not the kind the challenge asked for,
     ///     <c>mfa_factor_not_found</c> when the challenge or the factor is unknown.
     ///     The current session is kept on every failure.
     /// </exception>
@@ -1355,11 +1357,11 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     await client.SignIn(email, password);
     ///     var challenge = await client.ChallengeWebAuthnFactorAsync(factorId);
     ///     var credential = await js.InvokeAsync<JsonElement>("webauthn.get", challenge.Options);
-    ///     var session = await client.VerifyWebAuthnFactorAsync(factorId, challenge.Id, challenge.Type, credential);
+    ///     var session = await client.VerifyWebAuthnFactorAsync(factorId, challenge, credential);
     ///     // the session is now at aal2
     ///     ]]></code>
     /// </example>
-    Task<TSession> VerifyWebAuthnFactorAsync(Guid factorId, Guid challengeId, string type, JsonElement credential, CancellationToken cancellationToken = default);
+    Task<TSession> VerifyWebAuthnFactorAsync(string factorId, WebAuthnFactorChallenge challenge, JsonElement credential, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Returns the list of MFA factors enabled for this user, read from the current session's user without a

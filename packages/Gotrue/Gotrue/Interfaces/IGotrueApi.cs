@@ -510,22 +510,27 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// <param name="factorId">The id of the factor.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The challenge and the WebAuthn options to hand to the platform.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="factorId" /> is null. Nothing is sent.</exception>
+    /// <exception cref="ArgumentException"><paramref name="factorId" /> is not a UUID in its canonical, hyphenated form. Nothing is sent.</exception>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request, or the factor is not a WebAuthn factor.</exception>
-    Task<WebAuthnFactorChallenge> ChallengeWebAuthnFactorAsync(string jwt, Guid factorId, CancellationToken cancellationToken = default);
+    Task<WebAuthnFactorChallenge> ChallengeWebAuthnFactorAsync(string jwt, string factorId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Verifies the credential a WebAuthn ceremony produced for an MFA challenge.
     /// </summary>
     /// <param name="jwt">The user's access token.</param>
     /// <param name="factorId">The id of the factor.</param>
-    /// <param name="challengeId">The id of the challenge the credential answers.</param>
-    /// <param name="type">The ceremony the challenge asked for, <c>create</c> or <c>request</c>.</param>
+    /// <param name="challenge">The challenge the credential answers.</param>
     /// <param name="credential">The W3C credential the ceremony produced, passed to the server verbatim.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The new aal2 session.</returns>
-    /// <exception cref="ArgumentException"><paramref name="credential" /> is not a JSON object. Nothing is sent.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="factorId" /> or <paramref name="challenge" /> is null. Nothing is sent.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="factorId" /> is not a UUID in its canonical, hyphenated form, or <paramref name="credential" /> is
+    /// not a JSON object. Nothing is sent.
+    /// </exception>
     /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
-    Task<TSession?> VerifyWebAuthnFactorAsync(string jwt, Guid factorId, Guid challengeId, string type, JsonElement credential, CancellationToken cancellationToken = default);
+    Task<TSession?> VerifyWebAuthnFactorAsync(string jwt, string factorId, WebAuthnFactorChallenge challenge, JsonElement credential, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads how many of the user's MFA recovery codes remain unused.

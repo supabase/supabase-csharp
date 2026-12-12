@@ -14,6 +14,7 @@ using Gotrue.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.Core.Http;
 using Supabase.Gotrue;
+using Supabase.Gotrue.ChallengeWebAuthnFactor;
 using Supabase.Gotrue.SignInWithWeb3;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
@@ -34,7 +35,7 @@ public class ObservabilityContractTests
     private const string AccessToken = "an-access-token";
     private const string RefreshTokenValue = "a-refresh-token";
     private static readonly Guid PasskeyId = Guid.Parse("5f0b6c1e-8a43-4d1f-9c7e-2b8f3e6a1d24");
-    private static readonly Guid FactorId = Guid.Parse("eb505b28-b3b5-4db1-b611-12e845eeaf43");
+    private const string FactorId = "eb505b28-b3b5-4db1-b611-12e845eeaf43";
 
     private readonly List<Activity> activities = new();
     private readonly List<RecordedMeasurement> measurements = new();
@@ -312,7 +313,7 @@ public class ObservabilityContractTests
         this.MockTokenSuccess();
         await this.Refresh();
         this.MockWebAuthnFactorSuccess("verify", "VerifyWebAuthnFactor", "verified_session.json");
-        await this.client.VerifyWebAuthnFactorAsync(FactorId, Guid.NewGuid(), "create", JsonDocument.Parse("{}").RootElement);
+        await this.client.VerifyWebAuthnFactorAsync(FactorId, new WebAuthnFactorChallenge { Type = "create" }, JsonDocument.Parse("{}").RootElement);
         var domainSpan = this.activities.Should().ContainSingle(a => a.OperationName == "gotrue.verify_webauthn_factor").Which;
         this.CallSpan($"POST /factors/{FactorId}/verify").ParentSpanId.Should().Be(domainSpan.SpanId);
     }

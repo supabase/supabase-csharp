@@ -1,6 +1,5 @@
 #region
 
-using System;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Gotrue.Tests.Support;
@@ -28,18 +27,18 @@ public abstract class MfaFixture : AuthClientFixture
         return enrollment!;
     }
 
-    protected async Task<Guid> EnrollWebAuthn(string? friendlyName = null)
+    protected async Task<string> EnrollWebAuthn(string? friendlyName = null)
     {
         var enrollment = await this.Client.Enroll(new MfaEnrollParams { FactorType = "webauthn", FriendlyName = friendlyName });
         enrollment.Should().NotBeNull();
-        return Guid.Parse(enrollment!.Id);
+        return enrollment!.Id;
     }
 
-    private protected async Task<SoftwarePasskey> VerifyWebAuthn(Guid factorId)
+    private protected async Task<SoftwarePasskey> VerifyWebAuthn(string factorId)
     {
         var challenge = await this.Client.ChallengeWebAuthnFactorAsync(factorId);
         var passkey = SoftwareAuthenticator.CreatePasskey(challenge.Options);
-        await this.Client.VerifyWebAuthnFactorAsync(factorId, challenge.Id, challenge.Type, SoftwareAuthenticator.CreateCredential(passkey, challenge.Options));
+        await this.Client.VerifyWebAuthnFactorAsync(factorId, challenge, SoftwareAuthenticator.CreateCredential(passkey, challenge.Options));
         return passkey;
     }
 

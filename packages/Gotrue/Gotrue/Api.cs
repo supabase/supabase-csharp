@@ -612,20 +612,20 @@ public class Api : IGotrueApi<User, Session>
     public Task<MfaUnenrollResponse?> Unenroll(string jwt, MfaUnenrollParams mfaUnenrollParams) => this.MakeRequestAsync<MfaUnenrollResponse>(HttpMethod.Delete, $"{this.Url}/factors/{PathSegment.Escape(mfaUnenrollParams.FactorId)}", null, this.CreateAuthedRequestHeaders(jwt));
 
     /// <inheritdoc />
-    public async Task<WebAuthnFactorChallenge> ChallengeWebAuthnFactorAsync(string jwt, Guid factorId, CancellationToken cancellationToken = default)
+    public async Task<WebAuthnFactorChallenge> ChallengeWebAuthnFactorAsync(string jwt, string factorId, CancellationToken cancellationToken = default)
     {
         var challenge = await this.MakeRequestAsync<WebAuthnFactorChallengeResponse>(HttpMethod.Post, $"{this.FactorUrl(factorId)}/challenge", ChallengeWebAuthnFactorBody.Empty, this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
         return WebAuthnFactorChallengeResponse.Read(challenge);
     }
 
     /// <inheritdoc />
-    public async Task<Session?> VerifyWebAuthnFactorAsync(string jwt, Guid factorId, Guid challengeId, string type, JsonElement credential, CancellationToken cancellationToken = default)
+    public async Task<Session?> VerifyWebAuthnFactorAsync(string jwt, string factorId, WebAuthnFactorChallenge challenge, JsonElement credential, CancellationToken cancellationToken = default)
     {
-        var body = VerifyWebAuthnFactorBody.For(challengeId, type, credential);
+        var body = VerifyWebAuthnFactorBody.For(challenge, credential);
         return await this.MakeRequestAsync<Session>(HttpMethod.Post, $"{this.FactorUrl(factorId)}/verify", body, this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
     }
 
-    private string FactorUrl(Guid factorId) => $"{this.Url}/factors/{factorId}";
+    private string FactorUrl(string factorId) => $"{this.Url}/factors/{CanonicalUuid.EnsureRoutable(factorId)}";
 
     /// <inheritdoc />
     public async Task<RecoveryCodesStatus?> GetRecoveryCodesStatusAsync(string jwt, CancellationToken cancellationToken = default)

@@ -39,7 +39,7 @@ public class VerifyWebAuthnFactorTests : MfaFixture
         var factorId = await this.EnrollWebAuthn();
         await this.VerifyWebAuthn(factorId);
         (await this.Client.ListFactors())!.WebAuthn.Should().ContainSingle("a create ceremony verifies the factor it answers")
-            .Which.Id.Should().Be(factorId.ToString(), "the session the verification answers with carries the user's factors");
+            .Which.Id.Should().Be(factorId, "the session the verification answers with carries the user's factors");
     }
 
     [TestMethod]
@@ -50,7 +50,7 @@ public class VerifyWebAuthnFactorTests : MfaFixture
         var passkey = await this.VerifyWebAuthn(factorId);
         await this.Client.SignIn(this.Client.CurrentUser!.Email!, Password);
         var challenge = await this.Client.ChallengeWebAuthnFactorAsync(factorId);
-        await this.Client.VerifyWebAuthnFactorAsync(factorId, challenge.Id, challenge.Type, SoftwareAuthenticator.SignAssertion(passkey, challenge.Options));
+        await this.Client.VerifyWebAuthnFactorAsync(factorId, challenge, SoftwareAuthenticator.SignAssertion(passkey, challenge.Options));
         (await this.Client.GetAuthenticatorAssuranceLevel())!.CurrentLevel.Should().Be(AuthenticatorAssuranceLevel.aal2,
             "a password sign-in is aal1 until the factor's credential signs the request challenge (supabase/auth verifyWebAuthnFactor)");
     }
@@ -61,7 +61,7 @@ public class VerifyWebAuthnFactorTests : MfaFixture
         await this.SignUpNewUser();
         var factorId = await this.EnrollWebAuthn();
         var challenge = await this.Client.ChallengeWebAuthnFactorAsync(factorId);
-        var verifying = () => this.Client.VerifyWebAuthnFactorAsync(factorId, challenge.Id, "request", SoftwareAuthenticator.CreateCredential(challenge.Options));
+        var verifying = () => this.Client.VerifyWebAuthnFactorAsync(factorId, challenge with { Type = "request" }, SoftwareAuthenticator.CreateCredential(challenge.Options));
         (await verifying.Should().ThrowAsync<GotrueException>()).Which.ErrorCode.Should().Be("validation_failed",
             "the server parses the credential as the ceremony the type names, and a registration is not an assertion (supabase/auth verifyWebAuthnFactor)");
     }

@@ -15,6 +15,7 @@ using Gotrue.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using Supabase.Gotrue;
+using Supabase.Gotrue.ChallengeWebAuthnFactor;
 using Supabase.Gotrue.Exceptions;
 using Supabase.Gotrue.Interfaces;
 using Supabase.TestSupport;
@@ -39,8 +40,9 @@ public class VerifyWebAuthnFactorContractTests
     private const string AccessToken = "an-access-token";
     private const string VerifiedAccessToken = "an-aal2-access-token";
     private const string Ceremony = "create";
-    private static readonly Guid FactorId = Guid.Parse("eb505b28-b3b5-4db1-b611-12e845eeaf43");
+    private const string FactorId = "eb505b28-b3b5-4db1-b611-12e845eeaf43";
     private static readonly Guid ChallengeId = Guid.Parse("64c24623-e24e-4c57-a75b-9107b0d4700d");
+    private static readonly WebAuthnFactorChallenge Challenge = new() { Id = ChallengeId, Type = Ceremony };
     private static readonly string VerifyPath = $"/factors/{FactorId}/verify";
     private static readonly JsonElement Credential = JsonDocument.Parse(Fixture("credential.json")).RootElement;
     private IGotrueClient<User, Session> client = null!;
@@ -62,7 +64,7 @@ public class VerifyWebAuthnFactorContractTests
     {
         this.SignIn();
         this.MockVerifyResponse(200, Fixture("verified_session.json"));
-        await this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential);
+        await this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential);
         this.server.VerifySingleReceivedRequest()
             .WithMethod(HttpMethod.Post)
             .WithPath(VerifyPath)
@@ -75,7 +77,7 @@ public class VerifyWebAuthnFactorContractTests
     {
         this.SignIn();
         this.MockVerifyResponse(200, Fixture("verified_session.json"));
-        var session = await this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential);
+        var session = await this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential);
         using (new AssertionScope())
         {
             session.AccessToken.Should().Be(VerifiedAccessToken, "the server answers with an aal2 AccessTokenResponse (supabase/auth verifyWebAuthnFactor)");
@@ -89,7 +91,7 @@ public class VerifyWebAuthnFactorContractTests
     {
         this.SignIn();
         this.MockVerifyResponse(200, Fixture("verified_session.json"));
-        var session = await this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential);
+        var session = await this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential);
         this.client.CurrentSession.Should().BeSameAs(session, "the aal2 session replaces the aal1 one, as a verified TOTP code does");
     }
 
@@ -98,7 +100,7 @@ public class VerifyWebAuthnFactorContractTests
     {
         this.SignIn();
         this.MockVerifyResponse(200, Fixture("verified_session.json"));
-        await this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential);
+        await this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential);
         (await this.persistence.LoadSessionAsync())!.AccessToken.Should().Be(VerifiedAccessToken, "the aal2 session survives a restart like any other session");
     }
 
@@ -109,7 +111,7 @@ public class VerifyWebAuthnFactorContractTests
         var stateChanges = new List<Constants.AuthState>();
         this.client.AddStateChangedListener((_, state) => stateChanges.Add(state));
         this.MockVerifyResponse(200, Fixture("verified_session.json"));
-        await this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential);
+        await this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential);
         stateChanges.Should().Equal(new[] { UserUpdated, MfaChallengeVerified }, "listeners learn about a WebAuthn credential exactly as about a verified TOTP code");
     }
 
@@ -118,7 +120,7 @@ public class VerifyWebAuthnFactorContractTests
     {
         this.SignIn();
         this.MockVerifyResponse(200, "null");
-        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential);
+        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential);
         (await verifying.Should().ThrowAsync<GotrueException>().WithMessage("Could not verify MFA.")).Which.Reason.Should().Be(MfaChallengeUnverified,
             "a 200 answer must carry the aal2 session");
     }
@@ -128,7 +130,7 @@ public class VerifyWebAuthnFactorContractTests
     {
         this.SignIn();
         this.MockVerifyResponse(200, Fixture("session_without_access_token.json"));
-        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential);
+        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential);
         (await verifying.Should().ThrowAsync<GotrueException>()).Which.Reason.Should().Be(MfaChallengeUnverified,
             "a session without an access token cannot stand for the verified user");
     }
@@ -138,7 +140,7 @@ public class VerifyWebAuthnFactorContractTests
     {
         this.SignIn();
         this.MockVerifyResponse(200, Fixture("session_without_access_token.json"));
-        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential);
+        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential);
         await verifying.Should().ThrowAsync<GotrueException>();
         this.client.CurrentSession!.AccessToken.Should().Be(AccessToken, "an unusable answer must not replace the signed-in session");
     }
@@ -148,7 +150,7 @@ public class VerifyWebAuthnFactorContractTests
     {
         this.SignIn();
         this.MockVerifyResponse(422, Fixture("challenge_expired_error.json"));
-        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential);
+        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential);
         (await verifying.Should().ThrowAsync<GotrueException>()).Which.Should().Match<GotrueException>(rejection =>
                 rejection.ErrorCode == "mfa_challenge_expired" && rejection.Reason == MfaChallengeUnverified,
             "a challenge answered after its expiry is deleted and refused with 422 mfa_challenge_expired (supabase/auth validateChallenge)");
@@ -162,7 +164,7 @@ public class VerifyWebAuthnFactorContractTests
     {
         this.SignIn();
         this.MockVerifyResponse(statusCode, Fixture(fixture));
-        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential);
+        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential);
         (await verifying.Should().ThrowAsync<GotrueException>()).Which.ErrorCode.Should().Be(errorCode,
             "the server judges the credential, the challenge and the factor (supabase/auth VerifyFactor)");
     }
@@ -172,7 +174,7 @@ public class VerifyWebAuthnFactorContractTests
     {
         this.SignIn();
         this.MockVerifyResponse(400, Fixture("invalid_credential_error.json"));
-        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential);
+        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential);
         await verifying.Should().ThrowAsync<GotrueException>();
         this.client.CurrentSession!.AccessToken.Should().Be(AccessToken, "a refusal is surfaced, never acted on locally, as with a TOTP verification");
     }
@@ -184,7 +186,7 @@ public class VerifyWebAuthnFactorContractTests
     public async Task VerifyWebAuthnFactorAsync_ShouldThrowArgumentException_GivenCredentialThatIsNotAnObject(string json)
     {
         this.SignIn();
-        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, JsonDocument.Parse(json).RootElement);
+        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, JsonDocument.Parse(json).RootElement);
         (await verifying.Should().ThrowAsync<ArgumentException>().WithMessage("The WebAuthn credential must be a JSON object.*")).Which.ParamName.Should().Be("credential",
             "a WebAuthn credential is a RegistrationResponseJSON or AuthenticationResponseJSON object (W3C WebAuthn Level 3)");
     }
@@ -193,16 +195,46 @@ public class VerifyWebAuthnFactorContractTests
     public async Task VerifyWebAuthnFactorAsync_ShouldThrowArgumentException_GivenDefaultCredential()
     {
         this.SignIn();
-        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, default);
+        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, default);
         (await verifying.Should().ThrowAsync<ArgumentException>()).Which.ParamName.Should().Be("credential",
             "a JsonElement that was never assigned holds no credential");
+    }
+
+    [TestMethod]
+    public async Task VerifyWebAuthnFactorAsync_ShouldThrowArgumentNull_GivenNullChallenge()
+    {
+        this.SignIn();
+        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, null!, Credential);
+        await verifying.Should().ThrowExactlyAsync<ArgumentNullException>()
+            .WithParameterName("challenge", "the verification names the challenge the credential answers");
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("not-a-uuid")]
+    [DataRow("eb505b28b3b54db1b61112e845eeaf43")]
+    [DataRow("x/../../factors/eb505b28-b3b5-4db1-b611-12e845eeaf43")]
+    public async Task VerifyWebAuthnFactorAsync_ShouldThrowArgument_GivenFactorIdThatIsNotCanonicalUuid(string factorId)
+    {
+        this.SignIn();
+        var verifying = () => this.client.VerifyWebAuthnFactorAsync(factorId, Challenge, Credential);
+        await verifying.Should().ThrowExactlyAsync<ArgumentException>()
+            .WithParameterName("factorId", "a factor id that is not a UUID could name another route");
+    }
+
+    [TestMethod]
+    public async Task VerifyWebAuthnFactorAsync_ShouldThrowArgumentNull_GivenNullFactorId()
+    {
+        this.SignIn();
+        var verifying = () => this.client.VerifyWebAuthnFactorAsync(null!, Challenge, Credential);
+        await verifying.Should().ThrowExactlyAsync<ArgumentNullException>().WithParameterName("factorId");
     }
 
     [TestMethod]
     public async Task VerifyWebAuthnFactorAsync_ShouldNotSendARequest_GivenCredentialThatIsNotAnObject()
     {
         this.SignIn();
-        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, default);
+        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, default);
         await verifying.Should().ThrowAsync<ArgumentException>();
         this.server.CountReceivedRequests().Should().Be(0, "argument misuse is detected before the wire");
     }
@@ -210,7 +242,7 @@ public class VerifyWebAuthnFactorContractTests
     [TestMethod]
     public async Task VerifyWebAuthnFactorAsync_ShouldThrowNoSessionFound_GivenNoSession()
     {
-        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential);
+        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential);
         (await verifying.Should().ThrowAsync<GotrueException>().WithMessage("A valid session is required.")).Which.Reason.Should().Be(NoSessionFound,
             "POST /factors/{id}/verify requires the signed-in user's access token");
     }
@@ -219,7 +251,7 @@ public class VerifyWebAuthnFactorContractTests
     public async Task VerifyWebAuthnFactorAsync_ShouldThrowNoSessionFound_GivenSessionWithoutAccessToken()
     {
         this.SignIn(new Session { RefreshToken = "a-refresh-token", ExpiresIn = 3600 });
-        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential);
+        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential);
         (await verifying.Should().ThrowAsync<GotrueException>()).Which.Reason.Should().Be(NoSessionFound,
             "POST /factors/{id}/verify requires the signed-in user's access token");
     }
@@ -227,7 +259,7 @@ public class VerifyWebAuthnFactorContractTests
     [TestMethod]
     public async Task VerifyWebAuthnFactorAsync_ShouldNotSendARequest_GivenNoSession()
     {
-        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential);
+        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential);
         await verifying.Should().ThrowAsync<GotrueException>();
         this.server.CountReceivedRequests().Should().Be(0, "the missing session is detected before the wire");
     }
@@ -239,7 +271,7 @@ public class VerifyWebAuthnFactorContractTests
         this.MockVerifyResponse(200, Fixture("verified_session.json"));
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential, cancellation.Token);
+        var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential, cancellation.Token);
         await verifying.Should().ThrowAsync<OperationCanceledException>("the cancellation token reaches the HTTP call");
     }
 
@@ -248,7 +280,7 @@ public class VerifyWebAuthnFactorContractTests
     {
         this.SignIn();
         this.MockVerifyResponse(200, Fixture("verified_session.json"));
-        BlockingCaller.Completes(() => this.client.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential)).Should().BeTrue(
+        BlockingCaller.Completes(() => this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential)).Should().BeTrue(
             "a library must not resume on the caller's context: a UI thread blocking on the task would deadlock");
     }
 
@@ -258,7 +290,7 @@ public class VerifyWebAuthnFactorContractTests
         var synchronousClient = this.ClientAnsweringSynchronously();
         this.SignIn(synchronousClient);
         this.persistence.SaveSessionAsync(Arg.Any<Session>(), Arg.Any<CancellationToken>()).Returns(_ => SaveLater());
-        BlockingCaller.Completes(() => synchronousClient.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential)).Should().BeTrue(
+        BlockingCaller.Completes(() => synchronousClient.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential)).Should().BeTrue(
             "storing the session must not resume on the caller's context, even when the answer arrived without leaving it");
     }
 
@@ -268,7 +300,7 @@ public class VerifyWebAuthnFactorContractTests
         var synchronousClient = this.ClientAnsweringSynchronously();
         this.SignIn(synchronousClient);
         this.persistence.SaveSessionAsync(Arg.Any<Session>(), Arg.Any<CancellationToken>()).Returns(_ => Task.CompletedTask, _ => SaveLater());
-        BlockingCaller.Completes(() => synchronousClient.VerifyWebAuthnFactorAsync(FactorId, ChallengeId, Ceremony, Credential)).Should().BeTrue(
+        BlockingCaller.Completes(() => synchronousClient.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential)).Should().BeTrue(
             "announcing the verification must not resume on the caller's context, even when every earlier step stayed on it");
     }
 

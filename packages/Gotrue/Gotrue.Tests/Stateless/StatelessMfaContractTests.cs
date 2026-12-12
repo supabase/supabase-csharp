@@ -127,6 +127,14 @@ public class StatelessMfaContractTests
     }
 
     [TestMethod]
+    public async Task ListFactors_ShouldReturnNull_GivenServerThatAnswersWithoutAUser()
+    {
+        this.server.StubJson(Request.Create().WithPath("/user").UsingGet(), "null");
+        var factors = await this.client.ListFactors(AccessToken, this.options);
+        factors.Should().BeNull("there is no user whose factors could be listed");
+    }
+
+    [TestMethod]
     public async Task GetAuthenticatorAssuranceLevel_ShouldRaiseTheNextLevel_GivenAVerifiedFactor()
     {
         this.server.StubJson(Request.Create().WithPath("/user").UsingGet(), UserWithFactors);
