@@ -11,7 +11,7 @@ namespace Supabase.Gotrue.ChallengeWebAuthnFactor;
 /// </summary>
 public sealed record WebAuthnFactorChallenge
 {
-    /// <summary>The id of the challenge, which the verification names. A challenge can be verified once.</summary>
+    /// <summary>The id of the challenge. A challenge can be verified once.</summary>
     public Guid Id { get; init; }
 
     /// <summary>

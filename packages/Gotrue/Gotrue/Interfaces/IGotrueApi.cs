@@ -520,7 +520,7 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     /// </summary>
     /// <param name="jwt">The user's access token.</param>
     /// <param name="factorId">The id of the factor.</param>
-    /// <param name="challenge">The challenge the credential answers.</param>
+    /// <param name="challenge">The challenge to complete.</param>
     /// <param name="credential">The W3C credential the ceremony produced, passed to the server verbatim.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The new aal2 session.</returns>

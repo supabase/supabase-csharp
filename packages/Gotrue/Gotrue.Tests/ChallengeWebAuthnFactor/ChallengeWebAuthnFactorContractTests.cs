@@ -77,25 +77,16 @@ public class ChallengeWebAuthnFactorContractTests
     }
 
     [TestMethod]
-    public async Task ChallengeWebAuthnFactorAsync_ShouldThrow_GivenFactorThatIsNotWebAuthn()
-    {
-        this.SignIn();
-        this.MockChallengeResponse(200, Fixture("totp_challenge.json"));
-        var challenging = () => this.client.ChallengeWebAuthnFactorAsync(FactorId);
-        await challenging.Should().ThrowAsync<GotrueException>().WithMessage("The auth server returned no WebAuthn challenge.",
-            "the challenge of a TOTP or phone factor carries no webauthn member, so there is nothing to hand to the platform");
-    }
-
-    [TestMethod]
+    [DataRow("totp_challenge.json")]
     [DataRow("challenge_without_type.json")]
     [DataRow("challenge_without_options.json")]
-    public async Task ChallengeWebAuthnFactorAsync_ShouldThrow_GivenChallengeMissingWhatTheCeremonyNeeds(string fixture)
+    public async Task ChallengeWebAuthnFactorAsync_ShouldThrow_GivenChallengeWithoutCeremonyTypeOrOptions(string fixture)
     {
         this.SignIn();
         this.MockChallengeResponse(200, Fixture(fixture));
         var challenging = () => this.client.ChallengeWebAuthnFactorAsync(FactorId);
         await challenging.Should().ThrowAsync<GotrueException>().WithMessage("The auth server returned no WebAuthn challenge.",
-            "without the ceremony type or the options object the caller has nothing to run and nothing to verify");
+            "the challenge of a TOTP or phone factor carries no webauthn member, and without the ceremony type or the options there is nothing to hand to the platform");
     }
 
     [TestMethod]

@@ -250,7 +250,7 @@ public class VerifyWebAuthnFactorContractTests
     [TestMethod]
     public async Task VerifyWebAuthnFactorAsync_ShouldThrowNoSessionFound_GivenSessionWithoutAccessToken()
     {
-        this.SignIn(new Session { RefreshToken = "a-refresh-token", ExpiresIn = 3600 });
+        this.SignIn(session: new Session { RefreshToken = "a-refresh-token", ExpiresIn = 3600 });
         var verifying = () => this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential);
         (await verifying.Should().ThrowAsync<GotrueException>()).Which.Reason.Should().Be(NoSessionFound,
             "POST /factors/{id}/verify requires the signed-in user's access token");
@@ -304,15 +304,10 @@ public class VerifyWebAuthnFactorContractTests
             "announcing the verification must not resume on the caller's context, even when every earlier step stayed on it");
     }
 
-    private void SignIn() => this.SignIn(this.client);
-
-    private void SignIn(Session session) => this.SignIn(this.client, session);
-
-    private void SignIn(IGotrueClient<User, Session> signingIn) =>
-        this.SignIn(signingIn, new Session { AccessToken = AccessToken, RefreshToken = "a-refresh-token", ExpiresIn = 3600, User = new User { Id = "user-id-123" } });
-
-    private void SignIn(IGotrueClient<User, Session> signingIn, Session session)
+    private void SignIn(IGotrueClient<User, Session>? signingIn = null, Session? session = null)
     {
+        signingIn ??= this.client;
+        session ??= new Session { AccessToken = AccessToken, RefreshToken = "a-refresh-token", ExpiresIn = 3600, User = new User { Id = "11111111-1111-1111-1111-111111111111" } };
         this.persistence = SessionPersistenceSubstitute.Tracking();
         this.persistence.SaveSession(session);
         signingIn.SetPersistence(this.persistence);
