@@ -121,7 +121,8 @@ public class ClientMfaContractTests
         await client.SignInWithPassword("signed-in@example.com", "password");
         var factors = await client.ListFactors();
         using var scope = new AssertionScope();
-        factors!.Totp.Should().BeEmpty("a user without factors has no verified TOTP factor");
+        factors!.All.Should().BeEmpty("a null factor list reads as no factors");
+        factors.Totp.Should().BeEmpty("a user without factors has no verified TOTP factor");
         factors.WebAuthn.Should().BeEmpty("a user without factors has no verified WebAuthn factor");
     }
 }

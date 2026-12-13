@@ -10,7 +10,6 @@ using System.Web;
 using Supabase.Core.Attributes;
 using Supabase.Core.Diagnostics;
 using Supabase.Core.Logging;
-using Supabase.Gotrue.ChallengeWebAuthnFactor;
 using Supabase.Gotrue.Claims;
 using Supabase.Gotrue.Common;
 using Supabase.Gotrue.Exceptions;

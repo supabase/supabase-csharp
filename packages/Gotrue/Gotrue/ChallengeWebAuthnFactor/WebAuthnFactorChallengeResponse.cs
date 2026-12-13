@@ -1,6 +1,7 @@
 using System;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Supabase.Gotrue.Common;
 using Supabase.Gotrue.Exceptions;
 
 namespace Supabase.Gotrue.ChallengeWebAuthnFactor;

@@ -6,7 +6,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Gotrue.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Supabase.Gotrue.ChallengeWebAuthnFactor;
+using Supabase.Gotrue.Common;
 
 #endregion
 

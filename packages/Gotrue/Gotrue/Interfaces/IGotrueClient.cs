@@ -6,7 +6,6 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Supabase.Core.Interfaces;
-using Supabase.Gotrue.ChallengeWebAuthnFactor;
 using Supabase.Gotrue.Claims;
 using Supabase.Gotrue.Common;
 using Supabase.Gotrue.Exceptions;
@@ -1311,7 +1310,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// <example>
     ///     <code><![CDATA[
     ///     var enrolled = await client.Enroll(new MfaEnrollParams { FactorType = "webauthn", FriendlyName = "Security key" });
-    ///     var challenge = await client.ChallengeWebAuthnFactorAsync(enrolled.Id);
+    ///     var challenge = await client.ChallengeWebAuthnFactorAsync(enrolled!.Id);
     ///     var credential = await js.InvokeAsync<JsonElement>("webauthn.create", challenge.Options);
     ///     var session = await client.VerifyWebAuthnFactorAsync(enrolled.Id, challenge, credential);
     ///     ]]></code>

@@ -14,7 +14,7 @@ using Gotrue.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.Core.Http;
 using Supabase.Gotrue;
-using Supabase.Gotrue.ChallengeWebAuthnFactor;
+using Supabase.Gotrue.Common;
 using Supabase.Gotrue.SignInWithWeb3;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;

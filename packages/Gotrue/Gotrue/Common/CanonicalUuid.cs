@@ -1,7 +1,7 @@
 using System;
 using System.Runtime.CompilerServices;
 
-namespace Supabase.Gotrue.UpdateFactor;
+namespace Supabase.Gotrue.Common;
 
 internal static class CanonicalUuid
 {

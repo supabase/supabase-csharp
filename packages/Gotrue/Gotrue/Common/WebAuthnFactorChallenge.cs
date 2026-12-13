@@ -1,7 +1,7 @@
 using System;
 using System.Text.Json;
 
-namespace Supabase.Gotrue.ChallengeWebAuthnFactor;
+namespace Supabase.Gotrue.Common;
 
 /// <summary>
 /// A WebAuthn challenge issued by the auth server for an MFA factor. Hand <see cref="Options" /> to the platform's
