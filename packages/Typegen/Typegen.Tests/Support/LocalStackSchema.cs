@@ -4,22 +4,19 @@ namespace Typegen.Tests.Support;
 
 /// <summary>
 ///     Reads the GeneratorMetadata document of a schema of the running local stack with
-///     <c>supabase gen types --lang json --local</c>. The <c>json</c> language ships in the Supabase CLI 3.6 betas, so
-///     the CLI runs through npx at its beta tag until a stable release has it.
+///     <c>supabase gen types --lang json --local</c>, using the Supabase CLI that started the stack.
 /// </summary>
 internal static class LocalStackSchema
 {
-    private const string Cli = "supabase@beta";
-
     internal static async Task<string> DocumentAsync(string schema)
     {
-        var start = new ProcessStartInfo("npx")
+        var start = new ProcessStartInfo("supabase")
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
             WorkingDirectory = RepositoryRoot(),
-            ArgumentList = { "--yes", Cli, "gen", "types", "--lang", "json", "--local", "--schema", schema }
+            ArgumentList = { "gen", "types", "--lang", "json", "--local", "--schema", schema }
         };
         using var process = Process.Start(start)!;
         var output = process.StandardOutput.ReadToEndAsync();
@@ -27,7 +24,7 @@ internal static class LocalStackSchema
         await process.WaitForExitAsync();
         return process.ExitCode == 0
             ? await output
-            : throw new InvalidOperationException($"`npx {Cli} gen types --lang json` exited with {process.ExitCode}: {await error}");
+            : throw new InvalidOperationException($"`supabase gen types --lang json` exited with {process.ExitCode}: {await error}");
     }
 
     private static string RepositoryRoot()
