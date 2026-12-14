@@ -9,6 +9,7 @@ using Gotrue.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.Gotrue;
 using Supabase.Gotrue.Interfaces;
+using Supabase.Gotrue.Mfa;
 using Supabase.TestSupport;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
@@ -108,6 +109,21 @@ public class LinkIdentityWithIdTokenContractTests
         await held.ReleaseAfter(() => client.SignOut());
         await linking;
         client.CurrentSession.Should().BeNull("the user signed out before the answer arrived, and a late answer must not sign them back in");
+    }
+
+    [TestMethod]
+    public async Task LinkIdentityWithIdToken_ShouldKeepTheVerifiedSession_GivenMfaVerifiedWhileLinking()
+    {
+        var held = new HeldRequestHandler("/token");
+        using var http = new HttpClient(held);
+        var client = await this.SignedInClient(http);
+        this.StubIdTokenGrant();
+        this.server.StubJson(Request.Create().WithPath("/factors/factor-1/verify").UsingPost(),
+            """{ "access_token": "elevated-access-token", "refresh_token": "elevated-refresh-token", "token_type": "bearer", "expires_in": 3600 }""");
+        var linking = client.LinkIdentityWithIdToken(new LinkIdentityWithIdTokenOptions(Constants.Provider.Google, "google-id-token"));
+        await held.ReleaseAfter(() => client.Verify(new MfaVerifyParams { FactorId = "factor-1", ChallengeId = "challenge-1", Code = "123456" }));
+        await linking;
+        client.CurrentSession!.AccessToken.Should().Be("elevated-access-token", "the link answer was sent for the session the MFA answer has replaced since");
     }
 
     [TestMethod]

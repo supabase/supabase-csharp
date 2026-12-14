@@ -267,31 +267,24 @@ public class VerifyRecoveryCodeContractTests
     [TestMethod]
     public async Task VerifyRecoveryCodeAsync_ShouldLeaveTheUserSignedOut_GivenSignOutWhileVerifying()
     {
-        await this.VerifyWhile(this.SignOut);
-        this.client.CurrentSession.Should().BeNull("the user signed out before the answer arrived, and a late answer must not sign them back in");
-    }
-
-    [TestMethod]
-    public async Task VerifyRecoveryCodeAsync_ShouldNotPersistTheVerifiedSession_GivenSignOutWhileVerifying()
-    {
-        await this.VerifyWhile(this.SignOut);
-        (await this.persistence.LoadSessionAsync()).Should().BeNull("a late answer must not bring the signed-out session back on the next start");
-    }
-
-    [TestMethod]
-    public async Task VerifyRecoveryCodeAsync_ShouldReturnTheVerifiedSessionWithoutAnnouncingIt_GivenSignOutWhileVerifying()
-    {
         var stateChanges = new List<Constants.AuthState>();
         var session = await this.VerifyWhile(async () =>
         {
             await this.SignOut();
             this.client.AddStateChangedListener((_, state) => stateChanges.Add(state));
         });
-        using (new AssertionScope())
-        {
-            session.AccessToken.Should().Be(VerifiedAccessToken, "the server did verify the code, so the caller still gets its answer");
-            stateChanges.Should().BeEmpty("nothing changed for listeners: the client stays signed out");
-        }
+        using var scope = new AssertionScope();
+        this.client.CurrentSession.Should().BeNull("the user signed out before the answer arrived, and a late answer must not sign them back in");
+        (await this.persistence.LoadSessionAsync()).Should().BeNull("a late answer must not bring the signed-out session back on the next start");
+        stateChanges.Should().BeEmpty("nothing changed for listeners: the client stays signed out");
+        session.AccessToken.Should().Be(VerifiedAccessToken, "the server did verify the code, so the caller still gets its answer");
+    }
+
+    [TestMethod]
+    public async Task VerifyRecoveryCodeAsync_ShouldLeaveTheUserSignedOut_GivenRefreshRejectedWhileVerifying()
+    {
+        await this.VerifyWhile(this.RejectedRefresh);
+        this.client.CurrentSession.Should().BeNull("the rejected refresh signed the user out, and a late answer must not sign them back in");
     }
 
     [TestMethod]
@@ -336,6 +329,18 @@ public class VerifyRecoveryCodeContractTests
     {
         this.MockTokenResponse("refresh_token", "refreshed_session.json");
         return this.client.RefreshToken();
+    }
+
+    private async Task RejectedRefresh()
+    {
+        this.server
+            .Given(Request.Create().WithPath("/token").WithParam("grant_type", "refresh_token").UsingPost())
+            .RespondWith(Response.Create()
+                .WithStatusCode(400)
+                .WithHeader("Content-Type", "application/json")
+                .WithBody("""{"code":400,"error_code":"refresh_token_not_found","msg":"Invalid Refresh Token: Refresh Token Not Found"}"""));
+        var refreshing = () => this.client.RefreshToken();
+        await refreshing.Should().ThrowAsync<GotrueException>();
     }
 
     private void MockTokenResponse(string grantType, string fixture) =>

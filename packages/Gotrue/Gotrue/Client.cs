@@ -1244,12 +1244,14 @@ public class Client : IGotrueClient<User, Session>
 
     /// <inheritdoc />
     [ImplementedCapability("auth.mfa.verify")]
-    public Task<Session> VerifyWebAuthnFactorAsync(string factorId, WebAuthnFactorChallenge challenge, JsonElement credential, CancellationToken cancellationToken = default) =>
-        this.AsSignedInUserAsync(GotrueInstrumentation.Spans.VerifyWebAuthnFactor, async (accessToken, markerAtStart) =>
-        {
-            var verified = await this.api.VerifyWebAuthnFactorAsync(accessToken, factorId, challenge, credential, cancellationToken).ConfigureAwait(false);
-            return await this.AdoptVerifiedSessionAsync(verified, markerAtStart, cancellationToken).ConfigureAwait(false);
-        });
+    public async Task<Session> VerifyWebAuthnFactorAsync(string factorId, WebAuthnFactorChallenge challenge, JsonElement credential, CancellationToken cancellationToken = default)
+    {
+        using var activity = GotrueInstrumentation.Source.StartActivity(GotrueInstrumentation.Spans.VerifyWebAuthnFactor);
+        this.ThrowWhenOffline();
+        var (markerAtStart, session) = this.CaptureSession();
+        var verified = await this.api.VerifyWebAuthnFactorAsync(AccessTokenOrThrow(session), factorId, challenge, credential, cancellationToken).ConfigureAwait(false);
+        return await this.AdoptVerifiedSessionAsync(verified, markerAtStart, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <inheritdoc />
     [ImplementedCapability("auth.mfa.list_factors")]
@@ -1427,15 +1429,6 @@ public class Client : IGotrueClient<User, Session>
         return await call(this.RetrieveAccessTokenOrThrow()).ConfigureAwait(false);
     }
 
-    // Hands the call the marker read together with the token, so its answer can be adopted only for that session.
-    private async Task<T> AsSignedInUserAsync<T>(string span, Func<string, object, Task<T>> call)
-    {
-        using var activity = GotrueInstrumentation.Source.StartActivity(span);
-        this.ThrowWhenOffline();
-        var (marker, session) = this.CaptureSession();
-        return await call(AccessTokenOrThrow(session), marker).ConfigureAwait(false);
-    }
-
     private async Task AsSignedInUserAsync(string span, Func<string, Task> call)
     {
         using var activity = GotrueInstrumentation.Source.StartActivity(span);
@@ -1508,7 +1501,13 @@ public class Client : IGotrueClient<User, Session>
         {
             // A rejected refresh token signs out without a new marker, so the marker alone is not enough.
             var sessionStillCurrent = ReferenceEquals(this.sessionMarker, markerAtStart) && this.CurrentSession != null;
-            return sessionStillCurrent ? this.WriteSession(session, null) : null;
+            if (!sessionStillCurrent)
+            {
+                return null;
+            }
+            // The answer replaces the session it was sent for, so another late answer for that one must not land on it.
+            this.sessionMarker = new object();
+            return this.WriteSession(session, null);
         }
     }
 
