@@ -1,0 +1,14 @@
+[files]
+extend-exclude = [
+    "CHANGELOG.md",
+]
+
+[default.extend-words]
+ands = "ands"
+brin = "brin"
+caf = "caf"
+cose = "cose"
+invokable = "invokable"
+mis = "mis"
+pn = "pn"
+unparseable = "unparseable"

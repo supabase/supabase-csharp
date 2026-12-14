@@ -8,8 +8,8 @@ namespace Storage.Tests.Files;
 
 /// <summary>
 /// Covers <see cref="UploadMemoryCache"/>, the store of resumable-upload URLs: storing and
-/// retrieving by key, guarding blank keys/urls, overwrite semantics, removal, clearing, and that an
-/// entry stops resolving once its time-to-live has elapsed.
+/// retrieving by key, guarding blank keys/urls, overwrite semantics, removal, clearing, that an
+/// entry stops resolving once its time-to-live has elapsed, and that storing drops expired entries.
 /// </summary>
 [TestClass]
 [TestCategory("Unit")]
@@ -106,5 +106,14 @@ public class UploadMemoryCacheTests
         UploadMemoryCache.Set("key", "https://upload", TimeSpan.FromMilliseconds(1));
         await Task.Delay(50);
         UploadMemoryCache.TryGet("key", out _).Should().BeFalse();
+    }
+
+    [TestMethod]
+    public async Task Set_ShouldDropExpiredEntries_GivenAnotherKey()
+    {
+        UploadMemoryCache.Set("expired", "https://expired", TimeSpan.FromMilliseconds(1));
+        await Task.Delay(50);
+        UploadMemoryCache.Set("fresh", "https://fresh");
+        UploadMemoryCache.Count.Should().Be(1);
     }
 }

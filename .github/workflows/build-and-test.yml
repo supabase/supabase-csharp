@@ -231,6 +231,19 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
 
+  spelling:
+    name: Check spelling
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check spelling with typos
+        uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
+
   quality-gate-tests:
     name: Quality gate tests
     needs: changes

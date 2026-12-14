@@ -75,6 +75,19 @@ attributes in the code. Annotate the public member and do not edit the file by h
 Follow [CONVENTIONS.md](.claude/skills/_shared/references/CONVENTIONS.md). A pull request that
 ignores it will be sent back.
 
+## Spelling
+
+CI checks spelling across the repository with [typos](https://github.com/crate-ci/typos). Run it
+locally before you push:
+
+```sh
+brew install typos-cli
+typos
+```
+
+`typos -w` applies the fixes it is sure of. A flagged word that is correct, such as a Postgres term or
+test data, goes in `[default.extend-words]` in [_typos.toml](_typos.toml).
+
 ## Security
 
 Report vulnerabilities through the repository's **Security** tab (**Report a vulnerability**), not in a
