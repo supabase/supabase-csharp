@@ -1,4 +1,4 @@
-﻿-- Set up reatime
+﻿-- Set up realtime
 create role anon nologin noinherit;
 create role authenticated nologin noinherit;
 create role service_role nologin noinherit bypassrls;

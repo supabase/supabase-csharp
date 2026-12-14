@@ -131,7 +131,7 @@ public class RetryExecutorTelemetryTests
     }
 
     [TestMethod]
-    public async Task SendAsync_ShouldRecordTheLibrarysFullUrl()
+    public async Task SendAsync_ShouldRecordTheFullUrlOfTheLibrary()
     {
         this.telemetry = this.telemetry with { FullUrlOf = _ => RedactedUrl };
         await this.Send(Responding(HttpStatusCode.OK));

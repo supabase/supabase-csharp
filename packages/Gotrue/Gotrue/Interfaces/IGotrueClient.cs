@@ -478,7 +478,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// <param name="options">The redirect uri and captcha token, if any</param>
     /// <returns>
     ///     The Uri returned from supabase auth that a user can use to sign in to their given SSO provider (okta,
-    ///     microsoft entra, gsuite ect...). With the PKCE flow, it also carries the
+    ///     microsoft entra, gsuite, etc.). With the PKCE flow, it also carries the
     ///     <see cref="ProviderAuthState.PKCEVerifier" /> to pass to <see cref="ExchangeCodeForSession" /> with the code
     ///     the SSO callback returns.
     /// </returns>
@@ -500,7 +500,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// <param name="options">The redirect uri and captcha token, if any</param>
     /// <returns>
     ///     The Uri returned from supabase auth that a user can use to sign in to their given SSO provider (okta,
-    ///     microsoft entra, gsuite ect...). With the PKCE flow, it also carries the
+    ///     microsoft entra, gsuite, etc.). With the PKCE flow, it also carries the
     ///     <see cref="ProviderAuthState.PKCEVerifier" /> to pass to <see cref="ExchangeCodeForSession" /> with the code
     ///     the SSO callback returns.
     /// </returns>

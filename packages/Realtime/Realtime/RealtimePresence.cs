@@ -287,7 +287,7 @@ public class RealtimePresence<TPresenceModel> : IRealtimePresence where TPresenc
 
         var tcs = new TaskCompletionSource<Push>();
 
-        void Handler(IRealtimePush<RealtimeChannel, SocketResponse> chanel, SocketResponse response)
+        void Handler(IRealtimePush<RealtimeChannel, SocketResponse> sender, SocketResponse response)
         {
             if (response.Payload?.Status == PhoenixStatusOk)
                 this.trackedJoin = this.channel.JoinPush;
@@ -319,7 +319,7 @@ public class RealtimePresence<TPresenceModel> : IRealtimePresence where TPresenc
 
         var tcs = new TaskCompletionSource<Push>();
 
-        void Handler(IRealtimePush<RealtimeChannel, SocketResponse> chanel, SocketResponse response) => tcs.TrySetResult(push);
+        void Handler(IRealtimePush<RealtimeChannel, SocketResponse> sender, SocketResponse response) => tcs.TrySetResult(push);
 
         push.AddMessageReceivedHandler(Handler);
 
