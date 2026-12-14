@@ -21,7 +21,7 @@ namespace Postgrest.Tests.TypedQueries.Database
         public long AuthorId { get; init; }
 
         [global::Supabase.Postgrest.Attributes.Column("book_count")]
-        public long? BookCount { get; init; }
+        public long BookCount { get; init; }
     }
 
     [global::Supabase.Postgrest.Attributes.Table("author_profiles", Schema = "typegen")]
@@ -747,7 +747,7 @@ namespace Postgrest.Tests.TypedQueries.Database
         public TypegenGenre Genre { get; init; }
 
         [global::Supabase.Postgrest.Attributes.Column("book_count")]
-        public long? BookCount { get; init; }
+        public long BookCount { get; init; }
     }
 
     [global::Supabase.Postgrest.Attributes.Table("reviews", Schema = "typegen")]
