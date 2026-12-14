@@ -44,6 +44,23 @@ public class ReferenceSelectionTests
         public Leaf Unnamed { get; set; } = null!;
     }
 
+    [Table("trunk")]
+    private sealed class Trunk : BaseModel
+    {
+        [PrimaryKey("id")] public int Id { get; set; }
+
+        [Reference(typeof(Root))] public Root Root { get; set; } = null!;
+    }
+
+    [TestMethod]
+    public void GenerateUrl_ShouldKeepTheJoinOfANestedReference()
+    {
+        var url = new Client("http://localhost:54321/rest/v1").Table<Trunk>().GenerateUrl();
+        HttpUtility.ParseQueryString(new Uri(url).Query)["select"].Should().Be(
+            "*,root!inner(id,Inner:fk_inner!inner(id,name),Left:fk_left(id,name),leaf!inner(id,name),leaf(id,name),:fk_unnamed!inner(id,name))",
+            "a nested left join stays a left join under an inner join");
+    }
+
     [TestMethod]
     public void GenerateUrl_ShouldRenderEachReferenceAsAnEmbed()
     {

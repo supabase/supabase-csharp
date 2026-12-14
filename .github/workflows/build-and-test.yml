@@ -125,7 +125,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: beta
 
       - name: Reserve the Supabase ports
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329

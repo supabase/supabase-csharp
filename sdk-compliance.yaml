@@ -154,6 +154,7 @@ features:
     status: implemented
     symbols:
       - Client.Challenge
+      - Client.ChallengeWebAuthnFactorAsync
   auth.mfa.challenge_and_verify:
     status: implemented
     symbols:
@@ -178,6 +179,7 @@ features:
     status: implemented
     symbols:
       - Client.Verify
+      - Client.VerifyWebAuthnFactorAsync
 
   auth.mfa_recovery_codes.generate:
     status: implemented

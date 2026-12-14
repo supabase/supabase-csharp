@@ -9,6 +9,7 @@ using Supabase.Core;
 using Supabase.Core.Extensions;
 using Supabase.Core.Http;
 using Supabase.Gotrue.ApproveAuthorization;
+using Supabase.Gotrue.ChallengeWebAuthnFactor;
 using Supabase.Gotrue.Claims;
 using Supabase.Gotrue.Common;
 using Supabase.Gotrue.CreateCustomProvider;
@@ -38,6 +39,7 @@ using Supabase.Gotrue.UpdateFactor;
 using Supabase.Gotrue.UpdateOAuthClient;
 using Supabase.Gotrue.UpdateSsoProvider;
 using Supabase.Gotrue.VerifyRecoveryCode;
+using Supabase.Gotrue.VerifyWebAuthnFactor;
 using static Supabase.Gotrue.Constants;
 
 namespace Supabase.Gotrue;
@@ -608,6 +610,22 @@ public class Api : IGotrueApi<User, Session>
 
     /// <inheritdoc />
     public Task<MfaUnenrollResponse?> Unenroll(string jwt, MfaUnenrollParams mfaUnenrollParams) => this.MakeRequestAsync<MfaUnenrollResponse>(HttpMethod.Delete, $"{this.Url}/factors/{PathSegment.Escape(mfaUnenrollParams.FactorId)}", null, this.CreateAuthedRequestHeaders(jwt));
+
+    /// <inheritdoc />
+    public async Task<WebAuthnFactorChallenge> ChallengeWebAuthnFactorAsync(string jwt, string factorId, CancellationToken cancellationToken = default)
+    {
+        var challenge = await this.MakeRequestAsync<WebAuthnFactorChallengeResponse>(HttpMethod.Post, $"{this.FactorUrl(factorId)}/challenge", ChallengeWebAuthnFactorBody.Empty, this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
+        return WebAuthnFactorChallengeResponse.Read(challenge);
+    }
+
+    /// <inheritdoc />
+    public async Task<Session?> VerifyWebAuthnFactorAsync(string jwt, string factorId, WebAuthnFactorChallenge challenge, JsonElement credential, CancellationToken cancellationToken = default)
+    {
+        var body = VerifyWebAuthnFactorBody.For(challenge, credential);
+        return await this.MakeRequestAsync<Session>(HttpMethod.Post, $"{this.FactorUrl(factorId)}/verify", body, this.CreateAuthedRequestHeaders(jwt), cancellationToken).ConfigureAwait(false);
+    }
+
+    private string FactorUrl(string factorId) => $"{this.Url}/factors/{CanonicalUuid.EnsureRoutable(factorId)}";
 
     /// <inheritdoc />
     public async Task<RecoveryCodesStatus?> GetRecoveryCodesStatusAsync(string jwt, CancellationToken cancellationToken = default)

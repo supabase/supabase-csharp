@@ -4,8 +4,7 @@ namespace Typegen.Tests.Support;
 
 /// <summary>
 ///     Reads the GeneratorMetadata document of a schema of the running local stack with
-///     <c>supabase gen types --lang json --local</c>, which needs the Supabase CLI 3.6 or newer on the path. It reads
-///     <c>json</c>, not <c>csharp</c>: <c>csharp</c> would run the released tool, not the generator under test.
+///     <c>supabase gen types --lang json --local</c>, using the Supabase CLI that started the stack.
 /// </summary>
 internal static class LocalStackSchema
 {
