@@ -321,35 +321,30 @@ public class VerifyRecoveryCodeContractTests
 
     private Task SignInAnotherUser()
     {
-        this.MockTokenResponse("password", "another_user_session.json");
+        this.server.StubJson(Request.Create().WithPath("/token").WithParam("grant_type", "password").UsingPost(), SignedInClients.AnotherUsersSession);
         return this.client.SignInWithPassword("another@email.com", "a-password");
     }
 
     private Task Refresh()
     {
-        this.MockTokenResponse("refresh_token", "refreshed_session.json");
+        this.MockRefreshResponse(200, "token_success.json");
         return this.client.RefreshToken();
     }
 
     private async Task RejectedRefresh()
     {
-        this.server
-            .Given(Request.Create().WithPath("/token").WithParam("grant_type", "refresh_token").UsingPost())
-            .RespondWith(Response.Create()
-                .WithStatusCode(400)
-                .WithHeader("Content-Type", "application/json")
-                .WithBody("""{"code":400,"error_code":"refresh_token_not_found","msg":"Invalid Refresh Token: Refresh Token Not Found"}"""));
+        this.MockRefreshResponse(400, "token_not_found_error.json");
         var refreshing = () => this.client.RefreshToken();
         await refreshing.Should().ThrowAsync<GotrueException>();
     }
 
-    private void MockTokenResponse(string grantType, string fixture) =>
+    private void MockRefreshResponse(int statusCode, string fixture) =>
         this.server
-            .Given(Request.Create().WithPath("/token").WithParam("grant_type", grantType).UsingPost())
+            .Given(Request.Create().WithPath("/token").WithParam("grant_type", "refresh_token").UsingPost())
             .RespondWith(Response.Create()
-                .WithStatusCode(200)
+                .WithStatusCode(statusCode)
                 .WithHeader("Content-Type", "application/json")
-                .WithBody(Fixture(fixture)));
+                .WithBody(File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TokenRefresh", "Fixtures", fixture))));
 
     private void SignIn() => this.SignIn(this.client);
 

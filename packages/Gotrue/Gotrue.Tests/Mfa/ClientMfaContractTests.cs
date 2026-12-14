@@ -13,6 +13,7 @@ using Supabase.Gotrue.Mfa;
 using Supabase.TestSupport;
 using WireMock.Matchers;
 using WireMock.RequestBuilders;
+using static Gotrue.Tests.Support.SignedInClients;
 
 #endregion
 
@@ -26,12 +27,6 @@ namespace Gotrue.Tests.Mfa;
 [TestCategory("Contract")]
 public class ClientMfaContractTests
 {
-    private const string VerifiedSession =
-        """{ "access_token": "elevated-access-token", "refresh_token": "elevated-refresh-token", "token_type": "bearer", "expires_in": 3600 }""";
-
-    private const string AnotherUsersSession =
-        """{ "access_token": "another-users-access-token", "refresh_token": "another-users-refresh-token", "token_type": "bearer", "expires_in": 3600 }""";
-
     private const string SessionWithWebAuthnFactors =
         """
         { "access_token": "an-access-token", "refresh_token": "a-refresh-token", "token_type": "bearer", "expires_in": 3600, "user": { "id": "user-1", "factors": [
@@ -68,7 +63,7 @@ public class ClientMfaContractTests
     public async Task Challenge_ShouldPostToTheFactorChallenge_GivenASession()
     {
         var client = await SignedInClients.Create(this.server);
-        this.server.StubJson(Request.Create().WithPath("/factors/factor-1/challenge").UsingPost(), """{ "id": "challenge-1", "expires_at": 1700000000 }""");
+        this.server.StubJson(Request.Create().WithPath("/factors/factor-1/challenge").UsingPost(), MfaChallenge);
         var challenge = await client.Challenge(new MfaChallengeParams { FactorId = "factor-1" });
         using var scope = new AssertionScope();
         challenge!.Id.Should().Be("challenge-1");
@@ -91,7 +86,7 @@ public class ClientMfaContractTests
     public async Task ChallengeAndVerify_ShouldChallengeThenVerifyWithTheChallengeId_GivenAFactor()
     {
         var client = await SignedInClients.Create(this.server);
-        this.server.StubJson(Request.Create().WithPath("/factors/factor-1/challenge").UsingPost(), """{ "id": "challenge-1", "expires_at": 1700000000 }""");
+        this.server.StubJson(Request.Create().WithPath("/factors/factor-1/challenge").UsingPost(), MfaChallenge);
         this.server.StubJson(Request.Create().WithPath("/factors/factor-1/verify").UsingPost(), VerifiedSession);
         var session = await client.ChallengeAndVerify(new MfaChallengeAndVerifyParams { FactorId = "factor-1", Code = "123456" });
         using var scope = new AssertionScope();
@@ -120,12 +115,12 @@ public class ClientMfaContractTests
         var held = new HeldRequestHandler("/factors/factor-1/challenge");
         using var http = new HttpClient(held);
         var client = await SignedInClients.Create(this.server, http);
-        this.server.StubJson(Request.Create().WithPath("/factors/factor-1/challenge").UsingPost(), """{ "id": "challenge-1", "expires_at": 1700000000 }""");
+        this.server.StubJson(Request.Create().WithPath("/factors/factor-1/challenge").UsingPost(), MfaChallenge);
         this.server.StubJson(Request.Create().WithPath("/factors/factor-1/verify").UsingPost(), VerifiedSession);
         this.server.StubJson(
-            Request.Create().WithPath("/token").WithParam("grant_type", "password").WithBody(new WildcardMatcher("*another@example.com*")).UsingPost(), AnotherUsersSession);
+            Request.Create().WithPath("/token").WithParam("grant_type", "password").WithBody(new WildcardMatcher("*another@email.com*")).UsingPost(), AnotherUsersSession);
         var verifying = client.ChallengeAndVerify(new MfaChallengeAndVerifyParams { FactorId = "factor-1", Code = "123456" });
-        await held.ReleaseAfter(() => client.SignInWithPassword("another@example.com", "a-password"));
+        await held.ReleaseAfter(() => client.SignInWithPassword("another@email.com", "a-password"));
         await verifying;
         using var scope = new AssertionScope();
         this.server.VerifySingleReceivedRequestTo("/factors/factor-1/verify").WithHeader("Authorization", $"Bearer {SignedInClients.AccessToken}");
@@ -204,7 +199,7 @@ public class ClientMfaContractTests
         var held = new HeldRequestHandler("/factors/factor-1/verify");
         using var http = new HttpClient(held);
         var client = await SignedInClients.Create(this.server, http);
-        this.server.StubJson(Request.Create().WithPath("/factors/factor-1/challenge").UsingPost(), """{ "id": "challenge-1", "expires_at": 1700000000 }""");
+        this.server.StubJson(Request.Create().WithPath("/factors/factor-1/challenge").UsingPost(), MfaChallenge);
         this.server.StubJson(Request.Create().WithPath("/factors/factor-1/verify").UsingPost(), VerifiedSession);
         this.server.StubLogout();
         var verifying = verify(client);

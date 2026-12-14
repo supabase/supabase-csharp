@@ -1,5 +1,7 @@
 #region
 
+using System;
+using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Supabase.Gotrue;
@@ -26,6 +28,12 @@ internal static class SignedInClients
         { "access_token": "{{AccessToken}}", "refresh_token": "{{RefreshToken}}", "token_type": "bearer", "expires_in": 3600, "user": {{UserJson}} }
         """;
 
+    internal static string AnotherUsersSession => Fixture("another_user_session.json");
+
+    internal static string VerifiedSession => Fixture("mfa_verified_session.json");
+
+    internal static string MfaChallenge => Fixture("mfa_challenge.json");
+
     internal static async Task<IGotrueClient<User, Session>> Create(MockGotrueServer server, HttpClient? httpClient = null)
     {
         server.Given(Request.Create().WithPath("/token").WithParam("grant_type", "password").UsingPost())
@@ -40,4 +48,7 @@ internal static class SignedInClients
 
     internal static void StubLogout(this MockGotrueServer server) =>
         server.Given(Request.Create().WithPath("/logout").UsingPost()).RespondWith(Response.Create().WithStatusCode(204));
+
+    private static string Fixture(string name) =>
+        File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Common", "Data", name));
 }

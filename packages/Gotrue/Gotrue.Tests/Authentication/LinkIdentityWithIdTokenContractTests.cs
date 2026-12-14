@@ -118,12 +118,11 @@ public class LinkIdentityWithIdTokenContractTests
         using var http = new HttpClient(held);
         var client = await this.SignedInClient(http);
         this.StubIdTokenGrant();
-        this.server.StubJson(Request.Create().WithPath("/factors/factor-1/verify").UsingPost(),
-            """{ "access_token": "elevated-access-token", "refresh_token": "elevated-refresh-token", "token_type": "bearer", "expires_in": 3600 }""");
+        this.server.StubJson(Request.Create().WithPath("/factors/factor-1/verify").UsingPost(), SignedInClients.VerifiedSession);
         var linking = client.LinkIdentityWithIdToken(new LinkIdentityWithIdTokenOptions(Constants.Provider.Google, "google-id-token"));
         await held.ReleaseAfter(() => client.Verify(new MfaVerifyParams { FactorId = "factor-1", ChallengeId = "challenge-1", Code = "123456" }));
         await linking;
-        client.CurrentSession!.AccessToken.Should().Be("elevated-access-token", "the link answer was sent for the session the MFA answer has replaced since");
+        client.CurrentSession!.AccessToken.Should().Be("elevated-access-token", "MFA already replaced the session that started the link");
     }
 
     [TestMethod]

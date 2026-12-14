@@ -1449,18 +1449,19 @@ public class Client : IGotrueClient<User, Session>
     private static string AccessTokenOrThrow(Session? session) =>
         session?.AccessToken ?? throw new GotrueException("A valid session is required.", NoSessionFound);
 
-    private AuthState? SetCurrentSession(Session? session) => this.SetCurrentSession(session, null);
-
-    private AuthState? SetCurrentSession(Session? session, SignOutReason? reason)
+    private AuthState? SetCurrentSession(Session? session, SignOutReason? reason = null, object? expectedMarker = null)
     {
         lock (this.refreshGate)
         {
+            if (expectedMarker != null && (this.CurrentSession == null || !ReferenceEquals(this.sessionMarker, expectedMarker)))
+            {
+                return null;
+            }
             this.sessionMarker = new object();
             return this.WriteSession(session, reason);
         }
     }
 
-    // Callers hold refreshGate.
     private AuthState? WriteSession(Session? session, SignOutReason? reason)
     {
         var dirty = this.CurrentSession != session;
@@ -1468,47 +1469,29 @@ public class Client : IGotrueClient<User, Session>
         this.SignOutReason = reason;
         if (session == null)
         {
-            // The session and the in-flight attempt clear together, so a concurrent RefreshToken cannot see one without the other.
             this.refreshAttempt = null;
             return SignedOut;
         }
         return dirty ? UserUpdated : null;
     }
 
-    // The marker and the session are read together, so a sign-in halfway through cannot pair its marker with the old token.
-    private (object Marker, Session? Session) CaptureSession()
+    private SessionSnapshot CaptureSession()
     {
         lock (this.refreshGate)
         {
-            return (this.sessionMarker, this.CurrentSession);
+            return new SessionSnapshot(this.sessionMarker, this.CurrentSession);
         }
     }
 
     private async Task ContinueSessionAsync(Session session, object markerAtStart, AuthState outcome, CancellationToken cancellationToken = default)
     {
-        var changed = this.TryContinueSession(session, markerAtStart);
+        var changed = this.SetCurrentSession(session, expectedMarker: markerAtStart);
         if (changed == null)
         {
             return;
         }
         await this.NotifyAuthStateChangeAsync(changed.Value, cancellationToken).ConfigureAwait(false);
         await this.NotifyAuthStateChangeAsync(outcome, cancellationToken).ConfigureAwait(false);
-    }
-
-    private AuthState? TryContinueSession(Session session, object markerAtStart)
-    {
-        lock (this.refreshGate)
-        {
-            // A rejected refresh token signs out without a new marker, so the marker alone is not enough.
-            var sessionStillCurrent = ReferenceEquals(this.sessionMarker, markerAtStart) && this.CurrentSession != null;
-            if (!sessionStillCurrent)
-            {
-                return null;
-            }
-            // The answer replaces the session it was sent for, so another late answer for that one must not land on it.
-            this.sessionMarker = new object();
-            return this.WriteSession(session, null);
-        }
     }
 
     // Writes the session only while the given refresh token is still the current one.
@@ -1568,6 +1551,8 @@ public class Client : IGotrueClient<User, Session>
 
         internal Task Refresh { get; } = refresh;
     }
+
+    private readonly record struct SessionSnapshot(object Marker, Session? Session);
 
     private sealed record JwksCache(Jwks Jwks, DateTime FetchedAt);
 }

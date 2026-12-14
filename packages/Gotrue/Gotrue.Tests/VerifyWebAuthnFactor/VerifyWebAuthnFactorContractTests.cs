@@ -313,9 +313,8 @@ public class VerifyWebAuthnFactorContractTests
     [TestMethod]
     public async Task VerifyWebAuthnFactorAsync_ShouldKeepTheOtherUsersSession_GivenAnotherSignInWhileVerifying()
     {
-        this.server.StubJson(Request.Create().WithPath("/token").WithParam("grant_type", "password").UsingPost(),
-            """{ "access_token": "another-users-access-token", "refresh_token": "another-users-refresh-token", "token_type": "bearer", "expires_in": 3600 }""");
-        await this.VerifyWhile(() => this.client.SignInWithPassword("another@example.com", "a-password"));
+        this.server.StubJson(Request.Create().WithPath("/token").WithParam("grant_type", "password").UsingPost(), SignedInClients.AnotherUsersSession);
+        await this.VerifyWhile(() => this.client.SignInWithPassword("another@email.com", "a-password"));
         this.client.CurrentSession!.AccessToken.Should().Be("another-users-access-token", "a late answer for the previous user must not replace the user who signed in since");
     }
 
