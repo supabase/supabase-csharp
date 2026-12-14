@@ -1235,6 +1235,20 @@ public class Client : IGotrueClient<User, Session>
     }
 
     /// <inheritdoc />
+    [ImplementedCapability("auth.mfa.challenge")]
+    public Task<WebAuthnFactorChallenge> ChallengeWebAuthnFactorAsync(string factorId, CancellationToken cancellationToken = default) =>
+        this.AsSignedInUserAsync(GotrueInstrumentation.Spans.ChallengeWebAuthnFactor, accessToken => this.api.ChallengeWebAuthnFactorAsync(accessToken, factorId, cancellationToken));
+
+    /// <inheritdoc />
+    [ImplementedCapability("auth.mfa.verify")]
+    public Task<Session> VerifyWebAuthnFactorAsync(string factorId, WebAuthnFactorChallenge challenge, JsonElement credential, CancellationToken cancellationToken = default) =>
+        this.AsSignedInUserAsync(GotrueInstrumentation.Spans.VerifyWebAuthnFactor, async accessToken =>
+        {
+            var verified = await this.api.VerifyWebAuthnFactorAsync(accessToken, factorId, challenge, credential, cancellationToken).ConfigureAwait(false);
+            return await this.AdoptVerifiedSessionAsync(verified, cancellationToken).ConfigureAwait(false);
+        });
+
+    /// <inheritdoc />
     [ImplementedCapability("auth.mfa.list_factors")]
     public Task<MfaListFactorsResponse?> ListFactors()
     {
@@ -1242,12 +1256,7 @@ public class Client : IGotrueClient<User, Session>
         {
             throw new GotrueException("Not Logged in.", NoSessionFound);
         }
-        var response = new MfaListFactorsResponse
-        {
-            All = this.CurrentSession.User!.Factors,
-            Totp = this.CurrentSession.User!.Factors?.Where(x => x.FactorType == "totp" && x.Status == "verified").ToList(),
-        };
-        return Task.FromResult(response);
+        return Task.FromResult<MfaListFactorsResponse?>(MfaListFactorsResponse.Of(this.CurrentSession.User!.Factors));
     }
 
     /// <inheritdoc />
@@ -1304,10 +1313,7 @@ public class Client : IGotrueClient<User, Session>
         this.ThrowWhenOffline();
         var accessToken = this.RetrieveAccessTokenOrThrow();
         var verified = await this.api.VerifyRecoveryCodeAsync(accessToken, code, cancellationToken).ConfigureAwait(false);
-        var session = RequireVerifiedSession(verified);
-        await this.UpdateSessionAsync(session, cancellationToken).ConfigureAwait(false);
-        await this.NotifyAuthStateChangeAsync(MfaChallengeVerified, cancellationToken).ConfigureAwait(false);
-        return session;
+        return await this.AdoptVerifiedSessionAsync(verified, cancellationToken).ConfigureAwait(false);
     }
 
     private static void RequireRecoveryCode(string code)
@@ -1320,6 +1326,14 @@ public class Client : IGotrueClient<User, Session>
 
     private static Session RequireVerifiedSession(Session? verified) =>
         string.IsNullOrEmpty(verified?.AccessToken) ? throw new GotrueException("Could not verify MFA.", MfaChallengeUnverified) : verified!;
+
+    private async Task<Session> AdoptVerifiedSessionAsync(Session? verified, CancellationToken cancellationToken)
+    {
+        var session = RequireVerifiedSession(verified);
+        await this.UpdateSessionAsync(session, cancellationToken).ConfigureAwait(false);
+        await this.NotifyAuthStateChangeAsync(MfaChallengeVerified, cancellationToken).ConfigureAwait(false);
+        return session;
+    }
 
     /// <inheritdoc />
     [ImplementedCapability("auth.mfa_recovery_codes.unenroll")]

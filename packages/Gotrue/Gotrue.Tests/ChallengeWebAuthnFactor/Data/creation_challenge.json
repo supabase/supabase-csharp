@@ -1,0 +1,18 @@
+{
+  "id": "64c24623-e24e-4c57-a75b-9107b0d4700d",
+  "type": "webauthn",
+  "expires_at": 1793717400,
+  "webauthn": {
+    "type": "create",
+    "credential_options": {
+      "publicKey": {
+        "rp": { "name": "Supabase C# SDK tests", "id": "localhost" },
+        "user": { "name": "example@email.com", "displayName": "example@email.com", "id": "MTExMTExMTEtMTExMS0xMTExLTExMTEtMTExMTExMTExMTEx" },
+        "challenge": "j1XAvbnbXGbxrrCGzwm5WIvhRKkxM5KtGSDCcNUxFCg",
+        "pubKeyCredParams": [ { "type": "public-key", "alg": -7 } ],
+        "timeout": 300000,
+        "authenticatorSelection": {}
+      }
+    }
+  }
+}

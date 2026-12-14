@@ -4,19 +4,15 @@
   "project": "Gotrue/Gotrue.csproj",
   "testProject": "Gotrue.Tests/Gotrue.Tests.csproj",
   "warnings": {
-    "total": 110,
+    "total": 44,
     "byCode": {
-      "CS1591": 61,
       "CS8618": 30,
       "IDE0009": 6,
-      "CS8619": 4,
+      "CS8619": 3,
       "IDE0005": 2,
       "CS8604": 2,
-      "CS8601": 2,
-      "CS1574": 1,
-      "CS1573": 1,
-      "CS1572": 1
+      "CS8601": 1
     }
   },
-  "updated": "2026-12-09T06:56:18Z"
+  "updated": "2026-12-13T10:23:59Z"
 }
