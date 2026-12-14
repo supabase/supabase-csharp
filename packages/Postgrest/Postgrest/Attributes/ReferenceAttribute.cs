@@ -171,10 +171,8 @@ namespace Supabase.Postgrest.Attributes
             {
                 var attrs = property.GetCustomAttributes(true);
 
-                foreach (var attr in attrs)
+                foreach (var refAttr in attrs.OfType<ReferenceAttribute>().Where(a => a.IncludeInQuery))
                 {
-                    if (attr is not ReferenceAttribute { IncludeInQuery: true } refAttr) continue;
-
                     if (seenRefs.FirstOrDefault(r => r.Equals(refAttr)) != null) continue;
 
                     seenRefs.Add(refAttr);
