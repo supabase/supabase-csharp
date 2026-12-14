@@ -171,10 +171,8 @@ namespace Supabase.Postgrest.Attributes
             {
                 var attrs = property.GetCustomAttributes(true);
 
-                foreach (var attr in attrs)
+                foreach (var refAttr in attrs.OfType<ReferenceAttribute>().Where(a => a.IncludeInQuery))
                 {
-                    if (attr is not ReferenceAttribute { IncludeInQuery: true } refAttr) continue;
-
                     if (seenRefs.FirstOrDefault(r => r.Equals(refAttr)) != null) continue;
 
                     seenRefs.Add(refAttr);
@@ -182,13 +180,13 @@ namespace Supabase.Postgrest.Attributes
 
                     if (!string.IsNullOrEmpty(refAttr.ForeignKey))
                     {
-                        Columns.Add(UseInnerJoin
+                        Columns.Add(refAttr.UseInnerJoin
                             ? $"{refAttr.ColumnName}:{refAttr.ForeignKey}!inner({string.Join(",", refAttr.Columns.ToArray())})"
                             : $"{refAttr.ColumnName}:{refAttr.ForeignKey}({string.Join(",", refAttr.Columns.ToArray())})");
                     }
                     else
                     {
-                        Columns.Add(UseInnerJoin
+                        Columns.Add(refAttr.UseInnerJoin
                             ? $"{refAttr.TableName}!inner({string.Join(",", refAttr.Columns.ToArray())})"
                             : $"{refAttr.TableName}({string.Join(",", refAttr.Columns.ToArray())})");
                     }
