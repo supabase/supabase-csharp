@@ -80,6 +80,38 @@ public class ClientChannelCacheTests
     }
 
     [TestMethod]
+    public void Remove_ShouldKeepTheNewerChannel_GivenAStaleChannel()
+    {
+        var stale = this.client.Channel("room");
+        stale.Unsubscribe();
+        var newer = this.client.Channel("room");
+        this.client.Remove(stale);
+        this.client.Subscriptions.Values.Should().Equal(newer);
+    }
+
+    [TestMethod]
+    public void Remove_ShouldForgetTheChannel_GivenItNeverSubscribed()
+    {
+        this.client.Remove(this.client.Channel("room"));
+        this.client.Subscriptions.Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void Remove_ShouldKeepTheNewerChannel_GivenItIsCreatedWhileTheOldOneCloses()
+    {
+        var newer = new List<RealtimeChannel>();
+        var channel = this.client.Channel("room");
+        _ = channel.Subscribe();
+        channel.AddStateChangedHandler((_, state) =>
+        {
+            if (state == ChannelState.Closed)
+                newer.Add(this.client.Channel("room"));
+        });
+        this.client.Remove(channel);
+        this.client.Subscriptions.Values.Should().Equal(newer).And.ContainSingle();
+    }
+
+    [TestMethod]
     public async Task Subscribe_ShouldKeepTheChannel_GivenItIsJoining()
     {
         var channel = this.client.Channel("room");
