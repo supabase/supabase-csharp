@@ -1,18 +1,23 @@
+using System;
 using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
+using FluentAssertions.Execution;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NSubstitute;
 using Supabase;
 using Supabase.Extensions.DependencyInjection;
+using Supabase.Gotrue.Interfaces;
 using Supabase.Postgrest.RetryTransientFailures;
+using Session = Supabase.Gotrue.Session;
 
 namespace DependencyInjection.Tests;
 
 /// <summary>
-/// <see cref="SupabaseServiceCollectionExtensions.AddSupabase"/> adds no new injection seams of its own —
+/// <see cref="SupabaseServiceCollectionExtensions"/>.<c>AddSupabase</c> adds no new injection seams of its own —
 /// every knob it touches (<c>ClientOptions.HttpClient</c> per package, Storage's three named clients,
 /// <see cref="SupabaseOptions"/>' passthrough) already exists and is covered elsewhere. These tests instead
 /// pin the two things that are actually new: that the wiring reaches every sub-client correctly, and — the
@@ -132,6 +137,63 @@ public class SupabaseServiceCollectionExtensionsTests
 
         primary.Should().BeOfType<HttpClientHandler>().Which.UseProxy.Should().BeTrue(
             "UseProxy must stay at its default without a proxy, setting it throws on Blazor WebAssembly and iOS (#484)");
+    }
+
+    [TestMethod]
+    public async Task AddSupabase_ShouldUseTheSessionHandlerResolvedFromTheScope_GivenConfigureOptionsWithServices()
+    {
+        var persistence = Substitute.For<IGotrueSessionPersistence<Session>>();
+        var services = new ServiceCollection();
+        services.AddScoped(_ => persistence);
+        services.AddSupabase(SupabaseUrl, SupabaseKey, (sp, options) => options.SessionHandler = sp.GetRequiredService<IGotrueSessionPersistence<Session>>());
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        using var scope = provider.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<Client>().Auth.LoadSessionAsync();
+        await persistence.Received(1).LoadSessionAsync(Arg.Any<CancellationToken>());
+    }
+
+    [TestMethod]
+    public void AddSupabase_ShouldApplyTheConfiguredProxy_ToTheSharedAndStorageHandlers()
+    {
+        var proxy = new WebProxy("http://proxy.local:8080");
+        var storageProxy = new WebProxy("http://storage-proxy.local:8080");
+        HttpMessageHandler? shared = null;
+        HttpMessageHandler? storage = null;
+        var services = new ServiceCollection();
+        services.AddSupabase(SupabaseUrl, SupabaseKey, (_, options) =>
+        {
+            options.Proxy = proxy;
+            options.StorageClientOptions.Proxy = storageProxy;
+        });
+        services.AddHttpClient("Supabase").ConfigurePrimaryHttpMessageHandler((handler, _) => shared = handler);
+        services.AddHttpClient("Supabase.Storage.Request").ConfigurePrimaryHttpMessageHandler((handler, _) => storage = handler);
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        _ = scope.ServiceProvider.GetRequiredService<Client>();
+        using var assertions = new AssertionScope();
+        shared.Should().BeOfType<HttpClientHandler>().Which.Proxy.Should().BeSameAs(proxy, "the configured proxy reaches the pooled handler");
+        storage.Should().BeOfType<HttpClientHandler>().Which.Proxy.Should().BeSameAs(storageProxy, "Storage keeps its own proxy");
+    }
+
+    [TestMethod]
+    public void AddSupabase_ShouldApplyTheConfiguredStorageTimeouts_ToTheirClients()
+    {
+        var requestTimeout = TimeSpan.FromSeconds(11);
+        var uploadTimeout = TimeSpan.FromSeconds(22);
+        var downloadTimeout = TimeSpan.FromSeconds(33);
+        var services = new ServiceCollection();
+        services.AddSupabase(SupabaseUrl, SupabaseKey, options =>
+        {
+            options.StorageClientOptions.HttpRequestTimeout = requestTimeout;
+            options.StorageClientOptions.HttpUploadTimeout = uploadTimeout;
+            options.StorageClientOptions.HttpDownloadTimeout = downloadTimeout;
+        });
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var storage = scope.ServiceProvider.GetRequiredService<Client>().Storage.Options;
+        new[] { storage.HttpRequestClient!.Timeout, storage.HttpUploadClient!.Timeout, storage.HttpDownloadClient!.Timeout }
+            .Should().Equal(new[] { requestTimeout, uploadTimeout, downloadTimeout },
+                "each Storage client keeps the timeout profile configured for it");
     }
 
     private sealed class CountingHandler : DelegatingHandler

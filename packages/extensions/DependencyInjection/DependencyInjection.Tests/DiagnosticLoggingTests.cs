@@ -9,7 +9,7 @@ using Supabase.Extensions.DependencyInjection;
 namespace DependencyInjection.Tests;
 
 /// <summary>
-/// <see cref="SupabaseServiceCollectionExtensions.AddSupabase"/> gives the client the container's <see cref="ILoggerFactory"/> when
+/// <see cref="SupabaseServiceCollectionExtensions"/>.<c>AddSupabase</c> gives the client the container's <see cref="ILoggerFactory"/> when
 /// one is registered and the caller has not set their own (client.observability.diagnostic_logging).
 /// </summary>
 [TestClass]
