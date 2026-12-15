@@ -3,9 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Net;
 using System.Net.Http;
-using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -304,6 +302,34 @@ public class VerifyWebAuthnFactorContractTests
             "announcing the verification must not resume on the caller's context, even when every earlier step stayed on it");
     }
 
+    [TestMethod]
+    public async Task VerifyWebAuthnFactorAsync_ShouldLeaveTheUserSignedOut_GivenSignOutWhileVerifying()
+    {
+        this.server.StubLogout();
+        await this.VerifyWhile(() => this.client.SignOut());
+        this.client.CurrentSession.Should().BeNull("the user signed out before the answer arrived, and a late answer must not sign them back in");
+    }
+
+    [TestMethod]
+    public async Task VerifyWebAuthnFactorAsync_ShouldKeepTheOtherUsersSession_GivenAnotherSignInWhileVerifying()
+    {
+        this.server.StubJson(Request.Create().WithPath("/token").WithParam("grant_type", "password").UsingPost(), SignedInClients.AnotherUsersSession);
+        await this.VerifyWhile(() => this.client.SignInWithPassword("another@email.com", "a-password"));
+        this.client.CurrentSession!.AccessToken.Should().Be("another-users-access-token", "a late answer for the previous user must not replace the user who signed in since");
+    }
+
+    private async Task VerifyWhile(Func<Task> meanwhile)
+    {
+        var held = new HeldRequestHandler(VerifyPath);
+        using var http = new HttpClient(held);
+        this.client = TestClients.Against(this.server, httpClient: http);
+        this.SignIn();
+        this.MockVerifyResponse(200, Fixture("verified_session.json"));
+        var verifying = this.client.VerifyWebAuthnFactorAsync(FactorId, Challenge, Credential);
+        await held.ReleaseAfter(meanwhile);
+        await verifying;
+    }
+
     private void SignIn(IGotrueClient<User, Session>? signingIn = null, Session? session = null)
     {
         signingIn ??= this.client;
@@ -315,7 +341,7 @@ public class VerifyWebAuthnFactorContractTests
     }
 
     private IGotrueClient<User, Session> ClientAnsweringSynchronously() =>
-        TestClients.Against(this.server, httpClient: new HttpClient(new SynchronousVerificationHandler(Fixture("verified_session.json"))));
+        TestClients.Against(this.server, httpClient: new HttpClient(new SynchronousAnswerHandler(Fixture("verified_session.json"))));
 
     private static async Task SaveLater() => await Task.Delay(TimeSpan.FromMilliseconds(10)).ConfigureAwait(false);
 
@@ -329,14 +355,4 @@ public class VerifyWebAuthnFactorContractTests
 
     private static string Fixture(string name) =>
         File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "VerifyWebAuthnFactor", "Data", name));
-
-    /// <summary>
-    ///     Answers every request with the verified session without yielding, so the SDK continues on the caller's
-    ///     thread and context after the request, as a cached or in-process transport would let it.
-    /// </summary>
-    private sealed class SynchronousVerificationHandler(string body) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
-    }
 }

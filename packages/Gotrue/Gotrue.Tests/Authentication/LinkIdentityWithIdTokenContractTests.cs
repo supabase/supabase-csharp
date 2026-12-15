@@ -9,6 +9,8 @@ using Gotrue.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.Gotrue;
 using Supabase.Gotrue.Interfaces;
+using Supabase.Gotrue.Mfa;
+using Supabase.TestSupport;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using static Gotrue.Tests.TestUtils;
@@ -95,15 +97,61 @@ public class LinkIdentityWithIdTokenContractTests
         }
     }
 
+    [TestMethod]
+    public async Task LinkIdentityWithIdToken_ShouldLeaveTheUserSignedOut_GivenSignOutWhileLinking()
+    {
+        var held = new HeldRequestHandler("/token");
+        using var http = new HttpClient(held);
+        var client = await this.SignedInClient(http);
+        this.StubIdTokenGrant();
+        this.server.StubLogout();
+        var linking = client.LinkIdentityWithIdToken(new LinkIdentityWithIdTokenOptions(Constants.Provider.Google, "google-id-token"));
+        await held.ReleaseAfter(() => client.SignOut());
+        await linking;
+        client.CurrentSession.Should().BeNull("the user signed out before the answer arrived, and a late answer must not sign them back in");
+    }
+
+    [TestMethod]
+    public async Task LinkIdentityWithIdToken_ShouldKeepTheVerifiedSession_GivenMfaVerifiedWhileLinking()
+    {
+        var held = new HeldRequestHandler("/token");
+        using var http = new HttpClient(held);
+        var client = await this.SignedInClient(http);
+        this.StubIdTokenGrant();
+        this.server.StubJson(Request.Create().WithPath("/factors/factor-1/verify").UsingPost(), SignedInClients.VerifiedSession);
+        var linking = client.LinkIdentityWithIdToken(new LinkIdentityWithIdTokenOptions(Constants.Provider.Google, "google-id-token"));
+        await held.ReleaseAfter(() => client.Verify(new MfaVerifyParams { FactorId = "factor-1", ChallengeId = "challenge-1", Code = "123456" }));
+        await linking;
+        client.CurrentSession!.AccessToken.Should().Be("elevated-access-token", "MFA already replaced the session that started the link");
+    }
+
+    [TestMethod]
+    public async Task LinkIdentityWithIdToken_ShouldComplete_GivenCallerBlockingOnContextThatNeverRunsContinuations()
+    {
+        var client = await this.SignedInClient();
+        this.StubIdTokenGrant();
+        BlockingCaller.Completes(() => client.LinkIdentityWithIdToken(new LinkIdentityWithIdTokenOptions(Constants.Provider.Google, "google-id-token"))).Should().BeTrue(
+            "a library must not resume on the caller's context: a UI thread blocking on the task would deadlock");
+    }
+
+    [TestMethod]
+    public async Task LinkIdentityWithIdToken_ShouldComplete_GivenBlockingCallerAndSessionStoreThatSavesAsynchronously()
+    {
+        var client = await this.SignedInClient(new HttpClient(new SynchronousAnswerHandler(LinkedSession)));
+        client.SetPersistence(SessionPersistenceSubstitute.SavingLater());
+        BlockingCaller.Completes(() => client.LinkIdentityWithIdToken(new LinkIdentityWithIdTokenOptions(Constants.Provider.Google, "google-id-token"))).Should().BeTrue(
+            "storing the session must not resume on the caller's context, even when the answer arrived without leaving it");
+    }
+
     private void StubIdTokenGrant() =>
         this.server.Given(Request.Create().WithPath("/token").UsingPost())
             .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody(LinkedSession));
 
-    private async Task<IGotrueClient<User, Session>> SignedInClient()
+    private async Task<IGotrueClient<User, Session>> SignedInClient(HttpClient? httpClient = null)
     {
         this.server.Given(Request.Create().WithPath("/signup").UsingPost())
             .RespondWith(Response.Create().WithStatusCode(200).WithHeader("Content-Type", "application/json").WithBody(LinkedSession));
-        var client = TestClients.Against(this.server);
+        var client = TestClients.Against(this.server, httpClient: httpClient);
         await client.SignUpAsync(Constants.SignUpType.Email, RandomEmail(), Password);
         this.server.Reset();
         return client;
