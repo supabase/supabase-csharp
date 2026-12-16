@@ -4,8 +4,13 @@
 [![NuGet](https://img.shields.io/nuget/vpre/Supabase.AspNetCore.Authentication)](https://www.nuget.org/packages/Supabase.AspNetCore.Authentication/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/supabase/supabase-csharp/blob/master/LICENSE)
 
-Secures an ASP.NET Core API with Supabase Auth: requests carrying a Supabase access token are authenticated as that user.
-It does not sign users in: it is not for Blazor apps or server-side sign-in with cookies.
+The official ASP.NET Core authentication for [Supabase Auth](https://supabase.com/docs/guides/auth): validates the
+access tokens Supabase Auth issues, so an API knows which user sent each request.
+
+Part of the official [Supabase C# SDK](https://github.com/supabase/supabase-csharp), maintained by Supabase. Install it
+in the API your apps call. The apps themselves sign users in with
+[`Supabase`](https://github.com/supabase/supabase-csharp/blob/master/packages/Supabase/README.md) and send the
+user's access token with each request.
 
 ## Installation
 
