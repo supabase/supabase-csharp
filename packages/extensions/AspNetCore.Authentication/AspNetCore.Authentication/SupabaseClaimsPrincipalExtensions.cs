@@ -40,11 +40,14 @@ public static class SupabaseClaimsPrincipalExtensions
     }
 
     /// <summary>
-    /// Whether the user signed in anonymously. Anonymous users hold valid access tokens; <see cref="SupabasePolicies.NonAnonymousUser"/> keeps them out.
+    /// Whether the user is a Supabase user who signed in anonymously (Supabase anonymous sign-in). Such users hold valid
+    /// access tokens; <see cref="SupabasePolicies.NonAnonymousUser"/> keeps them out. This is not ASP.NET Core's
+    /// "anonymous": a request with no signed-in user returns <see langword="false"/>, so check that the user is
+    /// authenticated first.
     /// </summary>
     /// <param name="user">The request's user.</param>
     /// <returns><see langword="true"/> when the token's <c>is_anonymous</c> claim is true; otherwise <see langword="false"/>.</returns>
-    public static bool IsAnonymous(this ClaimsPrincipal user)
+    public static bool IsAnonymousSupabaseUser(this ClaimsPrincipal user)
     {
         ArgumentNullException.ThrowIfNull(user);
         return bool.TryParse(user.FindFirst(SupabaseClaimNames.IsAnonymous)?.Value, out var anonymous) && anonymous;

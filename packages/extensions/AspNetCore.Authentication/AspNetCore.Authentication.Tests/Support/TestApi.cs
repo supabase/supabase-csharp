@@ -36,7 +36,7 @@ internal sealed class TestApi : IAsyncDisposable
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
         if (project is not null)
-            builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, jwtBearer => jwtBearer.BackchannelHttpHandler = project.CreateHandler());
+            builder.Services.PostConfigureAll<JwtBearerOptions>(jwtBearer => jwtBearer.BackchannelHttpHandler = project.CreateHandler());
         builder.Logging.ClearProviders();
         if (logging is not null)
             builder.Logging.AddProvider(logging);
@@ -47,7 +47,7 @@ internal sealed class TestApi : IAsyncDisposable
         app.MapGet("/non-anonymous", () => Results.Ok()).RequireAuthorization(SupabasePolicies.NonAnonymousUser);
         app.MapGet("/mfa", () => Results.Ok()).RequireAuthorization(SupabasePolicies.Mfa);
         app.MapGet("/claims", (ClaimsPrincipal user) => new ClaimsSeen(user.Identity!.Name, user.FindFirst("email")?.Value, user.IsInRole("authenticated"),
-            user.IsAnonymous(), user.GetAppMetadata().GetProperty("plan").GetString())).RequireAuthorization();
+            user.IsAnonymousSupabaseUser(), user.GetAppMetadata().GetProperty("plan").GetString())).RequireAuthorization();
         await app.StartAsync();
         return new TestApi(app);
     }

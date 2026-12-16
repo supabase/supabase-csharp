@@ -1,4 +1,4 @@
-using System;
+using System.Collections.Generic;
 
 namespace Supabase.AspNetCore.Authentication;
 
@@ -18,7 +18,7 @@ public sealed class SupabaseJwtBearerOptions
     /// The audiences a token may carry. When empty, the default, a token must carry <c>authenticated</c>, the audience
     /// Supabase Auth gives signed-in users. Any audience listed here replaces that default.
     /// </summary>
-    public string[] Audiences { get; set; } = Array.Empty<string>();
+    public IList<string> Audiences { get; } = new List<string>();
 
     /// <summary>
     /// Legacy: the project's JWT secret, only for a project that still signs access tokens with it (HS256).

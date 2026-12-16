@@ -6,7 +6,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using AspNetCore.Authentication.Tests.Support;
 using FluentAssertions;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.AspNetCore.Authentication;
@@ -88,7 +90,7 @@ public class SupabaseJwtBearerTests
     [TestMethod]
     public async Task AddSupabaseJwtBearer_ShouldAcceptAConfiguredAudience()
     {
-        await using var api = await this.StartApiAsync(options => options.Audiences = new[] { "partner" });
+        await using var api = await this.StartApiAsync(options => options.Audiences.Add("partner"));
         var token = this.project.IssueToken(token => token.Audience = "partner");
         (await api.GetAsync("/user", token)).StatusCode.Should().Be(HttpStatusCode.OK, "X-JWT-AUD and the admin API can give a user another audience");
     }
@@ -199,6 +201,18 @@ public class SupabaseJwtBearerTests
     {
         await using var api = await this.StartApiAsync();
         (await api.GetAsync("/mfa", this.project.IssueToken(token => token.Claims["aal"] = aal))).StatusCode.Should().Be(expected);
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldAuthenticateTheUser_GivenItsOwnSchemeNextToAnotherBearerScheme()
+    {
+        await using var api = await TestApi.StartAsync(this.project, authentication =>
+        {
+            authentication.Services.Configure<AuthenticationOptions>(options => options.DefaultScheme = "Supabase");
+            authentication.AddJwtBearer().AddSupabaseJwtBearer("Supabase", options => options.Url = FakeSupabaseProject.Url);
+        });
+        (await api.GetAsync("/user", this.project.IssueToken())).StatusCode.Should().Be(HttpStatusCode.OK,
+            "an API that already validates other issuers' tokens under Bearer adds Supabase under its own name");
     }
 
     [TestMethod]

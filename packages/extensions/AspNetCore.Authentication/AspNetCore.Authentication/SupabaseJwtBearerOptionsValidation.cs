@@ -24,7 +24,7 @@ internal static class SupabaseJwtBearerOptionsValidation
         Uri.TryCreate(options.Url, UriKind.Absolute, out var url) && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp);
 
     private static bool HasAudience(SupabaseJwtBearerOptions options) =>
-        options.Audiences is { } audiences && audiences.All(audience => !string.IsNullOrWhiteSpace(audience));
+        options.Audiences.All(audience => !string.IsNullOrWhiteSpace(audience));
 
     private static bool HasUsableLegacyJwtSecret(SupabaseJwtBearerOptions options) =>
         options.LegacyJwtSecret is null || Encoding.UTF8.GetByteCount(options.LegacyJwtSecret) >= MinimumLegacyJwtSecretBytes;

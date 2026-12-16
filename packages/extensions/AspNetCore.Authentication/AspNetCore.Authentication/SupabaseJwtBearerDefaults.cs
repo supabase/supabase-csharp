@@ -2,7 +2,6 @@ using System;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Supabase.AspNetCore.Authentication;
@@ -13,9 +12,8 @@ internal static class SupabaseJwtBearerDefaults
     private static readonly string[] SignedInUserAudiences = { "authenticated" };
     private static readonly TimeSpan SigningKeysCacheLifetime = TimeSpan.FromMinutes(10);
 
-    internal static void Apply(JwtBearerOptions jwtBearer, IOptions<SupabaseJwtBearerOptions> supabase, ILoggerFactory loggerFactory)
+    internal static void Apply(JwtBearerOptions jwtBearer, SupabaseJwtBearerOptions options, ILoggerFactory loggerFactory)
     {
-        var options = supabase.Value;
         var projectUrl = new Uri(options.Url);
         jwtBearer.Authority = AuthServerUrl(options.Url);
         jwtBearer.RequireHttpsMetadata = !projectUrl.IsLoopback;
@@ -42,7 +40,7 @@ internal static class SupabaseJwtBearerDefaults
 
     private static void UseSupabaseClaims(TokenValidationParameters validation, SupabaseJwtBearerOptions options)
     {
-        validation.ValidAudiences = options.Audiences.Length == 0 ? SignedInUserAudiences : options.Audiences;
+        validation.ValidAudiences = options.Audiences.Count == 0 ? SignedInUserAudiences : options.Audiences;
         validation.NameClaimType = SupabaseClaimNames.Subject;
         validation.RoleClaimType = SupabaseClaimNames.Role;
     }

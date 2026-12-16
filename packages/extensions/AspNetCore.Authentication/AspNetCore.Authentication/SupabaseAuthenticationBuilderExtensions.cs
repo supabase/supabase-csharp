@@ -37,7 +37,7 @@ public static class SupabaseAuthenticationBuilderExtensions
     /// ]]></code>
     /// </example>
     public static AuthenticationBuilder AddSupabaseJwtBearer(this AuthenticationBuilder builder, IConfiguration configuration) =>
-        builder.AddSupabaseJwtBearer(configuration, KeepJwtBearerDefaults);
+        builder.AddSupabaseJwtBearer(JwtBearerDefaults.AuthenticationScheme, configuration, KeepJwtBearerDefaults);
 
     /// <summary>
     /// Adds the <c>Bearer</c> authentication scheme like <see cref="AddSupabaseJwtBearer(AuthenticationBuilder, IConfiguration)"/>,
@@ -56,12 +56,52 @@ public static class SupabaseAuthenticationBuilderExtensions
     /// ]]></code>
     /// </example>
     public static AuthenticationBuilder AddSupabaseJwtBearer(this AuthenticationBuilder builder, IConfiguration configuration,
+        Action<JwtBearerOptions> configureJwtBearer) =>
+        builder.AddSupabaseJwtBearer(JwtBearerDefaults.AuthenticationScheme, configuration, configureJwtBearer);
+
+    /// <summary>
+    /// Adds an authentication scheme named <paramref name="authenticationScheme"/> like
+    /// <see cref="AddSupabaseJwtBearer(AuthenticationBuilder, IConfiguration)"/>, for an API that already uses the
+    /// <c>Bearer</c> scheme for another issuer.
+    /// </summary>
+    /// <param name="builder">The authentication builder from <c>AddAuthentication()</c>.</param>
+    /// <param name="authenticationScheme">The scheme's name, for example <c>"Supabase"</c>.</param>
+    /// <param name="configuration">The section holding the <see cref="SupabaseJwtBearerOptions"/>, for example <c>Configuration.GetSection("Supabase")</c>.</param>
+    /// <returns>The same <paramref name="builder"/>, so calls can be chained.</returns>
+    /// <exception cref="OptionsValidationException">At startup, when the bound <see cref="SupabaseJwtBearerOptions"/> are invalid.</exception>
+    /// <example>
+    /// <code><![CDATA[
+    /// builder.Services.AddAuthentication()
+    ///     .AddJwtBearer(options => options.Authority = "https://login.example.com")
+    ///     .AddSupabaseJwtBearer("Supabase", builder.Configuration.GetSection("Supabase"));
+    ///
+    /// app.MapGet("/me", (ClaimsPrincipal user) => user.GetSupabaseUserId())
+    ///     .RequireAuthorization(policy => policy.AddAuthenticationSchemes("Supabase").RequireAuthenticatedUser());
+    /// ]]></code>
+    /// </example>
+    public static AuthenticationBuilder AddSupabaseJwtBearer(this AuthenticationBuilder builder, string authenticationScheme, IConfiguration configuration) =>
+        builder.AddSupabaseJwtBearer(authenticationScheme, configuration, KeepJwtBearerDefaults);
+
+    /// <summary>
+    /// Adds an authentication scheme named <paramref name="authenticationScheme"/> like
+    /// <see cref="AddSupabaseJwtBearer(AuthenticationBuilder, IConfiguration, Action{JwtBearerOptions})"/>, for an API that
+    /// already uses the <c>Bearer</c> scheme for another issuer.
+    /// </summary>
+    /// <param name="builder">The authentication builder from <c>AddAuthentication()</c>.</param>
+    /// <param name="authenticationScheme">The scheme's name, for example <c>"Supabase"</c>.</param>
+    /// <param name="configuration">The section holding the <see cref="SupabaseJwtBearerOptions"/>, for example <c>Configuration.GetSection("Supabase")</c>.</param>
+    /// <param name="configureJwtBearer">Changes the <see cref="JwtBearerOptions"/>. It runs after the Supabase defaults are applied, so what it sets wins.</param>
+    /// <returns>The same <paramref name="builder"/>, so calls can be chained.</returns>
+    /// <exception cref="OptionsValidationException">At startup, when the bound <see cref="SupabaseJwtBearerOptions"/> are invalid.</exception>
+    public static AuthenticationBuilder AddSupabaseJwtBearer(this AuthenticationBuilder builder, string authenticationScheme, IConfiguration configuration,
         Action<JwtBearerOptions> configureJwtBearer)
     {
         ArgumentNullException.ThrowIfNull(builder);
+        ArgumentException.ThrowIfNullOrEmpty(authenticationScheme);
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(configureJwtBearer);
-        return builder.AddSupabaseScheme(builder.Services.AddOptions<SupabaseJwtBearerOptions>().Bind(configuration), configureJwtBearer);
+        return builder.AddSupabaseScheme(authenticationScheme,
+            builder.Services.AddOptions<SupabaseJwtBearerOptions>(authenticationScheme).Bind(configuration), configureJwtBearer);
     }
 
     /// <summary>
@@ -82,7 +122,7 @@ public static class SupabaseAuthenticationBuilderExtensions
     /// ]]></code>
     /// </example>
     public static AuthenticationBuilder AddSupabaseJwtBearer(this AuthenticationBuilder builder, Action<SupabaseJwtBearerOptions> configureOptions) =>
-        builder.AddSupabaseJwtBearer(configureOptions, KeepJwtBearerDefaults);
+        builder.AddSupabaseJwtBearer(JwtBearerDefaults.AuthenticationScheme, configureOptions, KeepJwtBearerDefaults);
 
     /// <summary>
     /// Adds the <c>Bearer</c> authentication scheme like <see cref="AddSupabaseJwtBearer(AuthenticationBuilder, Action{SupabaseJwtBearerOptions})"/>,
@@ -101,22 +141,54 @@ public static class SupabaseAuthenticationBuilderExtensions
     /// ]]></code>
     /// </example>
     public static AuthenticationBuilder AddSupabaseJwtBearer(this AuthenticationBuilder builder, Action<SupabaseJwtBearerOptions> configureOptions,
-        Action<JwtBearerOptions> configureJwtBearer)
+        Action<JwtBearerOptions> configureJwtBearer) =>
+        builder.AddSupabaseJwtBearer(JwtBearerDefaults.AuthenticationScheme, configureOptions, configureJwtBearer);
+
+    /// <summary>
+    /// Adds an authentication scheme named <paramref name="authenticationScheme"/> like
+    /// <see cref="AddSupabaseJwtBearer(AuthenticationBuilder, Action{SupabaseJwtBearerOptions})"/>, for an API that already
+    /// uses the <c>Bearer</c> scheme for another issuer.
+    /// </summary>
+    /// <param name="builder">The authentication builder from <c>AddAuthentication()</c>.</param>
+    /// <param name="authenticationScheme">The scheme's name, for example <c>"Supabase"</c>.</param>
+    /// <param name="configureOptions">Sets the <see cref="SupabaseJwtBearerOptions"/>.</param>
+    /// <returns>The same <paramref name="builder"/>, so calls can be chained.</returns>
+    /// <exception cref="OptionsValidationException">At startup, when the resulting <see cref="SupabaseJwtBearerOptions"/> are invalid.</exception>
+    public static AuthenticationBuilder AddSupabaseJwtBearer(this AuthenticationBuilder builder, string authenticationScheme,
+        Action<SupabaseJwtBearerOptions> configureOptions) =>
+        builder.AddSupabaseJwtBearer(authenticationScheme, configureOptions, KeepJwtBearerDefaults);
+
+    /// <summary>
+    /// Adds an authentication scheme named <paramref name="authenticationScheme"/> like
+    /// <see cref="AddSupabaseJwtBearer(AuthenticationBuilder, Action{SupabaseJwtBearerOptions}, Action{JwtBearerOptions})"/>,
+    /// for an API that already uses the <c>Bearer</c> scheme for another issuer.
+    /// </summary>
+    /// <param name="builder">The authentication builder from <c>AddAuthentication()</c>.</param>
+    /// <param name="authenticationScheme">The scheme's name, for example <c>"Supabase"</c>.</param>
+    /// <param name="configureOptions">Sets the <see cref="SupabaseJwtBearerOptions"/>.</param>
+    /// <param name="configureJwtBearer">Changes the <see cref="JwtBearerOptions"/>. It runs after the Supabase defaults are applied, so what it sets wins.</param>
+    /// <returns>The same <paramref name="builder"/>, so calls can be chained.</returns>
+    /// <exception cref="OptionsValidationException">At startup, when the resulting <see cref="SupabaseJwtBearerOptions"/> are invalid.</exception>
+    public static AuthenticationBuilder AddSupabaseJwtBearer(this AuthenticationBuilder builder, string authenticationScheme,
+        Action<SupabaseJwtBearerOptions> configureOptions, Action<JwtBearerOptions> configureJwtBearer)
     {
         ArgumentNullException.ThrowIfNull(builder);
+        ArgumentException.ThrowIfNullOrEmpty(authenticationScheme);
         ArgumentNullException.ThrowIfNull(configureJwtBearer);
-        return builder.AddSupabaseScheme(builder.Services.AddOptions<SupabaseJwtBearerOptions>().Configure(configureOptions), configureJwtBearer);
+        return builder.AddSupabaseScheme(authenticationScheme,
+            builder.Services.AddOptions<SupabaseJwtBearerOptions>(authenticationScheme).Configure(configureOptions), configureJwtBearer);
     }
 
-    private static AuthenticationBuilder AddSupabaseScheme(this AuthenticationBuilder builder, OptionsBuilder<SupabaseJwtBearerOptions> supabaseOptions,
-        Action<JwtBearerOptions> configureJwtBearer)
+    private static AuthenticationBuilder AddSupabaseScheme(this AuthenticationBuilder builder, string authenticationScheme,
+        OptionsBuilder<SupabaseJwtBearerOptions> supabaseOptions, Action<JwtBearerOptions> configureJwtBearer)
     {
         supabaseOptions.ValidateOnStartup();
-        builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-            .Configure<IOptions<SupabaseJwtBearerOptions>, ILoggerFactory>(SupabaseJwtBearerDefaults.Apply)
+        builder.Services.AddOptions<JwtBearerOptions>(authenticationScheme)
+            .Configure<IOptionsMonitor<SupabaseJwtBearerOptions>, ILoggerFactory>((jwtBearer, supabase, loggerFactory) =>
+                SupabaseJwtBearerDefaults.Apply(jwtBearer, supabase.Get(authenticationScheme), loggerFactory))
             .PostConfigure<ILoggerFactory>(SupabaseJwtBearerDefaults.LogRejections);
         builder.Services.Configure<AuthorizationOptions>(SupabasePolicies.AddTo);
-        return builder.AddJwtBearer(configureJwtBearer);
+        return builder.AddJwtBearer(authenticationScheme, configureJwtBearer);
     }
 
     private static void KeepJwtBearerDefaults(JwtBearerOptions jwtBearer)

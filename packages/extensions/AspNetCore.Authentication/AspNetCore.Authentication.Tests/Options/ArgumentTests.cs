@@ -39,12 +39,24 @@ public class ArgumentTests
     }
 
     [TestMethod]
+    [DataRow(null)]
+    [DataRow("")]
+    public void AddSupabaseJwtBearer_ShouldNameTheMissingScheme(string? scheme)
+    {
+        using (new AssertionScope())
+        {
+            ShouldRejectScheme(() => Builder.AddSupabaseJwtBearer(scheme!, Configuration, ConfigureJwtBearer));
+            ShouldRejectScheme(() => Builder.AddSupabaseJwtBearer(scheme!, ConfigureOptions, ConfigureJwtBearer));
+        }
+    }
+
+    [TestMethod]
     public void ClaimsPrincipalExtensions_ShouldNameTheNullUser()
     {
         using (new AssertionScope())
         {
             ShouldName("user", () => ((ClaimsPrincipal) null!).GetSupabaseUserId());
-            ShouldName("user", () => ((ClaimsPrincipal) null!).IsAnonymous());
+            ShouldName("user", () => ((ClaimsPrincipal) null!).IsAnonymousSupabaseUser());
             ShouldName("user", () => ((ClaimsPrincipal) null!).GetAppMetadata());
             ShouldName("user", () => ((ClaimsPrincipal) null!).GetUserMetadata<object>());
         }
@@ -59,6 +71,9 @@ public class ArgumentTests
             ShouldName("builder", () => ((AuthorizationPolicyBuilder) null!).RequireMfa());
         }
     }
+
+    private static void ShouldRejectScheme(Action call) =>
+        call.Should().Throw<ArgumentException>().WithParameterName("authenticationScheme");
 
     private static void ShouldName(string parameter, Action call) =>
         call.Should().Throw<ArgumentNullException>().WithParameterName(parameter);

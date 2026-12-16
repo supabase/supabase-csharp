@@ -65,7 +65,7 @@ Claim names stay as Supabase writes them (`sub`, `role`, `aal`, `is_anonymous`, 
 | Call | Returns |
 |---|---|
 | `user.GetSupabaseUserId()` | The user's id (`auth.uid()`), as a `Guid` |
-| `user.IsAnonymous()` | Whether the user signed in anonymously |
+| `user.IsAnonymousSupabaseUser()` | Whether the user signed in with Supabase anonymous sign-in (`false` when no user is signed in) |
 | `user.GetAppMetadata<T>()` | `app_metadata`, which only the server can change |
 | `user.GetUserMetadata<T>()` | `user_metadata`, which the user can change: never use it for authorization |
 
@@ -84,10 +84,13 @@ Claim names stay as Supabase writes them (`sub`, `role`, `aal`, `is_anonymous`, 
 | Option | Meaning |
 |---|---|
 | `Url` | The project's URL. Required. |
-| `Audiences` | The audiences a token may carry. Default: `authenticated`. |
+| `Audiences` | The audiences a token may carry. When empty, the default: `authenticated`. |
 | `LegacyJwtSecret` | Legacy. The JWT secret of a project that still signs tokens with it (HS256). Signing keys stay accepted. Remove it once the project has moved to signing keys. |
 
 The underlying `JwtBearerOptions`, events included, stay yours: pass a second delegate to `AddSupabaseJwtBearer`.
+
+The scheme is named `Bearer`. An API that already uses `Bearer` for another issuer passes its own name first:
+`AddSupabaseJwtBearer("Supabase", builder.Configuration.GetSection("Supabase"))`.
 
 ## Local development
 

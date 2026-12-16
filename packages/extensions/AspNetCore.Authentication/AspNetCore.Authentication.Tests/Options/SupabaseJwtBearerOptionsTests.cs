@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using AspNetCore.Authentication.Tests.Support;
 using FluentAssertions;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -42,12 +43,8 @@ public class SupabaseJwtBearerOptionsTests
     [DataRow("")]
     [DataRow(" ")]
     public void AddSupabaseJwtBearer_ShouldRejectTheAudiences_GivenAnEmptyAudience(string audience) =>
-        FluentActions.Invoking(() => Resolve(options => options.Audiences = new[] { "authenticated", audience })).Should().Throw<OptionsValidationException>()
+        FluentActions.Invoking(() => Resolve(options => options.Audiences.Add(audience))).Should().Throw<OptionsValidationException>()
             .WithMessage("SupabaseJwtBearerOptions.Audiences must not hold an empty audience.");
-
-    [TestMethod]
-    public void AddSupabaseJwtBearer_ShouldRejectTheAudiences_GivenNone() =>
-        FluentActions.Invoking(() => Resolve(options => options.Audiences = null!)).Should().Throw<OptionsValidationException>();
 
     [TestMethod]
     public void AddSupabaseJwtBearer_ShouldRejectTheLegacyJwtSecret_GivenItIsShorterThan32Characters() =>
@@ -71,6 +68,6 @@ public class SupabaseJwtBearerOptionsTests
             options.Url = ValidUrl;
             configure(options);
         });
-        return services.BuildServiceProvider().GetRequiredService<IOptions<SupabaseJwtBearerOptions>>().Value;
+        return services.BuildServiceProvider().GetRequiredService<IOptionsMonitor<SupabaseJwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
     }
 }

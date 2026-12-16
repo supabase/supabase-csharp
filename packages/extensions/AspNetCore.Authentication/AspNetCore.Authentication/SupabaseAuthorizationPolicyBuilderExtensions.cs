@@ -25,7 +25,7 @@ public static class SupabaseAuthorizationPolicyBuilderExtensions
     public static AuthorizationPolicyBuilder RequireNonAnonymousUser(this AuthorizationPolicyBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        return builder.RequireAuthenticatedUser().RequireAssertion(context => !context.User.IsAnonymous());
+        return builder.RequireAuthenticatedUser().RequireAssertion(context => !context.User.IsAnonymousSupabaseUser());
     }
 
     /// <summary>

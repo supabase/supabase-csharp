@@ -35,12 +35,12 @@ public class SupabaseClaimsPrincipalExtensionsTests
     [DataRow("True", true)]
     [DataRow("false", false)]
     [DataRow("yes", false)]
-    public void IsAnonymous_ShouldReadTheClaim(string claim, bool expected) =>
-        User(new Claim("is_anonymous", claim)).IsAnonymous().Should().Be(expected);
+    public void IsAnonymousSupabaseUser_ShouldReadTheClaim(string claim, bool expected) =>
+        User(new Claim("is_anonymous", claim)).IsAnonymousSupabaseUser().Should().Be(expected);
 
     [TestMethod]
-    public void IsAnonymous_ShouldReturnFalse_GivenNoClaim() =>
-        User().IsAnonymous().Should().BeFalse();
+    public void IsAnonymousSupabaseUser_ShouldReturnFalse_GivenNoClaim() =>
+        User().IsAnonymousSupabaseUser().Should().BeFalse();
 
     [TestMethod]
     public void GetAppMetadata_ShouldReturnTheMetadataObject() =>
