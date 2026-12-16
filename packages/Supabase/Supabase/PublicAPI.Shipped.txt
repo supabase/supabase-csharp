@@ -6,6 +6,7 @@ Supabase.Client.Auth.set -> void
 Supabase.Client.Client(Supabase.Gotrue.Interfaces.IGotrueClient<Supabase.Gotrue.User!, Supabase.Gotrue.Session!>! auth, Supabase.Realtime.Interfaces.IRealtimeClient<Supabase.Realtime.RealtimeSocket!, Supabase.Realtime.RealtimeChannel!>! realtime, Supabase.Functions.Interfaces.IFunctionsClient! functions, Supabase.Postgrest.Interfaces.IPostgrestClient! postgrest, Supabase.Storage.Interfaces.IStorageClient<Supabase.Storage.Bucket!, Supabase.Storage.FileObject!>! storage, Supabase.SupabaseOptions! options) -> void
 Supabase.Client.Client(string! supabaseUrl, string? supabaseKey, Supabase.SupabaseOptions? options = null) -> void
 Supabase.Client.From<TModel>() -> Supabase.Interfaces.ISupabaseTable<TModel!, Supabase.Realtime.RealtimeChannel!>!
+Supabase.Client.From<TModel>(string! tableName) -> Supabase.Interfaces.ISupabaseTable<TModel!, Supabase.Realtime.RealtimeChannel!>!
 Supabase.Client.Functions.get -> Supabase.Functions.Interfaces.IFunctionsClient!
 Supabase.Client.Functions.set -> void
 Supabase.Client.InitializeAsync() -> System.Threading.Tasks.Task<Supabase.Interfaces.ISupabaseClient<Supabase.Gotrue.User!, Supabase.Gotrue.Session!, Supabase.Realtime.RealtimeSocket!, Supabase.Realtime.RealtimeChannel!, Supabase.Storage.Bucket!, Supabase.Storage.FileObject!>!>!
@@ -27,6 +28,7 @@ Supabase.Interfaces.ISupabaseClient<TUser, TSession, TSocket, TChannel, TBucket,
 Supabase.Interfaces.ISupabaseClient<TUser, TSession, TSocket, TChannel, TBucket, TFileObject>.Auth.get -> Supabase.Gotrue.Interfaces.IGotrueClient<TUser!, TSession!>!
 Supabase.Interfaces.ISupabaseClient<TUser, TSession, TSocket, TChannel, TBucket, TFileObject>.Auth.set -> void
 Supabase.Interfaces.ISupabaseClient<TUser, TSession, TSocket, TChannel, TBucket, TFileObject>.From<TModel>() -> Supabase.Interfaces.ISupabaseTable<TModel!, TChannel>!
+Supabase.Interfaces.ISupabaseClient<TUser, TSession, TSocket, TChannel, TBucket, TFileObject>.From<TModel>(string! tableName) -> Supabase.Interfaces.ISupabaseTable<TModel!, TChannel>!
 Supabase.Interfaces.ISupabaseClient<TUser, TSession, TSocket, TChannel, TBucket, TFileObject>.Functions.get -> Supabase.Functions.Interfaces.IFunctionsClient!
 Supabase.Interfaces.ISupabaseClient<TUser, TSession, TSocket, TChannel, TBucket, TFileObject>.Functions.set -> void
 Supabase.Interfaces.ISupabaseClient<TUser, TSession, TSocket, TChannel, TBucket, TFileObject>.InitializeAsync() -> System.Threading.Tasks.Task<Supabase.Interfaces.ISupabaseClient<TUser!, TSession!, TSocket, TChannel, TBucket!, TFileObject!>!>!
