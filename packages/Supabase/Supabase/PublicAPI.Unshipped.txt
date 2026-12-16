@@ -1,3 +1,1 @@
 #nullable enable
-Supabase.Client.From<TModel>(string! tableName) -> Supabase.Interfaces.ISupabaseTable<TModel!, Supabase.Realtime.RealtimeChannel!>!
-Supabase.Interfaces.ISupabaseClient<TUser, TSession, TSocket, TChannel, TBucket, TFileObject>.From<TModel>(string! tableName) -> Supabase.Interfaces.ISupabaseTable<TModel!, TChannel>!

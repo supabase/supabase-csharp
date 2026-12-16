@@ -470,7 +470,8 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
             if (!channel.IsClosed)
                 channel.Unsubscribe();
 
-            this.subscriptions.Remove(channel.Topic);
+            if (this.subscriptions.GetValueOrDefault(channel.Topic) == channel)
+                this.subscriptions.Remove(channel.Topic);
         }
     }
 
@@ -482,7 +483,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
     /// The default socket message encoder, used to serialize <see cref="JoinPush"/> messages to the socket
     /// server.
     ///
-    /// It is unlikely that this will be overriden by the developer.
+    /// It is unlikely that this will be overridden by the developer.
     /// </summary>
     /// <param name="payload"></param>
     /// <param name="callback"></param>
@@ -492,7 +493,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
     /// The default socket message decoder, used to deserialize messages from the socket server.
     /// Ref: <see cref="SocketResponse{T}"/>
     ///
-    /// It is unlikely that this will be overriden by the developer. 
+    /// It is unlikely that this will be overridden by the developer. 
     /// </summary>
     /// <param name="payload"></param>
     /// <param name="callback"></param>

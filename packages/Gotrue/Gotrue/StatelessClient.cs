@@ -68,16 +68,7 @@ public class StatelessClient : IGotrueStatelessClient<User, Session>
     {
         var api = this.GetApi(options);
         var user = await api.GetUser(jwt).ConfigureAwait(false);
-        if (user != null)
-        {
-            var response = new MfaListFactorsResponse
-            {
-                All = user.Factors,
-                Totp = user.Factors.Where(x => x.FactorType == "totp" && x.Status == "verified").ToList(),
-            };
-            return response;
-        }
-        return null;
+        return user == null ? null : MfaListFactorsResponse.Of(user.Factors);
     }
     /// <inheritdoc />
     public async Task<MfaGetAuthenticatorAssuranceLevelResponse?> GetAuthenticatorAssuranceLevel(string jwt, StatelessClientOptions options)

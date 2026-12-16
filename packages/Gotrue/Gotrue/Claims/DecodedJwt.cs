@@ -58,9 +58,6 @@ internal sealed class DecodedJwt
     /// <summary>The exp claim as a UTC time, or null when the token has none.</summary>
     internal DateTime? ExpiresAt => NumericDateClaim(this.payload, "exp");
 
-    /// <summary>The iat claim as a UTC time, or null when the token has none.</summary>
-    internal DateTime? IssuedAt => NumericDateClaim(this.payload, "iat");
-
     /// <summary>The bytes a JWS signature covers: ASCII(header + "." + payload).</summary>
     internal byte[] SigningInput => Encoding.ASCII.GetBytes($"{this.RawHeader}.{this.RawPayload}");
 

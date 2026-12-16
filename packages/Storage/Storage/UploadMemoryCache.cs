@@ -9,11 +9,11 @@ namespace Supabase.Storage;
 /// </summary>
 public class UploadMemoryCache
 {
-    private static readonly ConcurrentDictionary<string, CacheEntry> _cache = new();
+    private static readonly ConcurrentDictionary<string, CacheEntry> Cache = new();
 
-    private static TimeSpan _defaultTtl = TimeSpan.FromMinutes(60);
+    private static TimeSpan defaultTtl = TimeSpan.FromMinutes(60);
 
-    private static long _version; // helps with testing/observability if needed
+    private static long version;
 
     private sealed class CacheEntry
     {
@@ -23,29 +23,22 @@ public class UploadMemoryCache
 
         public CacheEntry(string url, TimeSpan ttl)
         {
-            Url = url;
-            Ttl = ttl <= TimeSpan.Zero ? TimeSpan.FromMinutes(5) : ttl;
-            Touch();
+            this.Url = url;
+            this.Ttl = ttl <= TimeSpan.Zero ? TimeSpan.FromMinutes(5) : ttl;
+            this.Touch();
         }
 
-        public void Touch()
-        {
-            Expiration = DateTimeOffset.UtcNow.Add(Ttl);
-        }
+        public void Touch() => this.Expiration = DateTimeOffset.UtcNow.Add(this.Ttl);
 
-        public bool IsExpired() => DateTimeOffset.UtcNow >= Expiration;
+        public bool IsExpired() => DateTimeOffset.UtcNow >= this.Expiration;
     }
 
     /// <summary>
     /// Sets the default time-to-live duration for future cache entries.
     /// </summary>
     /// <param name="ttl">The time-to-live duration. If less than or equal to zero, defaults to 5 minutes.</param>
-    public static void SetDefaultTtl(TimeSpan ttl)
-    {
-        _defaultTtl = ttl <= TimeSpan.Zero ? TimeSpan.FromMinutes(5) : ttl;
-    }
+    public static void SetDefaultTtl(TimeSpan ttl) => defaultTtl = ttl <= TimeSpan.Zero ? TimeSpan.FromMinutes(5) : ttl;
 
-    // Store or upate the resumable upload URL for the provided key.
     /// <summary>
     /// Stores or updates a resumable upload URL in the cache for the specified key.
     /// </summary>
@@ -60,14 +53,14 @@ public class UploadMemoryCache
         if (string.IsNullOrWhiteSpace(url))
             throw new ArgumentException("Url must be provided.", nameof(url));
 
-        var entryTtl = ttl.GetValueOrDefault(_defaultTtl);
-        _cache.AddOrUpdate(
+        var entryTtl = ttl.GetValueOrDefault(defaultTtl);
+        Cache.AddOrUpdate(
             key,
             _ => new CacheEntry(url, entryTtl),
             (_, existing) => new CacheEntry(url, entryTtl)
         );
 
-        Interlocked.Increment(ref _version);
+        Interlocked.Increment(ref version);
         CleanupIfNeeded();
     }
 
@@ -83,10 +76,10 @@ public class UploadMemoryCache
         if (string.IsNullOrWhiteSpace(key))
             return false;
 
-        if (!_cache.TryGetValue(key, out var entry)) return false;
+        if (!Cache.TryGetValue(key, out var entry)) return false;
         if (entry.IsExpired())
         {
-            _cache.TryRemove(key, out _);
+            Cache.TryRemove(key, out _);
             return false;
         }
 
@@ -106,9 +99,9 @@ public class UploadMemoryCache
         if (string.IsNullOrWhiteSpace(key))
             return false;
 
-        var removed = _cache.TryRemove(key, out _);
+        var removed = Cache.TryRemove(key, out _);
         if (removed)
-            Interlocked.Increment(ref _version);
+            Interlocked.Increment(ref version);
         return removed;
     }
 
@@ -117,22 +110,22 @@ public class UploadMemoryCache
     /// </summary>
     public static void Clear()
     {
-        _cache.Clear();
-        Interlocked.Increment(ref _version);
+        Cache.Clear();
+        Interlocked.Increment(ref version);
     }
 
     /// <summary>
     /// Gets the current number of entries in the cache.
     /// </summary>
-    public static int Count => _cache.Count;
+    public static int Count => Cache.Count;
 
     private static void CleanupIfNeeded()
     {
-        foreach (var kvp in _cache)
+        foreach (var kvp in Cache)
         {
             if (kvp.Value.IsExpired())
             {
-                _cache.TryRemove(kvp.Key, out _);
+                Cache.TryRemove(kvp.Key, out _);
             }
         }
     }

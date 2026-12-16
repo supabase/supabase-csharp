@@ -29,13 +29,13 @@ public static class SupabaseServiceCollectionExtensions
     /// <param name="supabaseUrl">The project's Supabase URL, for example <c>https://xyz.supabase.co</c>.</param>
     /// <param name="supabaseKey">The project's anon or service-role API key.</param>
     /// <param name="configureOptions">
-    /// Configures the <see cref="SupabaseOptions"/> of each new <see cref="Supabase.Client"/>. It runs once
-    /// at registration to read the proxy and timeout settings, and again for every scope. The
+    /// Configures the <see cref="SupabaseOptions"/> of each new <see cref="Supabase.Client"/>. It runs for
+    /// every scope, and each time <see cref="IHttpClientFactory"/> builds a handler, to read the proxy. The
     /// <see cref="SupabaseOptions.HttpClient"/> and the Storage <c>HttpRequestClient</c>,
     /// <c>HttpUploadClient</c> and <c>HttpDownloadClient</c> set here are replaced with clients from
-    /// <see cref="IHttpClientFactory"/>. The <see cref="SupabaseOptions.Proxy"/> and Storage proxy set here
-    /// are applied to those clients. When <see cref="SupabaseOptions.LoggerFactory"/> is not set, the
-    /// <see cref="ILoggerFactory"/> registered in the container is used.
+    /// <see cref="IHttpClientFactory"/>. The <see cref="SupabaseOptions.Proxy"/>, Storage proxy and Storage
+    /// timeouts set here are applied to those clients. When <see cref="SupabaseOptions.LoggerFactory"/> is not
+    /// set, the <see cref="ILoggerFactory"/> registered in the container is used.
     /// </param>
     /// <returns>The same <paramref name="services"/>, so calls can be chained.</returns>
     /// <example>
@@ -53,50 +53,89 @@ public static class SupabaseServiceCollectionExtensions
         this IServiceCollection services,
         string supabaseUrl,
         string supabaseKey,
-        Action<SupabaseOptions>? configureOptions = null)
+        Action<SupabaseOptions>? configureOptions = null) =>
+        services.AddSupabase(supabaseUrl, supabaseKey, (_, options) => configureOptions?.Invoke(options));
+
+    /// <summary>
+    /// Registers a scoped <see cref="Supabase.Client"/> and each of its sub-clients under its interface
+    /// type, like <see cref="AddSupabase(IServiceCollection, string, string, Action{SupabaseOptions})"/>,
+    /// and gives <paramref name="configure"/> the container's services, so options such as
+    /// <see cref="SupabaseOptions.SessionHandler"/> can be built from registered dependencies.
+    /// </summary>
+    /// <param name="services">The service collection to add the registrations to.</param>
+    /// <param name="supabaseUrl">The project's Supabase URL, for example <c>https://xyz.supabase.co</c>.</param>
+    /// <param name="supabaseKey">The project's anon or service-role API key.</param>
+    /// <param name="configure">
+    /// Configures the <see cref="SupabaseOptions"/> of each new <see cref="Supabase.Client"/> from the
+    /// <see cref="IServiceProvider"/> it receives. It runs for every scope with that scope's services, and
+    /// each time <see cref="IHttpClientFactory"/> builds a handler, with the handler's own scope, to read the
+    /// proxy. Anything built from scoped services therefore lives as long as the scope: a request in
+    /// ASP.NET Core, a circuit in Blazor Server, the app in Blazor WebAssembly. The
+    /// <see cref="SupabaseOptions.HttpClient"/> and the Storage <c>HttpRequestClient</c>,
+    /// <c>HttpUploadClient</c> and <c>HttpDownloadClient</c> set here are replaced with clients from
+    /// <see cref="IHttpClientFactory"/>. The <see cref="SupabaseOptions.Proxy"/>, Storage proxy and Storage
+    /// timeouts set here are applied to those clients. When <see cref="SupabaseOptions.LoggerFactory"/> is not
+    /// set, the <see cref="ILoggerFactory"/> registered in the container is used.
+    /// </param>
+    /// <returns>The same <paramref name="services"/>, so calls can be chained.</returns>
+    /// <example>
+    /// <code><![CDATA[
+    /// builder.Services.AddScoped<IGotrueSessionPersistence<Session>, LocalStorageSessionPersistence>();
+    /// builder.Services.AddSupabase(
+    ///     supabaseUrl: "https://xyz.supabase.co",
+    ///     supabaseKey: builder.Configuration["Supabase:Key"]!,
+    ///     configure: (services, options) =>
+    ///         options.SessionHandler = services.GetRequiredService<IGotrueSessionPersistence<Session>>());
+    /// ]]></code>
+    /// </example>
+    public static IServiceCollection AddSupabase(
+        this IServiceCollection services,
+        string supabaseUrl,
+        string supabaseKey,
+        Action<IServiceProvider, SupabaseOptions> configure)
     {
-        // Read once, purely for the static (non-per-request) proxy/timeout config below — never handed
-        // to a Client instance. The Client actually constructed per scope gets its own fresh
-        // SupabaseOptions further down, so concurrent scopes never race over shared mutable options.
-        var seed = new SupabaseOptions();
-        configureOptions?.Invoke(seed);
-
         services.AddHttpClient(HttpClientName)
-            .ConfigurePrimaryHttpMessageHandler(() => DefaultHttpClientFactory.CreateHandler(seed.Proxy));
-
-        services.AddHttpClient(StorageRequestHttpClientName)
-            .ConfigurePrimaryHttpMessageHandler(() => DefaultHttpClientFactory.CreateHandler(seed.StorageClientOptions.Proxy))
-            .ConfigureHttpClient(c => c.Timeout = seed.StorageClientOptions.HttpRequestTimeout);
-
-        services.AddHttpClient(StorageUploadHttpClientName)
-            .ConfigurePrimaryHttpMessageHandler(() => DefaultHttpClientFactory.CreateHandler(seed.StorageClientOptions.Proxy))
-            .ConfigureHttpClient(c => c.Timeout = seed.StorageClientOptions.HttpUploadTimeout);
-
-        services.AddHttpClient(StorageDownloadHttpClientName)
-            .ConfigurePrimaryHttpMessageHandler(() => DefaultHttpClientFactory.CreateHandler(seed.StorageClientOptions.Proxy))
-            .ConfigureHttpClient(c => c.Timeout = seed.StorageClientOptions.HttpDownloadTimeout);
-
-        services.AddScoped(sp =>
-        {
-            var factory = sp.GetRequiredService<IHttpClientFactory>();
-            var options = new SupabaseOptions();
-            configureOptions?.Invoke(options);
-
-            options.LoggerFactory ??= sp.GetService<ILoggerFactory>();
-            options.HttpClient = factory.CreateClient(HttpClientName);
-            options.StorageClientOptions.HttpRequestClient = factory.CreateClient(StorageRequestHttpClientName);
-            options.StorageClientOptions.HttpUploadClient = factory.CreateClient(StorageUploadHttpClientName);
-            options.StorageClientOptions.HttpDownloadClient = factory.CreateClient(StorageDownloadHttpClientName);
-
-            return new Client(supabaseUrl, supabaseKey, options);
-        });
-
+            .ConfigurePrimaryHttpMessageHandler(sp => DefaultHttpClientFactory.CreateHandler(ConfiguredOptions(sp, configure).Proxy));
+        AddStorageHttpClient(services, StorageRequestHttpClientName, configure);
+        AddStorageHttpClient(services, StorageUploadHttpClientName, configure);
+        AddStorageHttpClient(services, StorageDownloadHttpClientName, configure);
+        services.AddScoped(sp => CreateClient(sp, supabaseUrl, supabaseKey, configure));
         services.AddScoped(sp => sp.GetRequiredService<Client>().Auth);
         services.AddScoped(sp => sp.GetRequiredService<Client>().Postgrest);
         services.AddScoped(sp => sp.GetRequiredService<Client>().Storage);
         services.AddScoped(sp => sp.GetRequiredService<Client>().Functions);
         services.AddScoped(sp => sp.GetRequiredService<Client>().Realtime);
-
         return services;
+    }
+
+    private static void AddStorageHttpClient(IServiceCollection services, string name, Action<IServiceProvider, SupabaseOptions> configure) =>
+        services.AddHttpClient(name)
+            .ConfigurePrimaryHttpMessageHandler(sp => DefaultHttpClientFactory.CreateHandler(ConfiguredOptions(sp, configure).StorageClientOptions.Proxy));
+
+    private static Client CreateClient(IServiceProvider services, string supabaseUrl, string supabaseKey, Action<IServiceProvider, SupabaseOptions> configure)
+    {
+        var factory = services.GetRequiredService<IHttpClientFactory>();
+        var options = ConfiguredOptions(services, configure);
+        var storage = options.StorageClientOptions;
+        options.LoggerFactory ??= services.GetService<ILoggerFactory>();
+        options.HttpClient = factory.CreateClient(HttpClientName);
+        storage.HttpRequestClient = CreateClientWithTimeout(factory, StorageRequestHttpClientName, storage.HttpRequestTimeout);
+        storage.HttpUploadClient = CreateClientWithTimeout(factory, StorageUploadHttpClientName, storage.HttpUploadTimeout);
+        storage.HttpDownloadClient = CreateClientWithTimeout(factory, StorageDownloadHttpClientName, storage.HttpDownloadTimeout);
+        return new Client(supabaseUrl, supabaseKey, options);
+    }
+
+    private static SupabaseOptions ConfiguredOptions(IServiceProvider services, Action<IServiceProvider, SupabaseOptions> configure)
+    {
+        var options = new SupabaseOptions();
+        configure(services, options);
+        return options;
+    }
+
+    private static HttpClient CreateClientWithTimeout(IHttpClientFactory factory, string name, TimeSpan timeout)
+    {
+        var client = factory.CreateClient(name);
+        client.Timeout = timeout;
+        return client;
     }
 }

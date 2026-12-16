@@ -23,8 +23,8 @@ Every PR branches off `master` and stands alone; never stack PRs. Resolve
 conflicts by merging `origin/master` into the branch and pushing normally,
 never by rebasing and force-pushing.
 
-Before every push, build with zero warnings and run the package's whole test
-suite locally, E2E included. After a merge, read master's CI results instead of
+Before every push, build with zero warnings, run `typos` from the repository
+root, and run the package's whole test suite locally, E2E included. After a merge, read master's CI results instead of
 rerunning suites locally.
 
 A push that only merges `origin/master` into the branch is the exception: build,

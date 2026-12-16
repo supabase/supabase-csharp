@@ -49,6 +49,22 @@ supplies those from `IHttpClientFactory` so every client's traffic goes through 
 DI-managed handlers instead of a handler the SDK builds and owns itself. A proxy set via
 `configureOptions` (`Proxy`, `StorageClientOptions.Proxy`) is kept and applied to those handlers.
 
+To build options from registered services, such as a session handler that needs
+`IJSRuntime` to save the session to `localStorage` in Blazor WebAssembly, use the overload
+that passes the scope's `IServiceProvider`:
+
+```csharp
+builder.Services.AddScoped<IGotrueSessionPersistence<Session>, LocalStorageSessionPersistence>();
+builder.Services.AddSupabase(
+    supabaseUrl: "https://xyz.supabase.co",
+    supabaseKey: builder.Configuration["Supabase:Key"]!,
+    configure: (services, options) =>
+        options.SessionHandler = services.GetRequiredService<IGotrueSessionPersistence<Session>>());
+```
+
+Anything built from scoped services lives as long as the scope: a request in ASP.NET Core,
+a circuit in Blazor Server, the app in Blazor WebAssembly.
+
 ## Platform guides
 
 Step-by-step setup with this package for a specific platform:

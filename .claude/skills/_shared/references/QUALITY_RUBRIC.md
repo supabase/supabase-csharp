@@ -64,7 +64,8 @@ An E2E test against a real Supabase is too broad to pin logic; unit and contract
 **Settled gate decisions** (don't re-propose):
 - Mutation is reported, not required: some mutants are hard to kill or fine to leave alive.
 - A codeowner approves their own PR; repository permissions are handled on the repository side. No required code-owner review and no gate-tampering protections.
-- CI runs the latest Supabase CLI and the latest `dotnet-stryker` on purpose: it hits what customers hit first. No pinning.
+- CI runs the Supabase CLI's `beta` channel on purpose: the CLI team asked for it so CLI regressions show up here before a stable release. No pinning.
+- CI runs the latest `dotnet-stryker` on purpose: it hits what customers hit first. No pinning.
 - The target is zero warnings everywhere with `TreatWarningsAsErrors`, so a "no new warnings on changed lines" check isn't wanted.
 - Trim analysis reports the packages' trim warnings and never blocks.
 - A package's line coverage isn't kept in a committed baseline: that meant a PR after every merge. CI compares it with the coverage master saved for the PR's base commit, and fails a drop of more than 0.5 point.

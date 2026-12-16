@@ -17,7 +17,7 @@ public class Session
     public string? AccessToken { get; set; }
 
     /// <summary>
-    /// The number of seconds until the access token expires (since it was issued). Returned when a login is confirmed.
+    /// The number of seconds until the access token expires, counted from <see cref="CreatedAt" />. Returned when a login is confirmed.
     /// </summary>
     [JsonPropertyName("expires_in")]
     public long ExpiresIn { get; set; }

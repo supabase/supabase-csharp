@@ -478,7 +478,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// <param name="options">The redirect uri and captcha token, if any</param>
     /// <returns>
     ///     The Uri returned from supabase auth that a user can use to sign in to their given SSO provider (okta,
-    ///     microsoft entra, gsuite ect...). With the PKCE flow, it also carries the
+    ///     microsoft entra, gsuite, etc.). With the PKCE flow, it also carries the
     ///     <see cref="ProviderAuthState.PKCEVerifier" /> to pass to <see cref="ExchangeCodeForSession" /> with the code
     ///     the SSO callback returns.
     /// </returns>
@@ -500,7 +500,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     /// <param name="options">The redirect uri and captcha token, if any</param>
     /// <returns>
     ///     The Uri returned from supabase auth that a user can use to sign in to their given SSO provider (okta,
-    ///     microsoft entra, gsuite ect...). With the PKCE flow, it also carries the
+    ///     microsoft entra, gsuite, etc.). With the PKCE flow, it also carries the
     ///     <see cref="ProviderAuthState.PKCEVerifier" /> to pass to <see cref="ExchangeCodeForSession" /> with the code
     ///     the SSO callback returns.
     /// </returns>
@@ -755,6 +755,9 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     Links a native OIDC identity to the currently signed-in user using an ID token.
     ///     Unlike <see cref="LinkIdentity(Provider, SignInOptions)" /> this does not require the PKCE flow, and
     ///     is only defined for the native providers: Google, Apple, Azure, and Facebook.
+    ///     The returned session replaces the current one and <see cref="AuthState.SignedIn" /> is raised.
+    ///     If another call replaces the session while this one is in flight, the answer is returned but not adopted;
+    ///     refreshing the current session with <see cref="RefreshToken()" /> does not replace it.
     /// </summary>
     /// <param name="options">The provider, ID token, and optional proofs describing the identity to link.</param>
     /// <returns>The session reflecting the linked identity, or <c>null</c> when GoTrue returns no session.</returns>
@@ -1207,6 +1210,8 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     The user has to enter the code from their authenticator app to verify it.
     ///     Upon verifying a factor, all other sessions are logged out and the current session's authenticator level is
     ///     promoted to `aal2`.
+    ///     A `webauthn` factor has no QR code or secret: verify it with <see cref="ChallengeWebAuthnFactorAsync" /> and
+    ///     <see cref="VerifyWebAuthnFactorAsync" />.
     /// </summary>
     /// <param name="mfaEnrollParams">The factor type, issuer and friendly name.</param>
     /// <returns>The new factor's id and, for TOTP, the QR code and secret to show the user.</returns>
@@ -1241,6 +1246,8 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     Verifies a code against a challenge. The verification code is
     ///     provided by the user by entering a code seen in their authenticator app.
     ///     On success the new session replaces the current one and <see cref="AuthState.MfaChallengeVerified" /> is raised.
+    ///     If another call replaces the session while this one is in flight, the answer is returned but not adopted;
+    ///     refreshing the current session with <see cref="RefreshToken()" /> does not replace it.
     /// </summary>
     /// <param name="mfaVerifyParams">The factor id, the challenge id and the code from the authenticator app.</param>
     /// <returns>The new session, at the <c>aal2</c> assurance level.</returns>
@@ -1256,6 +1263,9 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     Helper method which creates a challenge and immediately uses the given code to verify against it thereafter. The
     ///     verification code is
     ///     provided by the user by entering a code seen in their authenticator app.
+    ///     On success the new session replaces the current one and <see cref="AuthState.MfaChallengeVerified" /> is raised.
+    ///     If another call replaces the session while this one is in flight, the answer is returned but not adopted;
+    ///     refreshing the current session with <see cref="RefreshToken()" /> does not replace it.
     /// </summary>
     /// <param name="mfaChallengeAndVerifyParams">The factor id and the code from the authenticator app.</param>
     /// <returns>The new session, at the <c>aal2</c> assurance level, or <c>null</c> when the server returned no challenge.</returns>
@@ -1286,10 +1296,85 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     Task<MfaUnenrollResponse?> Unenroll(MfaUnenrollParams mfaUnenrollParams);
 
     /// <summary>
+    ///     Asks the server for a WebAuthn challenge for one of the signed-in user's <c>webauthn</c> MFA factors,
+    ///     enrolled with <see cref="Enroll" />. A factor that is not verified yet gets a challenge to create a
+    ///     credential; a verified factor gets a challenge for an assertion from that credential. Pass
+    ///     <see cref="WebAuthnFactorChallenge.Options" /> to the platform's WebAuthn API, then complete the challenge
+    ///     with <see cref="VerifyWebAuthnFactorAsync" /> before <see cref="WebAuthnFactorChallenge.ExpiresAt" />.
+    /// </summary>
+    /// <param name="factorId">The id of the factor, as <see cref="Enroll" /> and <see cref="ListFactors" /> return it.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The challenge and the WebAuthn options to hand to the platform.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="factorId" /> is null. Nothing is sent.</exception>
+    /// <exception cref="ArgumentException"><paramref name="factorId" /> is not a UUID in its canonical, hyphenated form. Nothing is sent.</exception>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
+    ///     the server's rejection of the request, with its <see cref="GotrueException.ErrorCode" />:
+    ///     <c>mfa_factor_not_found</c> when the user has no such factor,
+    ///     <c>mfa_webauthn_verify_not_enabled</c> when WebAuthn MFA is disabled on the server,
+    ///     or a failure without an error code when the factor is not a WebAuthn factor.
+    /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     var enrolled = await client.Enroll(new MfaEnrollParams { FactorType = "webauthn", FriendlyName = "Security key" });
+    ///     var challenge = await client.ChallengeWebAuthnFactorAsync(enrolled!.Id);
+    ///     var credential = await js.InvokeAsync<JsonElement>("webauthn.create", challenge.Options);
+    ///     var session = await client.VerifyWebAuthnFactorAsync(enrolled.Id, challenge, credential);
+    ///     ]]></code>
+    /// </example>
+    Task<WebAuthnFactorChallenge> ChallengeWebAuthnFactorAsync(string factorId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Completes a challenge started with <see cref="ChallengeWebAuthnFactorAsync" />: the server checks the
+    ///     credential the platform's WebAuthn ceremony produced and answers with a session at the <c>aal2</c> assurance
+    ///     level. A <c>create</c> ceremony also verifies the factor. On success the new session replaces the current
+    ///     one and is persisted, listeners receive <see cref="Constants.AuthState.UserUpdated" /> then
+    ///     <see cref="Constants.AuthState.MfaChallengeVerified" />, and the server signs out the user's other
+    ///     <c>aal1</c> sessions.
+    ///     If another call replaces the session while this one is in flight, the answer is returned but not adopted;
+    ///     refreshing the current session with <see cref="RefreshToken()" /> does not replace it.
+    /// </summary>
+    /// <param name="factorId">The id of the factor the challenge belongs to.</param>
+    /// <param name="challenge">The challenge to complete, as <see cref="ChallengeWebAuthnFactorAsync" /> returned it.</param>
+    /// <param name="credential">
+    ///     The credential the ceremony produced, as the W3C <c>RegistrationResponseJSON</c> object for a <c>create</c>
+    ///     challenge or <c>AuthenticationResponseJSON</c> for a <c>request</c> challenge (what
+    ///     <c>PublicKeyCredential.toJSON()</c> and Android's Credential Manager produce), passed to the server verbatim.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The new session, at the <c>aal2</c> assurance level.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="factorId" /> or <paramref name="challenge" /> is null. Nothing is sent.</exception>
+    /// <exception cref="ArgumentException">
+    ///     <paramref name="factorId" /> is not a UUID in its canonical, hyphenated form, or <paramref name="credential" />
+    ///     is not a JSON object. Nothing is sent.
+    /// </exception>
+    /// <exception cref="GotrueException">
+    ///     <see cref="FailureHint.Reason.Offline" /> when the client is offline,
+    ///     <see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in,
+    ///     <see cref="FailureHint.Reason.MfaChallengeUnverified" /> when the challenge expired
+    ///     (<c>mfa_challenge_expired</c>) or the server answered without a session,
+    ///     or the server's rejection of the request, with its <see cref="GotrueException.ErrorCode" />:
+    ///     <c>validation_failed</c> when the credential is not the kind the challenge asked for,
+    ///     <c>mfa_factor_not_found</c> when the challenge or the factor is unknown.
+    ///     The current session is kept on every failure.
+    /// </exception>
+    /// <example>
+    ///     <code><![CDATA[
+    ///     await client.SignIn(email, password);
+    ///     var challenge = await client.ChallengeWebAuthnFactorAsync(factorId);
+    ///     var credential = await js.InvokeAsync<JsonElement>("webauthn.get", challenge.Options);
+    ///     var session = await client.VerifyWebAuthnFactorAsync(factorId, challenge, credential);
+    ///     // the session is now at aal2
+    ///     ]]></code>
+    /// </example>
+    Task<TSession> VerifyWebAuthnFactorAsync(string factorId, WebAuthnFactorChallenge challenge, JsonElement credential, CancellationToken cancellationToken = default);
+
+    /// <summary>
     ///     Returns the list of MFA factors enabled for this user, read from the current session's user without a
     ///     request.
     /// </summary>
-    /// <returns>All of the user's factors, and the verified TOTP factors.</returns>
+    /// <returns>All of the user's factors, the verified TOTP factors and the verified WebAuthn factors.</returns>
     /// <exception cref="GotrueException"><see cref="FailureHint.Reason.NoSessionFound" /> when no user is signed in.</exception>
     Task<MfaListFactorsResponse?> ListFactors();
 
@@ -1423,6 +1508,8 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     On success the new session replaces the current one and is persisted, listeners receive
     ///     <see cref="Constants.AuthState.UserUpdated" /> then <see cref="Constants.AuthState.MfaChallengeVerified" />,
     ///     and the server signs out the user's other <c>aal1</c> sessions.
+    ///     If another call replaces the session while this one is in flight, the answer is returned but not adopted;
+    ///     refreshing the current session with <see cref="RefreshToken()" /> does not replace it.
     ///     Recovery codes are experimental on the auth server.
     /// </summary>
     /// <param name="code">The recovery code as the user typed it.</param>

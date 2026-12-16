@@ -503,6 +503,35 @@ public interface IGotrueApi<TUser, TSession> : IGettableHeaders
     Task<MfaUnenrollResponse?> Unenroll(string jwt, MfaUnenrollParams mfaVerifyParams);
 
     /// <summary>
+    /// Asks the server for a WebAuthn challenge for one of the user's <c>webauthn</c> MFA factors.
+    /// </summary>
+    /// <param name="jwt">The user's access token.</param>
+    /// <param name="factorId">The id of the factor.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The challenge and the WebAuthn options to hand to the platform.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="factorId" /> is null. Nothing is sent.</exception>
+    /// <exception cref="ArgumentException"><paramref name="factorId" /> is not a UUID in its canonical, hyphenated form. Nothing is sent.</exception>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request, or the factor is not a WebAuthn factor.</exception>
+    Task<WebAuthnFactorChallenge> ChallengeWebAuthnFactorAsync(string jwt, string factorId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Verifies the credential a WebAuthn ceremony produced for an MFA challenge.
+    /// </summary>
+    /// <param name="jwt">The user's access token.</param>
+    /// <param name="factorId">The id of the factor.</param>
+    /// <param name="challenge">The challenge to complete.</param>
+    /// <param name="credential">The W3C credential the ceremony produced, passed to the server verbatim.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The new aal2 session.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="factorId" /> or <paramref name="challenge" /> is null. Nothing is sent.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="factorId" /> is not a UUID in its canonical, hyphenated form, or <paramref name="credential" /> is
+    /// not a JSON object. Nothing is sent.
+    /// </exception>
+    /// <exception cref="Exceptions.GotrueException">The server rejected the request.</exception>
+    Task<TSession?> VerifyWebAuthnFactorAsync(string jwt, string factorId, WebAuthnFactorChallenge challenge, JsonElement credential, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Reads how many of the user's MFA recovery codes remain unused.
     /// </summary>
     /// <param name="jwt">The user's access token.</param>

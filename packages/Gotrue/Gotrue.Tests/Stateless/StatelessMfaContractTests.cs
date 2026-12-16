@@ -32,6 +32,14 @@ public class StatelessMfaContractTests
           { "id": "factor-pending", "factor_type": "totp", "status": "unverified" } ] }
         """;
 
+    private const string UserWithWebAuthnFactors =
+        """
+        { "id": "user-1", "factors": [
+          { "id": "factor-totp", "factor_type": "totp", "status": "verified" },
+          { "id": "factor-webauthn-pending", "factor_type": "webauthn", "status": "unverified" },
+          { "id": "factor-webauthn", "factor_type": "webauthn", "status": "verified" } ] }
+        """;
+
     private MockGotrueServer server = null!;
     private StatelessClientOptions options = null!;
     private StatelessClient client = null!;
@@ -107,6 +115,23 @@ public class StatelessMfaContractTests
         factors!.All.Should().HaveCount(2);
         factors.Totp.Should().ContainSingle().Which.Id.Should().Be("factor-totp");
         this.server.VerifySingleReceivedRequest().WithPath("/user").WithHeader("Authorization", $"Bearer {AccessToken}");
+    }
+
+    [TestMethod]
+    public async Task ListFactors_ShouldListTheVerifiedWebAuthnFactors_GivenAnAccessToken()
+    {
+        this.server.StubJson(Request.Create().WithPath("/user").UsingGet(), UserWithWebAuthnFactors);
+        var factors = await this.client.ListFactors(AccessToken, this.options);
+        factors!.WebAuthn.Should().ContainSingle("only a verified WebAuthn factor can answer a challenge that raises the session to aal2")
+            .Which.Id.Should().Be("factor-webauthn", "the pending WebAuthn factor and the verified TOTP factor are left out");
+    }
+
+    [TestMethod]
+    public async Task ListFactors_ShouldReturnNull_GivenServerThatAnswersWithoutAUser()
+    {
+        this.server.StubJson(Request.Create().WithPath("/user").UsingGet(), "null");
+        var factors = await this.client.ListFactors(AccessToken, this.options);
+        factors.Should().BeNull("there is no user whose factors could be listed");
     }
 
     [TestMethod]

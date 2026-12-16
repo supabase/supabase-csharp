@@ -1,0 +1,8 @@
+{
+  "id": "64c24623-e24e-4c57-a75b-9107b0d4700d",
+  "type": "webauthn",
+  "expires_at": 1793717400,
+  "webauthn": {
+    "type": "create"
+  }
+}

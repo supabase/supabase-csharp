@@ -569,7 +569,10 @@ public interface IGotrueStatelessClient<TUser, TSession>
     /// </summary>
     /// <param name="jwt">The user's access token.</param>
     /// <param name="options">The auth server to call and how to reach it.</param>
-    /// <returns>All of the user's factors and the verified TOTP ones, or null when the server returned no user.</returns>
+    /// <returns>
+    /// All of the user's factors, the verified TOTP ones and the verified WebAuthn ones, or null when the server returned
+    /// no user.
+    /// </returns>
     /// <exception cref="Exceptions.GotrueException">The server rejected the token.</exception>
     Task<MfaListFactorsResponse?> ListFactors(string jwt, StatelessClientOptions options);
 

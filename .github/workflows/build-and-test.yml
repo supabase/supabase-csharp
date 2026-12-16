@@ -125,7 +125,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: beta
 
       - name: Reserve the Supabase ports
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
@@ -230,6 +230,19 @@ jobs:
           exit "$verdict"
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
+
+  spelling:
+    name: Check spelling
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check spelling with typos
+        uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
 
   quality-gate-tests:
     name: Quality gate tests
