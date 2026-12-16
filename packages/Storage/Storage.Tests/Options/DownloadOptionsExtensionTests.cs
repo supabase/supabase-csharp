@@ -7,7 +7,7 @@ namespace Storage.Tests.Options;
 
 /// <summary>
 /// Covers <see cref="DownloadOptionsExtension.ToQueryCollection"/>: a null file name emits no
-/// download parameter, an empty name forces the original file name (<c>download=true</c>), and a
+/// download parameter, an empty name keeps the original file name (<c>download=</c>), and a
 /// concrete name is passed through as the download attribute.
 /// </summary>
 [TestClass]
@@ -22,10 +22,10 @@ public class DownloadOptionsExtensionTests
     }
 
     [TestMethod]
-    public void ToQueryCollection_ShouldEmitDownloadTrue_GivenEmptyFileName()
+    public void ToQueryCollection_ShouldEmitAnEmptyDownloadParam_GivenEmptyFileName()
     {
         var query = DownloadOptions.UseOriginalFileName.ToQueryCollection();
-        query["download"].Should().Be("true");
+        query.ToString().Should().Be("download=", "the server saves the file under any value it is given");
     }
 
     [TestMethod]
