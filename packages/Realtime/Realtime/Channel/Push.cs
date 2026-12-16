@@ -37,6 +37,8 @@ public class Push : IRealtimePush<RealtimeChannel, SocketResponse>
     /// <inheritdoc />
     public string? Ref { get; private set; }
 
+    internal bool HasReportedTimeout { get; private set; }
+
     private string? msgRefEvent;
     private int timeoutMs;
     private readonly ITimer timer;
@@ -155,6 +157,7 @@ public class Push : IRealtimePush<RealtimeChannel, SocketResponse>
     private void HandleTimeoutElapsed()
     {
         this.Socket.RemoveMessageReceivedHandler(this.HandleSocketMessageReceived);
+        this.HasReportedTimeout = OnTimeout != null;
         OnTimeout?.Invoke(this, null);
     }
 
