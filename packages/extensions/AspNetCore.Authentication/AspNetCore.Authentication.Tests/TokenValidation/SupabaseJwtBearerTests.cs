@@ -216,6 +216,18 @@ public class SupabaseJwtBearerTests
     }
 
     [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldBindTheSchemesOwnOptions_GivenASchemeNameAndAConfigurationSection()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Supabase:Url"] = FakeSupabaseProject.Url }).Build();
+        await using var api = await TestApi.StartAsync(this.project, authentication =>
+        {
+            authentication.Services.Configure<AuthenticationOptions>(options => options.DefaultScheme = "Supabase");
+            authentication.AddSupabaseJwtBearer("Supabase", configuration.GetSection("Supabase"));
+        });
+        (await api.GetAsync("/user", this.project.IssueToken())).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [TestMethod]
     public async Task AddSupabaseJwtBearer_ShouldApplyTheCallersJwtBearerOptionsLast()
     {
         await using var api = await TestApi.StartAsync(this.project, authentication => authentication.AddSupabaseJwtBearer(options => options.Url = FakeSupabaseProject.Url,
