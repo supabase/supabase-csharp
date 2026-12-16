@@ -470,7 +470,8 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
             if (!channel.IsClosed)
                 channel.Unsubscribe();
 
-            this.subscriptions.Remove(channel.Topic);
+            if (this.subscriptions.GetValueOrDefault(channel.Topic) == channel)
+                this.subscriptions.Remove(channel.Topic);
         }
     }
 
