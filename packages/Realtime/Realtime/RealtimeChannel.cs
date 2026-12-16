@@ -68,7 +68,7 @@ public class RealtimeChannel : IRealtimeChannel
     public bool HasJoinedOnce { get; private set; }
 
     /// <summary>
-    /// Whether the channel is subscribed: set once a join succeeds, cleared by <see cref="Unsubscribe"/>.
+    /// Whether the channel is subscribed: set once a join succeeds, cleared by <see cref="Unsubscribe"/> or when the server closes the channel.
     /// </summary>
     public bool IsSubscribed;
 
@@ -417,10 +417,8 @@ public class RealtimeChannel : IRealtimeChannel
     [ImplementedCapability("realtime.channel.subscribe")]
     public Task<IRealtimeChannel> Subscribe(int timeoutMs = DefaultTimeout)
     {
-        var tsc = new TaskCompletionSource<IRealtimeChannel>();
-
-        if (this.IsSubscribed)
-            return Task.FromResult(this as IRealtimeChannel);
+        if (this.IsSubscribed && !this.IsErrored)
+            return this.IsJoining ? this.WaitForJoin() : Task.FromResult(this as IRealtimeChannel);
 
         if (this.ConnectClient?.Invoke() is { } connecting)
             return this.SubscribeOnceConnected(connecting, timeoutMs).Unwrap();
@@ -433,8 +431,21 @@ public class RealtimeChannel : IRealtimeChannel
 
         this.PresenceOptions = this.presenceJoinOptions?.Invoke();
         this.JoinPush = this.GenerateJoinPush();
+        var joining = this.WaitForJoin();
+
+        // Set a flag to prevent multiple join attempts.
+        this.hasJoinedOnce = true;
+
+        // Init and send join.
+        this.Rejoin(timeoutMs);
+
+        return joining;
+    }
+
+    private Task<IRealtimeChannel> WaitForJoin()
+    {
+        var tsc = new TaskCompletionSource<IRealtimeChannel>();
         StateChangedHandler? channelCallback = null;
-        EventHandler? joinPushTimeoutCallback = null;
 
         channelCallback = (sender, state) =>
         {
@@ -446,7 +457,6 @@ public class RealtimeChannel : IRealtimeChannel
                     this.IsSubscribed = true;
 
                     sender.RemoveStateChangedHandler(channelCallback!);
-                    this.JoinPush.OnTimeout -= joinPushTimeoutCallback;
 
                     tsc.TrySetResult(this);
                     break;
@@ -454,29 +464,12 @@ public class RealtimeChannel : IRealtimeChannel
                 case ChannelState.Closed:
                 case ChannelState.Errored:
                     sender.RemoveStateChangedHandler(channelCallback!);
-                    this.JoinPush.OnTimeout -= joinPushTimeoutCallback;
                     tsc.TrySetException(state == ChannelState.Errored ? this.exception : ClosedBeforeItJoined());
                     break;
             }
         };
 
-        // Throw an exception if there is a problem receiving a join response
-        joinPushTimeoutCallback = (_, _) =>
-        {
-            this.NotifyErrorOccurred(new RealtimeException("Push Timeout")
-            {
-                Reason = FailureHint.Reason.PushTimeout
-            });
-        };
-
         this.AddStateChangedHandler(channelCallback);
-
-        // Set a flag to prevent multiple join attempts.
-        this.hasJoinedOnce = true;
-
-        // Init and send join.
-        this.Rejoin(timeoutMs);
-        this.JoinPush.OnTimeout += joinPushTimeoutCallback;
 
         return tsc.Task;
     }
@@ -740,11 +733,19 @@ public class RealtimeChannel : IRealtimeChannel
 
         this.JoinPush = this.GenerateJoinPush();
         this.JoinPush.AddMessageReceivedHandler(this.HandleJoinResponse);
+        this.JoinPush.OnTimeout += this.HandleJoinTimeout;
         this.JoinPush.Resend(this.JoinTimeout(timeoutMs));
     }
 
     private int JoinTimeout(int timeoutMs) =>
         this.postgresChangesWait != null && this.PostgresChangesOptions.Count > 0 ? this.postgresChangesWait.JoinTimeout(timeoutMs) : timeoutMs;
+
+    private void HandleJoinTimeout(object sender, EventArgs e)
+    {
+        if (sender != this.JoinPush || !this.IsJoining) return;
+
+        this.NotifyErrorOccurred(new RealtimeException("Push Timeout") { Reason = FailureHint.Reason.PushTimeout });
+    }
 
     /// <summary>
     /// Handles a received join response (received after sending on subscribe/reconnection)
@@ -794,7 +795,11 @@ public class RealtimeChannel : IRealtimeChannel
     /// <param name="message"></param>
     internal void HandleSocketMessage(SocketResponse message)
     {
-        if (message.Ref == this.JoinPush?.Ref) return;
+        if (message.Ref == this.JoinPush?.Ref)
+        {
+            this.HandleEndedByServer(message);
+            return;
+        }
 
         // If we don't ignore this event we'll end up with double callbacks.
         if (message._event == "*") return;
@@ -854,6 +859,18 @@ public class RealtimeChannel : IRealtimeChannel
                 this.PresenceDiff?.Invoke(this, message);
                 break;
         }
+    }
+
+    private void HandleEndedByServer(SocketResponse message)
+    {
+        if (message._event == ChannelEventClose)
+        {
+            this.IsSubscribed = false;
+            this.NotifyStateChanged(ChannelState.Closed, false);
+            this.endPresence?.Invoke();
+        }
+        else if (message._event == ChannelEventError && (this.IsJoined || this.IsJoining))
+            this.NotifyErrorOccurred(new RealtimeException(message.Json));
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
@@ -97,7 +98,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
     /// Keys are of encoded value: `{database}{:schema?}{:table?}{:col.eq.:value?}`
     /// Values are of type `RealtimeChannel<T> where T : BaseModel, new()`;
     /// </summary>
-    private readonly Dictionary<string, RealtimeChannel> subscriptions;
+    private readonly ConcurrentDictionary<string, RealtimeChannel> subscriptions;
 
     private int disconnectGeneration;
     private int disconnects;
@@ -113,7 +114,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
     public Client(string realtimeUrl, ClientOptions? options = null)
     {
         this.realtimeUrl = realtimeUrl;
-        this.subscriptions = new Dictionary<string, RealtimeChannel>();
+        this.subscriptions = new ConcurrentDictionary<string, RealtimeChannel>();
 
         options ??= new ClientOptions();
         options.Encode ??= this.DefaultMessageEncoder;
@@ -392,9 +393,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
             return channel;
 
         var subscription = this.NewChannel(topic, options);
-        this.subscriptions.Add(topic, subscription);
-
-        return subscription;
+        return this.subscriptions.GetOrAdd(topic, subscription);
     }
 
     /// <inheritdoc />
@@ -413,9 +412,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
         var subscription = this.NewChannel(key, options);
         subscription.RegisterPostgresChangesOptions(changesOptions);
 
-        this.subscriptions.Add(key, subscription);
-
-        return subscription;
+        return this.subscriptions.GetOrAdd(key, subscription);
     }
 
     private RealtimeSocket NextSocket() =>
@@ -441,15 +438,17 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
     private void HandleChannelStateChanged(IRealtimeChannel sender, ChannelState state)
     {
         var channel = (RealtimeChannel) sender;
-        if (state == ChannelState.Closed && this.subscriptions.TryGetValue(channel.Topic, out var current) && current == channel)
+        if (state == ChannelState.Closed && this.Forget(channel))
         {
-            this.subscriptions.Remove(channel.Topic);
             if (this.subscriptions.Count == 0 && this.Options.DisconnectOnEmptyChannelsAfter is { } delay)
                 _ = this.DisconnectWhenStillEmptyAsync(delay);
         }
         else if (state == ChannelState.Joining && channel.Socket == this.Socket)
             this.subscriptions.TryAdd(channel.Topic, channel);
     }
+
+    private bool Forget(RealtimeChannel channel) =>
+        ((ICollection<KeyValuePair<string, RealtimeChannel>>) this.subscriptions).Remove(new(channel.Topic, channel));
 
     private async Task DisconnectWhenStillEmptyAsync(TimeSpan delay)
     {
@@ -470,8 +469,7 @@ public class Client : IRealtimeClient<RealtimeSocket, RealtimeChannel>
             if (!channel.IsClosed)
                 channel.Unsubscribe();
 
-            if (this.subscriptions.GetValueOrDefault(channel.Topic) == channel)
-                this.subscriptions.Remove(channel.Topic);
+            this.Forget(channel);
         }
     }
 

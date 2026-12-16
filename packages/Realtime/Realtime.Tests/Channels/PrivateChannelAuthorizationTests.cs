@@ -2,10 +2,12 @@ using System;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
+using FluentAssertions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Realtime.Tests.Models;
 using Supabase.Realtime.Channel;
 using Supabase.Realtime.Exceptions;
+using static Supabase.Realtime.Constants;
 
 namespace Realtime.Tests.Channels;
 
@@ -63,11 +65,24 @@ public class PrivateChannelAuthorizationTests
             "the client's token authorizes only the user's own topic, so RLS denies another user's");
     }
 
-    private static async Task<Supabase.Realtime.RealtimeChannel> SubscribeThroughPrivateChannel(string topicUserId, string jwtUserId)
+    [TestMethod]
+    public async Task PrivateChannel_ShouldClose_GivenTheUsersJwtExpires()
+    {
+        var userId = Guid.NewGuid().ToString();
+        var channel = await SubscribeThroughPrivateChannel(topicUserId: userId, jwtUserId: userId, DateTimeOffset.UtcNow.AddSeconds(5));
+        var closed = new TaskCompletionSource();
+        channel.AddStateChangedHandler((_, state) =>
+        {
+            if (state == ChannelState.Closed) closed.TrySetResult();
+        });
+        await closed.Awaiting(task => task.Task).Should().CompleteWithinAsync(TimeSpan.FromSeconds(20), "the server closes a channel whose token has expired");
+    }
+
+    private static async Task<Supabase.Realtime.RealtimeChannel> SubscribeThroughPrivateChannel(string topicUserId, string jwtUserId, DateTimeOffset? expiresAt = null)
     {
         var client = Helpers.SocketClient();
         await client.ConnectAsync();
-        client.SetAuth(MintUserJwt(jwtUserId));
+        client.SetAuth(MintUserJwt(jwtUserId, expiresAt));
         var channel = client.PrivateChannel($"user:{topicUserId}");
         channel.Register<BroadcastExample>();
         return (Supabase.Realtime.RealtimeChannel) await channel.Subscribe();
@@ -85,11 +100,11 @@ public class PrivateChannelAuthorizationTests
     }
 
     /// <summary>Signs a minimal Supabase 'authenticated' JWT (HS256) whose <c>sub</c> becomes <c>auth.uid()</c>.</summary>
-    private static string MintUserJwt(string userId)
+    private static string MintUserJwt(string userId, DateTimeOffset? expiresAt = null)
     {
         var header = Base64Url(Encoding.UTF8.GetBytes("{\"alg\":\"HS256\",\"typ\":\"JWT\"}"));
         var payload = Base64Url(Encoding.UTF8.GetBytes(
-            $"{{\"iss\":\"supabase-demo\",\"role\":\"authenticated\",\"aud\":\"authenticated\",\"sub\":\"{userId}\",\"iat\":1751000000,\"exp\":1983812996}}"));
+            $"{{\"iss\":\"supabase-demo\",\"role\":\"authenticated\",\"aud\":\"authenticated\",\"sub\":\"{userId}\",\"iat\":1751000000,\"exp\":{expiresAt?.ToUnixTimeSeconds() ?? 1983812996}}}"));
         var signingInput = $"{header}.{payload}";
         using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(JwtSecret));
         var signature = Base64Url(hmac.ComputeHash(Encoding.UTF8.GetBytes(signingInput)));
