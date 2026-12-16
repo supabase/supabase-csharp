@@ -252,6 +252,7 @@ Supabase.Storage.Client.Analytics.get -> Supabase.Storage.AnalyticsBuckets.IStor
 Supabase.Storage.Client.Client(string! url, Supabase.Storage.ClientOptions? options, System.Collections.Generic.Dictionary<string!, string!>? headers = null) -> void
 Supabase.Storage.Client.Client(string! url, System.Collections.Generic.Dictionary<string!, string!>? headers = null) -> void
 Supabase.Storage.Client.From(string! id) -> Supabase.Storage.Interfaces.IStorageFileApi<Supabase.Storage.FileObject!>!
+Supabase.Storage.Client.SetHeader(string! name, string! value) -> Supabase.Storage.Interfaces.IStorageClient<Supabase.Storage.Bucket!, Supabase.Storage.FileObject!>!
 Supabase.Storage.Client.Vectors.get -> Supabase.Storage.VectorBuckets.IStorageVectorBucketApi!
 Supabase.Storage.ClientOptions
 Supabase.Storage.ClientOptions.ClientOptions() -> void
@@ -579,6 +580,7 @@ Supabase.Storage.Interfaces.IStorageBucketApi<TBucket>.UpdateBucketLifecycleAsyn
 Supabase.Storage.Interfaces.IStorageClient<TBucket, TFileObject>
 Supabase.Storage.Interfaces.IStorageClient<TBucket, TFileObject>.Analytics.get -> Supabase.Storage.AnalyticsBuckets.IStorageAnalyticsApi!
 Supabase.Storage.Interfaces.IStorageClient<TBucket, TFileObject>.From(string! id) -> Supabase.Storage.Interfaces.IStorageFileApi<TFileObject!>!
+Supabase.Storage.Interfaces.IStorageClient<TBucket, TFileObject>.SetHeader(string! name, string! value) -> Supabase.Storage.Interfaces.IStorageClient<TBucket!, TFileObject!>!
 Supabase.Storage.Interfaces.IStorageClient<TBucket, TFileObject>.Vectors.get -> Supabase.Storage.VectorBuckets.IStorageVectorBucketApi!
 Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>
 Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.Copy(string! fromPath, string! toPath, Supabase.Storage.DestinationOptions? options = null) -> System.Threading.Tasks.Task<bool>!
@@ -621,6 +623,7 @@ Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.RemoveAsync(System.Coll
 Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.RemoveAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TFileObject?>!
 Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.RemoveVersionAsync(string! path, string! versionId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TFileObject?>!
 Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.ResumeResumableUploadAsync(string! uploadId, Supabase.Storage.FileBuckets.ResumableUpload.ResumableUploadSource! source, Supabase.Storage.FileOptions? options = null, Supabase.Storage.FileBuckets.ResumableUpload.ResumableUploadOptions? resumableOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.FileBuckets.ResumableUpload.IResumableUpload!>!
+Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.SetHeader(string! name, string! value) -> Supabase.Storage.Interfaces.IStorageFileApi<TFileObject!>!
 Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.StartResumableUpload(Supabase.Storage.FileBuckets.ResumableUpload.ResumableUploadSource! source, string! supabasePath, Supabase.Storage.FileOptions? options = null, Supabase.Storage.FileBuckets.ResumableUpload.ResumableUploadOptions? resumableOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Supabase.Storage.FileBuckets.ResumableUpload.IResumableUpload!
 Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.Update(byte[]! data, string! supabasePath, Supabase.Storage.FileOptions? options = null, System.EventHandler<float>? onProgress = null) -> System.Threading.Tasks.Task<string!>!
 Supabase.Storage.Interfaces.IStorageFileApi<TFileObject>.Update(string! localFilePath, string! supabasePath, Supabase.Storage.FileOptions? options = null, System.EventHandler<float>? onProgress = null) -> System.Threading.Tasks.Task<string!>!
@@ -759,6 +762,7 @@ Supabase.Storage.StorageFileApi.RemoveAsync(System.Collections.Generic.List<stri
 Supabase.Storage.StorageFileApi.RemoveAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.FileObject?>!
 Supabase.Storage.StorageFileApi.RemoveVersionAsync(string! path, string! versionId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.FileObject?>!
 Supabase.Storage.StorageFileApi.ResumeResumableUploadAsync(string! uploadId, Supabase.Storage.FileBuckets.ResumableUpload.ResumableUploadSource! source, Supabase.Storage.FileOptions? options = null, Supabase.Storage.FileBuckets.ResumableUpload.ResumableUploadOptions? resumableOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Supabase.Storage.FileBuckets.ResumableUpload.IResumableUpload!>!
+Supabase.Storage.StorageFileApi.SetHeader(string! name, string! value) -> Supabase.Storage.Interfaces.IStorageFileApi<Supabase.Storage.FileObject!>!
 Supabase.Storage.StorageFileApi.StartResumableUpload(Supabase.Storage.FileBuckets.ResumableUpload.ResumableUploadSource! source, string! supabasePath, Supabase.Storage.FileOptions? options = null, Supabase.Storage.FileBuckets.ResumableUpload.ResumableUploadOptions? resumableOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Supabase.Storage.FileBuckets.ResumableUpload.IResumableUpload!
 Supabase.Storage.StorageFileApi.StorageFileApi(string! url, System.Collections.Generic.Dictionary<string!, string!>? headers = null, string? bucketId = null) -> void
 Supabase.Storage.StorageFileApi.StorageFileApi(string! url, string! bucketId, Supabase.Storage.ClientOptions? options, System.Collections.Generic.Dictionary<string!, string!>? headers = null) -> void

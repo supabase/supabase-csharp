@@ -1,2 +1,1 @@
 #nullable enable
-static Supabase.Extensions.DependencyInjection.SupabaseServiceCollectionExtensions.AddSupabase(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! supabaseUrl, string! supabaseKey, System.Action<System.IServiceProvider!, Supabase.SupabaseOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
