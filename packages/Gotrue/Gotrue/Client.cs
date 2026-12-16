@@ -754,14 +754,12 @@ public class Client : IGotrueClient<User, Session>
             await this.NotifyAuthStateChangeAsync(SignedIn).ConfigureAwait(false);
             return result;
         }
-        var iat = token.IssuedAt ?? DateTime.MinValue;
-        var expiresIn = (long) (expiresAt - iat).TotalSeconds;
         var session = new Session
         {
             AccessToken = accessToken,
             RefreshToken = refreshToken,
             TokenType = "bearer",
-            ExpiresIn = expiresIn,
+            ExpiresIn = (long) (expiresAt - DateTime.UtcNow).TotalSeconds,
         };
         // Installed before the user is fetched, so a refresh meanwhile moves to these tokens instead of spending them.
         this.SetCurrentSession(session);

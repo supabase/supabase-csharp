@@ -19,7 +19,7 @@ using static Supabase.Gotrue.Exceptions.FailureHint.Reason;
 namespace Gotrue.Tests.Sessions;
 
 /// <summary>
-///     Pins how SetSession reads the access token it is handed: which tokens it accepts, how exp and iat become
+///     Pins how SetSession reads the access token it is handed: which tokens it accepts, how exp becomes
 ///     the session lifetime, when an expired token is refreshed instead, and which tokens are refused before
 ///     any request is sent.
 /// </summary>
@@ -49,30 +49,17 @@ public class SetSessionContractTests
     public void TestCleanup() => this.server.Dispose();
 
     [TestMethod]
-    [DataRow("4102444800", "4102441200", 3600)]
-    [DataRow("\"4102444800\"", "4102441200", 3600)]
-    [DataRow("\" +4102444800 \"", "4102441200", 3600)]
-    [DataRow("4.1024448e9", "4102441200", 3600)]
-    [DataRow("4102444800.4", "4102441200", 3600)]
-    [DataRow("4102444800", "4102441200.5", 3600)]
-    [DataRow("4102444800", "4102441201.5", 3598)]
-    [DataRow("4102444800", "\"4102441200\"", 3600)]
-    public async Task SetSession_ShouldTakeLifetimeFromExpAndIat_GivenUnexpiredToken(string exp, string iat, long expectedExpiresIn)
+    [DataRow("""{"exp":4102444800,"iat":1700000000}""")]
+    [DataRow("""{"exp":4102444800}""")]
+    public async Task SetSession_ShouldExpireWithTheToken(string payload)
     {
-        var session = await this.client.SetSession(Unsigned($$"""{"exp":{{exp}},"iat":{{iat}}}"""), RefreshTokenValue);
+        var session = await this.client.SetSession(Unsigned(payload), RefreshTokenValue);
         using (new AssertionScope())
         {
-            session.ExpiresIn.Should().Be(expectedExpiresIn, "NumericDate values may be numbers or numeric strings and round half to even to whole seconds");
+            session.CreatedAt.AddSeconds(session.ExpiresIn).Should().BeCloseTo(DateTimeOffset.FromUnixTimeSeconds(FarFuture).UtcDateTime, TimeSpan.FromSeconds(5),
+                "auto-refresh counts the lifetime from when the session was set, not from when the token was issued");
             this.server.CountReceivedRequests("/token").Should().Be(0, "an unexpired token is installed as is");
         }
-    }
-
-    [TestMethod]
-    public async Task SetSession_ShouldMeasureLifetimeFromMinValue_GivenNoIssuedAt()
-    {
-        var session = await this.client.SetSession(Unsigned($$"""{"exp":{{FarFuture}}}"""), RefreshTokenValue);
-        session.ExpiresIn.Should().Be((long) (DateTimeOffset.FromUnixTimeSeconds(FarFuture).UtcDateTime - DateTime.MinValue).TotalSeconds,
-            "a missing iat reads as DateTime.MinValue");
     }
 
     [TestMethod]

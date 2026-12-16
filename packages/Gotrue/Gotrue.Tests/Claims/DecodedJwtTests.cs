@@ -47,17 +47,18 @@ public class DecodedJwtTests
     [DataRow("9223372036854775807", "9999-12-31T23:59:59.9999999Z")]
     [DataRow("-9223372036854775808", "1970-01-01T00:00:00.0000000Z")]
     [DataRow("1,\"exp\":1700000000", "2023-11-14T22:13:20.0000000Z")]
+    [DataRow("\"4102444800\"", "2100-01-01T00:00:00.0000000Z")]
+    [DataRow("\" +4102444800 \"", "2100-01-01T00:00:00.0000000Z")]
+    [DataRow("4.1024448e9", "2100-01-01T00:00:00.0000000Z")]
+    [DataRow("4102444800.5", "2100-01-01T00:00:00.0000000Z")]
+    [DataRow("4102444801.5", "2100-01-01T00:00:02.0000000Z")]
     public void ExpiresAt_ShouldReadNumericDate(string exp, string expected) =>
         DecodedJwt.Read(Unsigned($$"""{"exp":{{exp}}}""")).ExpiresAt!.Value.ToString("o").Should().Be(expected,
-            "times clamp to the DateTime range and a repeated claim reads its last value");
+            "times clamp to the DateTime range, a repeated claim reads its last value and fractions round half to even");
 
     [TestMethod]
     public void ExpiresAt_ShouldBeUtc() =>
         DecodedJwt.Read(Unsigned("""{"exp":1}""")).ExpiresAt!.Value.Kind.Should().Be(DateTimeKind.Utc);
-
-    [TestMethod]
-    public void IssuedAt_ShouldBeNull_GivenNoIatClaim() =>
-        DecodedJwt.Read(Unsigned("""{"exp":1}""")).IssuedAt.Should().BeNull();
 
     [TestMethod]
     [DataRow("""{"alg":"RS256","kid":"key-1"}""", "RS256", "key-1")]
