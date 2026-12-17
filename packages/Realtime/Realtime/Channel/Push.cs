@@ -158,6 +158,8 @@ public class Push : IRealtimePush<RealtimeChannel, SocketResponse>
     {
         this.Socket.RemoveMessageReceivedHandler(this.HandleSocketMessageReceived);
         this.HasReportedTimeout = OnTimeout != null;
+        if (this.Message != null)
+            this.Message.HasReportedTimeout = this.HasReportedTimeout;
         OnTimeout?.Invoke(this, null);
     }
 
