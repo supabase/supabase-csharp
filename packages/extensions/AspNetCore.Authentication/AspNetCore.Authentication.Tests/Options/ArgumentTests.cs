@@ -51,6 +51,16 @@ public class ArgumentTests
     }
 
     [TestMethod]
+    public void AddSupabaseUserClient_ShouldNameTheNullServices() =>
+        ShouldName("services", () => SupabaseUserClientServiceCollectionExtensions.AddSupabaseUserClient(null!));
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("")]
+    public void AddSupabaseUserClient_ShouldNameTheMissingScheme(string? scheme) =>
+        ShouldRejectScheme(() => new ServiceCollection().AddSupabaseUserClient(scheme!));
+
+    [TestMethod]
     public void ClaimsPrincipalExtensions_ShouldNameTheNullUser()
     {
         using (new AssertionScope())

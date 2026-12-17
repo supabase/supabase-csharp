@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/supabase/supabase-csharp/blob/master/LICENSE)
 
 The official ASP.NET Core authentication for [Supabase Auth](https://supabase.com/docs/guides/auth): validates the
-access tokens Supabase Auth issues, so an API knows which user sent each request.
+access tokens Supabase Auth issues, so an API knows which user sent each request, and calls Supabase as that user.
 
 Part of the official [Supabase C# SDK](https://github.com/supabase/supabase-csharp), maintained by Supabase. Install it
 in the API your apps call. The apps themselves sign users in with
@@ -78,6 +78,24 @@ Claim names stay as Supabase writes them (`sub`, `role`, `aal`, `is_anonymous`, 
 | `RequireAuthorization(SupabasePolicies.Mfa)` | Users who completed multi-factor authentication (`aal2` or higher) |
 
 `RequireNonAnonymousUser()` and `RequireMfa()` add the same requirements to your own policies.
+
+## Calling Supabase as the user
+
+`AddSupabaseUserClient` registers an `IUserSupabaseClient` that calls the project's Database, Storage and Edge Functions
+with the request's access token, so Row Level Security applies to the user who sent the request:
+
+```csharp
+builder.Services.AddSupabaseUserClient();
+
+app.MapGet("/todos", async (IUserSupabaseClient supabase) =>
+    (await supabase.From<Todo>().Get()).Models)
+    .RequireAuthorization();
+```
+
+It uses the scheme's `Url` and `PublishableKey`. A request without a valid token calls Supabase as the anon role.
+`IUserSupabaseClient` is registered under no other type, so it never resolves as a client registered with `AddSupabase`
+from `Supabase.Extensions.DependencyInjection`. Pass the scheme's name for a scheme other than `Bearer`, and
+`configureOptions` to set `SupabaseOptions`: `AddSupabaseUserClient(configureOptions: options => options.Schema = "api")`.
 
 ## Options
 

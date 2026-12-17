@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -17,6 +18,7 @@ internal sealed class AuthServerVerification
 {
     private const string BearerPrefix = "Bearer ";
     private const string SymmetricAlgorithmPrefix = "HS";
+    private const string AccessTokenName = "access_token";
     private static readonly object TokenItem = new();
 
     private readonly string userUrl;
@@ -57,6 +59,8 @@ internal sealed class AuthServerVerification
         }
 
         context.Principal = new ClaimsPrincipal(claims.ClaimsIdentity);
+        if (context.Options.SaveToken)
+            context.Properties.StoreTokens(new[] { new AuthenticationToken { Name = AccessTokenName, Value = token } });
         context.Success();
         return true;
     }

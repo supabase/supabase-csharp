@@ -15,9 +15,9 @@ namespace Supabase.Extensions.DependencyInjection;
 public static class SupabaseServiceCollectionExtensions
 {
     private const string HttpClientName = "Supabase";
-    private const string StorageRequestHttpClientName = "Supabase.Storage.Request";
-    private const string StorageUploadHttpClientName = "Supabase.Storage.Upload";
-    private const string StorageDownloadHttpClientName = "Supabase.Storage.Download";
+    private const string StorageRequestSuffix = ".Storage.Request";
+    private const string StorageUploadSuffix = ".Storage.Upload";
+    private const string StorageDownloadSuffix = ".Storage.Download";
 
     /// <summary>
     /// Registers a scoped <see cref="Supabase.Client"/> and each of its sub-clients under its interface
@@ -94,12 +94,8 @@ public static class SupabaseServiceCollectionExtensions
         string supabaseKey,
         Action<IServiceProvider, SupabaseOptions> configure)
     {
-        services.AddHttpClient(HttpClientName)
-            .ConfigurePrimaryHttpMessageHandler(sp => DefaultHttpClientFactory.CreateHandler(ConfiguredOptions(sp, configure).Proxy));
-        AddStorageHttpClient(services, StorageRequestHttpClientName, configure);
-        AddStorageHttpClient(services, StorageUploadHttpClientName, configure);
-        AddStorageHttpClient(services, StorageDownloadHttpClientName, configure);
-        services.AddScoped(sp => CreateClient(sp, supabaseUrl, supabaseKey, configure));
+        AddHttpClients(services, HttpClientName, configure);
+        services.AddScoped(sp => CreateClient(sp, HttpClientName, supabaseUrl, supabaseKey, configure));
         services.AddScoped(sp => sp.GetRequiredService<Client>().Auth);
         services.AddScoped(sp => sp.GetRequiredService<Client>().Postgrest);
         services.AddScoped(sp => sp.GetRequiredService<Client>().Storage);
@@ -108,22 +104,31 @@ public static class SupabaseServiceCollectionExtensions
         return services;
     }
 
-    private static void AddStorageHttpClient(IServiceCollection services, string name, Action<IServiceProvider, SupabaseOptions> configure) =>
+    internal static void AddHttpClients(IServiceCollection services, string name, Action<IServiceProvider, SupabaseOptions> configure)
+    {
         services.AddHttpClient(name)
-            .ConfigurePrimaryHttpMessageHandler(sp => DefaultHttpClientFactory.CreateHandler(ConfiguredOptions(sp, configure).StorageClientOptions.Proxy));
+            .ConfigurePrimaryHttpMessageHandler(sp => DefaultHttpClientFactory.CreateHandler(ConfiguredOptions(sp, configure).Proxy));
+        AddStorageHttpClient(services, name + StorageRequestSuffix, configure);
+        AddStorageHttpClient(services, name + StorageUploadSuffix, configure);
+        AddStorageHttpClient(services, name + StorageDownloadSuffix, configure);
+    }
 
-    private static Client CreateClient(IServiceProvider services, string supabaseUrl, string supabaseKey, Action<IServiceProvider, SupabaseOptions> configure)
+    internal static Client CreateClient(IServiceProvider services, string name, string supabaseUrl, string supabaseKey, Action<IServiceProvider, SupabaseOptions> configure)
     {
         var factory = services.GetRequiredService<IHttpClientFactory>();
         var options = ConfiguredOptions(services, configure);
         var storage = options.StorageClientOptions;
         options.LoggerFactory ??= services.GetService<ILoggerFactory>();
-        options.HttpClient = factory.CreateClient(HttpClientName);
-        storage.HttpRequestClient = CreateClientWithTimeout(factory, StorageRequestHttpClientName, storage.HttpRequestTimeout);
-        storage.HttpUploadClient = CreateClientWithTimeout(factory, StorageUploadHttpClientName, storage.HttpUploadTimeout);
-        storage.HttpDownloadClient = CreateClientWithTimeout(factory, StorageDownloadHttpClientName, storage.HttpDownloadTimeout);
+        options.HttpClient = factory.CreateClient(name);
+        storage.HttpRequestClient = CreateClientWithTimeout(factory, name + StorageRequestSuffix, storage.HttpRequestTimeout);
+        storage.HttpUploadClient = CreateClientWithTimeout(factory, name + StorageUploadSuffix, storage.HttpUploadTimeout);
+        storage.HttpDownloadClient = CreateClientWithTimeout(factory, name + StorageDownloadSuffix, storage.HttpDownloadTimeout);
         return new Client(supabaseUrl, supabaseKey, options);
     }
+
+    private static void AddStorageHttpClient(IServiceCollection services, string name, Action<IServiceProvider, SupabaseOptions> configure) =>
+        services.AddHttpClient(name)
+            .ConfigurePrimaryHttpMessageHandler(sp => DefaultHttpClientFactory.CreateHandler(ConfiguredOptions(sp, configure).StorageClientOptions.Proxy));
 
     private static SupabaseOptions ConfiguredOptions(IServiceProvider services, Action<IServiceProvider, SupabaseOptions> configure)
     {

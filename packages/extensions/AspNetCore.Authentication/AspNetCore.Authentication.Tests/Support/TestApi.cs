@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Logging;
 using Supabase.AspNetCore.Authentication;
 
@@ -18,7 +19,7 @@ namespace AspNetCore.Authentication.Tests.Support;
 /// A customer's API, in memory, protected by the authentication its test registers, and reaching the fake project's
 /// Auth server when one is given. <c>/user</c> needs any
 /// signed-in user, <c>/non-anonymous</c> and <c>/mfa</c> need the Supabase policies, and <c>/claims</c> echoes what the
-/// claim helpers read.
+/// claim helpers read. <c>/as-user/{call}</c> lets anyone in and makes one call through <see cref="IUserSupabaseClient"/>.
 /// </summary>
 internal sealed class TestApi : IAsyncDisposable
 {
@@ -31,12 +32,18 @@ internal sealed class TestApi : IAsyncDisposable
         this.client = app.GetTestClient();
     }
 
-    internal static async Task<TestApi> StartAsync(FakeSupabaseProject? project, Action<AuthenticationBuilder> addAuthentication, ILoggerProvider? logging = null)
+    internal static async Task<TestApi> StartAsync(FakeSupabaseProject? project, Action<AuthenticationBuilder> addAuthentication, ILoggerProvider? logging = null,
+        Action<IServiceCollection>? addServices = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
         if (project is not null)
+        {
             builder.Services.PostConfigureAll<JwtBearerOptions>(jwtBearer => jwtBearer.BackchannelHttpHandler = project.CreateHandler());
+            builder.Services.PostConfigureAll<HttpClientFactoryOptions>(http => http.HttpMessageHandlerBuilderActions.Add(handler => handler.PrimaryHandler = project.CreateHandler()));
+        }
+
+        addServices?.Invoke(builder.Services);
         builder.Logging.ClearProviders();
         if (logging is not null)
             builder.Logging.AddProvider(logging);
@@ -48,6 +55,7 @@ internal sealed class TestApi : IAsyncDisposable
         app.MapGet("/mfa", () => Results.Ok()).RequireAuthorization(SupabasePolicies.Mfa);
         app.MapGet("/claims", (ClaimsPrincipal user) => new ClaimsSeen(user.Identity!.Name, user.FindFirst("email")?.Value, user.IsInRole("authenticated"),
             user.IsAnonymousSupabaseUser(), user.GetAppMetadata().GetProperty("plan").GetString())).RequireAuthorization();
+        app.MapGet("/as-user/{call}", (string call, HttpContext context) => UserClientCalls.RunAsync(call, context.RequestServices.GetRequiredService<IUserSupabaseClient>()));
         await app.StartAsync();
         return new TestApi(app);
     }

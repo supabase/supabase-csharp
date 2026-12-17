@@ -159,6 +159,8 @@ public class SupabaseServiceCollectionExtensionsTests
         var storageProxy = new WebProxy("http://storage-proxy.local:8080");
         HttpMessageHandler? shared = null;
         HttpMessageHandler? storage = null;
+        HttpMessageHandler? upload = null;
+        HttpMessageHandler? download = null;
         var services = new ServiceCollection();
         services.AddSupabase(SupabaseUrl, SupabaseKey, (_, options) =>
         {
@@ -167,12 +169,15 @@ public class SupabaseServiceCollectionExtensionsTests
         });
         services.AddHttpClient("Supabase").ConfigurePrimaryHttpMessageHandler((handler, _) => shared = handler);
         services.AddHttpClient("Supabase.Storage.Request").ConfigurePrimaryHttpMessageHandler((handler, _) => storage = handler);
+        services.AddHttpClient("Supabase.Storage.Upload").ConfigurePrimaryHttpMessageHandler((handler, _) => upload = handler);
+        services.AddHttpClient("Supabase.Storage.Download").ConfigurePrimaryHttpMessageHandler((handler, _) => download = handler);
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
         _ = scope.ServiceProvider.GetRequiredService<Client>();
         using var assertions = new AssertionScope();
         shared.Should().BeOfType<HttpClientHandler>().Which.Proxy.Should().BeSameAs(proxy, "the configured proxy reaches the pooled handler");
-        storage.Should().BeOfType<HttpClientHandler>().Which.Proxy.Should().BeSameAs(storageProxy, "Storage keeps its own proxy");
+        new[] { storage, upload, download }.Should().AllSatisfy(handler =>
+            handler.Should().BeOfType<HttpClientHandler>().Which.Proxy.Should().BeSameAs(storageProxy, "Storage keeps its own proxy"));
     }
 
     [TestMethod]

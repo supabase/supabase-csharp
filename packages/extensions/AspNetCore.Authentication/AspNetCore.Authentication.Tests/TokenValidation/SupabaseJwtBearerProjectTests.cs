@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using AspNetCore.Authentication.Tests.Support;
 using FluentAssertions;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.AspNetCore.Authentication;
@@ -15,7 +16,8 @@ namespace AspNetCore.Authentication.Tests.TokenValidation;
 
 /// <summary>
 /// <c>AddSupabaseJwtBearer</c> with only the project's URL and key, against the tokens a real Supabase project issues:
-/// the local stack, which signs with an ES256 signing key, and its Auth server's <c>/user</c> endpoint.
+/// the local stack, which signs with an ES256 signing key, and its Auth server's <c>/user</c> endpoint. With
+/// <c>AddSupabaseUserClient</c>, the API reads and writes the project's tables as the request's user.
 /// </summary>
 [TestClass]
 [TestCategory("E2E")]
@@ -79,15 +81,31 @@ public class SupabaseJwtBearerProjectTests
         (await response.Content.ReadAsStringAsync()).Should().Be(this.session.User.Id, "the Auth server verifies a token the API cannot");
     }
 
+    [TestMethod]
+    public async Task AddSupabaseUserClient_ShouldReadAndWriteAsTheUser_GivenTheProjectsAccessToken()
+    {
+        await using var api = await StartApiAsync(addServices: services => services.AddSupabaseUserClient());
+        var response = await api.GetAsync("/as-user/private-notes", this.session!.AccessToken);
+        (await response.Content.ReadAsStringAsync()).Should().Be("1", "Row Level Security lets the user insert and read back their own note");
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseUserClient_ShouldReadAsTheAnonRole_GivenNoToken()
+    {
+        await using var api = await StartApiAsync(addServices: services => services.AddSupabaseUserClient());
+        var response = await api.GetAsync("/as-user/table", null);
+        (await response.Content.ReadAsStringAsync()).Should().Be("0", "Row Level Security shows no note to the anon role");
+    }
+
     private static void WithoutSigningKeys(JwtBearerOptions jwtBearer) =>
         jwtBearer.Configuration = new OpenIdConnectConfiguration { Issuer = $"{ProjectUrl}/auth/v1" };
 
-    private static Task<TestApi> StartApiAsync(Action<JwtBearerOptions>? configureJwtBearer = null) =>
+    private static Task<TestApi> StartApiAsync(Action<JwtBearerOptions>? configureJwtBearer = null, Action<IServiceCollection>? addServices = null) =>
         TestApi.StartAsync(null, authentication => authentication.AddSupabaseJwtBearer(options =>
         {
             options.Url = ProjectUrl;
             options.PublishableKey = AnonKey;
-        }, configureJwtBearer ?? (_ => { })));
+        }, configureJwtBearer ?? (_ => { })), addServices: addServices);
 
     private sealed record AnonymousSession(
         [property: JsonPropertyName("access_token")] string AccessToken,
