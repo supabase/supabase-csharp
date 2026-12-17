@@ -138,10 +138,7 @@ public class RealtimeChannel : IRealtimeChannel
     private bool hasJoinedOnce;
     private int subscribeCancellations;
     private readonly ITimer rejoinTimer;
-    private readonly TimeSpan rejoinInterval;
-    private readonly object rejoinTimerGate = new();
-    private bool isRejoinTimerRunning;
-    private bool isRejoining;
+    private int rejoinAttempts;
     private PostgresChangesWait? postgresChangesWait;
 
     private List<Binding> bindings = [];
@@ -162,7 +159,6 @@ public class RealtimeChannel : IRealtimeChannel
         this.Socket = socket;
         this.Socket.AddStateChangedHandler(this.HandleSocketStateChanged);
 
-        this.rejoinInterval = options.ClientOptions.Timeout;
         this.rejoinTimer = options.ClientOptions.TimeProvider.CreateTimer(_ => Debugger.Instance.Guard(this, this.HandleRejoinTimerElapsed), null,
             Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
@@ -177,6 +173,7 @@ public class RealtimeChannel : IRealtimeChannel
     {
         if (state != SocketState.Reconnect || !this.IsSubscribed) return;
 
+        this.rejoinAttempts = 0;
         this.Rejoin();
     }
 
@@ -249,17 +246,10 @@ public class RealtimeChannel : IRealtimeChannel
     /// Notifies registered listeners that a channel state has changed.
     /// </summary>
     /// <param name="state"></param>
-    /// <param name="shouldRejoin"></param>
-    private void NotifyStateChanged(ChannelState state, bool shouldRejoin = true)
+    private void NotifyStateChanged(ChannelState state)
     {
         this.State = state;
         this.Options.ClientOptions.Logger.BackgroundWorkEvent(RealtimeLogging.Category, $"channel {this.Topic} {state}");
-
-        this.isRejoining = shouldRejoin;
-        if (shouldRejoin)
-            this.StartRejoinTimer();
-        else
-            this.StopRejoinTimer();
 
         foreach (var handler in this.stateChangedHandlers.Snapshot())
         {
@@ -351,10 +341,11 @@ public class RealtimeChannel : IRealtimeChannel
             Debugger.Instance.Guard(this, () => handler.Invoke(this, message));
     }
 
-    private void NotifyErrorOccurred(RealtimeException exception)
+    private void NotifyErrorOccurred(RealtimeException exception, string? rejection = null)
     {
         this.exception = exception;
 
+        this.ScheduleRejoin(rejection);
         this.NotifyStateChanged(ChannelState.Errored);
 
         foreach (var handler in this.errorEventHandlers.Snapshot())
@@ -501,7 +492,7 @@ public class RealtimeChannel : IRealtimeChannel
         var leavePush = new Push(this.Socket, this, ChannelEventLeave);
         leavePush.Send();
 
-        this.NotifyStateChanged(ChannelState.Closed, false);
+        this.NotifyStateChanged(ChannelState.Closed);
         this.endPresence?.Invoke();
 
         return this;
@@ -673,46 +664,24 @@ public class RealtimeChannel : IRealtimeChannel
         return null;
     }
 
-    /// <summary>
-    /// If the channel errors internally (phoenix error, not transport) attempt rejoining.
-    /// </summary>
+    private void ScheduleRejoin(string? rejection)
+    {
+        var delay = ++this.rejoinAttempts switch { 1 => 1000, 2 => 2000, 3 => 5000, _ => 10000 };
+        if (rejection?.Split(':')[0].EndsWith("RateLimitReached", StringComparison.Ordinal) == true)
+            delay = 30000;
+
+        this.rejoinTimer.Change(TimeSpan.FromMilliseconds(delay), Timeout.InfiniteTimeSpan);
+    }
+
     private void HandleRejoinTimerElapsed()
     {
-        if (this.isRejoining) return;
-        this.isRejoining = true;
-
-        if (this.State != ChannelState.Closed && this.State != ChannelState.Errored)
-            return;
-
-        Debugger.Instance.Log(this, $"Rejoin Timer Elapsed: Attempting to rejoin [{this.Topic}]");
-
-        // Reset join push instance
-        this.JoinPush = this.GenerateJoinPush();
-
-        this.Rejoin();
-    }
-
-    private void StartRejoinTimer()
-    {
-        lock (this.rejoinTimerGate)
-        {
-            if (this.isRejoinTimerRunning) return;
-            this.isRejoinTimerRunning = true;
-            this.rejoinTimer.Change(this.rejoinInterval, this.rejoinInterval);
-        }
-    }
-
-    private void StopRejoinTimer()
-    {
-        lock (this.rejoinTimerGate)
-        {
-            this.isRejoinTimerRunning = false;
-            this.rejoinTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
-        }
+        if (this.IsSubscribed && this.IsErrored && this.Socket.IsConnected)
+            this.Rejoin();
     }
 
     private void NotifyJoined()
     {
+        this.rejoinAttempts = 0;
         this.NotifyStateChanged(ChannelState.Joined);
 
         foreach (var push in this.buffer.Where(push => !push.HasReportedTimeout))
@@ -767,10 +736,6 @@ public class RealtimeChannel : IRealtimeChannel
         {
             // A response was received from the channel
             case PhoenixStatusOk:
-                // Disable Rejoin Timeout
-                this.StopRejoinTimer();
-                this.isRejoining = false;
-
                 var authPush = this.GenerateAuthPush();
                 authPush?.Send();
 
@@ -780,11 +745,8 @@ public class RealtimeChannel : IRealtimeChannel
                     this.NotifyJoined();
                 break;
             case PhoenixStatusError:
-                this.StopRejoinTimer();
-                this.isRejoining = false;
-
                 this.NotifyErrorOccurred(new RealtimeException(message.Json)
-                { Reason = FailureHint.Reason.ChannelJoinFailure });
+                { Reason = FailureHint.Reason.ChannelJoinFailure }, obj.Payload.Response?.Reason);
                 break;
         }
     }
@@ -866,7 +828,7 @@ public class RealtimeChannel : IRealtimeChannel
         if (message._event == ChannelEventClose)
         {
             this.IsSubscribed = false;
-            this.NotifyStateChanged(ChannelState.Closed, false);
+            this.NotifyStateChanged(ChannelState.Closed);
             this.endPresence?.Invoke();
         }
         else if (message._event == ChannelEventError && (this.IsJoined || this.IsJoining))
