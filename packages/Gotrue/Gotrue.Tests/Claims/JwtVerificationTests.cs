@@ -9,8 +9,8 @@ using Supabase.Gotrue.Claims;
 namespace Gotrue.Tests.Claims;
 
 /// <summary>
-///     Which signing algorithms are verified locally, RS256 always and ES256, ES384 and ES512 only where the platform
-///     has ECDsa, and how a key binds its algorithm.
+///     Which signing algorithms are verified locally, RS256 always and ES256, ES384 and ES512 only where the platform's
+///     ECDsa has the curve, and how a key binds its algorithm.
 /// </summary>
 [TestClass]
 [TestCategory("Unit")]
@@ -27,8 +27,8 @@ public class JwtVerificationTests
     [DataRow("RS512", true, false)]
     [DataRow("HS256", true, false)]
     [DataRow(null, true, false)]
-    public void CanVerify_ShouldMatchPlatformSupport(string? alg, bool ecdsaAvailable, bool expected) =>
-        JwtVerification.CanVerify(alg, ecdsaAvailable).Should().Be(expected, "platforms without ECDsa, such as Unity, verify EC tokens on the server (issue #481)");
+    public void CanVerify_ShouldMatchPlatformSupport(string? alg, bool curveAvailable, bool expected) =>
+        JwtVerification.CanVerify(alg, curveAvailable).Should().Be(expected, "platforms without ECDsa, such as Unity, verify EC tokens on the server (issue #481)");
 
     [TestMethod]
     [DataRow("RSA", "RS256", null, true, "RS256")]
@@ -49,7 +49,7 @@ public class JwtVerificationTests
     [DataRow("RSA", "ES256", null, true, null)]
     [DataRow("OKP", "EdDSA", "Ed25519", true, null)]
     [DataRow(null, null, null, true, null)]
-    public void Bind_ShouldBindAlgorithmFromKey(string? kty, string? alg, string? crv, bool ecdsaAvailable, string? expected) =>
-        JwtVerification.Bind(new Jwk { Kty = kty, Alg = alg, Crv = crv }, ecdsaAvailable).Should()
+    public void Bind_ShouldBindAlgorithmFromKey(string? kty, string? alg, string? crv, bool curveAvailable, string? expected) =>
+        JwtVerification.Bind(new Jwk { Kty = kty, Alg = alg, Crv = crv }, bound => JwtVerification.CanVerify(bound, curveAvailable)).Should()
             .Be(expected, "the key's alg must agree with its kty and crv, and a key that cannot be bound is verified on the server");
 }
