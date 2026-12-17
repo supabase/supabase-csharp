@@ -53,7 +53,7 @@ The client sends the user's access token in the `Authorization: Bearer <token>` 
 
 | Check | Default |
 |---|---|
-| Signature | The project's signing keys, read from its Auth server and refreshed when the keys rotate. A token no fetched key matches (legacy JWT secret, a key just rotated in) is sent to the Auth server to verify, like `getClaims` in supabase-js |
+| Signature | The project's signing keys, read from its Auth server and refreshed when the keys rotate. Tokens signed with the legacy JWT secret or a newly rotated key are verified by the Auth server |
 | Issuer | The project's Auth server, as it announces itself (custom domains included) |
 | Audience | `authenticated` (`Audiences` to change) |
 | Expiry | Expired tokens are rejected |
