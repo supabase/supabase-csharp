@@ -7,7 +7,7 @@
 		<RootNamespace>Supabase.AspNetCore.Authentication</RootNamespace>
 		<AssemblyName>Supabase.AspNetCore.Authentication</AssemblyName>
 		<NeutralLanguage>en</NeutralLanguage>
-		<Description>Official Supabase Auth token validation for ASP.NET Core APIs: JWT bearer authentication, claim helpers and authorization policies.</Description>
+		<Description>Official Supabase Auth token validation for ASP.NET Core APIs: JWT bearer authentication, claim helpers, authorization policies, and a client that calls Supabase as the request's user.</Description>
 		<PackageTags>supabase;official;aspnetcore;authentication;jwt;jwks</PackageTags>
 		<!-- x-release-please-start-version -->
 		<PackageVersion>8.18.0</PackageVersion>
@@ -41,6 +41,10 @@
 		</PackageReference>
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
 		<PackageReference Include="Microsoft.Bcl.Cryptography" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\DependencyInjection\DependencyInjection\DependencyInjection.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

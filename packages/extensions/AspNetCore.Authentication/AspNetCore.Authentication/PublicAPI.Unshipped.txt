@@ -28,3 +28,13 @@ Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.SupabaseJwtBearerOpt
 Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.Url.get -> string!
 Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.Url.set -> void
 Supabase.AspNetCore.Authentication.SupabasePolicies
+Supabase.AspNetCore.Authentication.IUserSupabaseClient
+Supabase.AspNetCore.Authentication.IUserSupabaseClient.From<TModel>() -> Supabase.Interfaces.ISupabaseTable<TModel!, Supabase.Realtime.RealtimeChannel!>!
+Supabase.AspNetCore.Authentication.IUserSupabaseClient.From<TModel>(string! tableName) -> Supabase.Interfaces.ISupabaseTable<TModel!, Supabase.Realtime.RealtimeChannel!>!
+Supabase.AspNetCore.Authentication.IUserSupabaseClient.Functions.get -> Supabase.Functions.Interfaces.IFunctionsClient!
+Supabase.AspNetCore.Authentication.IUserSupabaseClient.Postgrest.get -> Supabase.Postgrest.Interfaces.IPostgrestClient!
+Supabase.AspNetCore.Authentication.IUserSupabaseClient.Rpc(string! procedureName, object? parameters) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.BaseResponse!>!
+Supabase.AspNetCore.Authentication.IUserSupabaseClient.Rpc<TModeledResponse>(string! procedureName, object? parameters) -> System.Threading.Tasks.Task<TModeledResponse?>!
+Supabase.AspNetCore.Authentication.IUserSupabaseClient.Storage.get -> Supabase.Storage.Interfaces.IStorageClient<Supabase.Storage.Bucket!, Supabase.Storage.FileObject!>!
+Supabase.AspNetCore.Authentication.SupabaseUserClientServiceCollectionExtensions
+static Supabase.AspNetCore.Authentication.SupabaseUserClientServiceCollectionExtensions.AddSupabaseUserClient(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! authenticationScheme = "Bearer", System.Action<Supabase.SupabaseOptions!>? configureOptions = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

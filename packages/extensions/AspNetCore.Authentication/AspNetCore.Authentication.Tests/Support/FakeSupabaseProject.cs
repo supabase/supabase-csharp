@@ -15,8 +15,9 @@ namespace AspNetCore.Authentication.Tests.Support;
 
 /// <summary>
 /// A Supabase project's Auth server as a token validator sees it: an OIDC discovery document, a JWKS, and the
-/// <c>/user</c> endpoint that verifies any token it issued, served in memory, plus the access tokens it issues. The API
-/// under test reaches it through <see cref="CreateHandler"/>.
+/// <c>/user</c> endpoint that verifies any token it issued, served in memory, plus the access tokens it issues. Its
+/// Database, Storage and Edge Functions endpoints answer <c>[]</c> and record who called them. The API under test reaches
+/// it through <see cref="CreateHandler"/>.
 /// </summary>
 internal sealed class FakeSupabaseProject : IAsyncDisposable
 {
@@ -27,6 +28,7 @@ internal sealed class FakeSupabaseProject : IAsyncDisposable
 
     private readonly WebApplication server;
     private readonly ConcurrentDictionary<string, bool> issuedTokens = new();
+    private readonly ConcurrentQueue<DataRequest> dataRequests = new();
     private SigningKey[] publishedKeys;
     private int jwksFetches;
     private int userRequests;
@@ -43,6 +45,8 @@ internal sealed class FakeSupabaseProject : IAsyncDisposable
 
     internal int UserRequests => Volatile.Read(ref this.userRequests);
 
+    internal IReadOnlyCollection<DataRequest> DataRequests => this.dataRequests;
+
     internal bool Unreachable { get; set; }
 
     internal TimeSpan UserDelay { get; set; }
@@ -55,6 +59,9 @@ internal sealed class FakeSupabaseProject : IAsyncDisposable
         project.server.MapGet("/auth/v1/.well-known/openid-configuration", () => new { issuer = Issuer, jwks_uri = $"{Issuer}/.well-known/jwks.json" });
         project.server.MapGet("/auth/v1/.well-known/jwks.json", project.Jwks);
         project.server.MapGet("/auth/v1/user", project.User);
+        project.server.Map("/rest/v1/{**path}", project.Data);
+        project.server.Map("/storage/v1/{**path}", project.Data);
+        project.server.Map("/functions/v1/{**path}", project.Data);
         await project.server.StartAsync();
         return project;
     }
@@ -95,6 +102,13 @@ internal sealed class FakeSupabaseProject : IAsyncDisposable
         return request.Headers["apikey"] == PublishableKey && this.issuedTokens.ContainsKey(token) ? Results.Ok(new { id = "user" }) : Results.Unauthorized();
     }
 
+    private IResult Data(HttpRequest request)
+    {
+        this.dataRequests.Enqueue(new DataRequest(request.Path, request.Headers.Authorization.ToString(), request.Headers["apikey"].ToString(),
+            request.Headers["X-Test"].ToString()));
+        return Results.Content("[]", "application/json");
+    }
+
     private static SecurityTokenDescriptor UserToken(SigningKey key) =>
         new()
         {
@@ -114,6 +128,8 @@ internal sealed class FakeSupabaseProject : IAsyncDisposable
                 ["app_metadata"] = new Dictionary<string, object> { ["provider"] = "email", ["plan"] = "pro" },
             },
         };
+
+    internal sealed record DataRequest(string Path, string Authorization, string ApiKey, string TestHeader);
 
     private sealed class UnreachableWhenAsked(FakeSupabaseProject project, HttpMessageHandler server) : DelegatingHandler(server)
     {
