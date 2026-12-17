@@ -258,6 +258,15 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Typegen", "packages\Typegen
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Typegen.Tests", "packages\Typegen\Typegen.Tests\Typegen.Tests.csproj", "{378C39B2-03A5-4E6C-8529-263188154CF4}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "AspNetCore.Authentication", "AspNetCore.Authentication", "{6759E078-0A6F-6A30-997D-AFD1AAB118B7}"
+	ProjectSection(SolutionItems) = preProject
+		packages\extensions\AspNetCore.Authentication\README.md = packages\extensions\AspNetCore.Authentication\README.md
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AspNetCore.Authentication", "packages\extensions\AspNetCore.Authentication\AspNetCore.Authentication\AspNetCore.Authentication.csproj", "{90FF9001-C5F8-4B28-8A04-654429B83AA3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AspNetCore.Authentication.Tests", "packages\extensions\AspNetCore.Authentication\AspNetCore.Authentication.Tests\AspNetCore.Authentication.Tests.csproj", "{D6F4AACB-8CC2-45A9-AB04-108148290957}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -520,6 +529,30 @@ Global
 		{378C39B2-03A5-4E6C-8529-263188154CF4}.Release|x64.Build.0 = Release|Any CPU
 		{378C39B2-03A5-4E6C-8529-263188154CF4}.Release|x86.ActiveCfg = Release|Any CPU
 		{378C39B2-03A5-4E6C-8529-263188154CF4}.Release|x86.Build.0 = Release|Any CPU
+		{90FF9001-C5F8-4B28-8A04-654429B83AA3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{90FF9001-C5F8-4B28-8A04-654429B83AA3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{90FF9001-C5F8-4B28-8A04-654429B83AA3}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{90FF9001-C5F8-4B28-8A04-654429B83AA3}.Debug|x64.Build.0 = Debug|Any CPU
+		{90FF9001-C5F8-4B28-8A04-654429B83AA3}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{90FF9001-C5F8-4B28-8A04-654429B83AA3}.Debug|x86.Build.0 = Debug|Any CPU
+		{90FF9001-C5F8-4B28-8A04-654429B83AA3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{90FF9001-C5F8-4B28-8A04-654429B83AA3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{90FF9001-C5F8-4B28-8A04-654429B83AA3}.Release|x64.ActiveCfg = Release|Any CPU
+		{90FF9001-C5F8-4B28-8A04-654429B83AA3}.Release|x64.Build.0 = Release|Any CPU
+		{90FF9001-C5F8-4B28-8A04-654429B83AA3}.Release|x86.ActiveCfg = Release|Any CPU
+		{90FF9001-C5F8-4B28-8A04-654429B83AA3}.Release|x86.Build.0 = Release|Any CPU
+		{D6F4AACB-8CC2-45A9-AB04-108148290957}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D6F4AACB-8CC2-45A9-AB04-108148290957}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D6F4AACB-8CC2-45A9-AB04-108148290957}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{D6F4AACB-8CC2-45A9-AB04-108148290957}.Debug|x64.Build.0 = Debug|Any CPU
+		{D6F4AACB-8CC2-45A9-AB04-108148290957}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{D6F4AACB-8CC2-45A9-AB04-108148290957}.Debug|x86.Build.0 = Debug|Any CPU
+		{D6F4AACB-8CC2-45A9-AB04-108148290957}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D6F4AACB-8CC2-45A9-AB04-108148290957}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D6F4AACB-8CC2-45A9-AB04-108148290957}.Release|x64.ActiveCfg = Release|Any CPU
+		{D6F4AACB-8CC2-45A9-AB04-108148290957}.Release|x64.Build.0 = Release|Any CPU
+		{D6F4AACB-8CC2-45A9-AB04-108148290957}.Release|x86.ActiveCfg = Release|Any CPU
+		{D6F4AACB-8CC2-45A9-AB04-108148290957}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -577,6 +610,9 @@ Global
 		{0564D8FF-371D-A3E8-7859-2BFBB0E309E4} = {809F86A1-1C4C-B159-0CD4-DF9D33D876CE}
 		{22F0E9CD-67B6-4CF0-964C-1C515708AC60} = {0564D8FF-371D-A3E8-7859-2BFBB0E309E4}
 		{378C39B2-03A5-4E6C-8529-263188154CF4} = {0564D8FF-371D-A3E8-7859-2BFBB0E309E4}
+		{6759E078-0A6F-6A30-997D-AFD1AAB118B7} = {996F8526-0051-4327-A551-1175C455CC5F}
+		{90FF9001-C5F8-4B28-8A04-654429B83AA3} = {6759E078-0A6F-6A30-997D-AFD1AAB118B7}
+		{D6F4AACB-8CC2-45A9-AB04-108148290957} = {6759E078-0A6F-6A30-997D-AFD1AAB118B7}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {832DE89D-7252-4B03-9301-BB8D36B40992}

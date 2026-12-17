@@ -17,7 +17,8 @@
         "packages/Storage/Storage/Storage.csproj",
         "packages/Supabase/Supabase/Supabase.csproj",
         "packages/Typegen/Typegen/Typegen.csproj",
-        "packages/extensions/DependencyInjection/DependencyInjection/DependencyInjection.csproj"
+        "packages/extensions/DependencyInjection/DependencyInjection/DependencyInjection.csproj",
+        "packages/extensions/AspNetCore.Authentication/AspNetCore.Authentication/AspNetCore.Authentication.csproj"
       ]
     }
   },

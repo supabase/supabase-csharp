@@ -8,5 +8,6 @@
   <ItemGroup>
     <PackageReference Include="Supabase" Version="*-*" />
     <PackageReference Include="Supabase.Extensions.DependencyInjection" Version="*-*" />
+    <PackageReference Include="Supabase.AspNetCore.Authentication" Version="*-*" />
   </ItemGroup>
 </Project>
