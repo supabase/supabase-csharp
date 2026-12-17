@@ -51,7 +51,7 @@ jobs:
           STRYKER_MUTATION: "true"
         run: |
           git diff --name-only origin/master...HEAD -- 'packages/**/*.cs' \
-            | sed -E 's#(packages/[^/]+)/.*#\1#' | sort -u \
+            | awk -F/ '{ print ($2 == "extensions" ? $1 "/" $2 "/" $3 : $1 "/" $2) }' | sort -u \
             | while read -r pkg; do
                 cfg=$(ls "$pkg"/*.Tests/stryker-config.json 2>/dev/null) || continue
                 ( cd "$(dirname "$cfg")" && dotnet stryker --since:origin/master )
