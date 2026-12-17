@@ -19,7 +19,7 @@ public static class DownloadOptionsExtension
 
         if (download.FileName != null)
         {
-            query.Add("download", string.IsNullOrEmpty(download.FileName) ? "true" : download.FileName);
+            query.Add("download", download.FileName);
         }
 
 
