@@ -1358,13 +1358,13 @@ public class Client : IGotrueClient<User, Session>
             JwtVerification.ValidateExpiry(decoded);
         }
         var key = await this.FindSigningKeyAsync(decoded.Alg, decoded.Kid, options?.Jwks, cancellationToken).ConfigureAwait(false);
-        if (key == null)
+        if (key == null || JwtVerification.Bind(key) is not { } alg)
         {
             await this.api.GetUserAsync(token, cancellationToken).ConfigureAwait(false);
         }
         else
         {
-            JwtVerification.VerifySignature(decoded, key);
+            JwtVerification.VerifySignature(decoded, key, alg);
         }
         return JwtVerification.BuildResponse(decoded);
     }

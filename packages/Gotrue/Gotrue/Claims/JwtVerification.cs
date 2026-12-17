@@ -11,7 +11,7 @@ namespace Supabase.Gotrue.Claims;
 /// </summary>
 internal static class JwtVerification
 {
-    // Some platforms, like Unity, have no ECDsa. ES256 tokens are verified on the server there.
+    // Some platforms, like Unity, have no ECDsa. EC tokens are verified on the server there.
     private static readonly bool EcdsaAvailable = IsEcdsaAvailable();
 
     internal static DecodedJwt Decode(string token)
@@ -40,11 +40,41 @@ internal static class JwtVerification
 
     internal static bool CanVerify(string? alg) => CanVerify(alg, EcdsaAvailable);
 
-    internal static bool CanVerify(string? alg, bool ecdsaAvailable) => alg == "RS256" || (alg == "ES256" && ecdsaAvailable);
+    internal static bool CanVerify(string? alg, bool ecdsaAvailable) =>
+        alg == "RS256" || (ecdsaAvailable && alg is "ES256" or "ES384" or "ES512");
 
-    internal static void VerifySignature(DecodedJwt token, Jwk jwk)
+    /// <summary>
+    /// The algorithm the key verifies with, bound from the key and never from the token header: the key's alg must
+    /// agree with the algorithm its kty and crv imply. Null when the key cannot be bound, which means server
+    /// verification.
+    /// </summary>
+    internal static string? Bind(Jwk jwk) => Bind(jwk, EcdsaAvailable);
+
+    internal static string? Bind(Jwk jwk, bool ecdsaAvailable)
     {
-        if (!JwsSignature.IsValid(token, jwk))
+        var implied = jwk.Kty switch
+        {
+            "RSA" => "RS256",
+            "EC" => jwk.Crv switch
+            {
+                "P-256" => "ES256",
+                "P-384" => "ES384",
+                "P-521" => "ES512",
+                _ => null,
+            },
+            _ => null,
+        };
+        if (jwk.Alg != null && jwk.Alg != implied)
+        {
+            return null;
+        }
+        return CanVerify(implied, ecdsaAvailable) ? implied : null;
+    }
+
+    /// <summary>Verifies the token with the bound algorithm, which the token's own alg must name.</summary>
+    internal static void VerifySignature(DecodedJwt token, Jwk jwk, string alg)
+    {
+        if (token.Alg != alg || !JwsSignature.IsValid(token, jwk, alg))
         {
             throw new GotrueException("The token could not be verified.", InvalidJwt);
         }

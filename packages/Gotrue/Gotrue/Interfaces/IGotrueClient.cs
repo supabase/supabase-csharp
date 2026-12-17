@@ -1081,7 +1081,7 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     Task<TUser?> GetUser(string jwt);
 
     /// <summary>
-    ///     Verifies an access token and returns its claims. Uses local verification for RS256 and ES256
+    ///     Verifies an access token and returns its claims. Uses local verification for RS256, ES256, ES384 and ES512
     ///     when a matching public key is available; otherwise, uses server verification.
     /// </summary>
     /// <param name="jwt">The token to read. Defaults to the current session's access token.</param>

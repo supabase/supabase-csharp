@@ -20,6 +20,8 @@ internal static class TestJwt
 
     internal const string Es256Header = """{"alg":"ES256","kid":"key-1","typ":"JWT"}""";
 
+    internal static string Header(string alg) => $$"""{"alg":"{{alg}}","kid":"key-1","typ":"JWT"}""";
+
     internal static string Segment(string json) => Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes(json));
 
     internal static string Segment(byte[] bytes) => Base64UrlEncoder.Encode(bytes);

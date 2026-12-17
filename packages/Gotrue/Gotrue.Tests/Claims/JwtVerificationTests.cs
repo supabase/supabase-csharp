@@ -9,7 +9,8 @@ using Supabase.Gotrue.Claims;
 namespace Gotrue.Tests.Claims;
 
 /// <summary>
-///     Which signing algorithms are verified locally: RS256 always, ES256 only where the platform has ECDsa.
+///     Which signing algorithms are verified locally, RS256 always and ES256, ES384 and ES512 only where the platform
+///     has ECDsa, and how a key binds its algorithm.
 /// </summary>
 [TestClass]
 [TestCategory("Unit")]
@@ -19,8 +20,36 @@ public class JwtVerificationTests
     [DataRow("RS256", false, true)]
     [DataRow("ES256", true, true)]
     [DataRow("ES256", false, false)]
+    [DataRow("ES384", true, true)]
+    [DataRow("ES384", false, false)]
+    [DataRow("ES512", true, true)]
+    [DataRow("ES512", false, false)]
+    [DataRow("RS512", true, false)]
     [DataRow("HS256", true, false)]
     [DataRow(null, true, false)]
     public void CanVerify_ShouldMatchPlatformSupport(string? alg, bool ecdsaAvailable, bool expected) =>
-        JwtVerification.CanVerify(alg, ecdsaAvailable).Should().Be(expected, "platforms without ECDsa, such as Unity, verify ES256 on the server (issue #481)");
+        JwtVerification.CanVerify(alg, ecdsaAvailable).Should().Be(expected, "platforms without ECDsa, such as Unity, verify EC tokens on the server (issue #481)");
+
+    [TestMethod]
+    [DataRow("RSA", "RS256", null, true, "RS256")]
+    [DataRow("RSA", null, null, false, "RS256")]
+    [DataRow("RSA", "RS512", null, true, null)]
+    [DataRow("EC", "ES256", "P-256", true, "ES256")]
+    [DataRow("EC", "ES384", "P-384", true, "ES384")]
+    [DataRow("EC", "ES512", "P-521", true, "ES512")]
+    [DataRow("EC", null, "P-256", true, "ES256")]
+    [DataRow("EC", null, "P-384", true, "ES384")]
+    [DataRow("EC", null, "P-521", true, "ES512")]
+    [DataRow("EC", "ES256", "P-384", true, null)]
+    [DataRow("EC", "ES384", "P-521", true, null)]
+    [DataRow("EC", "ES512", "P-256", true, null)]
+    [DataRow("EC", "ES256", null, true, null)]
+    [DataRow("EC", "RS256", "P-256", true, null)]
+    [DataRow("EC", "ES384", "P-384", false, null)]
+    [DataRow("RSA", "ES256", null, true, null)]
+    [DataRow("OKP", "EdDSA", "Ed25519", true, null)]
+    [DataRow(null, null, null, true, null)]
+    public void Bind_ShouldBindAlgorithmFromKey(string? kty, string? alg, string? crv, bool ecdsaAvailable, string? expected) =>
+        JwtVerification.Bind(new Jwk { Kty = kty, Alg = alg, Crv = crv }, ecdsaAvailable).Should()
+            .Be(expected, "the key's alg must agree with its kty and crv, and a key that cannot be bound is verified on the server");
 }

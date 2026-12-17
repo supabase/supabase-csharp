@@ -95,7 +95,7 @@ class FileSessionPersistence : IGotrueSessionPersistence<Session>
 ## JWT claims
 
 `GetClaimsAsync` verifies an access token and returns its claims. It uses the current session's token
-unless you provide one. RS256 and ES256 tokens can be verified locally using cached public keys;
+unless you provide one. RS256, ES256, ES384 and ES512 tokens can be verified locally using cached public keys;
 otherwise, verification requires a request to the Auth server.
 
 ```csharp

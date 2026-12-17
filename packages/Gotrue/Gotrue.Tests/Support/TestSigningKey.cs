@@ -65,23 +65,24 @@ internal sealed class TestSigningKey
         });
     }
 
-    internal static TestSigningKey Es256(string kid = "key-1", string crv = "P-256",
+    /// <summary>An EC key for ES256, ES384 or ES512, on the curve and with the hash the algorithm fixes.</summary>
+    internal static TestSigningKey Ec(string alg = "ES256", string kid = "key-1",
         DSASignatureFormat format = DSASignatureFormat.IeeeP1363FixedFieldConcatenation)
     {
-        var curve = crv switch
+        var (crv, curve, hash) = alg switch
         {
-            "P-384" => ECCurve.NamedCurves.nistP384,
-            "P-521" => ECCurve.NamedCurves.nistP521,
-            _ => ECCurve.NamedCurves.nistP256,
+            "ES384" => ("P-384", ECCurve.NamedCurves.nistP384, HashAlgorithmName.SHA384),
+            "ES512" => ("P-521", ECCurve.NamedCurves.nistP521, HashAlgorithmName.SHA512),
+            _ => ("P-256", ECCurve.NamedCurves.nistP256, HashAlgorithmName.SHA256),
         };
         var ecdsa = ECDsa.Create(curve);
         var parameters = ecdsa.ExportParameters(false);
         var jwk = new Jwk
         {
-            Kty = "EC", Kid = kid, Alg = "ES256", Use = "sig", Crv = crv,
+            Kty = "EC", Kid = kid, Alg = alg, Use = "sig", Crv = crv,
             X = TestJwt.Segment(parameters.Q.X!), Y = TestJwt.Segment(parameters.Q.Y!),
         };
-        return new TestSigningKey(jwk, data => ecdsa.SignData(data, HashAlgorithmName.SHA256, format));
+        return new TestSigningKey(jwk, data => ecdsa.SignData(data, hash, format));
     }
 
     internal string Token(string headerJson, string payloadJson)
