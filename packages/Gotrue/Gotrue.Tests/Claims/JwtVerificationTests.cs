@@ -28,7 +28,14 @@ public class JwtVerificationTests
     [DataRow("HS256", true, false)]
     [DataRow(null, true, false)]
     public void CanVerify_ShouldMatchPlatformSupport(string? alg, bool curveAvailable, bool expected) =>
-        JwtVerification.CanVerify(alg, curveAvailable).Should().Be(expected, "platforms without ECDsa, such as Unity, verify EC tokens on the server (issue #481)");
+        JwtVerification.CanVerify(alg, _ => curveAvailable).Should().Be(expected, "platforms without ECDsa, such as Unity, verify EC tokens on the server (issue #481)");
+
+    [TestMethod]
+    [DataRow("ES256", true)]
+    [DataRow("ES384", false)]
+    [DataRow("ES512", false)]
+    public void CanVerify_ShouldNeedTheAlgorithmsCurve_GivenPlatformWithOnlyP256(string alg, bool expected) =>
+        JwtVerification.CanVerify(alg, crv => crv == "P-256").Should().Be(expected, "a curve the platform's ECDsa lacks is verified on the server");
 
     [TestMethod]
     [DataRow("RSA", "RS256", null, true, "RS256")]
@@ -50,6 +57,6 @@ public class JwtVerificationTests
     [DataRow("OKP", "EdDSA", "Ed25519", true, null)]
     [DataRow(null, null, null, true, null)]
     public void Bind_ShouldBindAlgorithmFromKey(string? kty, string? alg, string? crv, bool curveAvailable, string? expected) =>
-        JwtVerification.Bind(new Jwk { Kty = kty, Alg = alg, Crv = crv }, bound => JwtVerification.CanVerify(bound, curveAvailable)).Should()
+        JwtVerification.Bind(new Jwk { Kty = kty, Alg = alg, Crv = crv }, bound => JwtVerification.CanVerify(bound, _ => curveAvailable)).Should()
             .Be(expected, "the key's alg must agree with its kty and crv, and a key that cannot be bound is verified on the server");
 }

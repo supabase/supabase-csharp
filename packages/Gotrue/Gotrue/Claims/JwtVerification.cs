@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Supabase.Gotrue.Exceptions;
@@ -12,9 +13,12 @@ namespace Supabase.Gotrue.Claims;
 internal static class JwtVerification
 {
     // Some platforms, like Unity, have no ECDsa, and others lack some curves. Those tokens are verified on the server.
-    private static readonly bool Es256Available = IsCurveAvailable(ECCurve.NamedCurves.nistP256);
-    private static readonly bool Es384Available = IsCurveAvailable(ECCurve.NamedCurves.nistP384);
-    private static readonly bool Es512Available = IsCurveAvailable(ECCurve.NamedCurves.nistP521);
+    private static readonly string[] AvailableCurves = new[]
+    {
+        (Name: "P-256", Curve: ECCurve.NamedCurves.nistP256),
+        (Name: "P-384", Curve: ECCurve.NamedCurves.nistP384),
+        (Name: "P-521", Curve: ECCurve.NamedCurves.nistP521),
+    }.Where(named => IsCurveAvailable(named.Curve)).Select(named => named.Name).ToArray();
 
     internal static DecodedJwt Decode(string token)
     {
@@ -40,17 +44,17 @@ internal static class JwtVerification
         }
     }
 
-    internal static bool CanVerify(string? alg) => CanVerify(alg, alg switch
-    {
-        "ES256" => Es256Available,
-        "ES384" => Es384Available,
-        "ES512" => Es512Available,
-        _ => false,
-    });
+    internal static bool CanVerify(string? alg) => CanVerify(alg, AvailableCurves.Contains);
 
-    /// <summary>Whether the algorithm is verified locally, given whether the platform's ECDsa has its curve.</summary>
-    internal static bool CanVerify(string? alg, bool curveAvailable) =>
-        alg == "RS256" || (curveAvailable && alg is "ES256" or "ES384" or "ES512");
+    /// <summary>Whether the algorithm is verified locally, given which curves the platform's ECDsa has.</summary>
+    internal static bool CanVerify(string? alg, Func<string, bool> curveAvailable) => alg switch
+    {
+        "RS256" => true,
+        "ES256" => curveAvailable("P-256"),
+        "ES384" => curveAvailable("P-384"),
+        "ES512" => curveAvailable("P-521"),
+        _ => false,
+    };
 
     /// <summary>
     /// The algorithm the key verifies with, bound from the key and never from the token header: the key's alg must
@@ -134,6 +138,7 @@ internal static class JwtVerification
     {
         try
         {
+            // Stryker disable once Statement : disposing the probe key has no observable effect
             ECDsa.Create(curve).Dispose();
             return true;
         }
