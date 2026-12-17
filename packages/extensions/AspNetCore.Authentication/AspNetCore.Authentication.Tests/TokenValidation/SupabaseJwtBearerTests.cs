@@ -7,8 +7,10 @@ using System.Threading.Tasks;
 using AspNetCore.Authentication.Tests.Support;
 using FluentAssertions;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.AspNetCore.Authentication;
@@ -16,8 +18,8 @@ using Supabase.AspNetCore.Authentication;
 namespace AspNetCore.Authentication.Tests.TokenValidation;
 
 /// <summary>
-/// <c>AddSupabaseJwtBearer</c> against a fake project serving its discovery document and JWKS: which access tokens an
-/// API accepts, and what the request's user looks like when it does.
+/// <c>AddSupabaseJwtBearer</c> against a fake project serving its discovery document, JWKS and <c>/user</c> endpoint:
+/// which access tokens an API accepts, when it asks the Auth server, and what the request's user looks like.
 /// </summary>
 [TestClass]
 [TestCategory("Contract")]
@@ -101,6 +103,7 @@ public class SupabaseJwtBearerTests
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Supabase:Url"] = FakeSupabaseProject.Url,
+            ["Supabase:PublishableKey"] = FakeSupabaseProject.PublishableKey,
             ["Supabase:Audiences:0"] = "partner",
         }).Build();
         await using var api = await TestApi.StartAsync(this.project, authentication => authentication.AddSupabaseJwtBearer(configuration.GetSection("Supabase")));
@@ -109,56 +112,209 @@ public class SupabaseJwtBearerTests
     }
 
     [TestMethod]
-    public async Task AddSupabaseJwtBearer_ShouldRejectTheToken_GivenAKeyTheProjectDoesNotPublish()
+    public async Task AddSupabaseJwtBearer_ShouldVerifyTheTokenLocally_GivenItIsSignedWithAFetchedKey()
     {
         await using var api = await this.StartApiAsync();
-        (await api.GetAsync("/user", this.project.IssueToken(SigningKey.Es256()))).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await api.GetAsync("/user", this.project.IssueToken())).StatusCode.Should().Be(HttpStatusCode.OK);
+        this.project.UserRequests.Should().Be(0, "a token signed with a published key needs no call to the Auth server");
     }
 
     [TestMethod]
-    public async Task AddSupabaseJwtBearer_ShouldAcceptTheToken_GivenTheProjectRotatedToANewKey()
+    public async Task AddSupabaseJwtBearer_ShouldRejectTheToken_GivenAKeyTheProjectDoesNotKnow()
     {
         await using var api = await this.StartApiAsync();
-        await api.GetAsync("/user", this.project.IssueToken());
+        (await api.GetAsync("/user", this.project.ForgeToken(SigningKey.Es256()))).StatusCode.Should().Be(HttpStatusCode.Unauthorized,
+            "the Auth server does not recognise a token it did not issue");
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldAskTheAuthServer_GivenAKeyTheApiHasNotFetchedYet()
+    {
+        await using var api = await this.StartApiAsync();
         var rotatedKey = SigningKey.Es256();
         this.project.Publish(this.project.CurrentKey, rotatedKey);
-        (await StatusOnceKeysRefreshedAsync(api, this.project.IssueToken(rotatedKey))).Should().Be(HttpStatusCode.OK,
+        (await api.GetAsync("/user", this.project.IssueToken(rotatedKey))).StatusCode.Should().Be(HttpStatusCode.OK,
+            "like supabase-js getClaims, a token whose kid is not among the fetched keys is verified by the Auth server");
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldVerifyARotatedKeyLocally_GivenTheKeysWereFetchedAgain()
+    {
+        await using var api = await this.StartApiAsync();
+        var rotatedKey = SigningKey.Es256();
+        this.project.Publish(this.project.CurrentKey, rotatedKey);
+        (await this.VerifiedLocallyOnceKeysRefreshedAsync(api, this.project.IssueToken(rotatedKey))).Should().BeTrue(
             "an unknown kid makes the validator fetch the JWKS again; IdentityModel 8 fetches it in the background");
     }
 
     [TestMethod]
     [DataRow(null)]
     [DataRow("legacy-key-id")]
-    public async Task AddSupabaseJwtBearer_ShouldAcceptAnHs256Token_GivenTheLegacyJwtSecret(string? keyId)
-    {
-        await using var api = await this.StartApiAsync(options => options.LegacyJwtSecret = FakeSupabaseProject.LegacyJwtSecret);
-        var token = this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret, keyId));
-        (await api.GetAsync("/user", token)).StatusCode.Should().Be(HttpStatusCode.OK, "a legacy token carries a kid only when GOTRUE_JWT_KEY_ID is set");
-    }
-
-    [TestMethod]
-    public async Task AddSupabaseJwtBearer_ShouldKeepAcceptingSigningKeys_GivenTheLegacyJwtSecret()
-    {
-        await using var api = await this.StartApiAsync(options => options.LegacyJwtSecret = FakeSupabaseProject.LegacyJwtSecret);
-        (await api.GetAsync("/user", this.project.IssueToken())).StatusCode.Should().Be(HttpStatusCode.OK,
-            "a project moving to signing keys holds tokens of both kinds");
-    }
-
-    [TestMethod]
-    public async Task AddSupabaseJwtBearer_ShouldRejectAnHs256Token_GivenNoLegacyJwtSecret()
+    public async Task AddSupabaseJwtBearer_ShouldAskTheAuthServer_GivenAnHs256Token(string? keyId)
     {
         await using var api = await this.StartApiAsync();
+        var token = this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret, keyId));
+        (await api.GetAsync("/user", token)).StatusCode.Should().Be(HttpStatusCode.OK, "a legacy token carries a kid only when GOTRUE_JWT_KEY_ID is set");
+        this.project.UserRequests.Should().Be(1);
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldRejectAnHs256Token_GivenTheAuthServerRejectsIt()
+    {
+        await using var api = await this.StartApiAsync();
+        var token = this.project.ForgeToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret));
+        (await api.GetAsync("/user", token)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldSendThePublishableKey_GivenItAsksTheAuthServer()
+    {
+        await using var api = await this.StartApiAsync(options => options.PublishableKey = "another-key");
+        var token = this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret));
+        (await api.GetAsync("/user", token)).StatusCode.Should().Be(HttpStatusCode.Unauthorized, "the Auth server refuses requests without the project's key");
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldRejectTheToken_GivenTheAuthServerIsUnreachable()
+    {
+        await using var api = await this.StartApiAsync();
+        this.project.Unreachable = true;
+        var token = this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret));
+        (await api.GetAsync("/user", token)).StatusCode.Should().Be(HttpStatusCode.Unauthorized, "a token nobody could verify is not trusted");
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldRejectTheToken_GivenTheAuthServerTimesOut()
+    {
+        this.project.UserDelay = TimeSpan.FromSeconds(30);
+        await using var api = await this.StartApiAsync(configureJwtBearer: jwtBearer => jwtBearer.BackchannelTimeout = TimeSpan.FromMilliseconds(200));
         var token = this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret));
         (await api.GetAsync("/user", token)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [TestMethod]
-    public async Task AddSupabaseJwtBearer_ShouldRejectALegacyApiKey_GivenTheLegacyJwtSecret()
+    public async Task AddSupabaseJwtBearer_ShouldAskTheAuthServer_GivenTheCallerReadsTheTokenFromTheQuery()
     {
-        await using var api = await this.StartApiAsync(options => options.LegacyJwtSecret = FakeSupabaseProject.LegacyJwtSecret);
+        await using var api = await this.StartApiAsync(configureJwtBearer: jwtBearer => jwtBearer.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                context.Token = context.Request.Query["access_token"];
+                return Task.CompletedTask;
+            },
+        });
+        var token = this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret));
+        (await api.GetAsync($"/user?access_token={token}", null)).StatusCode.Should().Be(HttpStatusCode.OK, "SignalR clients send the token in the query");
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldAskTheAuthServer_GivenTheSchemeInLowercaseAndExtraSpaces()
+    {
+        await using var api = await this.StartApiAsync();
+        var token = this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret));
+        (await api.GetWithAuthorizationAsync("/user", $"bearer  {token} ")).StatusCode.Should().Be(HttpStatusCode.OK,
+            "the token is read from the header as JwtBearer reads it");
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldAskTheAuthServer_GivenTheCallerSetsTheConfiguration()
+    {
+        await using var api = await TestApi.StartAsync(this.project, authentication =>
+        {
+            authentication.Services.AddHttpClient("Supabase.AspNetCore.Authentication").ConfigurePrimaryHttpMessageHandler(this.project.CreateHandler);
+            authentication.AddSupabaseJwtBearer(UseTheProject,
+                jwtBearer => jwtBearer.Configuration = new OpenIdConnectConfiguration { Issuer = FakeSupabaseProject.Issuer });
+        });
+        (await api.GetAsync("/user", this.project.IssueToken())).StatusCode.Should().Be(HttpStatusCode.OK,
+            "JwtBearer creates no backchannel for a fixed configuration, so the Auth server is reached with a client of its own");
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldAskTheAuthServer_GivenAnHs256TokenWhoseKidMatchesAPublishedKey()
+    {
+        await using var api = await this.StartApiAsync();
+        var token = this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret, this.project.CurrentKey.KeyId));
+        (await api.GetAsync("/user", token)).StatusCode.Should().Be(HttpStatusCode.OK, "like supabase-js, a symmetric token always goes to the Auth server");
+    }
+
+    [TestMethod]
+    [DataRow(false, "The project's Auth server answered 401 when asked to verify the token.")]
+    [DataRow(true, "The project's Auth server could not be reached to verify the token.")]
+    public async Task AddSupabaseJwtBearer_ShouldGiveTheCallersHandlerTheReason_GivenTheAuthServerDidNotVerifyTheToken(bool unreachable, string reason)
+    {
+        string? reasonSeen = null;
+        await using var api = await this.StartApiAsync(configureJwtBearer: jwtBearer => jwtBearer.Events = new JwtBearerEvents
+        {
+            OnAuthenticationFailed = context =>
+            {
+                reasonSeen = context.Exception.Message;
+                return Task.CompletedTask;
+            },
+        });
+        this.project.Unreachable = unreachable;
+        await api.GetAsync("/user", this.project.ForgeToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret)));
+        reasonSeen.Should().Be(reason);
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldKeepTheCallersIssuers_GivenTheAuthServerVerifiesTheToken()
+    {
+        const string otherIssuer = "https://auth.example.com";
+        await using var api = await this.StartApiAsync(configureJwtBearer: jwtBearer => jwtBearer.TokenValidationParameters.ValidIssuers = new[] { otherIssuer });
+        var legacy = SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret);
+        new[]
+        {
+            (await api.GetAsync("/user", this.project.IssueToken(legacy))).StatusCode,
+            (await api.GetAsync("/user", this.project.IssueToken(legacy, token => token.Issuer = otherIssuer))).StatusCode,
+        }.Should().AllBeEquivalentTo(HttpStatusCode.OK, "the project's issuer is added to the caller's, as JwtBearer does");
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldMapClaimsAsTheCallerChose_GivenTheAuthServerVerifiesTheToken()
+    {
+        await using var api = await this.StartApiAsync(configureJwtBearer: jwtBearer => jwtBearer.MapInboundClaims = true);
+        var verifiedLocally = await (await api.GetAsync("/claims", this.project.IssueToken())).Content.ReadFromJsonAsync<TestApi.ClaimsSeen>();
+        var verifiedByAuthServer = await (await api.GetAsync("/claims", this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret))))
+            .Content.ReadFromJsonAsync<TestApi.ClaimsSeen>();
+        verifiedByAuthServer.Should().Be(verifiedLocally, "a token's claims read the same whichever way it was verified");
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldRejectWithoutAskingTheAuthServer_GivenAnExpiredHs256Token()
+    {
+        await using var api = await this.StartApiAsync();
+        var token = this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret), Expired);
+        (await api.GetAsync("/user", token)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        this.project.UserRequests.Should().Be(0, "expiry is checked locally first, as supabase-js does");
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldRejectWithoutAskingTheAuthServer_GivenAnHs256TokenFromAnotherIssuer()
+    {
+        await using var api = await this.StartApiAsync();
+        var token = this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret),
+            token => token.Issuer = "https://another-project.supabase.co/auth/v1");
+        (await api.GetAsync("/user", token)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        this.project.UserRequests.Should().Be(0);
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldRejectWithoutAskingTheAuthServer_GivenALegacyApiKey()
+    {
+        await using var api = await this.StartApiAsync();
         var apiKey = this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret), LegacyApiKey);
         (await api.GetAsync("/user", apiKey)).StatusCode.Should().Be(HttpStatusCode.Unauthorized,
             "the anon and service_role keys are signed with the legacy secret but carry iss supabase and no aud");
+        this.project.UserRequests.Should().Be(0);
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldNotAskTheAuthServer_GivenAForgedSignatureOnAFetchedKey()
+    {
+        await using var api = await this.StartApiAsync();
+        var forged = this.project.ForgeToken(SigningKey.Es256(this.project.CurrentKey.KeyId));
+        (await api.GetAsync("/user", forged)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        this.project.UserRequests.Should().Be(0, "a known kid with a bad signature is rejected locally, as supabase-js does");
     }
 
     [TestMethod]
@@ -209,7 +365,7 @@ public class SupabaseJwtBearerTests
         await using var api = await TestApi.StartAsync(this.project, authentication =>
         {
             authentication.Services.Configure<AuthenticationOptions>(options => options.DefaultScheme = "Supabase");
-            authentication.AddJwtBearer().AddSupabaseJwtBearer("Supabase", options => options.Url = FakeSupabaseProject.Url);
+            authentication.AddJwtBearer().AddSupabaseJwtBearer("Supabase", UseTheProject);
         });
         (await api.GetAsync("/user", this.project.IssueToken())).StatusCode.Should().Be(HttpStatusCode.OK,
             "an API that already validates other issuers' tokens under Bearer adds Supabase under its own name");
@@ -218,7 +374,7 @@ public class SupabaseJwtBearerTests
     [TestMethod]
     public async Task AddSupabaseJwtBearer_ShouldBindTheSchemesOwnOptions_GivenASchemeNameAndAConfigurationSection()
     {
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Supabase:Url"] = FakeSupabaseProject.Url }).Build();
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(ProjectSettings()).Build();
         await using var api = await TestApi.StartAsync(this.project, authentication =>
         {
             authentication.Services.Configure<AuthenticationOptions>(options => options.DefaultScheme = "Supabase");
@@ -230,7 +386,7 @@ public class SupabaseJwtBearerTests
     [TestMethod]
     public async Task AddSupabaseJwtBearer_ShouldApplyTheCallersJwtBearerOptionsLast()
     {
-        await using var api = await TestApi.StartAsync(this.project, authentication => authentication.AddSupabaseJwtBearer(options => options.Url = FakeSupabaseProject.Url,
+        await using var api = await TestApi.StartAsync(this.project, authentication => authentication.AddSupabaseJwtBearer(UseTheProject,
             jwtBearer => jwtBearer.TokenValidationParameters.ValidAudiences = new[] { "partner" }));
         (await api.GetAsync("/user", this.project.IssueToken())).StatusCode.Should().Be(HttpStatusCode.Unauthorized,
             "what the caller sets on JwtBearerOptions wins over the Supabase defaults");
@@ -239,22 +395,24 @@ public class SupabaseJwtBearerTests
     [TestMethod]
     public async Task AddSupabaseJwtBearer_ShouldBindTheOptions_GivenAConfigurationSectionAndJwtBearerOptions()
     {
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Supabase:Url"] = FakeSupabaseProject.Url }).Build();
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(ProjectSettings()).Build();
         await using var api = await TestApi.StartAsync(this.project, authentication => authentication.AddSupabaseJwtBearer(configuration.GetSection("Supabase"),
             jwtBearer => jwtBearer.TokenValidationParameters.ValidAudiences = new[] { "partner" }));
         (await api.GetAsync("/user", this.project.IssueToken(token => token.Audience = "partner"))).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    private static async Task<HttpStatusCode> StatusOnceKeysRefreshedAsync(TestApi api, string token)
+    private async Task<bool> VerifiedLocallyOnceKeysRefreshedAsync(TestApi api, string token)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var status = (await api.GetAsync("/user", token)).StatusCode;
-        while (status != HttpStatusCode.OK && !timeout.IsCancellationRequested)
+        while (!timeout.IsCancellationRequested)
         {
+            var userRequests = this.project.UserRequests;
+            var status = (await api.GetAsync("/user", token)).StatusCode;
+            if (status == HttpStatusCode.OK && this.project.UserRequests == userRequests)
+                return true;
             await Task.Delay(TimeSpan.FromMilliseconds(50));
-            status = (await api.GetAsync("/user", token)).StatusCode;
         }
-        return status;
+        return false;
     }
 
     internal static void Expired(SecurityTokenDescriptor token)
@@ -271,10 +429,19 @@ public class SupabaseJwtBearerTests
         token.Claims = new Dictionary<string, object> { ["role"] = "service_role", ["ref"] = "xyz" };
     }
 
-    private Task<TestApi> StartApiAsync(Action<SupabaseJwtBearerOptions>? configure = null) =>
+    private static Dictionary<string, string?> ProjectSettings() =>
+        new() { ["Supabase:Url"] = FakeSupabaseProject.Url, ["Supabase:PublishableKey"] = FakeSupabaseProject.PublishableKey };
+
+    internal static void UseTheProject(SupabaseJwtBearerOptions options)
+    {
+        options.Url = FakeSupabaseProject.Url;
+        options.PublishableKey = FakeSupabaseProject.PublishableKey;
+    }
+
+    private Task<TestApi> StartApiAsync(Action<SupabaseJwtBearerOptions>? configure = null, Action<JwtBearerOptions>? configureJwtBearer = null) =>
         TestApi.StartAsync(this.project, authentication => authentication.AddSupabaseJwtBearer(options =>
         {
-            options.Url = FakeSupabaseProject.Url;
+            UseTheProject(options);
             configure?.Invoke(options);
-        }));
+        }, configureJwtBearer ?? (_ => { })));
 }

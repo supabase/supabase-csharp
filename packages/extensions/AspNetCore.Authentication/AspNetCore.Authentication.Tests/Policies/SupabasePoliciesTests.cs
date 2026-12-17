@@ -50,7 +50,11 @@ public class SupabasePoliciesTests
     private static IAuthorizationService BuildAuthorization()
     {
         var services = new ServiceCollection().AddLogging();
-        services.AddAuthentication().AddSupabaseJwtBearer(options => options.Url = "https://xyz.supabase.co");
+        services.AddAuthentication().AddSupabaseJwtBearer(options =>
+        {
+            options.Url = "https://xyz.supabase.co";
+            options.PublishableKey = "sb_publishable_test";
+        });
         services.AddAuthorization();
         return services.BuildServiceProvider().GetRequiredService<IAuthorizationService>();
     }

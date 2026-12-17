@@ -6,14 +6,16 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using AspNetCore.Authentication.Tests.Support;
 using FluentAssertions;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.AspNetCore.Authentication;
 
 namespace AspNetCore.Authentication.Tests.TokenValidation;
 
 /// <summary>
-/// <c>AddSupabaseJwtBearer</c> with only the project's URL, against the tokens a real Supabase project issues: the
-/// local stack, which signs with an ES256 signing key.
+/// <c>AddSupabaseJwtBearer</c> with only the project's URL and key, against the tokens a real Supabase project issues:
+/// the local stack, which signs with an ES256 signing key, and its Auth server's <c>/user</c> endpoint.
 /// </summary>
 [TestClass]
 [TestCategory("E2E")]
@@ -69,8 +71,23 @@ public class SupabaseJwtBearerProjectTests
         (await api.GetAsync("/user", AnonKey)).StatusCode.Should().Be(HttpStatusCode.Unauthorized, "an API key is not a user's access token");
     }
 
-    private static Task<TestApi> StartApiAsync() =>
-        TestApi.StartAsync(null, authentication => authentication.AddSupabaseJwtBearer(options => options.Url = ProjectUrl));
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldAskTheAuthServer_GivenNoFetchedKeyMatchesTheToken()
+    {
+        await using var api = await StartApiAsync(WithoutSigningKeys);
+        var response = await api.GetAsync("/user", this.session!.AccessToken);
+        (await response.Content.ReadAsStringAsync()).Should().Be(this.session.User.Id, "the Auth server verifies a token the API cannot");
+    }
+
+    private static void WithoutSigningKeys(JwtBearerOptions jwtBearer) =>
+        jwtBearer.Configuration = new OpenIdConnectConfiguration { Issuer = $"{ProjectUrl}/auth/v1" };
+
+    private static Task<TestApi> StartApiAsync(Action<JwtBearerOptions>? configureJwtBearer = null) =>
+        TestApi.StartAsync(null, authentication => authentication.AddSupabaseJwtBearer(options =>
+        {
+            options.Url = ProjectUrl;
+            options.PublishableKey = AnonKey;
+        }, configureJwtBearer ?? (_ => { })));
 
     private sealed record AnonymousSession(
         [property: JsonPropertyName("access_token")] string AccessToken,

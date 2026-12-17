@@ -9,6 +9,9 @@
       "json",
       "progress"
     ],
-    "test-case-filter": "TestCategory!=E2E"
+    "test-case-filter": "TestCategory!=E2E",
+    "ignore-methods": [
+      "ConfigureAwait"
+    ]
   }
 }

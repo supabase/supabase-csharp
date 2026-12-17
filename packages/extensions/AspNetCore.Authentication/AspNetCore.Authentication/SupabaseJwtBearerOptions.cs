@@ -4,7 +4,7 @@ namespace Supabase.AspNetCore.Authentication;
 
 /// <summary>
 /// Settings for validating Supabase Auth access tokens. Bind them from a configuration section such as
-/// <c>"Supabase": { "Url": "https://xyz.supabase.co" }</c>, or set them in code. They are validated at startup.
+/// <c>"Supabase": { "Url": "https://xyz.supabase.co", "PublishableKey": "sb_publishable_..." }</c>, or set them in code. They are validated at startup.
 /// </summary>
 public sealed class SupabaseJwtBearerOptions
 {
@@ -21,10 +21,8 @@ public sealed class SupabaseJwtBearerOptions
     public IList<string> Audiences { get; } = new List<string>();
 
     /// <summary>
-    /// Legacy: the project's JWT secret, only for a project that still signs access tokens with it (HS256).
-    /// Tokens signed with the project's signing keys stay accepted, so set it while the project moves to signing keys
-    /// and remove it once tokens signed with the secret have expired. Keep it out of source control. A warning is logged
-    /// while it is set.
+    /// The project's publishable key, or its legacy anon key. Required. Sent to the project's Auth server when it has to
+    /// verify a token itself: one signed with the legacy JWT secret, or with a signing key the API has not fetched yet.
     /// </summary>
-    public string? LegacyJwtSecret { get; set; }
+    public string PublishableKey { get; set; } = string.Empty;
 }

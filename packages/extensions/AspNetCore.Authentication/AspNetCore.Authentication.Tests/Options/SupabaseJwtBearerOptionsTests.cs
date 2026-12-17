@@ -21,8 +21,8 @@ public class SupabaseJwtBearerOptionsTests
 
     [TestMethod]
     public void SupabaseJwtBearerOptions_ShouldStartUnset() =>
-        new SupabaseJwtBearerOptions().Should().BeEquivalentTo(new { Url = string.Empty, Audiences = Array.Empty<string>(), LegacyJwtSecret = (string?) null },
-            "no URL is assumed, no audience means authenticated, and the legacy secret is opt-in");
+        new SupabaseJwtBearerOptions().Should().BeEquivalentTo(new { Url = string.Empty, Audiences = Array.Empty<string>(), PublishableKey = string.Empty },
+            "no project is assumed, and no audience means authenticated");
 
     [TestMethod]
     [DataRow("")]
@@ -47,13 +47,15 @@ public class SupabaseJwtBearerOptionsTests
             .WithMessage("SupabaseJwtBearerOptions.Audiences must not hold an empty audience.");
 
     [TestMethod]
-    public void AddSupabaseJwtBearer_ShouldRejectTheLegacyJwtSecret_GivenItIsShorterThan32Characters() =>
-        FluentActions.Invoking(() => Resolve(options => options.LegacyJwtSecret = new string('s', 31))).Should().Throw<OptionsValidationException>()
-            .WithMessage("SupabaseJwtBearerOptions.LegacyJwtSecret must be the project's JWT secret, at least 32 characters long*");
+    [DataRow("")]
+    [DataRow(" ")]
+    public void AddSupabaseJwtBearer_ShouldRequireThePublishableKey(string publishableKey) =>
+        FluentActions.Invoking(() => Resolve(options => options.PublishableKey = publishableKey)).Should().Throw<OptionsValidationException>()
+            .WithMessage("SupabaseJwtBearerOptions.PublishableKey must be the project's publishable key, or its legacy anon key.");
 
     [TestMethod]
-    public void AddSupabaseJwtBearer_ShouldAcceptTheLegacyJwtSecret_GivenItHas32Characters() =>
-        Resolve(options => options.LegacyJwtSecret = new string('s', 32)).LegacyJwtSecret.Should().HaveLength(32);
+    public void AddSupabaseJwtBearer_ShouldAcceptThePublishableKey() =>
+        Resolve(_ => { }).PublishableKey.Should().Be("sb_publishable_test");
 
     [TestMethod]
     public async Task AddSupabaseJwtBearer_ShouldFailTheApiAtStartup_GivenInvalidOptions() =>
@@ -66,6 +68,7 @@ public class SupabaseJwtBearerOptionsTests
         services.AddAuthentication().AddSupabaseJwtBearer(options =>
         {
             options.Url = ValidUrl;
+            options.PublishableKey = "sb_publishable_test";
             configure(options);
         });
         return services.BuildServiceProvider().GetRequiredService<IOptionsMonitor<SupabaseJwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);

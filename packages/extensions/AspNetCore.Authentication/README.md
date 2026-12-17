@@ -26,7 +26,7 @@ Targets .NET 8 and .NET 10.
 
 ```json
 {
-  "Supabase": { "Url": "https://xyz.supabase.co" }
+  "Supabase": { "Url": "https://xyz.supabase.co", "PublishableKey": "sb_publishable_..." }
 }
 ```
 
@@ -53,7 +53,7 @@ The client sends the user's access token in the `Authorization: Bearer <token>` 
 
 | Check | Default |
 |---|---|
-| Signature | The project's signing keys, read from its Auth server and refreshed when the keys rotate |
+| Signature | The project's signing keys, read from its Auth server and refreshed when the keys rotate. A token no fetched key matches (legacy JWT secret, a key just rotated in) is sent to the Auth server to verify, like `getClaims` in supabase-js |
 | Issuer | The project's Auth server, as it announces itself (custom domains included) |
 | Audience | `authenticated` (`Audiences` to change) |
 | Expiry | Expired tokens are rejected |
@@ -84,8 +84,8 @@ Claim names stay as Supabase writes them (`sub`, `role`, `aal`, `is_anonymous`, 
 | Option | Meaning |
 |---|---|
 | `Url` | The project's URL. Required. |
+| `PublishableKey` | The project's publishable key, or its legacy anon key. Required: sent when the Auth server verifies a token. |
 | `Audiences` | The audiences a token may carry. When empty, the default: `authenticated`. |
-| `LegacyJwtSecret` | Legacy. The JWT secret of a project that still signs tokens with it (HS256). Signing keys stay accepted. Remove it once the project has moved to signing keys. |
 
 The underlying `JwtBearerOptions`, events included, stay yours: pass a second delegate to `AddSupabaseJwtBearer`.
 
@@ -94,4 +94,4 @@ The scheme is named `Bearer`. An API that already uses `Bearer` for another issu
 
 ## Local development
 
-Point `Url` at the local stack (`http://127.0.0.1:54321`). HTTP is accepted for loopback addresses only.
+Point `Url` at the local stack (`http://127.0.0.1:54321`) and `PublishableKey` at its publishable key (`supabase status`). HTTP is accepted for loopback addresses only.

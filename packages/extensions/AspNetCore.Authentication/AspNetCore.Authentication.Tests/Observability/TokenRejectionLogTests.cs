@@ -45,9 +45,25 @@ public class TokenRejectionLogTests
             "Supabase access token rejected: its audience is not one of SupabaseJwtBearerOptions.Audiences. API keys carry no audience and are never accepted as user tokens."));
 
     [TestMethod]
-    public async Task AddSupabaseJwtBearer_ShouldLogTheReason_GivenAnUnknownKey() =>
-        (await this.RejectionLoggedFor(this.project.IssueToken(SigningKey.Es256()))).Should().Be(Rejection("TokenSigningKeyUnknown",
-            "Supabase access token rejected: none of the project's signing keys matches it. If the project still signs tokens with its legacy JWT secret, set SupabaseJwtBearerOptions.LegacyJwtSecret."));
+    public async Task AddSupabaseJwtBearer_ShouldLogTheAuthServersAnswer_GivenItRejectsTheToken() =>
+        (await this.RejectionLoggedFor(this.project.ForgeToken(SigningKey.Es256()))).Should().Be(Rejection("TokenRejectedByAuthServer",
+            "Supabase access token rejected: the project's Auth server answered 401 when asked to verify it. If it rejects every such token, check SupabaseJwtBearerOptions.PublishableKey."));
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldLogTheReason_GivenATokenTheAuthServerWouldVerifyHasExpired() =>
+        (await this.RejectionLoggedFor(this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret), SupabaseJwtBearerTests.Expired)))
+        .Should().Be(Rejection("TokenExpired", "Supabase access token rejected: it has expired. The client should refresh its session and retry."));
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldWarn_GivenTheAuthServerIsUnreachable()
+    {
+        var capture = new LogCapture(LogLevel.Warning);
+        await using var api = await this.StartApiAsync(capture.Logger);
+        this.project.Unreachable = true;
+        await api.GetAsync("/user", this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret)));
+        capture.Records.Should().ContainSingle().Which.Should().Be(new LogCapture.Record(LogLevel.Warning, "AuthServerUnreachable",
+            "Supabase access token rejected: the project's Auth server could not be reached to verify it."));
+    }
 
     [TestMethod]
     public async Task AddSupabaseJwtBearer_ShouldLogTheReason_GivenAForgedSignature() =>
@@ -84,22 +100,11 @@ public class TokenRejectionLogTests
     }
 
     [TestMethod]
-    public async Task AddSupabaseJwtBearer_ShouldWarnAtFirstUse_GivenTheLegacyJwtSecret()
-    {
-        var capture = new LogCapture();
-        await using var api = await this.StartApiAsync(capture.Logger, options => options.LegacyJwtSecret = FakeSupabaseProject.LegacyJwtSecret);
-        await api.GetAsync("/user", this.project.IssueToken());
-        capture.Records.Should().ContainSingle(record => record.EventName == "LegacyJwtSecretInUse").Which.Should().Be(new LogCapture.Record(LogLevel.Warning,
-            "LegacyJwtSecretInUse",
-            "SupabaseJwtBearerOptions.LegacyJwtSecret is set, so tokens signed with the project's legacy JWT secret are accepted. Remove it once the project signs tokens with signing keys."));
-    }
-
-    [TestMethod]
     public async Task AddSupabaseJwtBearer_ShouldStillRunTheCallersHandler_GivenTheCallerHandlesFailures()
     {
         var capture = new LogCapture();
         var callersHandlerRan = false;
-        await using var api = await TestApi.StartAsync(this.project, authentication => authentication.AddSupabaseJwtBearer(options => options.Url = FakeSupabaseProject.Url,
+        await using var api = await TestApi.StartAsync(this.project, authentication => authentication.AddSupabaseJwtBearer(SupabaseJwtBearerTests.UseTheProject,
             jwtBearer => jwtBearer.Events = new JwtBearerEvents { OnAuthenticationFailed = _ => Task.FromResult(callersHandlerRan = true) }), LogCaptureProvider.For(capture.Logger));
         await api.GetAsync("/user", "not-a-jwt");
         new { callersHandlerRan, logged = capture.Records.Any(record => record.EventName == "TokenMalformed") }.Should().Be(new { callersHandlerRan = true, logged = true });
@@ -116,9 +121,23 @@ public class TokenRejectionLogTests
     public async Task AddSupabaseJwtBearer_ShouldNotLog_GivenTheCategoryIsDisabled()
     {
         var capture = new LogCapture(LogLevel.Critical);
-        await using var api = await this.StartApiAsync(capture.Logger, options => options.LegacyJwtSecret = FakeSupabaseProject.LegacyJwtSecret);
+        await using var api = await this.StartApiAsync(capture.Logger);
         await api.GetAsync("/user", "not-a-jwt");
+        await api.GetAsync("/user", this.project.ForgeToken(SigningKey.Es256()));
+        this.project.Unreachable = true;
+        await api.GetAsync("/user", this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret)));
         capture.Records.Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldNotLogARejection_GivenTheAuthServerVerifiesTheToken()
+    {
+        var capture = new LogCapture();
+        var callersHandlerRan = false;
+        await using var api = await TestApi.StartAsync(this.project, authentication => authentication.AddSupabaseJwtBearer(SupabaseJwtBearerTests.UseTheProject,
+            jwtBearer => jwtBearer.Events = new JwtBearerEvents { OnAuthenticationFailed = _ => Task.FromResult(callersHandlerRan = true) }), LogCaptureProvider.For(capture.Logger));
+        await api.GetAsync("/user", this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret)));
+        new { callersHandlerRan, capture.Records.Count }.Should().Be(new { callersHandlerRan = false, Count = 0 }, "a token the Auth server verified is not a failure");
     }
 
     private async Task<LogCapture.Record> RejectionLoggedFor(string token)
@@ -140,7 +159,7 @@ public class TokenRejectionLogTests
     private Task<TestApi> StartApiAsync(ILogger logger, Action<SupabaseJwtBearerOptions>? configure = null) =>
         TestApi.StartAsync(this.project, authentication => authentication.AddSupabaseJwtBearer(options =>
         {
-            options.Url = FakeSupabaseProject.Url;
+            SupabaseJwtBearerTests.UseTheProject(options);
             configure?.Invoke(options);
         }), LogCaptureProvider.For(logger));
 }

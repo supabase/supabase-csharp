@@ -17,27 +17,38 @@ internal static class AuthenticationLog
     private static readonly Action<ILogger, Exception?> WrongAudience = DefineRejection(3, "TokenAudienceRejected",
         "Supabase access token rejected: its audience is not one of SupabaseJwtBearerOptions.Audiences. API keys carry no audience and are never accepted as user tokens.");
 
-    private static readonly Action<ILogger, Exception?> UnknownKey = DefineRejection(4, "TokenSigningKeyUnknown",
-        "Supabase access token rejected: none of the project's signing keys matches it. If the project still signs tokens with its legacy JWT secret, set SupabaseJwtBearerOptions.LegacyJwtSecret.");
-
-    private static readonly Action<ILogger, Exception?> BadSignature = DefineRejection(5, "TokenSignatureInvalid",
+    private static readonly Action<ILogger, Exception?> BadSignature = DefineRejection(4, "TokenSignatureInvalid",
         "Supabase access token rejected: its signature is invalid.");
 
-    private static readonly Action<ILogger, Exception?> Malformed = DefineRejection(6, "TokenMalformed",
+    private static readonly Action<ILogger, Exception?> Malformed = DefineRejection(5, "TokenMalformed",
         "Supabase access token rejected: the bearer value is not a JWT.");
 
     private static readonly Action<ILogger, string, Exception?> Other =
-        LoggerMessage.Define<string>(LogLevel.Information, new EventId(7, "TokenRejected"), "Supabase access token rejected: {ErrorType}.");
+        LoggerMessage.Define<string>(LogLevel.Information, new EventId(6, "TokenRejected"), "Supabase access token rejected: {ErrorType}.");
 
-    private static readonly Action<ILogger, Exception?> LegacySecret =
-        LoggerMessage.Define(LogLevel.Warning, new EventId(8, "LegacyJwtSecretInUse"),
-            "SupabaseJwtBearerOptions.LegacyJwtSecret is set, so tokens signed with the project's legacy JWT secret are accepted. Remove it once the project signs tokens with signing keys.");
+    private static readonly Action<ILogger, int, Exception?> RejectedByAuthServer =
+        LoggerMessage.Define<int>(LogLevel.Information, new EventId(7, "TokenRejectedByAuthServer"),
+            "Supabase access token rejected: the project's Auth server answered {StatusCode} when asked to verify it. If it rejects every such token, check SupabaseJwtBearerOptions.PublishableKey.");
 
-    internal static void TokenRejected(this ILogger logger, Exception failure) =>
-        TryWrite(logger, LogLevel.Information, () => WriteRejection(logger, failure));
+    private static readonly Action<ILogger, Exception?> AuthServerUnreachable =
+        LoggerMessage.Define(LogLevel.Warning, new EventId(8, "AuthServerUnreachable"),
+            "Supabase access token rejected: the project's Auth server could not be reached to verify it.");
 
-    internal static void LegacyJwtSecretInUse(this ILogger logger) =>
-        TryWrite(logger, LogLevel.Warning, () => LegacySecret(logger, null));
+    internal static void TokenRejected(this ILogger logger, Exception failure)
+    {
+        if (failure is AuthServerRejectedTokenException authServerRejection)
+            WriteAuthServerRejection(logger, authServerRejection);
+        else
+            TryWrite(logger, LogLevel.Information, () => WriteRejection(logger, failure));
+    }
+
+    private static void WriteAuthServerRejection(ILogger logger, AuthServerRejectedTokenException rejection)
+    {
+        if (rejection.StatusCode is { } statusCode)
+            TryWrite(logger, LogLevel.Information, () => RejectedByAuthServer(logger, (int) statusCode, null));
+        else
+            TryWrite(logger, LogLevel.Warning, () => AuthServerUnreachable(logger, rejection.InnerException));
+    }
 
     private static void WriteRejection(ILogger logger, Exception failure)
     {
@@ -54,7 +65,6 @@ internal static class AuthenticationLog
             SecurityTokenExpiredException => Expired,
             SecurityTokenInvalidIssuerException => WrongIssuer,
             SecurityTokenInvalidAudienceException => WrongAudience,
-            SecurityTokenSignatureKeyNotFoundException => UnknownKey,
             SecurityTokenInvalidSignatureException => BadSignature,
             SecurityTokenMalformedException => Malformed,
             _ => null,

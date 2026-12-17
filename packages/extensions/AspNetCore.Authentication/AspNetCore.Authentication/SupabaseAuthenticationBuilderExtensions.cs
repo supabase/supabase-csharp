@@ -1,4 +1,5 @@
 using System;
+using System.Net.Http;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -16,9 +17,9 @@ public static class SupabaseAuthenticationBuilderExtensions
 {
     /// <summary>
     /// Adds the <c>Bearer</c> authentication scheme, validating Supabase Auth access tokens with settings bound from
-    /// <paramref name="configuration"/>. Tokens must be signed with one of the project's signing keys (or its legacy JWT
-    /// secret, when <see cref="SupabaseJwtBearerOptions.LegacyJwtSecret"/> is set), issued by the project's Auth server,
-    /// meant for one of <see cref="SupabaseJwtBearerOptions.Audiences"/>, and unexpired. Supabase claim names are kept as
+    /// <paramref name="configuration"/>. Tokens must be signed with one of the project's signing keys, or verified by the
+    /// project's Auth server when no fetched key matches them (legacy JWT secret, rotated key), issued by the project's
+    /// Auth server, meant for one of <see cref="SupabaseJwtBearerOptions.Audiences"/>, and unexpired. Supabase claim names are kept as
     /// they are (<c>sub</c>, <c>role</c>, <c>aal</c>, ...), and the <see cref="SupabasePolicies"/> are registered.
     /// </summary>
     /// <param name="builder">The authentication builder from <c>AddAuthentication()</c>.</param>
@@ -106,9 +107,9 @@ public static class SupabaseAuthenticationBuilderExtensions
 
     /// <summary>
     /// Adds the <c>Bearer</c> authentication scheme, validating Supabase Auth access tokens with the settings
-    /// <paramref name="configureOptions"/> sets. Tokens must be signed with one of the project's signing keys (or its
-    /// legacy JWT secret, when <see cref="SupabaseJwtBearerOptions.LegacyJwtSecret"/> is set), issued by the project's
-    /// Auth server, meant for one of <see cref="SupabaseJwtBearerOptions.Audiences"/>, and unexpired. Supabase claim names
+    /// <paramref name="configureOptions"/> sets. Tokens must be signed with one of the project's signing keys, or verified
+    /// by the project's Auth server when no fetched key matches them (legacy JWT secret, rotated key), issued by the
+    /// project's Auth server, meant for one of <see cref="SupabaseJwtBearerOptions.Audiences"/>, and unexpired. Supabase claim names
     /// are kept as they are (<c>sub</c>, <c>role</c>, <c>aal</c>, ...), and the <see cref="SupabasePolicies"/> are registered.
     /// </summary>
     /// <param name="builder">The authentication builder from <c>AddAuthentication()</c>.</param>
@@ -118,7 +119,11 @@ public static class SupabaseAuthenticationBuilderExtensions
     /// <example>
     /// <code><![CDATA[
     /// builder.Services.AddAuthentication()
-    ///     .AddSupabaseJwtBearer(options => options.Url = "https://xyz.supabase.co");
+    ///     .AddSupabaseJwtBearer(options =>
+    ///     {
+    ///         options.Url = "https://xyz.supabase.co";
+    ///         options.PublishableKey = builder.Configuration["Supabase:PublishableKey"]!;
+    ///     });
     /// ]]></code>
     /// </example>
     public static AuthenticationBuilder AddSupabaseJwtBearer(this AuthenticationBuilder builder, Action<SupabaseJwtBearerOptions> configureOptions) =>
@@ -136,7 +141,11 @@ public static class SupabaseAuthenticationBuilderExtensions
     /// <example>
     /// <code><![CDATA[
     /// builder.Services.AddAuthentication()
-    ///     .AddSupabaseJwtBearer(options => options.Url = "https://xyz.supabase.co",
+    ///     .AddSupabaseJwtBearer(options =>
+    ///         {
+    ///             options.Url = "https://xyz.supabase.co";
+    ///             options.PublishableKey = builder.Configuration["Supabase:PublishableKey"]!;
+    ///         },
     ///         jwtBearer => jwtBearer.Events.OnTokenValidated = context => Task.CompletedTask);
     /// ]]></code>
     /// </example>
@@ -183,12 +192,15 @@ public static class SupabaseAuthenticationBuilderExtensions
         OptionsBuilder<SupabaseJwtBearerOptions> supabaseOptions, Action<JwtBearerOptions> configureJwtBearer)
     {
         supabaseOptions.ValidateOnStartup();
-        builder.Services.AddOptions<JwtBearerOptions>(authenticationScheme)
-            .Configure<IOptionsMonitor<SupabaseJwtBearerOptions>, ILoggerFactory>((jwtBearer, supabase, loggerFactory) =>
-                SupabaseJwtBearerDefaults.Apply(jwtBearer, supabase.Get(authenticationScheme), loggerFactory))
-            .PostConfigure<ILoggerFactory>(SupabaseJwtBearerDefaults.LogRejections);
+        var jwtBearerOptions = builder.Services.AddOptions<JwtBearerOptions>(authenticationScheme)
+            .Configure<IOptionsMonitor<SupabaseJwtBearerOptions>>((jwtBearer, supabase) =>
+                SupabaseJwtBearerDefaults.Apply(jwtBearer, supabase.Get(authenticationScheme)));
         builder.Services.Configure<AuthorizationOptions>(SupabasePolicies.AddTo);
-        return builder.AddJwtBearer(authenticationScheme, configureJwtBearer);
+        builder.Services.AddHttpClient(SupabaseJwtBearerEvents.AuthServerClientName);
+        builder.AddJwtBearer(authenticationScheme, configureJwtBearer);
+        jwtBearerOptions.PostConfigure<IOptionsMonitor<SupabaseJwtBearerOptions>, ILoggerFactory, IHttpClientFactory>((jwtBearer, supabase, loggerFactory, httpClients) =>
+            SupabaseJwtBearerEvents.Attach(jwtBearer, supabase.Get(authenticationScheme), loggerFactory, httpClients));
+        return builder;
     }
 
     private static void KeepJwtBearerDefaults(JwtBearerOptions jwtBearer)

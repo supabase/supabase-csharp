@@ -12,7 +12,11 @@ using var provider = new ServiceCollection().AddSupabase(url, key).BuildServiceP
 var resolved = provider.GetRequiredService<Supabase.Client>();
 
 var api = new ServiceCollection().AddLogging();
-api.AddAuthentication().AddSupabaseJwtBearer(options => options.Url = url);
+api.AddAuthentication().AddSupabaseJwtBearer(options =>
+{
+    options.Url = url;
+    options.PublishableKey = key;
+});
 using var apiProvider = api.BuildServiceProvider();
 var jwtBearer = apiProvider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
 

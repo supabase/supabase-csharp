@@ -22,8 +22,8 @@ Supabase.AspNetCore.Authentication.SupabaseAuthorizationPolicyBuilderExtensions
 Supabase.AspNetCore.Authentication.SupabaseClaimsPrincipalExtensions
 Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions
 Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.Audiences.get -> System.Collections.Generic.IList<string!>!
-Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.LegacyJwtSecret.get -> string?
-Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.LegacyJwtSecret.set -> void
+Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.PublishableKey.get -> string!
+Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.PublishableKey.set -> void
 Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.SupabaseJwtBearerOptions() -> void
 Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.Url.get -> string!
 Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.Url.set -> void

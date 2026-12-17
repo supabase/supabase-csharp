@@ -33,7 +33,11 @@ public class JwtBearerOptionsTests
     private static JwtBearerOptions Resolve(string url)
     {
         var services = new ServiceCollection().AddLogging();
-        services.AddAuthentication().AddSupabaseJwtBearer(options => options.Url = url);
+        services.AddAuthentication().AddSupabaseJwtBearer(options =>
+        {
+            options.Url = url;
+            options.PublishableKey = "sb_publishable_test";
+        });
         return services.BuildServiceProvider().GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
     }
 }

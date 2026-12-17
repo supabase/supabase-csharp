@@ -60,6 +60,13 @@ internal sealed class TestApi : IAsyncDisposable
         return this.client.SendAsync(request);
     }
 
+    internal Task<HttpResponseMessage> GetWithAuthorizationAsync(string path, string authorization)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.TryAddWithoutValidation("Authorization", authorization);
+        return this.client.SendAsync(request);
+    }
+
     public async ValueTask DisposeAsync()
     {
         this.client.Dispose();
