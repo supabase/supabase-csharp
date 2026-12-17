@@ -722,7 +722,7 @@ public class RealtimeChannel : IRealtimeChannel
     {
         this.NotifyStateChanged(ChannelState.Joined);
 
-        foreach (var push in this.buffer)
+        foreach (var push in this.buffer.Where(push => !push.HasReportedTimeout))
             push.Send();
         this.buffer.Clear();
     }
