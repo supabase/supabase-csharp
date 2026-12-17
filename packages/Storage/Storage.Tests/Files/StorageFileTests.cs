@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Web;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -311,13 +313,24 @@ public class StorageFileTests : StorageE2EFixture
     }
 
     [TestMethod]
-    public async Task GetPublicUrl_ShouldAppendDownloadTrue_GivenTransformAndOriginalName()
+    public async Task GetPublicUrl_ShouldDownloadUnderTheOriginalName_GivenUseOriginalFileName()
+    {
+        await this.bucket.Upload(new byte[] { 0x0, 0x1 }, "report.pdf");
+        using var http = new HttpClient();
+        using var response = await http.GetAsync(this.bucket.GetPublicUrl("report.pdf", null, DownloadOptions.UseOriginalFileName));
+        response.EnsureSuccessStatusCode();
+        string.Concat(response.Content.Headers.GetValues("Content-Disposition")).Should().StartWith("attachment")
+            .And.NotContain("filename", "without a name the browser saves the file under the one in the URL");
+    }
+
+    [TestMethod]
+    public async Task GetPublicUrl_ShouldAppendAnEmptyDownload_GivenTransformAndOriginalName()
     {
         var name = $"{Guid.NewGuid()}.bin";
         await this.bucket.Upload(new byte[] { 0x0, 0x1 }, name);
         var url = this.bucket.GetPublicUrl(name, new TransformOptions { Height = 100, Width = 100 },
             DownloadOptions.UseOriginalFileName);
-        url.Should().Contain("download=true");
+        HttpUtility.ParseQueryString(new Uri(url).Query)["download"].Should().BeEmpty();
         await this.bucket.RemoveAsync(new List<string> { name });
     }
 
@@ -361,9 +374,7 @@ public class StorageFileTests : StorageE2EFixture
         await this.bucket.Upload(new byte[] { 0x0, 0x1 }, name2);
         var urls = await this.bucket.CreateSignedUrlsAsync(new List<string> { name1, name2 }, 3600,
             DownloadOptions.UseOriginalFileName);
-        urls.Should().NotBeNull();
-        urls!.Should().OnlyContain(response =>
-            Uri.IsWellFormedUriString(response.SignedUrl, UriKind.Absolute) && response.SignedUrl!.Contains("download=true"));
+        urls!.Select(response => HttpUtility.ParseQueryString(new Uri(response.SignedUrl!).Query)["download"]).Should().Equal("", "");
         await this.bucket.RemoveAsync(new List<string> { name1 });
     }
 
