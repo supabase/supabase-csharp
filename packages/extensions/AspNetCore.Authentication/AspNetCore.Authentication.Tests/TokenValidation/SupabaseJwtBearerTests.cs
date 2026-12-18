@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -277,6 +278,77 @@ public class SupabaseJwtBearerTests
         var verifiedByAuthServer = await (await api.GetAsync("/claims", this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret))))
             .Content.ReadFromJsonAsync<TestApi.ClaimsSeen>();
         verifiedByAuthServer.Should().Be(verifiedLocally, "a token's claims read the same whichever way it was verified");
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldRunTheCallersTokenValidatedHandler_GivenTheAuthServerVerifiesTheToken()
+    {
+        string? subjectSeen = null;
+        await using var api = await this.StartApiAsync(configureJwtBearer: jwtBearer => jwtBearer.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = context =>
+            {
+                subjectSeen = ((JsonWebToken) context.SecurityToken).Subject;
+                return Task.CompletedTask;
+            },
+        });
+        var response = await api.GetAsync("/user", this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret)));
+        subjectSeen.Should().Be(await response.Content.ReadAsStringAsync());
+    }
+
+    [TestMethod]
+    [DataRow(true, "The user was revoked.")]
+    [DataRow(false, null)]
+    public async Task AddSupabaseJwtBearer_ShouldRejectTheToken_GivenTheCallersTokenValidatedHandlerRefusesATokenTheAuthServerVerified(bool fail, string? failure)
+    {
+        string? failureSeen = null;
+        await using var api = await this.StartApiAsync(configureJwtBearer: jwtBearer => jwtBearer.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = context =>
+            {
+                if (fail)
+                    context.Fail("The user was revoked.");
+                else
+                    context.NoResult();
+                return Task.CompletedTask;
+            },
+            OnChallenge = context =>
+            {
+                failureSeen = context.AuthenticateFailure?.Message;
+                return Task.CompletedTask;
+            },
+        });
+        var token = this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret));
+        (await api.GetAsync("/user", token)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        failureSeen.Should().Be(failure);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task AddSupabaseJwtBearer_ShouldGiveTheCallersTokenValidatedHandlerTheTokensLifetime_GivenTheAuthServerVerifiesTheToken(bool withNotBefore)
+    {
+        var lifetimes = new List<(DateTimeOffset? Expires, DateTimeOffset? Issued)>();
+        await using var api = await this.StartApiAsync(configureJwtBearer: jwtBearer => jwtBearer.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = context =>
+            {
+                lifetimes.Add((context.Properties.ExpiresUtc, context.Properties.IssuedUtc));
+                return Task.CompletedTask;
+            },
+        });
+        var issuedAt = DateTime.UtcNow.AddMinutes(-1);
+        void SameLifetime(SecurityTokenDescriptor token)
+        {
+            token.IssuedAt = issuedAt;
+            token.NotBefore = withNotBefore ? issuedAt : null;
+            token.Expires = issuedAt.AddHours(1);
+        }
+
+        await api.GetAsync("/user", this.project.IssueToken(SameLifetime));
+        await api.GetAsync("/user", this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret), SameLifetime));
+        lifetimes.Should().HaveCount(2);
+        lifetimes[1].Should().Be(lifetimes[0], "the Auth server path reports the lifetime the local path does");
     }
 
     [TestMethod]
