@@ -644,6 +644,9 @@ public class Client : IGotrueClient<User, Session>
         {
             await this.RevokeSessionsAsync(SignOutScope.Local).ConfigureAwait(false);
         }
+        catch (GotrueException ex) when (ex.StatusCode == 403 && ex.ErrorCode is "user_not_found" or "session_not_found")
+        {
+        }
         finally
         {
             await this.EndSessionAsync(UserInitiated).ConfigureAwait(false);
