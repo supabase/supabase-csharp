@@ -31,7 +31,7 @@ internal static class TypegenCommand
         var project = await folder.ReadAsync(cancellationToken).ConfigureAwait(false);
         var @namespace = options.Namespace ?? NamespaceOf(project);
         if (@namespace is null)
-            return await FailAsync(error, $"{project.Problem} Pass --namespace <namespace> to name the namespace of the generated types.", ExitCode.UsageError)
+            return await FailAsync(error, $"{project.Problem} Pass --csharp-namespace <namespace> to supabase gen types, or --namespace <namespace> to supabase-typegen, to name the namespace of the generated types.", ExitCode.UsageError)
                 .ConfigureAwait(false);
 
         var notes = new List<string>();
