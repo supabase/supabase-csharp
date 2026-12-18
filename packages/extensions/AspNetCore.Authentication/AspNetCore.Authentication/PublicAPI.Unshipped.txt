@@ -29,8 +29,8 @@ Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.Url.get -> string!
 Supabase.AspNetCore.Authentication.SupabaseJwtBearerOptions.Url.set -> void
 Supabase.AspNetCore.Authentication.SupabasePolicies
 Supabase.AspNetCore.Authentication.IUserSupabaseClient
-Supabase.AspNetCore.Authentication.IUserSupabaseClient.From<TModel>() -> Supabase.Interfaces.ISupabaseTable<TModel!, Supabase.Realtime.RealtimeChannel!>!
-Supabase.AspNetCore.Authentication.IUserSupabaseClient.From<TModel>(string! tableName) -> Supabase.Interfaces.ISupabaseTable<TModel!, Supabase.Realtime.RealtimeChannel!>!
+Supabase.AspNetCore.Authentication.IUserSupabaseClient.From<TModel>() -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
+Supabase.AspNetCore.Authentication.IUserSupabaseClient.From<TModel>(string! tableName) -> Supabase.Postgrest.Interfaces.IPostgrestTable<TModel!>!
 Supabase.AspNetCore.Authentication.IUserSupabaseClient.Functions.get -> Supabase.Functions.Interfaces.IFunctionsClient!
 Supabase.AspNetCore.Authentication.IUserSupabaseClient.Postgrest.get -> Supabase.Postgrest.Interfaces.IPostgrestClient!
 Supabase.AspNetCore.Authentication.IUserSupabaseClient.Rpc(string! procedureName, object? parameters) -> System.Threading.Tasks.Task<Supabase.Postgrest.Responses.BaseResponse!>!
