@@ -4,8 +4,8 @@ using System.Security.Cryptography;
 namespace Supabase.Gotrue.Claims;
 
 /// <summary>
-/// RS256 and ES256 signature checks (RFC 7518 §3.3, §3.4) against a public JWK, using only the platform's
-/// RSA and ECDsa.
+/// RS256, ES256, ES384 and ES512 signature checks (RFC 7518 §3.3, §3.4) against a public JWK, using only the
+/// platform's RSA and ECDsa.
 /// </summary>
 internal static class JwsSignature
 {
@@ -13,11 +13,11 @@ internal static class JwsSignature
     private const int MinimumRsaKeySize = 1024;
 
     /// <summary>
-    /// Whether the token's signature verifies against the key. A key of the wrong type, a malformed key or
-    /// signature, an RSA key under 1024 bits, an encrypted token, or an algorithm other than RS256 and ES256 all
-    /// mean it does not.
+    /// Whether the token's signature verifies against the key with the given algorithm. A key of the wrong type, a
+    /// malformed key or signature, an RSA key under 1024 bits, an encrypted token, or an algorithm other than RS256,
+    /// ES256, ES384 and ES512 all mean it does not.
     /// </summary>
-    internal static bool IsValid(DecodedJwt token, Jwk jwk)
+    internal static bool IsValid(DecodedJwt token, Jwk jwk, string alg)
     {
         if (token.RawPayload == null)
         {
@@ -26,10 +26,12 @@ internal static class JwsSignature
         try
         {
             var signature = Base64Url.Decode(token.RawSignature);
-            return token.Alg switch
+            return alg switch
             {
                 "RS256" => VerifyRs256(token.SigningInput, signature, jwk),
-                "ES256" => VerifyEs256(token.SigningInput, signature, jwk),
+                "ES256" => VerifyEcdsa(token.SigningInput, signature, jwk, ECCurve.NamedCurves.nistP256, HashAlgorithmName.SHA256),
+                "ES384" => VerifyEcdsa(token.SigningInput, signature, jwk, ECCurve.NamedCurves.nistP384, HashAlgorithmName.SHA384),
+                "ES512" => VerifyEcdsa(token.SigningInput, signature, jwk, ECCurve.NamedCurves.nistP521, HashAlgorithmName.SHA512),
                 _ => false,
             };
         }
@@ -61,12 +63,12 @@ internal static class JwsSignature
     }
 
     /// <summary>
-    /// Verifies an ES256 signature. JWS carries ECDSA signatures as IEEE P1363 r||s, the format VerifyData
-    /// expects.
+    /// Verifies an ECDSA signature on the curve and with the hash the algorithm fixes. JWS carries ECDSA signatures
+    /// as IEEE P1363 r||s, the format VerifyData expects.
     /// </summary>
-    private static bool VerifyEs256(byte[] signingInput, byte[] signature, Jwk jwk)
+    private static bool VerifyEcdsa(byte[] signingInput, byte[] signature, Jwk jwk, ECCurve curve, HashAlgorithmName hash)
     {
-        if (jwk.Kty != "EC" || jwk.X == null || jwk.Y == null || NamedCurve(jwk.Crv) is not { } curve)
+        if (jwk.Kty != "EC" || jwk.X == null || jwk.Y == null)
         {
             return false;
         }
@@ -76,18 +78,6 @@ internal static class JwsSignature
             return false;
         }
         using var ecdsa = ECDsa.Create(new ECParameters { Curve = curve, Q = point });
-        return ecdsa.VerifyData(signingInput, signature, HashAlgorithmName.SHA256);
+        return ecdsa.VerifyData(signingInput, signature, hash);
     }
-
-    /// <summary>
-    /// The curve the key's crv names. ES256 fixes the hash, SHA-256; the key's crv picks the curve, as it did
-    /// under IdentityModel.
-    /// </summary>
-    private static ECCurve? NamedCurve(string? crv) => crv switch
-    {
-        "P-256" => ECCurve.NamedCurves.nistP256,
-        "P-384" => ECCurve.NamedCurves.nistP384,
-        "P-521" => ECCurve.NamedCurves.nistP521,
-        _ => null,
-    };
 }

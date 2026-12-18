@@ -31,7 +31,7 @@ public sealed record Jwk
     [JsonPropertyName("e")]
     public string? E { get; init; }
 
-    /// <summary>Curve name, "P-256".</summary>
+    /// <summary>Curve name, "P-256", "P-384" or "P-521".</summary>
     [JsonPropertyName("crv")]
     public string? Crv { get; init; }
 

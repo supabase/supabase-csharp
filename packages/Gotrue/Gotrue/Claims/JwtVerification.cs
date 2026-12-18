@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Supabase.Gotrue.Exceptions;
@@ -11,8 +12,13 @@ namespace Supabase.Gotrue.Claims;
 /// </summary>
 internal static class JwtVerification
 {
-    // Some platforms, like Unity, have no ECDsa. ES256 tokens are verified on the server there.
-    private static readonly bool EcdsaAvailable = IsEcdsaAvailable();
+    // Some platforms, like Unity, have no ECDsa, and others lack some curves. Those tokens are verified on the server.
+    private static readonly string[] AvailableCurves = new[]
+    {
+        (Name: "P-256", Curve: ECCurve.NamedCurves.nistP256),
+        (Name: "P-384", Curve: ECCurve.NamedCurves.nistP384),
+        (Name: "P-521", Curve: ECCurve.NamedCurves.nistP521),
+    }.Where(named => IsCurveAvailable(named.Curve)).Select(named => named.Name).ToArray();
 
     internal static DecodedJwt Decode(string token)
     {
@@ -38,13 +44,50 @@ internal static class JwtVerification
         }
     }
 
-    internal static bool CanVerify(string? alg) => CanVerify(alg, EcdsaAvailable);
+    internal static bool CanVerify(string? alg) => CanVerify(alg, AvailableCurves.Contains);
 
-    internal static bool CanVerify(string? alg, bool ecdsaAvailable) => alg == "RS256" || (alg == "ES256" && ecdsaAvailable);
-
-    internal static void VerifySignature(DecodedJwt token, Jwk jwk)
+    /// <summary>Whether the algorithm is verified locally, given which curves the platform's ECDsa has.</summary>
+    internal static bool CanVerify(string? alg, Func<string, bool> curveAvailable) => alg switch
     {
-        if (!JwsSignature.IsValid(token, jwk))
+        "RS256" => true,
+        "ES256" => curveAvailable("P-256"),
+        "ES384" => curveAvailable("P-384"),
+        "ES512" => curveAvailable("P-521"),
+        _ => false,
+    };
+
+    /// <summary>
+    /// The algorithm the key verifies with, bound from the key and never from the token header: the key's alg must
+    /// agree with the algorithm its kty and crv imply. Null when the key cannot be bound, which means server
+    /// verification.
+    /// </summary>
+    internal static string? Bind(Jwk jwk) => Bind(jwk, CanVerify);
+
+    internal static string? Bind(Jwk jwk, Func<string?, bool> canVerify)
+    {
+        var implied = jwk.Kty switch
+        {
+            "RSA" => "RS256",
+            "EC" => jwk.Crv switch
+            {
+                "P-256" => "ES256",
+                "P-384" => "ES384",
+                "P-521" => "ES512",
+                _ => null,
+            },
+            _ => null,
+        };
+        if (jwk.Alg != null && jwk.Alg != implied)
+        {
+            return null;
+        }
+        return canVerify(implied) ? implied : null;
+    }
+
+    /// <summary>Verifies the token with the bound algorithm, which the token's own alg must name.</summary>
+    internal static void VerifySignature(DecodedJwt token, Jwk jwk, string alg)
+    {
+        if (token.Alg != alg || !JwsSignature.IsValid(token, jwk, alg))
         {
             throw new GotrueException("The token could not be verified.", InvalidJwt);
         }
@@ -91,14 +134,15 @@ internal static class JwtVerification
         }
     }
 
-    private static bool IsEcdsaAvailable()
+    private static bool IsCurveAvailable(ECCurve curve)
     {
         try
         {
-            ECDsa.Create().Dispose();
+            // Stryker disable once Statement : disposing the probe key has no observable effect
+            ECDsa.Create(curve).Dispose();
             return true;
         }
-        // Any failure means no ECDsa. It must not escape the static initializer.
+        // Any failure means no ECDsa or no such curve. It must not escape the static initializer.
         catch (Exception)
         {
             return false;
