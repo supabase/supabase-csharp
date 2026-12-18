@@ -653,7 +653,8 @@ public interface IGotrueClient<TUser, TSession> : IGettableHeaders
     ///     server has ended the user's sessions, or answers that the user no longer exists. When the server refuses
     ///     or cannot be reached, the session is kept and the <see cref="GotrueException" /> is thrown, so you can
     ///     retry, or fall back to <see cref="SignOutScope.Local" /> to sign this device out regardless.
-    ///     - <see cref="SignOutScope.Local" />: the session is always cleared; a server failure is still thrown.
+    ///     - <see cref="SignOutScope.Local" />: the session is always cleared; a server failure is still thrown, unless
+    ///     the server answers that the session or the user no longer exists.
     ///     - <see cref="SignOutScope.Others" />: the session is never cleared.
     /// </remarks>
     /// <param name="scope">

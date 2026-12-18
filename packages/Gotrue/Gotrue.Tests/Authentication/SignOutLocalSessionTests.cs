@@ -100,6 +100,27 @@ public class SignOutLocalSessionTests
     }
 
     [TestMethod]
+    [DataRow("session_not_found")]
+    [DataRow("user_not_found")]
+    public async Task SignOut_ShouldClearTheLocalSession_GivenLocalScopeAndNothingLeftToRevoke(string errorCode)
+    {
+        this.StubLogout(Rejection(403, errorCode));
+        await this.client.SignOut(SignOutScope.Local);
+        this.client.CurrentSession.Should().BeNull("the server has nothing left to revoke, so the device is already signed out");
+    }
+
+    [TestMethod]
+    [DataRow(403, "bad_jwt")]
+    [DataRow(400, "session_not_found")]
+    [DataRow(404, "user_not_found")]
+    public async Task SignOut_ShouldThrow_GivenLocalScopeAndTheServerRefuses(int status, string errorCode)
+    {
+        this.StubLogout(Rejection(status, errorCode));
+        var signOut = () => this.client.SignOut(SignOutScope.Local);
+        await signOut.Should().ThrowAsync<GotrueException>("only a 403 tells that nothing is left to revoke (spec auth.session.sign_out)");
+    }
+
+    [TestMethod]
     public async Task SignOut_ShouldClearTheLocalSession_GivenGlobalScopeAndTheServerAccepts()
     {
         this.StubLogout(Response.Create().WithStatusCode(204));
