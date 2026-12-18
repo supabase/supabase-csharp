@@ -57,7 +57,7 @@ public class TypegenCommandTests
         using var scope = new AssertionScope();
         run.ExitCode.Should().Be(ExitCode.UsageError);
         run.Code.Should().BeEmpty();
-        run.Notes.Should().StartWith("Usage: supabase gen types --lang json | supabase-typegen [--namespace <namespace>]");
+        run.Notes.Should().StartWith("Usage: supabase gen types --lang csharp [--csharp-namespace <namespace>]\n   or: supabase gen types --lang json | supabase-typegen [--namespace <namespace>]\n");
     }
 
     [TestMethod]
