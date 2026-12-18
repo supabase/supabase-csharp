@@ -40,7 +40,7 @@ public class TypegenCommandTests
         using var scope = new AssertionScope();
         run.ExitCode.Should().Be(ExitCode.UsageError);
         run.Code.Should().BeEmpty();
-        run.Notes.Should().Be("There is no .csproj in /app. Pass --namespace <namespace> to name the namespace of the generated types.\n");
+        run.Notes.Should().Be("There is no .csproj in /app. Pass --csharp-namespace <namespace> to supabase gen types, or --namespace <namespace> to supabase-typegen, to name the namespace of the generated types.\n");
     }
 
     [TestMethod]
@@ -57,7 +57,8 @@ public class TypegenCommandTests
         using var scope = new AssertionScope();
         run.ExitCode.Should().Be(ExitCode.UsageError);
         run.Code.Should().BeEmpty();
-        run.Notes.Should().StartWith("Usage: supabase gen types --lang json | supabase-typegen [--namespace <namespace>]");
+        run.Notes.Should().StartWith("Usage: supabase gen types --lang csharp [--csharp-namespace <namespace>]\n   or: supabase gen types --lang json | supabase-typegen [--namespace <namespace>]\n");
+        run.Notes.Should().Contain("\n  --csharp-namespace, --namespace <namespace>   the namespace of the generated types;");
     }
 
     [TestMethod]

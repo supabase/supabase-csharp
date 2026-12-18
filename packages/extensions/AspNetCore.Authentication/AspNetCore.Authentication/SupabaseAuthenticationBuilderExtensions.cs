@@ -146,7 +146,7 @@ public static class SupabaseAuthenticationBuilderExtensions
     ///             options.Url = "https://xyz.supabase.co";
     ///             options.PublishableKey = builder.Configuration["Supabase:PublishableKey"]!;
     ///         },
-    ///         jwtBearer => jwtBearer.Events.OnTokenValidated = context => Task.CompletedTask);
+    ///         jwtBearer => jwtBearer.Events = new JwtBearerEvents { OnTokenValidated = context => Task.CompletedTask });
     /// ]]></code>
     /// </example>
     public static AuthenticationBuilder AddSupabaseJwtBearer(this AuthenticationBuilder builder, Action<SupabaseJwtBearerOptions> configureOptions,

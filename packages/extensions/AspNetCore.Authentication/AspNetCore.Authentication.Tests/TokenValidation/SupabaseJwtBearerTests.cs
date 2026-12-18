@@ -352,6 +352,19 @@ public class SupabaseJwtBearerTests
     }
 
     [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldRunTheCallersHandler_GivenItIsSetOnTheDefaultEvents()
+    {
+        var validated = false;
+        await using var api = await this.StartApiAsync(configureJwtBearer: jwtBearer => jwtBearer.Events.OnTokenValidated = _ =>
+        {
+            validated = true;
+            return Task.CompletedTask;
+        });
+        (await api.GetAsync("/user", this.project.IssueToken())).StatusCode.Should().Be(HttpStatusCode.OK);
+        validated.Should().BeTrue("the events exist before the caller's delegate runs, on .NET 8 too");
+    }
+
+    [TestMethod]
     public async Task AddSupabaseJwtBearer_ShouldRejectWithoutAskingTheAuthServer_GivenAnExpiredHs256Token()
     {
         await using var api = await this.StartApiAsync();
