@@ -58,6 +58,7 @@ public class TypegenCommandTests
         run.ExitCode.Should().Be(ExitCode.UsageError);
         run.Code.Should().BeEmpty();
         run.Notes.Should().StartWith("Usage: supabase gen types --lang csharp [--csharp-namespace <namespace>]\n   or: supabase gen types --lang json | supabase-typegen [--namespace <namespace>]\n");
+        run.Notes.Should().Contain("\n  --csharp-namespace, --namespace <namespace>   the namespace of the generated types;");
     }
 
     [TestMethod]

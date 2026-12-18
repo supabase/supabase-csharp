@@ -8,7 +8,7 @@ internal sealed partial record Arguments(string? Namespace)
         "Usage: supabase gen types --lang csharp [--csharp-namespace <namespace>]\n" +
         "   or: supabase gen types --lang json | supabase-typegen [--namespace <namespace>]\n" +
         "Reads a GeneratorMetadata document on standard input and writes C# for Supabase.Postgrest on standard output.\n" +
-        "  --namespace <namespace>   the namespace of the generated types; defaults to <RootNamespace>.Database of the project in the current directory";
+        "  --csharp-namespace, --namespace <namespace>   the namespace of the generated types; defaults to <RootNamespace>.Database of the project in the current directory";
 
     internal static Arguments? Parse(IReadOnlyList<string> arguments) =>
         arguments switch
