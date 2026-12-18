@@ -40,7 +40,7 @@ public class TypegenCommandTests
         using var scope = new AssertionScope();
         run.ExitCode.Should().Be(ExitCode.UsageError);
         run.Code.Should().BeEmpty();
-        run.Notes.Should().Be("There is no .csproj in /app. Pass --namespace <namespace> to name the namespace of the generated types.\n");
+        run.Notes.Should().Be("There is no .csproj in /app. Pass --csharp-namespace <namespace> to supabase gen types, or --namespace <namespace> to supabase-typegen, to name the namespace of the generated types.\n");
     }
 
     [TestMethod]
