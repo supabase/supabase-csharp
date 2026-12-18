@@ -13,9 +13,14 @@ internal sealed partial record Arguments(string? Namespace)
         arguments switch
         {
             [] => new Arguments((string?) null),
-            ["--namespace", var name] when NamespacePattern().IsMatch(name) => new Arguments(name),
+            ["--namespace", var name] => new Arguments(name),
             _ => null
         };
+
+    internal string? NamespaceProblem =>
+        this.Namespace is null || NamespacePattern().IsMatch(this.Namespace)
+            ? null
+            : $"'{this.Namespace}' is not a C# namespace: use identifiers separated by dots, such as MyApp.Database.";
 
     [GeneratedRegex(@"^[\p{L}_][\p{L}\p{N}_]*(\.[\p{L}_][\p{L}\p{N}_]*)*$")]
     private static partial Regex NamespacePattern();
