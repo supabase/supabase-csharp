@@ -17,6 +17,8 @@ internal static class SupabaseJwtBearerDefaults
         jwtBearer.RequireHttpsMetadata = !projectUrl.IsLoopback;
         jwtBearer.AutomaticRefreshInterval = SigningKeysCacheLifetime;
         jwtBearer.MapInboundClaims = false;
+        // Stryker disable once Statement,Assignment : .NET 10 creates Events itself, so only the .NET 8 run of the events test can tell
+        jwtBearer.Events ??= new JwtBearerEvents();
         UseSupabaseClaims(jwtBearer.TokenValidationParameters, options);
     }
 
