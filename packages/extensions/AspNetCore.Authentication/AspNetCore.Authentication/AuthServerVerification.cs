@@ -58,11 +58,34 @@ internal sealed class AuthServerVerification
             return false;
         }
 
-        context.Principal = new ClaimsPrincipal(claims.ClaimsIdentity);
-        if (context.Options.SaveToken)
-            context.Properties.StoreTokens(new[] { new AuthenticationToken { Name = AccessTokenName, Value = token } });
-        context.Success();
+        Adopt(context, await RaiseTokenValidatedAsync(context, claims, token).ConfigureAwait(false));
         return true;
+    }
+
+    private static async Task<TokenValidatedContext> RaiseTokenValidatedAsync(AuthenticationFailedContext context, TokenValidationResult claims, string token)
+    {
+        var validated = new TokenValidatedContext(context.HttpContext, context.Scheme, context.Options)
+        {
+            Principal = new ClaimsPrincipal(claims.ClaimsIdentity),
+            SecurityToken = claims.SecurityToken,
+            Properties = context.Properties,
+        };
+        if (context.Options.SaveToken)
+            validated.Properties.StoreTokens(new[] { new AuthenticationToken { Name = AccessTokenName, Value = token } });
+        await context.Options.Events.TokenValidated(validated).ConfigureAwait(false);
+        return validated;
+    }
+
+    private static void Adopt(AuthenticationFailedContext context, TokenValidatedContext validated)
+    {
+        context.Principal = validated.Principal;
+        context.Properties = validated.Properties;
+        if (validated.Result?.Failure is { } failure)
+            context.Fail(failure);
+        else if (validated.Result?.None == true)
+            context.NoResult();
+        else
+            context.Success();
     }
 
     private static string TokenOf(HttpContext httpContext) =>

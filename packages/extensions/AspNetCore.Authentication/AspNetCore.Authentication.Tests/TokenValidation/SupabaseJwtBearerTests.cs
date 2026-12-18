@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -277,6 +278,49 @@ public class SupabaseJwtBearerTests
         var verifiedByAuthServer = await (await api.GetAsync("/claims", this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret))))
             .Content.ReadFromJsonAsync<TestApi.ClaimsSeen>();
         verifiedByAuthServer.Should().Be(verifiedLocally, "a token's claims read the same whichever way it was verified");
+    }
+
+    [TestMethod]
+    public async Task AddSupabaseJwtBearer_ShouldRunTheCallersTokenValidatedHandler_GivenTheAuthServerVerifiesTheToken()
+    {
+        string? subjectSeen = null;
+        await using var api = await this.StartApiAsync(configureJwtBearer: jwtBearer => jwtBearer.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = context =>
+            {
+                subjectSeen = ((JsonWebToken) context.SecurityToken).Subject;
+                return Task.CompletedTask;
+            },
+        });
+        var response = await api.GetAsync("/user", this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret)));
+        subjectSeen.Should().Be(await response.Content.ReadAsStringAsync());
+    }
+
+    [TestMethod]
+    [DataRow(true, "The user was revoked.")]
+    [DataRow(false, null)]
+    public async Task AddSupabaseJwtBearer_ShouldRejectTheToken_GivenTheCallersTokenValidatedHandlerRefusesATokenTheAuthServerVerified(bool fail, string? failure)
+    {
+        string? failureSeen = null;
+        await using var api = await this.StartApiAsync(configureJwtBearer: jwtBearer => jwtBearer.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = context =>
+            {
+                if (fail)
+                    context.Fail("The user was revoked.");
+                else
+                    context.NoResult();
+                return Task.CompletedTask;
+            },
+            OnChallenge = context =>
+            {
+                failureSeen = context.AuthenticateFailure?.Message;
+                return Task.CompletedTask;
+            },
+        });
+        var token = this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret));
+        (await api.GetAsync("/user", token)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        failureSeen.Should().Be(failure);
     }
 
     [TestMethod]
