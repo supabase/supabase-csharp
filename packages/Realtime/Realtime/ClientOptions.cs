@@ -35,8 +35,7 @@ public class ClientOptions
     public string Transport { get; set; } = Constants.TransportWebsocket;
 
     /// <summary>
-    /// How long an HTTP broadcast waits for the server, and how often a closed or errored channel tries to rejoin.
-    /// Each push takes its own timeout. Defaults to 10 seconds.
+    /// How long an HTTP broadcast waits for the server. Each push takes its own timeout. Defaults to 10 seconds.
     /// </summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromMilliseconds(Constants.DefaultTimeout);
 

@@ -13,4 +13,8 @@ public class PostgresChangeResponse
     /// </summary>
     [JsonPropertyName("postgres_changes")]
     public List<PhoenixPostgresChangeResponse> Change { get; set; }
+
+    [JsonInclude]
+    [JsonPropertyName("reason")]
+    internal string? Reason { get; set; }
 }
