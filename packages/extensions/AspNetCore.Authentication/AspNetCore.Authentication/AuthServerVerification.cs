@@ -70,11 +70,15 @@ internal sealed class AuthServerVerification
             SecurityToken = claims.SecurityToken,
             Properties = context.Properties,
         };
+        validated.Properties.ExpiresUtc = SafeDateTime(claims.SecurityToken.ValidTo);
+        validated.Properties.IssuedUtc = SafeDateTime(claims.SecurityToken.ValidFrom);
         if (context.Options.SaveToken)
             validated.Properties.StoreTokens(new[] { new AuthenticationToken { Name = AccessTokenName, Value = token } });
         await context.Options.Events.TokenValidated(validated).ConfigureAwait(false);
         return validated;
     }
+
+    private static DateTime? SafeDateTime(DateTime dateTime) => dateTime == DateTime.MinValue ? null : dateTime;
 
     private static void Adopt(AuthenticationFailedContext context, TokenValidatedContext validated)
     {

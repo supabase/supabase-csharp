@@ -324,6 +324,34 @@ public class SupabaseJwtBearerTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task AddSupabaseJwtBearer_ShouldGiveTheCallersTokenValidatedHandlerTheTokensLifetime_GivenTheAuthServerVerifiesTheToken(bool withNotBefore)
+    {
+        var lifetimes = new List<(DateTimeOffset? Expires, DateTimeOffset? Issued)>();
+        await using var api = await this.StartApiAsync(configureJwtBearer: jwtBearer => jwtBearer.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = context =>
+            {
+                lifetimes.Add((context.Properties.ExpiresUtc, context.Properties.IssuedUtc));
+                return Task.CompletedTask;
+            },
+        });
+        var issuedAt = DateTime.UtcNow.AddMinutes(-1);
+        void SameLifetime(SecurityTokenDescriptor token)
+        {
+            token.IssuedAt = issuedAt;
+            token.NotBefore = withNotBefore ? issuedAt : null;
+            token.Expires = issuedAt.AddHours(1);
+        }
+
+        await api.GetAsync("/user", this.project.IssueToken(SameLifetime));
+        await api.GetAsync("/user", this.project.IssueToken(SigningKey.LegacyJwtSecret(FakeSupabaseProject.LegacyJwtSecret), SameLifetime));
+        lifetimes.Should().HaveCount(2);
+        lifetimes[1].Should().Be(lifetimes[0], "the Auth server path reports the lifetime the local path does");
+    }
+
+    [TestMethod]
     public async Task AddSupabaseJwtBearer_ShouldRejectWithoutAskingTheAuthServer_GivenAnExpiredHs256Token()
     {
         await using var api = await this.StartApiAsync();

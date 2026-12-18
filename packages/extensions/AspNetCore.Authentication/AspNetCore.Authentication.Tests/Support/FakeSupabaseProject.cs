@@ -83,7 +83,7 @@ internal sealed class FakeSupabaseProject : IAsyncDisposable
     {
         var token = UserToken(key);
         change?.Invoke(token);
-        return new JsonWebTokenHandler().CreateToken(token);
+        return new JsonWebTokenHandler { SetDefaultTimesOnTokenCreation = false }.CreateToken(token);
     }
 
     public ValueTask DisposeAsync() => this.server.DisposeAsync();
