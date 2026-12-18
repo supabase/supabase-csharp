@@ -66,7 +66,7 @@ public partial class Client : IFunctionsClient
         this.baseUrl = baseUrl;
         this.region = region ?? FunctionRegion.Any;
         this.Options = options ?? new ClientOptions();
-        this.httpClient = this.Options.HttpClient ?? DefaultHttpClientFactory.Create(proxy: this.Options.Proxy);
+        this.httpClient = this.Options.HttpClient ?? DefaultHttpClientFactory.Create(Timeout.InfiniteTimeSpan, this.Options.Proxy);
     }
 
     /// <inheritdoc />

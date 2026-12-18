@@ -29,7 +29,7 @@ public partial class Client
 
         /// <summary>
         /// How long the invocation may take before it is cancelled with a <see cref="System.Threading.Tasks.TaskCanceledException"/>.
-        /// Defaults to 100 seconds.
+        /// Defaults to 100 seconds. A supplied <see cref="ClientOptions.HttpClient"/> still applies its own timeout.
         /// </summary>
         [ImplementedCapability("functions.invocation.timeout", "Per-invoke HttpTimeout, linked with the caller's CancellationToken.")]
         public TimeSpan HttpTimeout { get; set; } = TimeSpan.FromSeconds(100);
