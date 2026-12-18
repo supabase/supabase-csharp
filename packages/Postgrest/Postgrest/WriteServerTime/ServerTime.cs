@@ -22,6 +22,6 @@ public sealed class ServerTime
     /// <summary>
     /// The database server's current time. Assign it to a column typed <see cref="ServerTimeOr{T}"/>.
     /// </summary>
-    [PartialCapability("database.generated_types.server_time", "Generate with `supabase gen types --lang json | dotnet tool run supabase-typegen` until the CLI registers `--lang csharp`.")]
+    [ImplementedCapability("database.generated_types.server_time")]
     public static ServerTime Now { get; } = new();
 }

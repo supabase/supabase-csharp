@@ -18,11 +18,10 @@ dotnet tool install Supabase.Typegen
 
 ## Usage
 
-Run it from the project's directory. Until the Supabase CLI registers `--lang csharp`, pipe its `json` output into the
-tool (the `json` language needs Supabase CLI 3.6 or newer):
+Run the Supabase CLI (3.7 or newer) from the project's directory. It runs the tool with the schema of your database:
 
 ```sh
-supabase gen types --lang json --local --schema public | dotnet tool run supabase-typegen > Database.g.cs
+supabase gen types --lang csharp --local --schema public > Database.g.cs
 ```
 
 ```csharp
@@ -32,10 +31,17 @@ long? count = await client.CallFunctionAsync(DatabaseFunctions.CountBooks(author
 
 | Option | Default |
 | --- | --- |
-| `--namespace <namespace>` | `<RootNamespace>.Database`, read from the one `.csproj` in the current directory |
+| `--csharp-namespace <namespace>` | `<RootNamespace>.Database`, read from the one `.csproj` in the current directory |
 
-Exit codes: `0` generated, `64` usage error (no namespace to use), `65` the document is malformed or of another version.
-Notes go to standard error, the code to standard output.
+The CLI does not show the tool's notes, such as the functions it skipped and why. To see them, pipe the CLI's `json`
+output into the tool, which takes `--namespace`:
+
+```sh
+supabase gen types --lang json --local --schema public | dotnet tool run supabase-typegen > Database.g.cs
+```
+
+The tool writes the code to standard output and its notes to standard error. Exit codes: `0` generated, `64` usage error
+(no namespace to use), `65` the document is malformed or of another version.
 
 ## What it generates
 
