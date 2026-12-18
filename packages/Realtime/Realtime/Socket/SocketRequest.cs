@@ -45,4 +45,6 @@ public class SocketRequest
     [JsonPropertyName("join_ref")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? JoinRef { get; set; }
+
+    internal bool HasReportedTimeout { get; set; }
 }

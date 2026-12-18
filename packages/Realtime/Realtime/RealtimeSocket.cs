@@ -280,7 +280,7 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
         if (this.connection.IsRunning)
             SendInlineToKeepPushesOrdered();
         else
-            this.Buffer(SendInlineToKeepPushesOrdered);
+            this.Buffer(() => { if (!data.HasReportedTimeout) SendInlineToKeepPushesOrdered(); });
     }
 
     private void Buffer(Action send)

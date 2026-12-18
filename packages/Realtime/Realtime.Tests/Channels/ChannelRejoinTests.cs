@@ -84,6 +84,19 @@ public class ChannelRejoinTests
         await sent.Awaiting(frame => frame).Should().CompleteWithinAsync(Patience, "a send without an acknowledgement already returned true");
     }
 
+    [TestMethod]
+    public async Task Subscribe_ShouldNotJoinLater_GivenItTimedOutWhileTheSocketWasDown()
+    {
+        var joined = this.socket.SentFrame("phx_join", 1);
+        this.socket.IsRunning = false;
+        var subscribing = this.client.Channel("room").Subscribe(500);
+        this.clock.Advance(TimeSpan.FromSeconds(1));
+        await subscribing.Awaiting(task => task.WaitAsync(Patience)).Should().ThrowAsync<RealtimeException>();
+        this.socket.IsRunning = true;
+        this.socket.RecoverFromLostConnection();
+        await joined.Awaiting(frame => frame).Should().NotCompleteWithinAsync(Quiet, "the app was told it failed");
+    }
+
     private async Task SendWhileTheSocketIsDown()
     {
         var channel = this.client.Channel("room");
