@@ -9,7 +9,7 @@
 ## Installation
 
 Install it as a local tool of the project that receives the types, so the project pins its version. Use the version
-of the project's `Supabase.Postgrest`; the tool says so on standard error when they differ.
+of the project's `Supabase.Postgrest`.
 
 ```sh
 dotnet new tool-manifest
@@ -33,8 +33,8 @@ long? count = await client.CallFunctionAsync(DatabaseFunctions.CountBooks(author
 | --- | --- |
 | `--csharp-namespace <namespace>` | `<RootNamespace>.Database`, read from the one `.csproj` in the current directory |
 
-The CLI does not show the tool's notes, such as the functions it skipped and why. To see them, pipe the CLI's `json`
-output into the tool, which takes `--namespace`:
+The CLI does not show the tool's notes, such as a version that differs from the project's `Supabase.Postgrest`, or the
+functions it skipped and why. To see them, pipe the CLI's `json` output into the tool, which takes `--namespace`:
 
 ```sh
 supabase gen types --lang json --local --schema public | dotnet tool run supabase-typegen > Database.g.cs
