@@ -11,6 +11,8 @@ namespace Supabase.Storage;
 /// </summary>
 public class FileOptions
 {
+    private string? contentType;
+
     /// <summary>
     /// The number of seconds the file may be cached, sent as <c>Cache-Control: max-age</c>. Defaults to <c>3600</c>.
     /// </summary>
@@ -19,11 +21,17 @@ public class FileOptions
     public string CacheControl { get; set; } = "3600";
 
     /// <summary>
-    /// The MIME type of the file. Defaults to <c>text/plain;charset=UTF-8</c>. An upload that infers the content type replaces it with the type of the file extension.
+    /// The MIME type of the file. Defaults to <c>text/plain;charset=UTF-8</c>. An upload that infers the content type replaces it with the type of the file extension. An update uses the type of the file extension unless this is set.
     /// </summary>
     [JsonPropertyName("contentType")]
     [ImplementedCapability("storage.file_buckets.upload_with_metadata")]
-    public string ContentType { get; set; } = "text/plain;charset=UTF-8";
+    public string ContentType
+    {
+        get => this.contentType ?? "text/plain;charset=UTF-8";
+        set => this.contentType = value;
+    }
+
+    internal string ContentTypeFor(string path) => this.contentType ?? MimeMapping.MimeUtility.GetMimeMapping(path);
 
     /// <summary>
     /// Whether to overwrite a file that already exists at the path. When false, uploading to an existing path fails.

@@ -557,7 +557,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     )
     {
         options ??= new FileOptions();
-        return this.UploadOrUpdate(localFilePath, supabasePath, options, onProgress, cancellationToken, method: HttpMethod.Put);
+        return this.UploadOrUpdate(localFilePath, supabasePath, options, onProgress, cancellationToken, HttpMethod.Put, options.ContentTypeFor(localFilePath));
     }
 
     /// <inheritdoc />
@@ -579,7 +579,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
     )
     {
         options ??= new FileOptions();
-        return this.UploadOrUpdate(data, supabasePath, options, onProgress, cancellationToken, method: HttpMethod.Put);
+        return this.UploadOrUpdate(data, supabasePath, options, onProgress, cancellationToken, HttpMethod.Put, options.ContentTypeFor(supabasePath));
     }
 #pragma warning restore RS0026
 
@@ -968,7 +968,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         FileOptions options,
         EventHandler<float>? onProgress = null,
         CancellationToken cancellationToken = default,
-        HttpMethod? method = null
+        HttpMethod? method = null,
+        string? contentType = null
     )
     {
         var uri = new Uri($"{this.Url}/object/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}");
@@ -976,7 +977,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         var headers = new Header();
         headers.Add(await Helpers.AuthorizeAsync(this.Options, this.UploadHeaders(), cancellationToken).ConfigureAwait(false));
         headers.Add("cache-control", $"max-age={options.CacheControl}");
-        headers.Add("content-type", options.ContentType);
+        headers.Add("content-type", contentType ?? options.ContentType);
 
         if (options.Upsert)
             headers.Add("x-upsert", options.Upsert.ToString().ToLower());
@@ -1113,7 +1114,8 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         FileOptions options,
         EventHandler<float>? onProgress = null,
         CancellationToken cancellationToken = default,
-        HttpMethod? method = null
+        HttpMethod? method = null,
+        string? contentType = null
     )
     {
         var uri = new Uri($"{this.Url}/object/{this.EscapeForRequestUrl(supabasePath, nameof(supabasePath))}");
@@ -1121,7 +1123,7 @@ public class StorageFileApi : IStorageFileApi<FileObject>
         var headers = new Header();
         headers.Add(await Helpers.AuthorizeAsync(this.Options, this.UploadHeaders(), cancellationToken).ConfigureAwait(false));
         headers.Add("cache-control", $"max-age={options.CacheControl}");
-        headers.Add("content-type", options.ContentType);
+        headers.Add("content-type", contentType ?? options.ContentType);
 
         if (options.Upsert)
             headers.Add("x-upsert", options.Upsert.ToString().ToLower());
