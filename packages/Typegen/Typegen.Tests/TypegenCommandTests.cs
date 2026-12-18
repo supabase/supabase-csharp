@@ -47,10 +47,6 @@ public class TypegenCommandTests
     [DataRow("--name", "App")]
     [DataRow("--namespace")]
     [DataRow("--namespace", "App", "Other")]
-    [DataRow("--namespace", "1App")]
-    [DataRow("--namespace", "App..Types")]
-    [DataRow("--namespace", "App.")]
-    [DataRow("--namespace", "App Types")]
     public async Task RunAsync_ShouldPrintTheUsage_GivenArgumentsItDoesNotTake(params string[] arguments)
     {
         var run = await Generation.OfAsync(Document, arguments);
@@ -59,6 +55,20 @@ public class TypegenCommandTests
         run.Code.Should().BeEmpty();
         run.Notes.Should().StartWith("Usage: supabase gen types --lang csharp [--csharp-namespace <namespace>]\n   or: supabase gen types --lang json | supabase-typegen [--namespace <namespace>]\n");
         run.Notes.Should().Contain("\n  --csharp-namespace, --namespace <namespace>   the namespace of the generated types;");
+    }
+
+    [TestMethod]
+    [DataRow("1App")]
+    [DataRow("App..Types")]
+    [DataRow("App.")]
+    [DataRow("App Types")]
+    public async Task RunAsync_ShouldFailAsAUsageError_GivenANamespaceThatIsNotACSharpNamespace(string @namespace)
+    {
+        var run = await Generation.OfAsync(Document, new[] { "--namespace", @namespace });
+        using var scope = new AssertionScope();
+        run.ExitCode.Should().Be(ExitCode.UsageError);
+        run.Code.Should().BeEmpty();
+        run.Notes.Should().Be($"'{@namespace}' is not a C# namespace: use identifiers separated by dots, such as MyApp.Database.\n");
     }
 
     [TestMethod]

@@ -18,6 +18,9 @@ internal static class TypegenCommand
         if (Arguments.Parse(arguments) is not { } options)
             return await FailAsync(error, Arguments.Usage, ExitCode.UsageError).ConfigureAwait(false);
 
+        if (options.NamespaceProblem is { } problem)
+            return await FailAsync(error, problem, ExitCode.UsageError).ConfigureAwait(false);
+
         GeneratorMetadata metadata;
         try
         {
