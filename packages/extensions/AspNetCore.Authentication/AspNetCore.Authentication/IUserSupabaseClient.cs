@@ -1,10 +1,8 @@
 using System.Threading.Tasks;
 using Supabase.Functions.Interfaces;
-using Supabase.Interfaces;
 using Supabase.Postgrest.Interfaces;
 using Supabase.Postgrest.Models;
 using Supabase.Postgrest.Responses;
-using Supabase.Realtime;
 using Supabase.Storage;
 using Supabase.Storage.Interfaces;
 
@@ -37,13 +35,13 @@ public interface IUserSupabaseClient
     /// <summary>Queries the table <typeparamref name="TModel"/> is mapped to.</summary>
     /// <typeparam name="TModel">The model whose <c>[Table]</c> attribute names the table.</typeparam>
     /// <returns>A query on the table.</returns>
-    ISupabaseTable<TModel, RealtimeChannel> From<TModel>() where TModel : BaseModel, new();
+    IPostgrestTable<TModel> From<TModel>() where TModel : BaseModel, new();
 
     /// <summary>Queries <paramref name="tableName"/>, read into <typeparamref name="TModel"/>.</summary>
     /// <typeparam name="TModel">The model each row is read into.</typeparam>
     /// <param name="tableName">The table to query.</param>
     /// <returns>A query on the table.</returns>
-    ISupabaseTable<TModel, RealtimeChannel> From<TModel>(string tableName) where TModel : BaseModel, new();
+    IPostgrestTable<TModel> From<TModel>(string tableName) where TModel : BaseModel, new();
 
     /// <summary>Calls a Postgres function.</summary>
     /// <param name="procedureName">The function's name.</param>
