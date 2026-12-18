@@ -29,6 +29,18 @@ public class UpdateFileTests : StorageE2EFixture
     }
 
     [TestMethod]
+    public async Task UpdateAsync_ShouldStoreTheContentTypeOfTheExtension_GivenAnExistingFile()
+    {
+        var bucketId = await this.NewBucket();
+        var name = $"{Guid.NewGuid()}.png";
+        await this.Storage.From(bucketId).Upload(new byte[] { 0x1 }, name);
+
+        await this.Storage.From(bucketId).UpdateAsync(new byte[] { 0x2 }, name);
+
+        (await this.Storage.From(bucketId).InfoAsync(name))!.ContentType.Should().Be("image/png");
+    }
+
+    [TestMethod]
     public async Task UpdateAsync_ShouldReplaceWithTheLocalFile_GivenAnExistingFile()
     {
         var bucketId = await this.NewBucket();
