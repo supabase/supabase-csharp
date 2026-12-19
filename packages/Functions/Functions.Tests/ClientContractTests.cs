@@ -136,6 +136,18 @@ public class ClientContractTests
     }
 
     [TestMethod]
+    public async Task Invoke_ShouldSendOnlyTheOptionAuthorization_GivenDynamicHeadersInAnotherCasing()
+    {
+        this.client.GetHeaders = () => new Dictionary<string, string> { { "Authorization", "Bearer the-session" } };
+        this.RespondWith(200, "ok");
+        await this.client.Invoke(FunctionName, options: new InvokeFunctionOptions
+        {
+            Headers = new Dictionary<string, string> { { "authorization", "Bearer the-override" } }
+        });
+        this.SingleRequest().Headers!["Authorization"].Should().Equal("Bearer the-override");
+    }
+
+    [TestMethod]
     public async Task Invoke_ShouldSendClientInfoHeader()
     {
         this.RespondWith(200, "ok");
