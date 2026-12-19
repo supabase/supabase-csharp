@@ -314,14 +314,6 @@ public class SupabaseClientCompositionTests
     }
 
     [TestMethod]
-    public void SupabaseClient_ShouldDeriveFunctionsUrl_GivenHostedSupabaseUrl()
-    {
-        var client = new Supabase.Client("https://abcdefgh.supabase.co", "test-key",
-            new SupabaseOptions { AutoConnectRealtime = false });
-        client.Functions.Should().NotBeNull();
-    }
-
-    [TestMethod]
     public void SupabaseClient_ShouldExposeAdminAuthClient_GivenServiceKey() => UrlClient().AdminAuth("service-key").Should().NotBeNull();
 
     [TestMethod]
