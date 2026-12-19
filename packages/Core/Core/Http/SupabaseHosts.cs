@@ -20,5 +20,5 @@ internal static class SupabaseHosts
 
     private static bool IsSameHost(string host, string other) => string.Equals(host, other, StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsPlatformHost(string host) => PlatformDomains.Any(domain => host.EndsWith(domain, StringComparison.OrdinalIgnoreCase));
+    internal static bool IsPlatformHost(string host) => PlatformDomains.Any(domain => host.EndsWith(domain, StringComparison.OrdinalIgnoreCase));
 }
