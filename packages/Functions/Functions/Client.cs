@@ -14,7 +14,6 @@ using System.Web;
 using Supabase.Core.Attributes;
 using Supabase.Core.ClientIdentification;
 using Supabase.Core.Diagnostics;
-using Supabase.Core.Extensions;
 using Supabase.Core.Http;
 using Supabase.Functions.Exceptions;
 using Supabase.Functions.Interfaces;
@@ -231,7 +230,9 @@ public partial class Client : IFunctionsClient
     {
         options ??= new InvokeFunctionOptions();
 
-        var headers = (this.GetHeaders?.Invoke() ?? new Dictionary<string, string>()).MergeLeft(options.Headers);
+        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var header in (this.GetHeaders?.Invoke() ?? new Dictionary<string, string>()).Concat(options.Headers))
+            headers[header.Key] = header.Value;
 
         var bearerToken = await this.ResolveBearerTokenAsync(token, options, cancellationToken).ConfigureAwait(false);
         if (!string.IsNullOrEmpty(bearerToken))
