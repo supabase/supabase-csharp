@@ -307,6 +307,14 @@ public class StorageFileApiContractTests
     }
 
     [TestMethod]
+    public async Task Upload_ShouldSendTheContentTypeOfTheExtension()
+    {
+        this.Respond($"/storage/v1/object/{Bucket}/a.png", "POST", 200, "{\"Key\":\"x\"}");
+        await this.client.From(Bucket).Upload(new byte[] { 0x1 }, "a.png");
+        this.HeaderOf(this.SingleRequest(), "content-type").Should().Be("image/png");
+    }
+
+    [TestMethod]
     public async Task Upload_ShouldComposeStorageHeadersFromFileOptions()
     {
         this.Respond($"/storage/v1/object/{Bucket}/a.bin", "POST", 200, "{\"Key\":\"x\"}");
@@ -487,6 +495,30 @@ public class StorageFileApiContractTests
         this.Respond($"/storage/v1/object/{Bucket}/a.bin", "PUT", 200, "{\"Key\":\"x\"}");
         await this.client.From(Bucket).UpdateAsync(new byte[] { 0x1 }, "a.bin");
         this.SingleRequest().Method.Should().Be("PUT", "a POST creates the file and fails when it already exists");
+    }
+
+    [TestMethod]
+    public async Task UpdateAsync_ShouldSendTheContentTypeOfTheExtension_GivenOptionsWithoutOne()
+    {
+        this.Respond($"/storage/v1/object/{Bucket}/a.png", "PUT", 200, "{\"Key\":\"x\"}");
+        await this.client.From(Bucket).UpdateAsync(new byte[] { 0x1 }, "a.png", new FileOptions { CacheControl = "60" });
+        this.HeaderOf(this.SingleRequest(), "content-type").Should().Be("image/png");
+    }
+
+    [TestMethod]
+    public async Task UpdateAsync_ShouldSendTheContentTypeOfTheLocalFile_GivenNoOptions()
+    {
+        this.Respond($"/storage/v1/object/{Bucket}/a.bin", "PUT", 200, "{\"Key\":\"x\"}");
+        await this.client.From(Bucket).UpdateAsync(Path.Combine(AppContext.BaseDirectory, "Assets", "supabase-csharp.png"), "a.bin");
+        this.HeaderOf(this.SingleRequest(), "content-type").Should().Be("image/png");
+    }
+
+    [TestMethod]
+    public async Task UpdateAsync_ShouldKeepTheContentType_GivenOptionsThatSetIt()
+    {
+        this.Respond($"/storage/v1/object/{Bucket}/a.png", "PUT", 200, "{\"Key\":\"x\"}");
+        await this.client.From(Bucket).UpdateAsync(new byte[] { 0x1 }, "a.png", new FileOptions { ContentType = "text/plain;charset=UTF-8" });
+        this.HeaderOf(this.SingleRequest(), "content-type").Should().StartWith("text/plain");
     }
 
     [TestMethod]

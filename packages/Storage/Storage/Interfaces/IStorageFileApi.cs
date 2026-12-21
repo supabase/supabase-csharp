@@ -579,6 +579,7 @@ public interface IStorageFileApi<TFileObject>
 #pragma warning disable RS0026 // the overloads differ in their first parameter
     /// <summary>
     /// Replaces the file at a path with new bytes. <see cref="FileOptions.Progress"/> reports how many bytes have been sent.
+    /// The content type is the one of the extension of <paramref name="supabasePath"/>, unless <see cref="FileOptions.ContentType"/> is set.
     /// </summary>
     /// <param name="data">The new content of the file.</param>
     /// <param name="supabasePath">The file path within the bucket, such as <c>folder/subfolder/image.png</c>.</param>
@@ -625,6 +626,7 @@ public interface IStorageFileApi<TFileObject>
     );
     /// <summary>
     /// Replaces the file at a path with a local file. <see cref="FileOptions.Progress"/> reports how many bytes have been sent.
+    /// The content type is the one of the extension of <paramref name="localFilePath"/>, unless <see cref="FileOptions.ContentType"/> is set.
     /// </summary>
     /// <param name="localFilePath">The local file to send.</param>
     /// <param name="supabasePath">The file path within the bucket, such as <c>folder/subfolder/image.png</c>.</param>
