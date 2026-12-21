@@ -7,6 +7,7 @@ using FluentAssertions;
 using Gotrue.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Supabase.Gotrue.Exceptions;
+using static Supabase.Gotrue.Constants;
 using static Supabase.Gotrue.Constants.AuthState;
 
 #endregion
@@ -53,6 +54,16 @@ public class SignOutTests : AuthClientFixture
         await signOut.Should().ThrowAsync<GotrueException>();
         this.Client.CurrentSession.Should().NotBeNull(
             "a global sign-out the server refused keeps the session, so the caller can fall back to a local sign-out (spec auth.session.sign_out)");
+    }
+
+    [TestMethod]
+    public async Task SignOut_ShouldClearSessionAndUser_GivenLocalScopeAndTheServerNoLongerKnowsTheSession()
+    {
+        var session = await this.SignUpNewUser();
+        await RevokeOnTheServer(session.AccessToken!);
+        this.StateChanges.Clear();
+        await this.Client.SignOut(SignOutScope.Local);
+        this.VerifySignedOut();
     }
 
     private static async Task RevokeOnTheServer(string accessToken)
