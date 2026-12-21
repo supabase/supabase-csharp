@@ -1,5 +1,35 @@
 # Changelog
 
+## [8.19.0](https://github.com/supabase/supabase-csharp/compare/v8.18.0...v8.19.0) (2026-12-21)
+
+
+### Features
+
+* **auth:** add Supabase.AspNetCore.Authentication to secure ASP.NET Core APIs ([#1165](https://github.com/supabase/supabase-csharp/issues/1165)) ([765bdc9](https://github.com/supabase/supabase-csharp/commit/765bdc9f7514123dab16d2395c734d3f2c8467f8))
+* **auth:** call Supabase as the request's user with AddSupabaseUserClient ([#1189](https://github.com/supabase/supabase-csharp/issues/1189)) ([caf4621](https://github.com/supabase/supabase-csharp/commit/caf46216801f7aa7e09df10d1993dcdf1cf867b9))
+* **auth:** verify ES384 and ES512 tokens locally in GetClaimsAsync ([#1190](https://github.com/supabase/supabase-csharp/issues/1190)) ([d2fcf19](https://github.com/supabase/supabase-csharp/commit/d2fcf19099d1f6abb55792e8cc1bb74f2506acc5))
+* **postgrest:** generate the database types with supabase gen types --lang csharp ([#1172](https://github.com/supabase/supabase-csharp/issues/1172)) ([646ea1e](https://github.com/supabase/supabase-csharp/commit/646ea1e1a3517e5eaadb2f7804815d02999baf76))
+
+
+### Bug Fixes
+
+* **auth:** create JwtBearerEvents before the caller's delegate runs ([#1199](https://github.com/supabase/supabase-csharp/issues/1199)) ([e4232f1](https://github.com/supabase/supabase-csharp/commit/e4232f1dce9b71c76ccba2541ef4b479b6a74907))
+* **auth:** let a local sign-out succeed when the session is already gone ([#1201](https://github.com/supabase/supabase-csharp/issues/1201)) ([a6c1166](https://github.com/supabase/supabase-csharp/commit/a6c1166b12b9260f16eb78bce2fe4386820b4b05))
+* **auth:** return IPostgrestTable from IUserSupabaseClient.From ([#1198](https://github.com/supabase/supabase-csharp/issues/1198)) ([599a277](https://github.com/supabase/supabase-csharp/commit/599a277f1743b715184198eca5bf549cdad6698a))
+* **auth:** run OnTokenValidated for tokens the Auth server verifies ([#1197](https://github.com/supabase/supabase-csharp/issues/1197)) ([865c603](https://github.com/supabase/supabase-csharp/commit/865c603236acbbe2a5bc2b9d82296ad7e47255fc))
+* **functions:** honor an HttpTimeout above 100 seconds ([#1202](https://github.com/supabase/supabase-csharp/issues/1202)) ([3c2b9cd](https://github.com/supabase/supabase-csharp/commit/3c2b9cd3d7ebae7eec6644693655910ed1505ec3))
+* **functions:** prevent duplicate headers with different casing ([#1204](https://github.com/supabase/supabase-csharp/issues/1204)) ([14b1c32](https://github.com/supabase/supabase-csharp/commit/14b1c32c4517a0199850c41dd53c999dcabe43a3))
+* **postgrest:** name --csharp-namespace when supabase-typegen finds no namespace ([#1195](https://github.com/supabase/supabase-csharp/issues/1195)) ([890cb85](https://github.com/supabase/supabase-csharp/commit/890cb85d762e49efc696ebb21f570ab2df5d52b0))
+* **postgrest:** say which namespace supabase-typegen rejects instead of printing the usage ([#1200](https://github.com/supabase/supabase-csharp/issues/1200)) ([ce1f17a](https://github.com/supabase/supabase-csharp/commit/ce1f17af995676eb35b845f7502edf1003bef542))
+* **postgrest:** show supabase gen types --lang csharp in the supabase-typegen usage ([#1196](https://github.com/supabase/supabase-csharp/issues/1196)) ([12c7576](https://github.com/supabase/supabase-csharp/commit/12c75764171555416c27c27b099ac4b9433c1a43))
+* **realtime:** drop a queued message once its timeout is reported ([#1186](https://github.com/supabase/supabase-csharp/issues/1186)) ([22337c7](https://github.com/supabase/supabase-csharp/commit/22337c79cb6a0910bef0fe291950534617fdf772))
+* **realtime:** notice when the server ends a channel ([#1187](https://github.com/supabase/supabase-csharp/issues/1187)) ([400817b](https://github.com/supabase/supabase-csharp/commit/400817bbed35141447574cfe5d9ebfaed8daf8d5))
+* **realtime:** rejoin a channel after it crashes ([#1191](https://github.com/supabase/supabase-csharp/issues/1191)) ([e958145](https://github.com/supabase/supabase-csharp/commit/e958145143ce26935f48e78eac6f41267100cd3b))
+* **realtime:** skip timed-out joins on reconnect ([#1192](https://github.com/supabase/supabase-csharp/issues/1192)) ([4ee4aef](https://github.com/supabase/supabase-csharp/commit/4ee4aeff4a8ae2311dc09e3e54374afc1b133951))
+* **storage:** infer the content type on file updates ([#1203](https://github.com/supabase/supabase-csharp/issues/1203)) ([ec06f62](https://github.com/supabase/supabase-csharp/commit/ec06f62d6cdc541c0db557955434becf535b6d50))
+* **storage:** keep the original file name on download ([#1185](https://github.com/supabase/supabase-csharp/issues/1185)) ([bc46654](https://github.com/supabase/supabase-csharp/commit/bc46654c55cbe199fbc855da9a49c4ee201cacc6))
+* **supabase:** correct the Functions URL for self-hosted projects ([#1205](https://github.com/supabase/supabase-csharp/issues/1205)) ([6f56844](https://github.com/supabase/supabase-csharp/commit/6f56844b61de2f0b646fdde232ffa8d301a632a9))
+
 ## [8.18.0](https://github.com/supabase/supabase-csharp/compare/v8.17.0...v8.18.0) (2026-12-16)
 
 
