@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Supabase.Core;
 using Supabase.Core.Attributes;
+using Supabase.Core.Http;
 using Supabase.Functions.Interfaces;
 using Supabase.Gotrue;
 using Supabase.Gotrue.Interfaces;
@@ -172,11 +172,10 @@ public class Client : ISupabaseClient<User, Session, RealtimeSocket, RealtimeCha
         var storageUrl = string.Format(this.options.StorageUrlFormat, supabaseUrl);
         var schema = this.options.Schema;
 
-        // See: https://github.com/supabase/supabase-js/blob/09065a65f171bc28a9fd7b831af2c24e5f1a380b/src/SupabaseClient.ts#L77-L83
-        var isPlatform = new Regex(@"(supabase\.co)|(supabase\.in)").Match(supabaseUrl);
+        var isPlatform = Uri.TryCreate(supabaseUrl, UriKind.Absolute, out var uri) && SupabaseHosts.IsPlatformHost(uri.Host);
 
         string? functionsUrl;
-        if (isPlatform.Success)
+        if (isPlatform)
         {
             var parts = supabaseUrl.Split('.');
             functionsUrl = $"{parts[0]}.functions.{parts[1]}.{parts[2]}";
