@@ -7,12 +7,14 @@ description: Use when implementing a capability-matrix feature in the Supabase C
 
 You are closing one row of the capability matrix. The deliverable is a draft PR the maintainer can merge without rework: a minimal, discoverable public API they approved up front, behavior that matches the capability's contract on every path, tests written first that cover and mutation-proof every changed line, and a passing gate.
 
-Standards, in force throughout — read the sections you touch and treat them as a checklist, not background:
-- `../../../docs/contributing/code-style.md` — how the code looks (the v8 rule for anything marked v9).
-- `../../../docs/contributing/public-api.md` — public API, breaking changes, capability annotations.
-- `../../../docs/contributing/testing.md` — test tiers and how to write a test.
-- `../../../docs/contributing/definition-of-done.md` — when it is done.
-- `../_shared/references/sources.md` — where each area's contract, reference and C# home live.
+The rules this skill follows live in the contributor docs. Read the sections each phase names when you reach it, not from memory, and treat them as a checklist:
+- [code-style.md](../../../docs/contributing/code-style.md): how the code looks (the v8 rule for anything marked v9).
+- [public-api.md](../../../docs/contributing/public-api.md): public API design, breaking changes, capability annotations.
+- [testing.md](../../../docs/contributing/testing.md): test tiers, naming, layout and style.
+- [definition-of-done.md](../../../docs/contributing/definition-of-done.md): done for a feature, and the checklist.
+- [sources.md](../_shared/references/sources.md): where each area's contract, reference and C# home live.
+
+This skill adds the procedure: the order of phases, the API proposal and its approval, and what to report.
 
 Several features at once → follow `references/parallel.md` instead of running the phases below yourself.
 
@@ -45,7 +47,7 @@ Write the behavior contract — the single artifact every later phase reads. It 
 - **State**: anything the SDK stores, clears or emits (session, events).
 - **Reference deltas**: what supabase-js does that this SDK deliberately does differently, and why.
 
-The capability spec and the API spec are the contract; supabase-js fills gaps and shows the edges. **Never port, transliterate or adapt JS code.** JS idioms (untyped option bags, string unions, `{ data, error }` tuples, swallowed errors) do not carry over, and where the JS is loose the C# does better. Where the sources disagree, the capability spec wins, then the API spec, then supabase-js; note the disagreement in the PR.
+The capability spec and the API spec are the contract; supabase-js fills gaps and shows the edges, following "Parity with supabase-js" in [code-style.md](../../../docs/contributing/code-style.md#parity-with-supabase-js). Where the sources disagree, the capability spec wins, then the API spec, then supabase-js; note the disagreement in the PR.
 
 For a `partially_implemented` card, the contract is the gap the existing note describes; everything already shipped stays as is.
 
@@ -65,7 +67,7 @@ Example:
 Deviations:  <from supabase-js, with the reason, or "none">
 ```
 
-Design rules: v8 error model (throw the package's typed exception, no `Result`); `Async` suffix and a trailing `CancellationToken` that reaches the HTTP call; immutable `init`-only records for new request/response/options types; read-only collections; enums over strings; one optional `XxxOptions` record over a parameter list; names from .NET/Supabase vocabulary, not JS; consistent with the neighbouring members a caller already knows; nothing public that a caller does not need.
+Before presenting it, check the proposal against "Design" in [public-api.md](../../../docs/contributing/public-api.md#design) and the Naming, Async and cancellation, Models, Options and Error model sections of [code-style.md](../../../docs/contributing/code-style.md). Stay consistent with the neighbouring members a caller already knows.
 
 **Wait for the maintainer's approval.** Do not write production code before it. Revise and re-present on feedback.
 
@@ -89,19 +91,15 @@ Work only inside that worktree from here on. If the feature needs a service enab
    - **Unit** (`[TestCategory("Unit")]`): pure logic, checks before the wire.
 3. Every failure and edge in the contract has a test. A test that is awkward to write is design feedback: change the API, never expose an internal or add test-only production code.
 
-Test style: `Sut_ShouldConsequence_GivenScenario`; class named for the element under test, in the use-case folder that mirrors production (`Gotrue.Tests/CreateCustomProvider/`, `docs/contributing/testing.md`); FluentAssertions fluent and inline; NSubstitute for collaborators; reason strings cite the spec; no magic numbers; no comments.
+Write the tests to "How to write a test" in [testing.md](../../../docs/contributing/testing.md#how-to-write-a-test): naming, layout, style.
 
 Fast check: `scripts/quality-gate/gate.sh packages/<Name> --fast`.
 
 ## 6. Refine
 
-- Orchestration reads as named intent; mechanics in named private helpers. No comments in code.
-- Use-case layout (`docs/contributing/code-style.md`): every new type sits in the folder of the one use case that uses it; the product's `Common/` holds only what two or more use cases share. When a later capability needs a type an earlier one created, the later PR moves it to `Common/`.
-- XML `<summary>` on every new public member, `<example>` on the entry point — on the interface; the implementation uses `<inheritdoc/>`.
-- `ConfigureAwait(false)` on every await; the token reaches the HTTP call.
-- New I/O participates in the package's instrumentation.
-- Annotate the entry point: `[ImplementedCapability("<key>")]` — or swap an existing `[PartialCapability]` for it. Supporting types are not annotated. Never edit `sdk-compliance.yaml`; it is generated after merge.
-- Declare the new public surface with the analyzer, not by hand: `dotnet format analyzers packages/<Name>/<Name>/<Name>.csproj --severity info --diagnostics RS0016 RS0017`. It writes the exact entries (enum ordinals included) to `PublicAPI.Unshipped.txt`.
+- Walk [code-style.md](../../../docs/contributing/code-style.md) against the diff, section by section: Folder structure, Declarative composition, Async and cancellation, Observability, Documentation.
+- Annotate the entry point as "Capability annotations" in [public-api.md](../../../docs/contributing/public-api.md#capability-annotations) says, or swap an existing `[PartialCapability]` for `[ImplementedCapability]`.
+- Declare the new public surface with the analyzer: `dotnet format analyzers packages/<Name>/<Name>/<Name>.csproj --severity info --diagnostics RS0016 RS0017`.
 
 ## 7. Verify
 
@@ -128,11 +126,8 @@ Then walk the checklist in `docs/contributing/definition-of-done.md` item by ite
 
 ## Never
 
-- Copy, transliterate or adapt supabase-js code.
+These are specific to this skill. Rules every contributor follows are in the docs above and in [quality-gate.md](../../../docs/contributing/quality-gate.md#when-a-stage-fails).
+
 - Write production code before the API is approved.
-- Introduce a `Result` type or any v9 construct on v8 surface.
-- Edit `sdk-compliance.yaml`, a `.gate-baseline.json`, or analyzer severities to get green.
-- Suppress a warning, skip/ignore/re-categorize a test, or retry a flaky E2E.
 - Commit on the maintainer's checkout, push to master, or mark a PR ready for review.
-- Stack a PR on another feature branch. Every PR branches off `master` (references/parallel.md).
 - Call another capability's SDK method from a test before that capability is in `master`. Seed and verify through the service's API with a plain `HttpClient`, or assert on the method under test's own result.

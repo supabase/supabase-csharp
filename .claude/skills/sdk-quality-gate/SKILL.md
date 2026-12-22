@@ -5,7 +5,10 @@ description: Use before declaring any Supabase C# SDK change done or opening a P
 
 # Skill: SDK quality gate
 
-Run the gate and report what it says. CI runs the same script; its stages are listed in `docs/contributing/quality-gate.md`.
+Run the gate and report what it says. What the gate runs, its options, verdicts, baselines and failure
+rules are in [quality-gate.md](../../../docs/contributing/quality-gate.md): read it now, not from memory.
+
+## Run
 
 ```
 scripts/quality-gate/gate.sh packages/<Name>              # full gate, before a PR
@@ -13,7 +16,7 @@ scripts/quality-gate/gate.sh packages/<Name> --fast       # build, format, unit 
 scripts/quality-gate/gate.sh packages/<Name> --mutation   # surviving mutants on changed lines
 ```
 
-Use `packages` for every package. The full gate needs a local Supabase (`supabase start`).
+Use `packages` for every package. The full gate needs a local Supabase ([setup.md](../../../docs/contributing/setup.md)).
 
 To check mutation before pushing:
 
@@ -22,46 +25,25 @@ To check mutation before pushing:
 scripts/quality-gate/gate.sh packages/<Name> --mutation
 ```
 
-In a `git worktree`, `--since` finds no changes: name the files with `-m '**/<File>.cs'`. A run that tested no mutant is not a pass.
+In a `git worktree`, `--since` finds no changes: name the files with `-m '**/<File>.cs'`. A run that
+tested no mutant is not a pass.
 
-## Verdicts
+## Report
 
-| Verdict      | Exit | Meaning                                                         |
-|--------------|------|-----------------------------------------------------------------|
-| `PASS`       | 0    | Every blocking stage passed. Report done.                       |
-| `PARTIAL`    | 0    | `--fast`, `--unit` or `--e2e`: a subset. Not enough to say done. |
-| `INCOMPLETE` | 2    | A blocking stage couldn't run. Not done.                        |
-| `FAIL`       | 1    | A blocking stage failed.                                        |
+- Paste the gate's summary as printed, and the verdict.
+- Only `PASS` means done. Never report a SKIP, a `PARTIAL` or an `INCOMPLETE` as a pass.
+- Report every WARN: it doesn't stop a PASS, but the maintainer wants to see it.
+- For a public API change, say whether it's additive or a break.
+- Details are in `<dir>/.gate/report.json` and `<dir>/.gate/logs/`.
 
-## Reporting
+## On failure
 
-Paste the gate's summary as printed. Never report a SKIP as a pass. A WARN is a non-blocking stage's finding: report it, it doesn't stop a PASS. Details are in `<dir>/.gate/report.json` and `<dir>/.gate/logs/`.
-For a public API change, say whether it's additive or a break; a break needs sign-off, `[Obsolete]` on the old member and an entry under `docs/migrations/`.
+Fix the cause, never the check: follow "When a stage fails" in
+[quality-gate.md](../../../docs/contributing/quality-gate.md#when-a-stage-fails). If a stage fails for a
+reason outside the change, stop and report it.
 
-## On failure, fix the cause
+## After a PASS
 
-Not acceptable:
-
-- `#pragma warning disable`, or a lower severity in `.editorconfig`
-- changing a test's category so a filter skips it
-- deleting a red test, or marking it `[Ignore]`
-- retrying or quarantining a flaky E2E test
-- editing `.gate-baseline.json` to allow more warnings
-
-If a stage fails for a reason outside the change, stop and report it.
-
-## Baselines
-
-`<package>/.gate-baseline.json` holds warnings by code. A change can't add warnings. A change that removes warnings lowers the baseline in the same PR: run the gate with `--overwrite-baseline` and commit the file.
-
-Every changed production line must be covered by unit tests (Diff coverage). In CI, a PR also fails when a package's line coverage falls more than 0.5 point below master's: a deleted or weakened test. Code that isn't worth testing gets `[ExcludeFromCodeCoverage]`.
-
-## What the gate can't check
-
-- [ ] Tests assert behavior through the public surface; hard-to-test code gets a better design, not exposed internals.
-- [ ] Approved wire-shape snapshots are right, not only unchanged.
-- [ ] `CancellationToken` is honored along the call path.
-- [ ] Code reads as named steps; failures surface as the package's typed exception (`docs/contributing/code-style.md`).
-- [ ] The public surface is minimal and documented; entry points have an `<example>`.
-- [ ] Differences from supabase-js are noted in the PR description.
-- [ ] Commits follow `docs/contributing/commits-and-releases.md`. CI, gate and test-only changes use `ci` or `tests`, never `feat`, `fix` or `perf`: those publish a release.
+Walk "What the gate can't check" in
+[quality-gate.md](../../../docs/contributing/quality-gate.md#what-the-gate-cant-check) against the diff,
+item by item, and report anything that doesn't hold.
