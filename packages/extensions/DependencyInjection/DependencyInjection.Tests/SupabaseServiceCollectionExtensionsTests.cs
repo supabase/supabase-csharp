@@ -181,6 +181,20 @@ public class SupabaseServiceCollectionExtensionsTests
     }
 
     [TestMethod]
+    public void AddSupabase_ShouldApplyTheSharedProxyToTheStorageRequestHandler_GivenNoStorageProxy()
+    {
+        var proxy = new WebProxy("http://proxy.local:8080");
+        HttpMessageHandler? storage = null;
+        var services = new ServiceCollection();
+        services.AddSupabase(SupabaseUrl, SupabaseKey, (_, options) => options.Proxy = proxy);
+        services.AddHttpClient("Supabase.Storage.Request").ConfigurePrimaryHttpMessageHandler((handler, _) => storage = handler);
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        _ = scope.ServiceProvider.GetRequiredService<Client>();
+        storage.Should().BeOfType<HttpClientHandler>().Which.Proxy.Should().BeSameAs(proxy);
+    }
+
+    [TestMethod]
     public void AddSupabase_ShouldApplyTheConfiguredStorageTimeouts_ToTheirClients()
     {
         var requestTimeout = TimeSpan.FromSeconds(11);

@@ -101,8 +101,8 @@ public class SupabaseOptions
     public Dictionary<string, string> Headers = new();
 
     /// <summary>
-    /// Options passed to the Storage client, combined with <see cref="HttpClient"/>, <see cref="TracePropagation"/>,
-    /// <see cref="TimeProvider"/> and <see cref="LoggerFactory"/>.
+    /// Options passed to the Storage client, combined with <see cref="HttpClient"/>, <see cref="Proxy"/>,
+    /// <see cref="TracePropagation"/>, <see cref="TimeProvider"/> and <see cref="LoggerFactory"/>.
     /// </summary>
     public Storage.ClientOptions StorageClientOptions { get; set; } = new();
 
@@ -174,6 +174,7 @@ public class SupabaseOptions
     /// <summary>
     /// A proxy shared by the Auth, Postgrest, Storage and Functions clients and by Realtime's HTTP broadcasts.
     /// Only used when <see cref="HttpClient"/> is not supplied. The Realtime WebSocket does not use it.
+    /// A proxy set in <see cref="StorageClientOptions"/> takes precedence for Storage.
     /// </summary>
     public IWebProxy? Proxy { get; set; }
 

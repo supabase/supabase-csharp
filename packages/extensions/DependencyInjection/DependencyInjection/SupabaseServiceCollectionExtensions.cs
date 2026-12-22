@@ -128,7 +128,11 @@ public static class SupabaseServiceCollectionExtensions
 
     private static void AddStorageHttpClient(IServiceCollection services, string name, Action<IServiceProvider, SupabaseOptions> configure) =>
         services.AddHttpClient(name)
-            .ConfigurePrimaryHttpMessageHandler(sp => DefaultHttpClientFactory.CreateHandler(ConfiguredOptions(sp, configure).StorageClientOptions.Proxy));
+            .ConfigurePrimaryHttpMessageHandler(sp =>
+            {
+                var options = ConfiguredOptions(sp, configure);
+                return DefaultHttpClientFactory.CreateHandler(options.StorageClientOptions.Proxy ?? options.Proxy);
+            });
 
     private static SupabaseOptions ConfiguredOptions(IServiceProvider services, Action<IServiceProvider, SupabaseOptions> configure)
     {
