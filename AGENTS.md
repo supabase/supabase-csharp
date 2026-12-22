@@ -38,6 +38,7 @@ and don't replace them.
 |---|---|
 | `implement-capability` | Implementing a capability-matrix feature |
 | `sdk-quality-gate` | Running the gate and reporting its verdict |
+| `review-pr` | Reviewing a pull request against the contributor docs and supabase-js |
 
 ## Where else to look
 

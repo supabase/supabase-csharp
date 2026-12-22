@@ -12,7 +12,7 @@ Standards, in force throughout — read the sections you touch and treat them as
 - `../../../docs/contributing/public-api.md` — public API, breaking changes, capability annotations.
 - `../../../docs/contributing/testing.md` — test tiers and how to write a test.
 - `../../../docs/contributing/definition-of-done.md` — when it is done.
-- `references/sources.md` — where each area's contract, reference and C# home live.
+- `../_shared/references/sources.md` — where each area's contract, reference and C# home live.
 
 Several features at once → follow `references/parallel.md` instead of running the phases below yourself.
 
@@ -22,7 +22,7 @@ A feature card: area, group, name, description, **key**, status, optional note. 
 
 ## 1. Locate
 
-Resolve the key to its sources (`references/sources.md`):
+Resolve the key to its sources (`../_shared/references/sources.md`):
 
 1. The canonical entry in `capabilities/<area>.yaml` — confirm the key exists and the name/description match the card.
 2. The capability spec `specs/<area>/<group>/<method>.md`, **if one exists**. It is normative: it states the SDK-layer obligations (defaults, state changes, checks before the wire) and wins over everything else.
