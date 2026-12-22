@@ -174,6 +174,9 @@ follow [Conventional Commits](https://www.conventionalcommits.org/); the changel
 [`CHANGELOG.md`](./CHANGELOG.md). For breaking changes and how to adapt to them across major
 versions, see [the migration guides](./docs/migrations).
 
+The SDK's public interfaces may gain members in a minor release. Mock them in your tests with a mocking library
+rather than implementing them, so an update doesn't break your build.
+
 ## Contributing
 
 Contributions are welcome. Read [CONTRIBUTING.md](./CONTRIBUTING.md) before you open a pull request.

@@ -14,19 +14,19 @@ be merged, and unreviewed agent output will be closed.
 4. Write the tests first, then the code: [testing.md](docs/contributing/testing.md).
 5. Follow the code style ([code-style.md](docs/contributing/code-style.md)) and the public API rules
    ([public-api.md](docs/contributing/public-api.md)).
-6. Run the quality gate and get a PASS: [quality-gate.md](docs/contributing/quality-gate.md).
+6. Open the pull request with a [Conventional Commit](docs/contributing/commits-and-releases.md) title
+   (`fix(auth): ...`). Say what changed, why, and how you checked it.
+7. Get the [quality gate](docs/contributing/quality-gate.md) green. It runs on every pull request, with a
+   spelling check. For faster feedback, run both locally and paste the gate's summary in the pull request:
 
    ```sh
    ./scripts/quality-gate/gate.sh packages/<Package>
+   typos
    ```
 
-7. Run `typos` from the repository root.
-8. Open the pull request with a [Conventional Commit](docs/contributing/commits-and-releases.md) title
-   (`fix(auth): ...`). Say what changed, why, and how you checked it. Paste the gate's summary, not
-   "tests pass".
-9. Keep the branch up to date by merging `origin/master` into it and pushing normally. Don't rebase
+8. Keep the branch up to date by merging `origin/master` into it and pushing normally. Don't rebase
    and force-push.
-10. A maintainer reviews and merges.
+9. A maintainer reviews and merges.
 
 [definition-of-done.md](docs/contributing/definition-of-done.md) has the full checklist. The index of
 every contributor doc is [docs/contributing](docs/contributing/README.md).

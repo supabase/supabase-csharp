@@ -57,4 +57,4 @@ A flagged word that is correct, such as a Postgres term or test data, goes in `[
 
 ## Next
 
-Run the [quality gate](quality-gate.md) before you open a pull request.
+The [quality gate](quality-gate.md) runs on every pull request. Run it locally for faster feedback.

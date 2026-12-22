@@ -110,9 +110,10 @@ Gotrue/
   renamed at the next major. Don't mix styles within a new surface.
 - Names come from .NET and Supabase vocabulary, not JS transliteration (a JS `onAuthStateChange` callback
   becomes a .NET `event`, `IObservable` or `IAsyncEnumerable`).
-- Names say what a thing is or does in the domain, not the mechanism. No agent-noun classes ending in
-  `-er`/`-or` (`SymbolWalker`, `CommandRunner`, `ComplianceComparer`) and no vague names
-  (`ComplianceYaml`). `Check` is not a verb to use: say what is being checked.
+- Names say what a thing is or does in the domain, not the mechanism. No vague names (`ComplianceYaml`,
+  `Manager`, `Helper`, `Processor`). Avoid agent-noun classes ending in `-er`/`-or` (`SymbolWalker`,
+  `CommandRunner`, `ComplianceComparer`); use one only when no reasonable name exists without it. `Check`
+  is not a verb to use: say what is being checked.
 - A helper that returns a value or throws says so: `RetrieveAccessTokenOrThrow`, not `RequireAccessToken`.
 
 ## Async and cancellation
@@ -150,10 +151,11 @@ The most important readability rule.
 - Push implementation details down. Loops, parsing, header assembly, string building and null handling
   go into well-named private methods, so the high-level method stays a list of intentions.
 - Name for intent, not mechanism (`BuildAuthenticationHeader`, not `ConcatTokenString`).
-- No comments in code. A method you can't read as prose without stepping into it needs extracting and
-  renaming, not a comment. Replace an explanatory comment with a named local or a named method. XML docs on
-  public surface are documentation, not comments, and are required ([Documentation](#documentation)).
-  Leave comments in untouched code alone.
+- No inline comments in code. A method you can't read as prose without stepping into it needs extracting
+  and renaming, not a comment: use a named local or a named method instead. Inline comments drift away
+  from the code they describe when it is refactored. When something still needs explaining, put it in
+  `<remarks>` in the XML docs of the member, private members included, so it moves with the symbol. Leave
+  comments in untouched code alone.
 - Declarative over imperative. Prefer pure projections, pattern matching and immutable records to loops
   that mutate.
 - A `bool` parameter on a constructor or method is a smell: `new Thing("x", true)` carries no intent
@@ -276,7 +278,9 @@ does, not how it is written.
 
 ## Scripts, workflows and written docs
 
-- No comments in shell scripts, workflows, fixtures or skills. `--help` text is a `usage()` function,
+- No comments in shell scripts, workflows, fixtures or skills. Configuration files with no symbol to
+  document (`Directory.Build.props`, `.editorconfig`, `BannedSymbols.txt`) may carry a comment that explains
+  why a setting exists. `--help` text is a `usage()` function,
   not a header comment. Intent lives in names and in one-sentence fixture descriptions.
 - Plain engineer vocabulary. No coined terms ("hermetic", "ratchet", "signal stage"): say unit tests,
   can't regress, non-blocking, scheduled run. A file name says what it does (`compare-baselines.sh`).

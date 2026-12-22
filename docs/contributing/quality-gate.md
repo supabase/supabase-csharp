@@ -3,7 +3,8 @@
 `scripts/quality-gate/gate.sh` decides whether a change is ready to merge. Contributors, agents and CI
 run the same script, so a PASS on your machine means the same as a PASS in CI.
 
-Run it before you open a pull request, and paste its summary in the pull request description.
+The gate runs on every pull request. Running it locally is optional: it gives faster feedback while you
+fix what it reports. If you ran it, paste its summary in the pull request description.
 
 ## Running it
 

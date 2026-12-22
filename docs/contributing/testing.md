@@ -49,7 +49,8 @@ tiers, measures coverage and gives the verdict a pull request needs.
 ## What a change needs
 
 - Tests come first. A feature starts with a failing E2E test that proves the real behavior, then unit and
-  contract tests, red to green.
+  contract tests, red to green. A bug fix starts with the cheapest test that reproduces the bug: a unit
+  test for a logic bug, an E2E test only when the bug needs the real service.
 - Every new or changed production line is covered by unit tests. The gate fails an uncovered line. Code
   not worth testing gets `[ExcludeFromCodeCoverage]`, where the reviewer can see it, never a lower bar.
 - No mutant survives on a changed line. Mutation testing changes your code (flips a condition, removes a
@@ -68,8 +69,7 @@ tiers, measures coverage and gives the verdict a pull request needs.
   design; don't expose the internal.
 - No test-only code in production: no setter, constructor parameter or member that exists only so a test
   can reach it. The seam is a `protected virtual` method that a test double overrides.
-- Each test pins a real contract and kills a mutant no other test kills. Don't assert what the language or
-  framework already guarantees. One behavior per test; check for an existing test before adding one.
+- Each test pins a real contract. Don't assert what the language or framework already guarantees. One behavior per test; check for an existing test before adding one.
 
 ### E2E tests
 
@@ -106,8 +106,8 @@ tiers, measures coverage and gives the verdict a pull request needs.
 
 ### Style
 
-- Use NSubstitute for collaborators, never hand-written stub or fake classes: those carry uncovered lines
-  and break when an interface gains a member. Capture callbacks with `sub.When(...).Do(...)` and check
+- Prefer NSubstitute for collaborators. A hand-written test double is fine where it fits better, such as
+  overriding a `protected virtual` seam. Capture callbacks with `sub.When(...).Do(...)` and check
   boundary effects with `Received()` / `DidNotReceive()`.
 - One assertion where possible. Give the API a comparable return value instead of a tuple that forces two
   asserts. Use FluentAssertions, with an `AssertionScope` when several facets of one outcome are checked

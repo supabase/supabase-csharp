@@ -5,8 +5,7 @@ checked by the author first and the reviewer second.
 
 ## Every change
 
-- The [quality gate](quality-gate.md) gives a PASS, or `--fast` gives a PARTIAL locally and the full gate
-  is green in CI.
+- The [quality gate](quality-gate.md) is green on the pull request.
 - The code follows [code-style.md](code-style.md); the tests follow [testing.md](testing.md).
 - The public API follows [public-api.md](public-api.md): additive in v8, declared in
   `PublicAPI.Unshipped.txt`, minimal and documented.
@@ -54,8 +53,7 @@ A feature closes a row of the capability matrix. Done when:
 
 ## Before you open the pull request
 
-- [ ] Package built with zero new warnings; its whole test suite, E2E included, run locally before the push.
-- [ ] Full gate PASS locally, or `--fast` PARTIAL locally with the full gate green in CI.
+- [ ] Quality gate green on the pull request.
 - [ ] Every changed production line covered by unit tests; no surviving mutant on changed lines, or the reason given.
 - [ ] Wire-shape approval snapshots reviewed: every payload diff is intended.
 - [ ] Tests assert behavior through the public surface; hard-to-test code fixed in the design.
@@ -64,6 +62,5 @@ A feature closes a row of the capability matrix. Done when:
 - [ ] Public surface minimal and documented; the entry point has an `<example>` on the interface and `<inheritdoc/>` on the implementation.
 - [ ] `ConfigureAwait(false)` on every new await; `CancellationToken` passed through the call path.
 - [ ] Capability annotation present, with the exact key.
-- [ ] `typos` reports nothing.
 - [ ] Pull request title follows [commits-and-releases.md](commits-and-releases.md).
 - [ ] Pull request description lists new public surface, deviations from supabase-js, and the gate summary.
