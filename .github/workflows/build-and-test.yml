@@ -244,6 +244,22 @@ jobs:
       - name: Check spelling with typos
         uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
 
+  links:
+    name: Check links
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check links between repository files with lychee
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: "'./**/*.md'"
+          jobSummary: false
+
   quality-gate-tests:
     name: Quality gate tests
     needs: changes

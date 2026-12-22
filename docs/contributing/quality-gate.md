@@ -104,6 +104,7 @@ The reviewer checks these by reading the change:
 | `build-and-test.yml` | Waiting for the test suite to finish | passes when both parts pass; the required check |
 | `build-and-test.yml` | Compare baselines | fails a pull request that raises a warning baseline |
 | `build-and-test.yml` | Check spelling | runs `typos` |
+| `build-and-test.yml` | Check links | runs `lychee` on every Markdown file: a link to a missing file or heading fails |
 | `build-and-test.yml` | Quality gate tests | the gate's own tests, when `scripts/quality-gate/` changes |
 | `mutation.yml` | Mutation testing | Stryker on changed files, then `--mutation`; not a required check |
 | `release.yml` | Publish tested packages | pushes the packages the gate built for the released commit |
