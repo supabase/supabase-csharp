@@ -1,4 +1,5 @@
 using System;
+using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,8 +17,9 @@ internal static class StorageConfiguration
     private static Storage.ClientOptions For(SupabaseOptions options, Func<CancellationToken, Task<string?>>? accessToken, ILogger? logger) =>
         options.HttpClient is null && accessToken is null && TracePropagationFor(options) == options.StorageClientOptions.TracePropagation
             && logger == options.StorageClientOptions.Logger && TimeProviderFor(options) == options.StorageClientOptions.TimeProvider
+            && ProxyFor(options) == options.StorageClientOptions.Proxy
             ? options.StorageClientOptions
-            : Copy(options.StorageClientOptions, options.HttpClient, accessToken, TracePropagationFor(options), logger, TimeProviderFor(options));
+            : Copy(options.StorageClientOptions, options.HttpClient, accessToken, TracePropagationFor(options), logger, TimeProviderFor(options), ProxyFor(options));
 
     private static TracePropagation TracePropagationFor(SupabaseOptions options) =>
         options.TracePropagation == TracePropagation.Disabled ? TracePropagation.Disabled : options.StorageClientOptions.TracePropagation;
@@ -25,11 +27,14 @@ internal static class StorageConfiguration
     private static TimeProvider TimeProviderFor(SupabaseOptions options) =>
         options.TimeProvider != TimeProvider.System ? options.TimeProvider : options.StorageClientOptions.TimeProvider;
 
+    private static IWebProxy? ProxyFor(SupabaseOptions options) =>
+        options.StorageClientOptions.Proxy ?? options.Proxy;
+
     private static ILogger? LoggerFor(SupabaseOptions options) =>
         options.StorageClientOptions.Logger ?? options.LoggerFor(StorageDiagnostics.SourceName);
 
     private static Storage.ClientOptions Copy(Storage.ClientOptions options, HttpClient? sharedClient, Func<CancellationToken, Task<string?>>? accessToken,
-        TracePropagation tracePropagation, ILogger? logger, TimeProvider timeProvider) =>
+        TracePropagation tracePropagation, ILogger? logger, TimeProvider timeProvider, IWebProxy? proxy) =>
         new()
         {
             HttpUploadTimeout = options.HttpUploadTimeout,
@@ -38,7 +43,7 @@ internal static class StorageConfiguration
             HttpRequestClient = options.HttpRequestClient ?? sharedClient,
             HttpUploadClient = options.HttpUploadClient ?? sharedClient,
             HttpDownloadClient = options.HttpDownloadClient ?? sharedClient,
-            Proxy = options.Proxy,
+            Proxy = proxy,
             MaxAttempts = options.MaxAttempts,
 #pragma warning disable CS0618 // carries the caller's obsolete policy until it is removed in v9
             Retry = options.Retry,

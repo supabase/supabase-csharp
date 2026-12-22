@@ -133,6 +133,24 @@ public class StorageHttpClientSharingTests
     }
 
     [TestMethod]
+    public void Client_ShouldSendStorageThroughTheSharedProxy_GivenNoStorageProxy()
+    {
+        var proxy = new WebProxy("http://proxy.example.com");
+        ClientWith(new SupabaseOptions { Proxy = proxy }).Storage.Options.Proxy.Should().BeSameAs(proxy);
+    }
+
+    [TestMethod]
+    public void Client_ShouldKeepTheStorageProxy_GivenASharedProxy()
+    {
+        var storageProxy = new WebProxy("http://storage-proxy.example.com");
+        ClientWith(new SupabaseOptions
+        {
+            Proxy = new WebProxy("http://proxy.example.com"),
+            StorageClientOptions = new Storage.ClientOptions { Proxy = storageProxy }
+        }).Storage.Options.Proxy.Should().BeSameAs(storageProxy);
+    }
+
+    [TestMethod]
     public void Client_ShouldUseTheCallerStorageOptionsAsIs_GivenNoSharedClient()
     {
         var callerOptions = new Storage.ClientOptions();
