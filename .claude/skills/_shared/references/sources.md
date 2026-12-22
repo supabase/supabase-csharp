@@ -7,7 +7,7 @@ Two read-only checkouts sit next to this repository. Default locations, overrida
 | Capability matrix | `~/supabase/sdk/packages/capability-matrix` | `supabase/sdk` |
 | supabase-js | `~/supabase/sdk-js/supabase-js/packages/core` | `supabase/supabase-js` |
 
-If one is missing, clone it shallow into a scratch directory (`gh repo clone <repo> <dir> -- --depth 1`). Pull before starting a feature: both move. Never write to either.
+If one is missing, clone it shallow into a scratch directory (`gh repo clone <repo> <dir> -- --depth 1`). Pull before each use: both move. Never write to either.
 
 ## Capability matrix layout
 

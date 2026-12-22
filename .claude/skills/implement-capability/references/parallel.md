@@ -4,7 +4,7 @@ You are the orchestrator: you never implement a feature yourself. Lane agents do
 
 ## 1. Plan lanes
 
-Resolve every key to its package and client interface (`sources.md`). Then:
+Resolve every key to its package and client interface (`../../_shared/references/sources.md`). Then:
 
 - Features that touch the **same client interface or group** go in the **same lane**, implemented one after another, one branch and one PR each. Parallel edits to one interface produce PRs that conflict with each other.
 - **Every PR is standalone: it branches off `master` and is reviewable, testable and mergeable on its own.** Never stack PRs (a PR whose base is another feature branch). CI only runs on PRs against `master`, and merging a stacked PR from GitHub lands it in the feature branch below it, not in `master`.
