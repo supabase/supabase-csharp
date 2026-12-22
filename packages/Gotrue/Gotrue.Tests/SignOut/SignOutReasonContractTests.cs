@@ -125,7 +125,7 @@ public class SignOutReasonContractTests
         var signedOutClient = TestClients.Against(this.server);
         signedOutClient.SetPersistence(slowStore);
         BlockingCaller.Completes(() => signedOutClient.SignOut()).Should().BeTrue(
-            "a library must not resume on the caller's synchronization context (CONVENTIONS §4)");
+            "a library must not resume on the caller's synchronization context (docs/contributing/code-style.md, Async and cancellation)");
     }
 
     private static Session StoredSession() =>

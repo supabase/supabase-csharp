@@ -120,7 +120,7 @@ public class SignUpContractTests
         slowStore.SaveSessionAsync(Arg.Any<Session>(), Arg.Any<CancellationToken>()).Returns(_ => Task.Delay(SlowSave));
         this.client.SetPersistence(slowStore);
         BlockingCaller.Completes(() => this.client.SignUpAsync(SignUpType.Email, RandomEmail(), Password)).Should().BeTrue(
-            "a library must not resume on the caller's synchronization context (CONVENTIONS §4)");
+            "a library must not resume on the caller's synchronization context (docs/contributing/code-style.md, Async and cancellation)");
     }
 
     [TestMethod]

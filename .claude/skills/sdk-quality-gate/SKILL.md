@@ -5,7 +5,7 @@ description: Use before declaring any Supabase C# SDK change done or opening a P
 
 # Skill: SDK quality gate
 
-Run the gate and report what it says. CI runs the same script; its stages are listed in `scripts/quality-gate/README.md`.
+Run the gate and report what it says. CI runs the same script; its stages are listed in `docs/contributing/quality-gate.md`.
 
 ```
 scripts/quality-gate/gate.sh packages/<Name>              # full gate, before a PR
@@ -61,7 +61,7 @@ Every changed production line must be covered by unit tests (Diff coverage). In 
 - [ ] Tests assert behavior through the public surface; hard-to-test code gets a better design, not exposed internals.
 - [ ] Approved wire-shape snapshots are right, not only unchanged.
 - [ ] `CancellationToken` is honored along the call path.
-- [ ] Code reads as named steps; failures surface as the package's typed exception (CONVENTIONS §9).
+- [ ] Code reads as named steps; failures surface as the package's typed exception (`docs/contributing/code-style.md`).
 - [ ] The public surface is minimal and documented; entry points have an `<example>`.
 - [ ] Differences from supabase-js are noted in the PR description.
-- [ ] Commits follow `type(scope): description`, scope among `auth`, `storage`, `postgrest`, `realtime`, `functions`, `core`, `supabase`, omitted for cross-cutting changes; `!` before the colon for a break. CI, gate and test-only changes use `ci` or `tests`, never `perf` or `fix`: those publish a release.
+- [ ] Commits follow `docs/contributing/commits-and-releases.md`. CI, gate and test-only changes use `ci` or `tests`, never `feat`, `fix` or `perf`: those publish a release.

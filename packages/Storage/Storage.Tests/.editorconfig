@@ -36,7 +36,7 @@ csharp_style_expression_bodied_indexers = when_on_single_line:suggestion
 csharp_style_expression_bodied_accessors = when_on_single_line:suggestion
 
 # --- Naming (warning-level) ---
-# private instance / static fields: camelCase, NO underscore prefix (CONVENTIONS §4)
+# private instance / static fields: camelCase, NO underscore prefix (docs/contributing/code-style.md, Naming)
 dotnet_naming_rule.private_fields_camel_case.severity = warning
 dotnet_naming_rule.private_fields_camel_case.symbols = private_fields
 dotnet_naming_rule.private_fields_camel_case.style = camel_case
