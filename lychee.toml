@@ -1,0 +1,9 @@
+offline = true
+include_fragments = "full"
+hidden = true
+no_progress = true
+exclude_path = [
+  "(^|/)(bin|obj|node_modules|StrykerOutput|\\.gate|\\.git)/",
+  "scripts/quality-gate/fixtures",
+  "CHANGELOG\\.md",
+]

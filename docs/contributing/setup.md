@@ -10,12 +10,13 @@ What you need to build the SDK and run every test.
 | [Supabase CLI](https://supabase.com/docs/guides/cli) and Docker | The local stack for E2E tests |
 | `jq`, `git` | The quality gate |
 | [`typos`](https://github.com/crate-ci/typos) | Spelling, checked in CI |
+| [`lychee`](https://lychee.cli.rs/) | Links between repository files, checked in CI |
 | [`dotnet-stryker`](https://stryker-mutator.io/) | Mutation testing, optional locally |
 
 On macOS:
 
 ```sh
-brew install supabase/tap/supabase jq typos-cli
+brew install supabase/tap/supabase jq typos-cli lychee
 dotnet tool install --global dotnet-stryker
 ```
 
@@ -54,6 +55,15 @@ typos -w     # apply the fixes it is sure of
 
 A flagged word that is correct, such as a Postgres term or test data, goes in `[default.extend-words]` in
 [`_typos.toml`](../../_typos.toml).
+
+## Links
+
+```sh
+lychee './**/*.md'
+```
+
+It reads [`lychee.toml`](../../lychee.toml) and checks links between repository files only, headings
+included. It doesn't check external links.
 
 ## Next
 
