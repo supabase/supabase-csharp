@@ -9,7 +9,7 @@ was made.
 | Decision | Reason | Revisit when | Recorded |
 |---|---|---|---|
 | Mutation testing is reported, not a required check. | Some mutants are hard to kill or fine to leave alive. A survivor needs a reason in the pull request. | Survivors merge without a reason. | 2026-12-01 |
-| CI runs the Supabase CLI's `beta` channel, unpinned. | The CLI team asked for it, so CLI regressions show up here before a stable release. | CLI regressions block unrelated pull requests. | 2026-12-14 |
+| The nightly scheduled run uses the Supabase CLI's `beta` channel; pull requests, the merge queue and pushes to `master` use the latest stable CLI. | The CLI team asked for `beta`, so CLI regressions show up here before a stable release. Keeping it out of the required checks means a `beta` regression never blocks an unrelated change. | The CLI team no longer needs the `beta` run. | 2026-12-22 |
 | CI runs the latest `dotnet-stryker`, unpinned. | It finds what users hit first. | A Stryker release breaks the Mutation check for unrelated changes. | 2026-12-01 |
 | No "no new warnings on changed lines" check. | The target is zero warnings everywhere with `TreatWarningsAsErrors`; the per-package baseline gets there. | Never: it ends when every project has `TreatWarningsAsErrors`. | 2026-12-01 |
 | Trim analysis reports and never blocks. | It shows trim warnings without stopping unrelated changes. | The packages have no trim warnings left; then it can block. | 2026-12-01 |

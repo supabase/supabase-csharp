@@ -7,7 +7,7 @@ What you need to build the SDK and run every test.
 | Tool | Used for |
 |---|---|
 | The .NET SDK pinned in [`global.json`](../../global.json), and the .NET 8 and .NET 10 runtimes | Building and testing |
-| [Supabase CLI](https://supabase.com/docs/guides/cli), `beta` channel, and Docker | The local stack for E2E tests |
+| [Supabase CLI](https://supabase.com/docs/guides/cli) and Docker | The local stack for E2E tests |
 | `jq`, `git` | The quality gate |
 | [`typos`](https://github.com/crate-ci/typos) | Spelling, checked in CI |
 | [`dotnet-stryker`](https://stryker-mutator.io/) | Mutation testing, optional locally |
@@ -15,12 +15,12 @@ What you need to build the SDK and run every test.
 On macOS:
 
 ```sh
-brew install supabase/tap/supabase-beta jq typos-cli
+brew install supabase/tap/supabase jq typos-cli
 dotnet tool install --global dotnet-stryker
 ```
 
-CI runs the CLI's `beta` channel ([why](decisions.md)). Install it as `supabase` on your `PATH` so your
-E2E runs match CI.
+Pull requests run the E2E tests on the latest stable CLI, which is what the commands above install. The
+nightly scheduled run uses the `beta` channel ([why](decisions.md)).
 
 ## Build and test
 
