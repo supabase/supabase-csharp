@@ -17,7 +17,7 @@ namespace Gotrue.Tests.Support;
 ///     synchronous and asynchronous members are wired to the same backing slot, so a test can seed or read
 ///     it through either contract. Tests observe the persisted session through <c>LoadSession()</c> /
 ///     <c>LoadSessionAsync()</c> (its public contract) rather than any test-only field, keeping the double
-///     honest and free of hand-written stub classes (CONVENTIONS §5.6).
+///     honest and free of hand-written stub classes (docs/contributing/testing.md).
 /// </summary>
 internal static class SessionPersistenceSubstitute
 {

@@ -8,8 +8,10 @@ description: Use when implementing a capability-matrix feature in the Supabase C
 You are closing one row of the capability matrix. The deliverable is a draft PR the maintainer can merge without rework: a minimal, discoverable public API they approved up front, behavior that matches the capability's contract on every path, tests written first that cover and mutation-proof every changed line, and a passing gate.
 
 Standards, in force throughout — read the sections you touch and treat them as a checklist, not background:
-- `../_shared/references/CONVENTIONS.md` — how the code looks (v8 column for anything marked v9).
-- `../_shared/references/QUALITY_RUBRIC.md` — when it is done.
+- `../../../docs/contributing/code-style.md` — how the code looks (the v8 rule for anything marked v9).
+- `../../../docs/contributing/public-api.md` — public API, breaking changes, capability annotations.
+- `../../../docs/contributing/testing.md` — test tiers and how to write a test.
+- `../../../docs/contributing/definition-of-done.md` — when it is done.
 - `references/sources.md` — where each area's contract, reference and C# home live.
 
 Several features at once → follow `references/parallel.md` instead of running the phases below yourself.
@@ -87,14 +89,14 @@ Work only inside that worktree from here on. If the feature needs a service enab
    - **Unit** (`[TestCategory("Unit")]`): pure logic, checks before the wire.
 3. Every failure and edge in the contract has a test. A test that is awkward to write is design feedback: change the API, never expose an internal or add test-only production code.
 
-Test style: `Sut_ShouldConsequence_GivenScenario`; class named for the element under test, in the use-case folder that mirrors production (`Gotrue.Tests/CreateCustomProvider/`, CONVENTIONS §2); FluentAssertions fluent and inline; NSubstitute for collaborators; reason strings cite the spec; no magic numbers; no comments.
+Test style: `Sut_ShouldConsequence_GivenScenario`; class named for the element under test, in the use-case folder that mirrors production (`Gotrue.Tests/CreateCustomProvider/`, `docs/contributing/testing.md`); FluentAssertions fluent and inline; NSubstitute for collaborators; reason strings cite the spec; no magic numbers; no comments.
 
 Fast check: `scripts/quality-gate/gate.sh packages/<Name> --fast`.
 
 ## 6. Refine
 
 - Orchestration reads as named intent; mechanics in named private helpers. No comments in code.
-- Use-case layout (CONVENTIONS §2): every new type sits in the folder of the one use case that uses it; the product's `Common/` holds only what two or more use cases share. When a later capability needs a type an earlier one created, the later PR moves it to `Common/`.
+- Use-case layout (`docs/contributing/code-style.md`): every new type sits in the folder of the one use case that uses it; the product's `Common/` holds only what two or more use cases share. When a later capability needs a type an earlier one created, the later PR moves it to `Common/`.
 - XML `<summary>` on every new public member, `<example>` on the entry point — on the interface; the implementation uses `<inheritdoc/>`.
 - `ConfigureAwait(false)` on every await; the token reaches the HTTP call.
 - New I/O participates in the package's instrumentation.
@@ -114,11 +116,11 @@ All three, in this order; each must pass before the next:
    Then list the mutants on changed lines from `StrykerOutput/*/reports/mutation-report.json` with their status. A survivor is a missing assertion, or code that does nothing. A run that tested no mutant on the changed lines is not a pass, whatever the gate prints: find out why (compile errors, filters) and rerun.
 3. **Full gate** — invoke `sdk-quality-gate` on `packages/<Name>`. PASS is required. If the local stack is unavailable or shared with parallel work, the local verdict is INCOMPLETE; then the CI run on the draft PR is the gate (step 8).
 
-Then walk QUALITY_RUBRIC §8 item by item, and re-read the diff as the reviewer: anything that would draw a comment is fixed now.
+Then walk the checklist in `docs/contributing/definition-of-done.md` item by item, and re-read the diff as the reviewer: anything that would draw a comment is fixed now.
 
 ## 8. Ship
 
-1. Commit with `feat(<product>): <what a caller can now do>` — product = `auth`, `storage`, `postgrest`, `realtime`, `functions`, `supabase`. No co-author trailer, no generated-by footer.
+1. Commit with `feat(<product>): <what a caller can now do>` — the scope from `docs/contributing/commits-and-releases.md`. No co-author trailer, no generated-by footer.
 2. Build the package with zero warnings and run its whole test suite locally, E2E included, then `git push -u origin feat/<key>`. An INCOMPLETE full gate does not excuse skipping the E2E tests. A later push that only merges `origin/master` follows the lighter rule in `AGENTS.md`.
 3. `gh pr create --draft --base master` with the body from `references/pr-template.md`. No generated-by footer. Stop at the draft: never merge.
 4. `gh pr checks <number> --watch`. Every check green — `Build and Test` (full gate incl. E2E), `Mutation`, `Validate capability annotations`. Fix and push until they are.

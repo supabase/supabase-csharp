@@ -164,24 +164,8 @@ dependency versions are managed centrally in [`Directory.Packages.props`](./Dire
 
 ## Building & testing
 
-The SDK builds with the .NET SDK version pinned in [`global.json`](./global.json).
-
-```sh
-dotnet restore
-dotnet build Supabase.sln --configuration Release
-dotnet test  Supabase.sln --configuration Release
-```
-
-Some test suites are end-to-end and need a local Supabase stack via the
-[Supabase CLI](https://supabase.com/docs/guides/cli) (`supabase start`, which requires Docker).
-CI runs them against the CLI's `beta` release channel. To match it locally, install that channel as
-`supabase` on your `PATH`, start the stack and turn on the Storage features the tests use:
-
-```sh
-brew install supabase/tap/supabase-beta
-supabase start
-./scripts/dev/enable-storage-test-features.sh
-```
+Setup, building and running the tests, including the E2E tests against a local Supabase, are in
+[docs/contributing/setup.md](./docs/contributing/setup.md).
 
 ## Versioning & releases
 

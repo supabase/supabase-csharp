@@ -14,7 +14,7 @@ namespace Supabase.Tests;
 /// (<c>supabase start</c>, localhost:54321): models fetched through the umbrella can be updated and
 /// deleted, and the stateless facade returns the same REST data as a hand-built Postgrest client.
 /// These exercise child transport on purpose — the value is that the umbrella wired a <em>working</em>
-/// client end to end. Gated off the PR/mutation path for cost, not reliability (QUALITY_RUBRIC §2, §4).
+/// client end to end. Gated off the PR/mutation path for cost, not reliability (docs/contributing/testing.md).
 /// </summary>
 [TestClass]
 [TestCategory("E2E")]
