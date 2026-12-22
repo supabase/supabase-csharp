@@ -10,7 +10,7 @@ namespace Postgrest.Tests;
 
 /// <summary>
 ///     Mechanized guardrails for the suite itself: these fail the build when a test class or method drifts
-///     from the documented conventions (CONVENTIONS §5.6), so the rules are enforced deterministically
+///     from the documented conventions (docs/contributing/testing.md), so the rules are enforced deterministically
 ///     instead of relying on review. The two rules below cannot be expressed in .editorconfig.
 /// </summary>
 [TestClass]
