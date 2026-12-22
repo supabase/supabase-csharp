@@ -6,8 +6,9 @@ be merged, and unreviewed agent output will be closed.
 
 ## How a change gets merged
 
-1. Open an issue first for anything beyond a small fix, and always for new public API. A large pull
-   request nobody agreed to may be closed without review.
+1. Agree on the change first. Bugs go to [Issues](https://github.com/supabase/supabase-csharp/issues). New features and new public API start in
+   the [Ideas](https://github.com/supabase/supabase-csharp/discussions/categories/ideas) discussion; agree on the change there before you write code. A small fix needs
+   neither. A large pull request nobody agreed to may be closed without review.
 2. Set up your machine: [setup.md](docs/contributing/setup.md).
 3. Branch from `master`. One concern per pull request, small enough to review in one sitting. Don't
    stack pull requests on each other.

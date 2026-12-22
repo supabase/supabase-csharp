@@ -23,7 +23,8 @@ What a caller can see, how it is tracked, and how it may change.
   `HttpHeaders.AddClientInfo(Type, features)`, never an extension on `IDictionary<string, string>`. A
   caller holding another shape gets a value to add itself. Take the meaningful input (`Type`) instead of a
   prebuilt intermediate.
-- Open an issue before adding new public API, so the shape is agreed before the code is written.
+- Start a thread in the [Ideas](https://github.com/supabase/supabase-csharp/discussions/categories/ideas) discussion before adding new public API, so the shape is agreed
+  before the code is written.
 
 ## Tracking: `PublicAPI.*.txt`
 
@@ -49,7 +50,7 @@ compiled surface.
 
 - Additive or opt-in only until v9. New members, overloads and opt-in options with safe defaults.
   Changing a signature, default, serialized shape or error contract on an existing member is breaking: it
-  waits for the next major and needs maintainer agreement in an issue first.
+  waits for the next major and needs maintainer agreement in the [Ideas](https://github.com/supabase/supabase-csharp/discussions/categories/ideas) discussion first.
 - Adding a member to a public interface is additive. Callers consume the SDK's interfaces; they don't
   implement them. New interface members are plain abstract declarations, with no default interface method
   bodies to make an addition "non-breaking". Two exceptions:

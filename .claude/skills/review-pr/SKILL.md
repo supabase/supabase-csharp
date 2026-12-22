@@ -25,6 +25,7 @@ Cover what the maintainer asks for. With no instruction, run every step below.
 gh pr view <n> --json number,title,body,author,isDraft,baseRefName,headRefName,headRefOid,files,commits,closingIssuesReferences,statusCheckRollup
 gh pr diff <n>
 gh issue view <issue>
+gh api graphql -f query='query { repository(owner: "supabase", name: "supabase-csharp") { discussion(number: <d>) { title body comments(first: 50) { nodes { author { login } body } } } } }'
 ```
 
 Read the code in a worktree outside the repository tree, never on the maintainer's checkout:
@@ -40,14 +41,14 @@ CI is the quality gate: read its results; don't rerun the gate locally. If CI ha
 
 Against [CONTRIBUTING.md](../../../CONTRIBUTING.md):
 
-- An issue agreed on the change first, when it goes beyond a small fix or adds public API. For an agent's pull request, the approved API proposal stands in for the issue.
+- The change was agreed first, when it goes beyond a small fix: a bug in an issue, a new feature or new public API in the Ideas discussion. For an agent's pull request, the approved API proposal stands in for that agreement.
 - One concern, small enough to review in one sitting.
 - The description says what changed, why, and how it was checked.
 
 ## 3. Shape
 
 - Title: type and scope match [commits-and-releases.md](../../../docs/contributing/commits-and-releases.md). A wrong type can publish a release or leave a fix out of one.
-- Public API: read the `PublicAPI.Unshipped.txt` diff and check it against [public-api.md](../../../docs/contributing/public-api.md). Say whether the change is additive or breaking. A removed shipped member needs an agreed issue, `[Obsolete]` and a migration entry.
+- Public API: read the `PublicAPI.Unshipped.txt` diff and check it against [public-api.md](../../../docs/contributing/public-api.md). Say whether the change is additive or breaking. A removed shipped member needs the maintainer's agreement, `[Obsolete]` and a migration entry.
 - Capability annotations: present on the entry point, with the exact key.
 
 ## 4. The bar

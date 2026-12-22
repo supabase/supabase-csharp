@@ -1,7 +1,8 @@
 # Decisions
 
 Choices that have been made on purpose, with the reason. Don't propose changing one unless its
-"Revisit when" condition is met or you have new information; then open an issue.
+"Revisit when" condition is met or you have new information; then start a thread in the
+[Ideas](https://github.com/supabase/supabase-csharp/discussions/categories/ideas) discussion.
 
 "Recorded" is the date the decision was first written down in this repository, not necessarily the date it
 was made.
