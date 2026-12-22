@@ -40,7 +40,7 @@ public static class FailureHint
         {
             401 => NotAuthorized,
             403 when ex.Content.Contains("apikey") => NotAuthorized,
-            500 => Internal,
+            500 => Reason.Internal,
             _ => Unknown
         };
     }

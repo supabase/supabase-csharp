@@ -78,7 +78,7 @@ public static class FailureHint
             404 when storageException.Content.ToLower().Contains("not found") => NotFound,
             409 when storageException.Content.ToLower().Contains("exists") => AlreadyExists,
             413 => EntityTooLarge,
-            500 => Internal,
+            500 => Reason.Internal,
             _ => Unknown
         };
     }
