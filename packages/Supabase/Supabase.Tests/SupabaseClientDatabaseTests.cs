@@ -14,15 +14,14 @@ namespace Supabase.Tests;
 /// (<c>supabase start</c>, localhost:54321): models fetched through the umbrella can be updated and
 /// deleted, and the stateless facade returns the same REST data as a hand-built Postgrest client.
 /// These exercise child transport on purpose — the value is that the umbrella wired a <em>working</em>
-/// client end to end. Gated off the PR/mutation path for cost, not reliability (QUALITY_RUBRIC §2, §4).
+/// client end to end. Like every E2E test, they run on each pull request and are excluded from mutation
+/// testing (docs/contributing/testing.md).
 /// </summary>
 [TestClass]
 [TestCategory("E2E")]
 public class SupabaseClientDatabaseTests
 {
     private const string ServiceKey = "sb_secret_N7UND0UgjKTVK-Uodkm0Hg_xSvEMPvz";
-
-    private Supabase.Client client;
 
     private static Supabase.SupabaseOptions StackOptions() => new()
     {
@@ -32,16 +31,17 @@ public class SupabaseClientDatabaseTests
         AutoConnectRealtime = false,
     };
 
-    [TestInitialize]
-    public async Task InitializeTest()
+    private static async Task<Supabase.Client> InitializedClient()
     {
-        client = new Supabase.Client("http://localhost", ServiceKey, StackOptions());
+        var client = new Supabase.Client("http://localhost", ServiceKey, StackOptions());
         await client.InitializeAsync();
+        return client;
     }
 
     [TestMethod]
     public async Task SupabaseClient_ShouldUpdateModel_GivenModelFetchedFromDatabase()
     {
+        var client = await InitializedClient();
         var insertResult = await client.From<Channel>().Insert(new Channel { Slug = Guid.NewGuid().ToString() });
         var channel = insertResult.Models.First();
         var newSlug = $"Updated Slug @ {DateTime.Now.ToLocalTime()}";
@@ -54,6 +54,7 @@ public class SupabaseClientDatabaseTests
     public async Task SupabaseClient_ShouldDeleteModel_GivenModelFetchedFromDatabase()
     {
         var slug = Guid.NewGuid().ToString();
+        var client = await InitializedClient();
         var insertResult = await client.From<Channel>().Insert(new Channel { Slug = slug });
         await insertResult.Models.First().Delete<Channel>();
         var result = await client.From<Channel>().Filter("slug", Constants.Operator.Equals, slug).Get();
