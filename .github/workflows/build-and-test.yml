@@ -10,6 +10,9 @@ on:
   schedule:
     - cron: "17 3 * * *"
 
+env:
+  SUPABASE_CLI_VERSION: 3.8.0-beta.17
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -125,7 +128,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v3
         with:
-          version: beta
+          version: ${{ github.event_name == 'schedule' && 'beta' || env.SUPABASE_CLI_VERSION }}
 
       - name: Reserve the Supabase ports
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329

@@ -174,7 +174,9 @@ dotnet test  Supabase.sln --configuration Release
 
 Some test suites are end-to-end and need a local Supabase stack via the
 [Supabase CLI](https://supabase.com/docs/guides/cli) (`supabase start`, which requires Docker).
-CI runs them against the CLI's `beta` release channel. To match it locally, install that channel as
+CI runs them against a pinned release of the CLI's `beta` channel (`SUPABASE_CLI_VERSION` in
+[`build-and-test.yml`](./.github/workflows/build-and-test.yml)), and against the latest `beta` in the
+nightly scheduled run. To match it locally, install that channel as
 `supabase` on your `PATH`, start the stack and turn on the Storage features the tests use:
 
 ```sh
