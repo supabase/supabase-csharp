@@ -1,5 +1,13 @@
 # Changelog
 
+## [8.19.1](https://github.com/supabase/supabase-csharp/compare/v8.19.0...v8.19.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **auth:** allow changing listeners during a state change ([#1227](https://github.com/supabase/supabase-csharp/issues/1227)) ([19aa64d](https://github.com/supabase/supabase-csharp/commit/19aa64d466c5a484958830cca5ecb689e488eea2))
+* send Storage requests through the shared proxy ([#1225](https://github.com/supabase/supabase-csharp/issues/1225)) ([fc97b6c](https://github.com/supabase/supabase-csharp/commit/fc97b6c9775d250371061f0426ae800392050aff))
+
 ## [8.19.0](https://github.com/supabase/supabase-csharp/compare/v8.18.0...v8.19.0) (2026-12-21)
 
 
