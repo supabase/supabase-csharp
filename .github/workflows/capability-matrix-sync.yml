@@ -55,10 +55,17 @@ jobs:
           dotnet run --project packages/CapabilityMatrix/CapabilityMatrix/CapabilityMatrix.csproj -- \
             generate --spec _sdk-spec/packages/capability-matrix/capabilities
 
+      - name: Generate token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          app-id: ${{ secrets.RELEASER_APP_ID }}
+          private-key: ${{ secrets.RELEASER_PRIVATE_KEY }}
+
       - name: Open PR with the regenerated compliance file
         uses: peter-evans/create-pull-request@v8
         with:
-          token: ${{ secrets.PAT_AUTOMATION_STEPS }}
+          token: ${{ steps.app-token.outputs.token }}
           add-paths: sdk-compliance.yaml
           base: master
           branch: automation/sync-sdk-compliance
