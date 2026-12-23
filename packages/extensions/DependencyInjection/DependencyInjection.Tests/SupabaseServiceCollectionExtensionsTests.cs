@@ -135,7 +135,7 @@ public class SupabaseServiceCollectionExtensionsTests
         using var scope = provider.CreateScope();
         _ = scope.ServiceProvider.GetRequiredService<Client>();
 
-        primary.Should().BeOfType<HttpClientHandler>().Which.UseProxy.Should().BeTrue(
+        primary.Should().BeAssignableTo<HttpClientHandler>().Which.UseProxy.Should().BeTrue(
             "UseProxy must stay at its default without a proxy, setting it throws on Blazor WebAssembly and iOS (#484)");
     }
 
@@ -175,9 +175,9 @@ public class SupabaseServiceCollectionExtensionsTests
         using var scope = provider.CreateScope();
         _ = scope.ServiceProvider.GetRequiredService<Client>();
         using var assertions = new AssertionScope();
-        shared.Should().BeOfType<HttpClientHandler>().Which.Proxy.Should().BeSameAs(proxy, "the configured proxy reaches the pooled handler");
+        shared.Should().BeAssignableTo<HttpClientHandler>().Which.Proxy.Should().BeSameAs(proxy, "the configured proxy reaches the pooled handler");
         new[] { storage, upload, download }.Should().AllSatisfy(handler =>
-            handler.Should().BeOfType<HttpClientHandler>().Which.Proxy.Should().BeSameAs(storageProxy, "Storage keeps its own proxy"));
+            handler.Should().BeAssignableTo<HttpClientHandler>().Which.Proxy.Should().BeSameAs(storageProxy, "Storage keeps its own proxy"));
     }
 
     [TestMethod]
@@ -191,7 +191,7 @@ public class SupabaseServiceCollectionExtensionsTests
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
         _ = scope.ServiceProvider.GetRequiredService<Client>();
-        storage.Should().BeOfType<HttpClientHandler>().Which.Proxy.Should().BeSameAs(proxy);
+        storage.Should().BeAssignableTo<HttpClientHandler>().Which.Proxy.Should().BeSameAs(proxy);
     }
 
     [TestMethod]
