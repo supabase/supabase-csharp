@@ -177,7 +177,10 @@ public class Client : IGotrueClient<User, Session>
 
     private void InvokeStateChangedHandlers(AuthState stateChanged)
     {
-        foreach (var handler in this.authEventHandlers)
+        IGotrueClient<User, Session>.AuthEventHandler[] handlers;
+        lock (this.authEventHandlers)
+            handlers = this.authEventHandlers.ToArray();
+        foreach (var handler in handlers)
         {
             try
             {
@@ -199,26 +202,27 @@ public class Client : IGotrueClient<User, Session>
     [ImplementedCapability("auth.session.subscribe_auth_events")]
     public void AddStateChangedListener(IGotrueClient<User, Session>.AuthEventHandler authEventHandler)
     {
-        if (this.authEventHandlers.Contains(authEventHandler))
+        lock (this.authEventHandlers)
         {
-            return;
+            if (!this.authEventHandlers.Contains(authEventHandler))
+                this.authEventHandlers.Add(authEventHandler);
         }
-        this.authEventHandlers.Add(authEventHandler);
     }
 
     /// <inheritdoc />
     [ImplementedCapability("auth.session.subscribe_auth_events")]
     public void RemoveStateChangedListener(IGotrueClient<User, Session>.AuthEventHandler authEventHandler)
     {
-        if (!this.authEventHandlers.Contains(authEventHandler))
-        {
-            return;
-        }
-        this.authEventHandlers.Remove(authEventHandler);
+        lock (this.authEventHandlers)
+            this.authEventHandlers.Remove(authEventHandler);
     }
 
     /// <inheritdoc />
-    public void ClearStateChangedListeners() => this.authEventHandlers.Clear();
+    public void ClearStateChangedListeners()
+    {
+        lock (this.authEventHandlers)
+            this.authEventHandlers.Clear();
+    }
 
     /// <inheritdoc />
     public bool Online { get; set; } = true;
