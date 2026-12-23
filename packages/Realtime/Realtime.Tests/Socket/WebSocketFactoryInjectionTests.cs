@@ -83,4 +83,24 @@ public class WebSocketFactoryInjectionTests
         factory.HeadersProvider!().Should().ContainKey("X-Late",
             "the header provider must be re-invoked at connect time so headers set after construction are honored");
     }
+
+    [TestMethod]
+    public void HeadersProvider_ShouldLeaveOutTheApiKey_GivenTheUrlCarriesIt()
+    {
+        var factory = new FakeWebSocketFactory(new FakeWebsocketClient());
+        var options = new ClientOptions { WebSocketFactory = factory, Parameters = { ApiKey = "test-key" } };
+        var socket = new RealtimeSocket("ws://localhost:4000/socket", options);
+        socket.GetHeaders = () => new Dictionary<string, string> { { "apiKey", "test-key" } };
+        factory.HeadersProvider!().Should().NotContainKey("apiKey", "a redirect would send it to another host")
+            .And.ContainKey("X-Client-Info");
+    }
+
+    [TestMethod]
+    public void HeadersProvider_ShouldKeepAnApiKeyHeader_GivenTheUrlCarriesAnotherKey()
+    {
+        var factory = new FakeWebSocketFactory(new FakeWebsocketClient());
+        var options = new ClientOptions { WebSocketFactory = factory, Parameters = { ApiKey = "test-key" }, Headers = { ["apikey"] = "gateway-key" } };
+        _ = new RealtimeSocket("ws://localhost:4000/socket", options);
+        factory.HeadersProvider!().Should().Contain("apikey", "gateway-key");
+    }
 }
