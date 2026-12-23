@@ -61,7 +61,7 @@ Never use `feat`, `fix` or `perf` for CI, gate or test-only changes: they publis
 - All packages are versioned together: every release bumps every `Supabase.*` package.
 - Don't edit `CHANGELOG.md` or version numbers by hand.
 - To fix the type or text of a merged pull request, put `BEGIN_COMMIT_OVERRIDE` ... `END_COMMIT_OVERRIDE`
-  in its body and let release-please rerun on the next push to `master`. Never run `release.yml` by hand:
-  its publish job runs on any manual run.
+  in its body and let release-please rerun on the next push to `master`.
+- `release.yml` runs only on pushes to `master`. If its publish job fails, rerun the failed jobs of that run.
 - Breaking changes and how to adapt to them go in [docs/migrations](../migrations), see
   [public-api.md](public-api.md#retiring-surface-and-migration-guides).
