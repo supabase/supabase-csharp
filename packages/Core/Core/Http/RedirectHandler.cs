@@ -24,14 +24,13 @@ internal sealed class RedirectHandler : HttpClientHandler
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        for (var followed = 0; followed < MaxRedirects && TryRedirect(request, response); followed++)
+        for (var followed = 0; ; followed++)
         {
+            var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            if (followed == MaxRedirects || !TryRedirect(request, response))
+                return response;
             response.Dispose();
-            response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
         }
-
-        return response;
     }
 
     internal static bool TryRedirect(HttpRequestMessage request, HttpResponseMessage response)
