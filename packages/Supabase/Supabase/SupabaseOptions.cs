@@ -161,6 +161,8 @@ public class SupabaseOptions
     /// <see cref="StorageClientOptions"/> names a client for one of them. The client's own
     /// <see cref="System.Net.Http.HttpClient.Timeout"/> then governs uploads and downloads, so set it to
     /// <see cref="System.Threading.Timeout.InfiniteTimeSpan"/> when you transfer large files.
+    /// If it follows redirects, the <c>apikey</c> header goes to the host a redirect points to. Set
+    /// <see cref="System.Net.Http.HttpClientHandler.AllowAutoRedirect"/> to false on its handler to prevent that.
     /// </remarks>
     /// <example>
     /// <code><![CDATA[

@@ -288,6 +288,19 @@ public class ClientContractTests
     }
 
     [TestMethod]
+    public async Task Invoke_ShouldFollowARedirectWithoutTheApiKey_GivenAnotherHost()
+    {
+        this.server.Given(Request.Create().WithPath($"/functions/v1/{FunctionName}").UsingAnyMethod())
+            .RespondWith(Response.Create().WithStatusCode(307).WithHeader("Location", $"http://127.0.0.1:{this.server.Port}/elsewhere"));
+        this.server.Given(Request.Create().WithPath("/elsewhere").UsingAnyMethod()).RespondWith(Response.Create().WithBody("moved"));
+        var result = await this.client.Invoke(FunctionName, options: new InvokeFunctionOptions { Headers = { ["apikey"] = "key" } });
+        result.Should().Be("moved");
+        this.server.LogEntries.Should().SatisfyRespectively(
+            first => first.RequestMessage!.Headers.Should().ContainKey("apikey"),
+            second => second.RequestMessage!.Headers.Should().NotContainKey("apikey"));
+    }
+
+    [TestMethod]
     public async Task Invoke_ShouldSendThroughTheInjectedHttpClient_GivenClientOptions()
     {
         using var injectedClient = new HttpClient();
