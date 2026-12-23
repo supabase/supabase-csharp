@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - master
-  workflow_dispatch:
 
 jobs:
   release-please:
@@ -35,7 +34,7 @@ jobs:
 
   publish:
     needs: release-please
-    if: ${{ github.repository_owner == 'supabase' && (needs.release-please.outputs.releases_created == 'true'|| github.event_name == 'workflow_dispatch') }}
+    if: ${{ github.repository_owner == 'supabase' && needs.release-please.outputs.releases_created == 'true' }}
     name: Publish tested packages
     runs-on: ubuntu-latest
     permissions:
@@ -56,6 +55,7 @@ jobs:
           check-name: Waiting for the test suite to finish
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           wait-interval: 10
+          checks-discovery-timeout: 1800
 
       - name: Find this commit's gate run
         id: gate
@@ -95,7 +95,7 @@ jobs:
 
   mark-api-shipped:
     needs: [release-please, publish]
-    if: ${{ github.repository_owner == 'supabase' && (needs.release-please.outputs.releases_created == 'true'|| github.event_name == 'workflow_dispatch') }}
+    if: ${{ github.repository_owner == 'supabase' && needs.release-please.outputs.releases_created == 'true' }}
     name: Mark public API shipped
     runs-on: ubuntu-latest
     permissions:
