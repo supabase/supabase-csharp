@@ -88,7 +88,7 @@ public class ClientOptions
 
     /// <summary>
     /// Headers sent when the socket connects and with each HTTP broadcast. They take precedence over headers from
-    /// <c>GetHeaders</c>.
+    /// <c>GetHeaders</c>. The API key is left out when the socket connects, because the URL carries it.
     /// </summary>
     public readonly Dictionary<string, string> Headers = new();
 
