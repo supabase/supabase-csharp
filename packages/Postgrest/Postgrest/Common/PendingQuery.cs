@@ -41,7 +41,7 @@ internal sealed class PendingQuery
         string.IsNullOrEmpty(this.ColumnQuery) ? new[] { "*" } : new[] { Regex.Replace(this.ColumnQuery!, @"\s", "") };
 
     internal void AddRawFilter(string columnName, string op, string criterion) =>
-        this.rawFilters.Add(new KeyValuePair<string, string>(columnName, $"{op}.{criterion}"));
+        this.rawFilters.Add(new KeyValuePair<string, string>(FilterKey.Of(columnName), $"{op}.{criterion}"));
 
     internal void Clear()
     {
