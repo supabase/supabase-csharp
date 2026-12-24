@@ -14,7 +14,14 @@ internal static class FilterParameter
 {
     private static readonly char[] LogicTreeDelimiters = { ',', '(', ')', '"' };
 
-    internal static KeyValuePair<string, string> From(IPostgrestQueryFilter filter) => Render(filter, Verbatim);
+    internal static KeyValuePair<string, string> From(IPostgrestQueryFilter filter)
+    {
+        var parameter = Render(filter, Verbatim);
+
+        return IsLogicalGroup(filter) || parameter.Key is null
+            ? parameter
+            : new KeyValuePair<string, string>(FilterKey.Of(parameter.Key), parameter.Value);
+    }
 
     private static KeyValuePair<string, string> Render(IPostgrestQueryFilter filter, Func<string, string> literal)
     {
