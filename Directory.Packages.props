@@ -59,7 +59,7 @@
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="Verify.MSTest" Version="[32.0.1]" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
-    <PackageVersion Include="WireMock.Net" Version="2.36.0" />
+    <PackageVersion Include="WireMock.Net" Version="2.37.0" />
     <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
     <PackageVersion Include="Npgsql" Version="8.0.9" />
     <PackageVersion Include="Microsoft.IdentityModel.Tokens" Version="8.25.0" />
