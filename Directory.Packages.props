@@ -13,7 +13,7 @@
   -->
   <ItemGroup>
     <!-- Production dependencies -->
-    <PackageVersion Include="BirdMessenger" Version="4.0.0" />
+    <PackageVersion Include="BirdMessenger" Version="4.1.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
@@ -50,7 +50,7 @@
 
     <!-- Tooling dependencies (CapabilityMatrix generator — unreleased, not packed) -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
-    <PackageVersion Include="YamlDotNet" Version="18.1.1" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <!-- Test dependencies -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="MSTest.TestAdapter" Version="4.5.3" />
@@ -59,7 +59,7 @@
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="Verify.MSTest" Version="[32.0.1]" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
-    <PackageVersion Include="WireMock.Net" Version="2.36.0" />
+    <PackageVersion Include="WireMock.Net" Version="2.37.0" />
     <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
     <PackageVersion Include="Npgsql" Version="8.0.9" />
     <PackageVersion Include="Microsoft.IdentityModel.Tokens" Version="8.25.0" />
