@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.Http;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -94,7 +95,7 @@ public static class RetryExecutor
 
             var delay = rule.DelayBeforeRetry(outcome.Sent.Method, outcome.Response, retries, timeProvider);
             if (delay is null)
-                return outcome.Response ?? throw outcome.Exception!;
+                return ResponseOrThrow(outcome);
 
             retries++;
             var wait = timeProvider.Delay(delay.Value, cancellationToken);
@@ -131,6 +132,14 @@ public static class RetryExecutor
             e.WithTraceIdOf(request);
             throw;
         }
+    }
+
+    private static HttpResponseMessage ResponseOrThrow(AttemptOutcome outcome)
+    {
+        if (outcome.Exception is not null)
+            ExceptionDispatchInfo.Throw(outcome.Exception);
+
+        return outcome.Response!;
     }
 
     private static HttpResponseMessage KeepSentRequest(HttpResponseMessage response, HttpRequestMessage request)
