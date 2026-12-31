@@ -28,12 +28,14 @@ internal sealed class PostgrestEnumConverter : JsonConverterFactory
         // System.Text.Json consults options.Converters before a type-level [JsonConverter], so this
         // global converter would otherwise shadow a per-enum PostgrestStringEnumConverter. Honor that
         // attribute here so an enum that opts into the string form always gets it, as Newtonsoft did.
-        var forceString = this.writeAsString ||
-            typeToConvert.GetCustomAttribute<JsonConverterAttribute>()?.ConverterType == typeof(PostgrestStringEnumConverter);
-
         return (JsonConverter) Activator.CreateInstance(
-            typeof(EnumMemberConverter<>).MakeGenericType(typeToConvert), new object[] { forceString })!;
+            typeof(EnumMemberConverter<>).MakeGenericType(typeToConvert),
+            new object[] { WritesString(typeToConvert, this.writeAsString) })!;
     }
+
+    internal static bool WritesString(Type enumType, bool writeAsString) =>
+        writeAsString ||
+        enumType.GetCustomAttribute<JsonConverterAttribute>()?.ConverterType == typeof(PostgrestStringEnumConverter);
 }
 
 /// <summary>

@@ -31,9 +31,10 @@ internal static class ModelColumns
             : columns;
     }
 
-    internal static IPostgrestQueryFilter? Condition<TModel>(Expression<Func<TModel, bool>> predicate)
+    internal static IPostgrestQueryFilter? Condition<TModel>(Expression<Func<TModel, bool>> predicate,
+        bool enumsAsStrings)
     {
-        var visitor = new WhereExpressionVisitor();
+        var visitor = new WhereExpressionVisitor(enumsAsStrings);
         visitor.Visit(predicate);
 
         if (visitor.ConstantValue == true)

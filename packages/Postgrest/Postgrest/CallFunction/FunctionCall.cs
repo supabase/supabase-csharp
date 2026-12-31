@@ -77,7 +77,7 @@ internal sealed class FunctionCall<TModel> : IPostgrestFunctionCall<TModel> wher
     }
 
     public IPostgrestFunctionCall<TModel> Where(Expression<Func<TModel, bool>> predicate) =>
-        ModelColumns.Condition(predicate) is { } filter ? this.Add(filter) : this;
+        ModelColumns.Condition(predicate, this.options.SerializeEnumsAsStrings) is { } filter ? this.Add(filter) : this;
 
     public IPostgrestFunctionCall<TModel> Select(string columnQuery)
     {
