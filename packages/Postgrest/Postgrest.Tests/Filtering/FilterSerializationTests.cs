@@ -66,6 +66,30 @@ public class FilterSerializationTests
     }
 
     [TestMethod]
+    public void PrepareFilter_ShouldEscapeQuotesAndBackslashes_GivenInOperator()
+    {
+        var result = Prepare(new QueryFilter("foo", Operator.In, new List<object> { "6\" pipe", "c\\d" }));
+        result.Value.Should().Be("in.(\"6\\\" pipe\",\"c\\\\d\")");
+    }
+
+    [TestMethod]
+    [DataRow("a,b", "\"a,b\"")]
+    [DataRow("a}b", "\"a}b\"")]
+    [DataRow("say \"hi\"", "\"say \\\"hi\\\"\"")]
+    [DataRow("c\\d", "\"c\\\\d\"")]
+    [DataRow(" lead", "\" lead\"")]
+    [DataRow("trail ", "\"trail \"")]
+    [DataRow("", "\"\"")]
+    [DataRow("null", "\"null\"")]
+    [DataRow("New York", "New York")]
+    [DataRow(null, "NULL")]
+    public void PrepareFilter_ShouldRenderAnArrayElement_GivenTextTheLiteralCouldMisread(string? element, string expected)
+    {
+        var result = Prepare(new QueryFilter("foo", Operator.Contains, new List<object?> { element }));
+        result.Value.Should().Be($"cs.{{{expected}}}");
+    }
+
+    [TestMethod]
     public void PrepareFilter_ShouldRenderUnquotedBraces_GivenArrayContainmentOperators()
     {
         var list = new List<object> { "bar", "buzz" };
