@@ -11,13 +11,12 @@ internal static class FilterKey
 {
     private static readonly string[] Options = { "select", "columns", "on_conflict" };
 
-    // Also options after the path of an embedded table, as in `plans.limit`.
-    private static readonly string[] EmbeddableOptions = { "order", "limit", "offset", "and", "or" };
+    private static readonly string[] OptionsAlsoAfterEmbeddedPath = { "order", "limit", "offset", "and", "or" };
 
     internal static string Of(string column)
     {
         var name = column.Substring(column.LastIndexOf('.') + 1);
-        return Options.Contains(column) || EmbeddableOptions.Contains(name)
+        return Options.Contains(column) || OptionsAlsoAfterEmbeddedPath.Contains(name)
             ? $"{column.Substring(0, column.Length - name.Length)}\"{name}\""
             : column;
     }
