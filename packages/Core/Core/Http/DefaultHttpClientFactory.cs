@@ -21,7 +21,7 @@ public static class DefaultHttpClientFactory
 
     internal static HttpClientHandler CreateHandler(IWebProxy? proxy)
     {
-        var handler = new HttpClientHandler();
+        var handler = new RedirectHandler();
         if (handler.SupportsAutomaticDecompression)
             handler.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
         if (proxy != null)

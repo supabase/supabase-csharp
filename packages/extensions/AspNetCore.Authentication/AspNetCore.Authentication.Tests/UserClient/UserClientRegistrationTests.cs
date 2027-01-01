@@ -60,8 +60,8 @@ public class UserClientRegistrationTests
         scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext();
         _ = scope.ServiceProvider.GetRequiredService<IUserSupabaseClient>();
         using var assertions = new AssertionScope();
-        shared.Should().BeOfType<HttpClientHandler>().Which.Proxy.Should().BeSameAs(proxy, "the configured proxy reaches the pooled handler");
-        storage.Should().BeOfType<HttpClientHandler>().Which.Proxy.Should().BeSameAs(storageProxy, "Storage keeps its own proxy");
+        shared.Should().BeAssignableTo<HttpClientHandler>().Which.Proxy.Should().BeSameAs(proxy, "the configured proxy reaches the pooled handler");
+        storage.Should().BeAssignableTo<HttpClientHandler>().Which.Proxy.Should().BeSameAs(storageProxy, "Storage keeps its own proxy");
     }
 
     private static IServiceCollection UserClientServices(Action<SupabaseOptions>? configureOptions = null)
