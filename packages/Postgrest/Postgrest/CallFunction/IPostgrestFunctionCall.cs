@@ -57,7 +57,7 @@ public interface IPostgrestFunctionCall<TModel> where TModel : BaseModel, new()
     /// Keeps the rows that satisfy a raw PostgREST filter, sent as <c>column=op.criterion</c> with the operator and
     /// the criterion exactly as given. The caller writes and sanitizes the PostgREST syntax.
     /// </summary>
-    /// <param name="columnName">The column to filter on.</param>
+    /// <param name="columnName">The column to filter on. It always names a column, never an option of the request such as <c>order</c>.</param>
     /// <param name="op">A PostgREST operator, such as <c>in</c>, optionally prefixed with <c>not.</c>.</param>
     /// <param name="criterion">The value in PostgREST syntax.</param>
     /// <returns>The same call, for chaining.</returns>

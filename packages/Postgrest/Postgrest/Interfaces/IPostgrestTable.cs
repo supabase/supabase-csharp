@@ -193,7 +193,7 @@ public interface IPostgrestTable<TModel> : IGettableHeaders where TModel : BaseM
     /// as given: no quoting, escaping or wildcard translation. An escape hatch for filters the
     /// <see cref="Constants.Operator"/> members do not cover; the caller writes and sanitizes the PostgREST syntax.
     /// </summary>
-    /// <param name="columnName">Column name in the table.</param>
+    /// <param name="columnName">Column name in the table. It always names a column, never an option of the request such as <c>order</c>.</param>
     /// <param name="op">A PostgREST operator, such as <c>in</c>, optionally prefixed with <c>not.</c>.</param>
     /// <param name="criterion">The value in PostgREST syntax, such as <c>("Han","Yoda")</c> for <c>in</c>.</param>
     /// <returns>The same table, for chaining.</returns>
