@@ -98,7 +98,7 @@ internal static class FilterParameter
                 {
                     case IList listCriteria when filter.Property != null:
                         {
-                            var elements = listCriteria.Cast<object?>().Select(ArrayElement);
+                            var elements = listCriteria.Cast<object?>().Select(QuotedWhenArrayLiteralWouldMisread);
 
                             return new KeyValuePair<string, string>(filter.Property,
                                 $"{asAttribute.Mapping}.{{{string.Join(",", elements)}}}");
@@ -164,8 +164,7 @@ internal static class FilterParameter
     internal static string Quoted(string literal) =>
         $"\"{literal.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
 
-    // A Postgres array literal splits, trims or reads as NULL an element that is not quoted.
-    private static string ArrayElement(object? item)
+    private static string QuotedWhenArrayLiteralWouldMisread(object? item)
     {
         if (item is null)
             return "NULL";
