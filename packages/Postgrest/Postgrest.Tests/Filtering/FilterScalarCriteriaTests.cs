@@ -106,15 +106,29 @@ public class FilterScalarCriteriaTests
     }
 
     [TestMethod]
-    public void Where_ShouldKeepTheNumber_GivenAnEnumWrittenAsANumber()
-    {
+    public void Where_ShouldKeepTheNumber_GivenAnEnumWrittenAsANumber() =>
         Parameter(this.client.Table<EnumRow>().Where(row => row.Day == DayOfWeek.Friday), "day").Should().Be("eq.5");
-    }
+
+    [TestMethod]
+    public void Where_ShouldRenderTheEnumMemberValue_GivenANullableColumn() =>
+        Parameter(this.client.Table<EnumRow>().Where(row => row.Status == Todo.TodoStatus.IN_PROGRESS), "status")
+            .Should().Be("eq.IN PROGRESS");
+
+    [TestMethod]
+    public void Where_ShouldRenderTheEnumMemberValue_GivenANullableColumnComparedWithItsNumber() =>
+        Parameter(this.client.Table<EnumRow>().Where(row => (int) row.Status! == 1), "status")
+            .Should().Be("eq.IN PROGRESS");
+
+    [TestMethod]
+    public void Where_ShouldRenderIsNull_GivenANullEnumLiteral() =>
+        Parameter(this.client.Table<EnumRow>().Where(row => row.Status == null), "status").Should().Be("is.null");
 
     [Table("enum_rows")]
     private class EnumRow : BaseModel
     {
         [Column("day")] public DayOfWeek Day { get; set; }
+
+        [Column("status")] public Todo.TodoStatus? Status { get; set; }
     }
 
     [TestMethod]
