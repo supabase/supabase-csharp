@@ -19,6 +19,7 @@ internal sealed class AuthServerVerification
     private const string BearerPrefix = "Bearer ";
     private const string SymmetricAlgorithmPrefix = "HS";
     private const string AccessTokenName = "access_token";
+    private const string TokenLostToRedirect = "The Auth server redirected the request, which drops the access token.";
     private static readonly object TokenItem = new();
 
     private readonly string userUrl;
@@ -116,6 +117,8 @@ internal sealed class AuthServerVerification
         try
         {
             using var response = await backchannel.SendAsync(request, cancellation).ConfigureAwait(false);
+            if (response.RequestMessage is { Headers.Authorization: null })
+                return new AuthServerRejectedTokenException(new HttpRequestException(TokenLostToRedirect));
             return response.IsSuccessStatusCode ? null : new AuthServerRejectedTokenException(response.StatusCode);
         }
         catch (HttpRequestException unreachable)
