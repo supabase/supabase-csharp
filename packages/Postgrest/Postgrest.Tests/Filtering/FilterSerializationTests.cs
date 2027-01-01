@@ -74,6 +74,7 @@ public class FilterSerializationTests
 
     [TestMethod]
     [DataRow("a,b", "\"a,b\"")]
+    [DataRow(",a", "\",a\"")]
     [DataRow("a}b", "\"a}b\"")]
     [DataRow("say \"hi\"", "\"say \\\"hi\\\"\"")]
     [DataRow("c\\d", "\"c\\\\d\"")]
