@@ -65,6 +65,13 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
         ? this.GetHeaders().MergeLeft(this.options.Headers)
         : new Dictionary<string, string>(this.options.Headers));
 
+    /// <summary>
+    /// <see cref="Headers"/> without the API key: the URL already carries it, and a redirect would send the header to
+    /// another host.
+    /// </summary>
+    private Dictionary<string, string> HandshakeHeaders =>
+        new(this.Headers.Where(header => header.Value != this.options.Parameters.ApiKey));
+
     private static Dictionary<string, string> WithClientInfo(Dictionary<string, string> headers)
     {
         if (!headers.Keys.Any(IsClientInfo))
@@ -128,7 +135,7 @@ public class RealtimeSocket : IDisposable, IRealtimeSocket
         this.options = options;
 
         this.connection = (options.WebSocketFactory ?? DefaultWebSocketFactory.Instance)
-            .Create(new Uri(this.EndpointUrl), () => this.Headers);
+            .Create(new Uri(this.EndpointUrl), () => this.HandshakeHeaders);
         this.httpBroadcaster = new HttpBroadcaster(endpoint, options, () => this.Headers);
         this.reconnectTimer = options.TimeProvider.CreateTimer(_ => this.Reconnect(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
