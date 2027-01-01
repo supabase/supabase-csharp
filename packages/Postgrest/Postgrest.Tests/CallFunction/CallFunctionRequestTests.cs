@@ -1,10 +1,13 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Postgrest.Tests.Models;
 using Postgrest.Tests.Support;
+using Supabase.Postgrest.Attributes;
 using Supabase.Postgrest.Exceptions;
+using Supabase.Postgrest.Models;
 using static Supabase.Postgrest.Constants;
 
 namespace Postgrest.Tests.CallFunction;
@@ -148,5 +151,19 @@ public class CallFunctionRequestTests : RequestApprovalFixture
         this.Client.GetHeaders = () => new Dictionary<string, string> { { "Authorization", "Bearer token" } };
         await this.Client.CallFunction<User>("f").Get();
         this.EmittedRequestHeader("Authorization").Should().Be("Bearer token");
+    }
+
+    [TestMethod]
+    public async Task Get_ShouldSendTheEnumNameOfAWhereFilter_GivenEnumsAsStrings()
+    {
+        this.Client.Options.SerializeEnumsAsStrings = true;
+        await this.Client.CallFunction<Shift>("f").Where(shift => shift.Day == DayOfWeek.Friday).Get();
+        this.EmittedRequestQuery["day"].Should().Be("eq.Friday");
+    }
+
+    [Table("shifts")]
+    private class Shift : BaseModel
+    {
+        [Column("day")] public DayOfWeek Day { get; set; }
     }
 }

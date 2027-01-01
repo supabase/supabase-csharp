@@ -144,15 +144,18 @@ internal class WhereExpressionVisitor : ExpressionVisitor
         if (IsEnum(columnType!) && value is UnaryExpression { NodeType: ExpressionType.Convert } convert)
             value = convert.Operand;
 
-        var criterion = EvaluateExpression(value);
-
-        // The compiler folds an enum member compared with a non-nullable column into its number.
-        if (value is ConstantExpression && criterion != null && this.IsWrittenAsString(columnType!))
-            criterion = Enum.ToObject(Nullable.GetUnderlyingType(columnType!) ?? columnType!, criterion);
-
-        this.Filter = BuildFilter(column, op, criterion);
+        this.Filter = BuildFilter(column, op, this.EvaluateRestoringEnumFoldedToNumber(value, columnType!));
 
         return node;
+    }
+
+    private object? EvaluateRestoringEnumFoldedToNumber(Expression value, Type columnType)
+    {
+        var criterion = EvaluateExpression(value);
+
+        return value is ConstantExpression && criterion != null && this.IsWrittenAsString(columnType)
+            ? Enum.ToObject(Nullable.GetUnderlyingType(columnType) ?? columnType, criterion)
+            : criterion;
     }
 
     /// <summary>
