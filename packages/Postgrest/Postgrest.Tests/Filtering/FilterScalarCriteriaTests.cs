@@ -1,11 +1,14 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Web;
 using FluentAssertions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Postgrest.Tests.Models;
 using Supabase.Postgrest;
+using Supabase.Postgrest.Attributes;
 using Supabase.Postgrest.Interfaces;
+using Supabase.Postgrest.Models;
 using static Supabase.Postgrest.Constants;
 
 namespace Postgrest.Tests.Filtering;
@@ -31,7 +34,8 @@ public class FilterScalarCriteriaTests
     [TestCleanup]
     public void RestoreCulture() => CultureInfo.CurrentCulture = this.callerCulture!;
 
-    private static string Parameter(IPostgrestTable<KitchenSink> table, string name) =>
+    private static string Parameter<TModel>(IPostgrestTable<TModel> table, string name)
+        where TModel : BaseModel, new() =>
         HttpUtility.ParseQueryString(new Uri(table.GenerateUrl()).Query)[name]!;
 
     [TestMethod]
@@ -71,6 +75,61 @@ public class FilterScalarCriteriaTests
     public void Filter_ShouldRenderTheEnumName_GivenAnEnum() =>
         Parameter(this.client.Table<KitchenSink>().Filter("string_value", Operator.Equals, DayOfWeek.Friday),
             "string_value").Should().Be("eq.Friday");
+
+    [TestMethod]
+    public void Filter_ShouldRenderTheEnumMemberValue_GivenAMappedEnum() =>
+        Parameter(this.client.Table<KitchenSink>().Filter("string_value", Operator.Equals, Todo.TodoStatus.IN_PROGRESS),
+            "string_value").Should().Be("eq.IN PROGRESS");
+
+    [TestMethod]
+    public void Where_ShouldRenderTheEnumMemberValue_GivenAMappedEnum() =>
+        Parameter(this.client.Table<Todo>().Where(todo => todo.Status == Todo.TodoStatus.IN_PROGRESS), "status")
+            .Should().Be("eq.IN PROGRESS");
+
+    [TestMethod]
+    public void Where_ShouldRenderTheEnumMemberValues_GivenACapturedList()
+    {
+        var statuses = new List<Todo.TodoStatus> { Todo.TodoStatus.NOT_STARTED, Todo.TodoStatus.DONE };
+
+        Parameter(this.client.Table<Todo>().Where(todo => statuses.Contains(todo.Status)), "status")
+            .Should().Be("in.(\"NOT STARTED\",\"DONE\")");
+    }
+
+    [TestMethod]
+    public void Where_ShouldRenderTheEnumName_GivenAMemberAndEnumsAsStrings()
+    {
+        var strings = new Client("http://localhost:54321/rest/v1", new ClientOptions { SerializeEnumsAsStrings = true });
+
+        Parameter(strings.Table<Todo>().Where(todo => todo.UserId == 1 && todo.Status != Todo.TodoStatus.DONE), "and")
+            .Should().Be("(user_id.eq.1,status.neq.DONE)");
+        Parameter(strings.Table<KitchenSink>().Where(sink => sink.IntValue == 1), "int_value").Should().Be("eq.1");
+    }
+
+    [TestMethod]
+    public void Where_ShouldKeepTheNumber_GivenAnEnumWrittenAsANumber() =>
+        Parameter(this.client.Table<EnumRow>().Where(row => row.Day == DayOfWeek.Friday), "day").Should().Be("eq.5");
+
+    [TestMethod]
+    public void Where_ShouldRenderTheEnumMemberValue_GivenANullableColumn() =>
+        Parameter(this.client.Table<EnumRow>().Where(row => row.Status == Todo.TodoStatus.IN_PROGRESS), "status")
+            .Should().Be("eq.IN PROGRESS");
+
+    [TestMethod]
+    public void Where_ShouldRenderTheEnumMemberValue_GivenANullableColumnComparedWithItsNumber() =>
+        Parameter(this.client.Table<EnumRow>().Where(row => (int) row.Status! == 1), "status")
+            .Should().Be("eq.IN PROGRESS");
+
+    [TestMethod]
+    public void Where_ShouldRenderIsNull_GivenANullEnumLiteral() =>
+        Parameter(this.client.Table<EnumRow>().Where(row => row.Status == null), "status").Should().Be("is.null");
+
+    [Table("enum_rows")]
+    private class EnumRow : BaseModel
+    {
+        [Column("day")] public DayOfWeek Day { get; set; }
+
+        [Column("status")] public Todo.TodoStatus? Status { get; set; }
+    }
 
     [TestMethod]
     public void Filter_ShouldRenderABoolean() =>

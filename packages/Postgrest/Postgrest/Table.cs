@@ -282,7 +282,7 @@ public class Table<TModel> : IPostgrestTable<TModel> where TModel : BaseModel, n
     [ImplementedCapability("database.using_filters.eq")]
     public IPostgrestTable<TModel> Where(Expression<Func<TModel, bool>> predicate)
     {
-        if (ModelColumns.Condition(predicate) is { } filter)
+        if (ModelColumns.Condition(predicate, this.options.SerializeEnumsAsStrings) is { } filter)
             this.pending.Filters.Add(filter);
 
         return this;

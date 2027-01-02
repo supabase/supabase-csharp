@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using Supabase.Postgrest.Attributes;
+using Supabase.Postgrest.Converters;
 using Supabase.Postgrest.Interfaces;
 using static Supabase.Postgrest.Constants;
 
@@ -21,11 +22,12 @@ namespace Supabase.Postgrest.Linq;
 /// </summary>
 internal class WhereExpressionVisitor : ExpressionVisitor
 {
+    private readonly bool enumsAsStrings;
     private ParameterExpression? parameter;
 
-    public WhereExpressionVisitor() { }
+    public WhereExpressionVisitor(bool enumsAsStrings) => this.enumsAsStrings = enumsAsStrings;
 
-    private WhereExpressionVisitor(ParameterExpression? parameter) =>
+    private WhereExpressionVisitor(bool enumsAsStrings, ParameterExpression? parameter) : this(enumsAsStrings) =>
         this.parameter = parameter;
 
     /// <summary>
@@ -142,9 +144,18 @@ internal class WhereExpressionVisitor : ExpressionVisitor
         if (IsEnum(columnType!) && value is UnaryExpression { NodeType: ExpressionType.Convert } convert)
             value = convert.Operand;
 
-        this.Filter = BuildFilter(column, op, EvaluateExpression(value));
+        this.Filter = BuildFilter(column, op, this.EvaluateRestoringEnumFoldedToNumber(value, columnType!));
 
         return node;
+    }
+
+    private object? EvaluateRestoringEnumFoldedToNumber(Expression value, Type columnType)
+    {
+        var criterion = EvaluateExpression(value);
+
+        return value is ConstantExpression && criterion != null && this.IsWrittenAsString(columnType)
+            ? Enum.ToObject(Nullable.GetUnderlyingType(columnType) ?? columnType, criterion)
+            : criterion;
     }
 
     /// <summary>
@@ -224,7 +235,7 @@ internal class WhereExpressionVisitor : ExpressionVisitor
         if (expression.Type == typeof(bool) && !this.ContainsParameter(expression))
             return ((bool) EvaluateExpression(expression)!, null);
 
-        var visitor = new WhereExpressionVisitor(this.parameter);
+        var visitor = new WhereExpressionVisitor(this.enumsAsStrings, this.parameter);
         visitor.Visit(expression);
 
         if (visitor.ConstantValue != null)
@@ -374,6 +385,10 @@ internal class WhereExpressionVisitor : ExpressionVisitor
     /// <returns></returns>
     private static bool IsEnum(Type type) =>
         (Nullable.GetUnderlyingType(type) ?? type).IsEnum;
+
+    private bool IsWrittenAsString(Type type) =>
+        IsEnum(type) &&
+        PostgrestEnumConverter.WritesString(Nullable.GetUnderlyingType(type) ?? type, this.enumsAsStrings);
 
     /// <summary>
     /// Builds a filter from a column, operator and (possibly null) criterion, translating null
