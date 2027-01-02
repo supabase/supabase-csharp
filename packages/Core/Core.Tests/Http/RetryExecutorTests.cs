@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -73,6 +74,20 @@ public class RetryExecutorTests
         await act.Should().ThrowAsync<HttpRequestException>();
         handler.CallCount.Should().Be(3);
     }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(2)]
+    public async Task SendAsync_ShouldPreserveTheTransportStackTrace_GivenNoRetriesLeft(int maxRetries)
+    {
+        using var client = new HttpClient(new StubHandler(FailRequest));
+        var act = () => RetryExecutor.SendAsync(client, Get, Fast with { MaxRetries = maxRetries });
+        var failure = await act.Should().ThrowAsync<HttpRequestException>();
+        failure.Which.StackTrace.Should().Contain(nameof(FailRequest));
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static HttpResponseMessage FailRequest(HttpRequestMessage _) => throw new HttpRequestException("connection reset");
 
     [TestMethod]
     public async Task SendAsync_ShouldCapBackoffDelay_GivenDelayExceedsMaxDelay()
