@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using Supabase.Core.Attributes;
@@ -13,6 +14,7 @@ namespace Supabase.Postgrest.Common;
 internal static class FilterParameter
 {
     private static readonly char[] LogicTreeDelimiters = { ',', '(', ')', '"' };
+    private static readonly char[] ArrayDelimiters = { ',', '{', '}', '"', '\\' };
 
     internal static KeyValuePair<string, string> From(IPostgrestQueryFilter filter)
     {
@@ -83,11 +85,10 @@ internal static class FilterParameter
             case Operator.In:
                 if (filter is { Criteria: IList inCriteria, Property: not null })
                 {
-                    foreach (var item in inCriteria)
-                        strBuilder.Append($"\"{CriterionText.Of(item)}\",");
+                    var values = inCriteria.Cast<object?>().Select(item => Quoted(CriterionText.Of(item)));
 
                     return new KeyValuePair<string, string>(filter.Property,
-                        $"{asAttribute.Mapping}.({strBuilder.ToString().Trim(',')})");
+                        $"{asAttribute.Mapping}.({string.Join(",", values)})");
                 }
 
                 if (filter is { Criteria: IDictionary inDictCriteria, Property: not null })
@@ -104,11 +105,10 @@ internal static class FilterParameter
                 {
                     case IList listCriteria when filter.Property != null:
                         {
-                            foreach (var item in listCriteria)
-                                strBuilder.Append($"{CriterionText.Of(item)},");
+                            var elements = listCriteria.Cast<object?>().Select(QuotedWhenArrayLiteralWouldMisread);
 
                             return new KeyValuePair<string, string>(filter.Property,
-                                $"{asAttribute.Mapping}.{{{strBuilder.ToString().Trim(',')}}}");
+                                $"{asAttribute.Mapping}.{{{string.Join(",", elements)}}}");
                         }
                     case IDictionary dictCriteria when filter.Property != null:
                         return new KeyValuePair<string, string>(filter.Property,
@@ -166,7 +166,25 @@ internal static class FilterParameter
     private static string Verbatim(string literal) => literal;
 
     private static string QuotedWhenDelimited(string literal) =>
-        literal.IndexOfAny(LogicTreeDelimiters) < 0 ? literal : $"\"{literal.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
+        literal.IndexOfAny(LogicTreeDelimiters) < 0 ? literal : Quoted(literal);
+
+    internal static string Quoted(string literal) =>
+        $"\"{literal.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
+
+    private static string QuotedWhenArrayLiteralWouldMisread(object? item)
+    {
+        if (item is null)
+            return "NULL";
+
+        var text = CriterionText.Of(item);
+        var needsQuotes = text.Length == 0
+                          || text.IndexOfAny(ArrayDelimiters) >= 0
+                          || char.IsWhiteSpace(text[0])
+                          || char.IsWhiteSpace(text[text.Length - 1])
+                          || text.Equals("NULL", StringComparison.OrdinalIgnoreCase);
+
+        return needsQuotes ? Quoted(text) : text;
+    }
 
     private static bool IsLogicalGroup(IPostgrestQueryFilter filter) =>
         filter.Op is Operator.And or Operator.Or ||
