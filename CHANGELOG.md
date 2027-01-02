@@ -1,5 +1,19 @@
 # Changelog
 
+## [8.19.1](https://github.com/supabase/supabase-csharp/compare/v8.19.0...v8.19.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **auth:** allow changing listeners during a state change ([#1227](https://github.com/supabase/supabase-csharp/issues/1227)) ([19aa64d](https://github.com/supabase/supabase-csharp/commit/19aa64d466c5a484958830cca5ecb689e488eea2))
+* **auth:** reject a token when the Auth server redirects the check ([#1233](https://github.com/supabase/supabase-csharp/issues/1233)) ([50ba39e](https://github.com/supabase/supabase-csharp/commit/50ba39e4748db026635b6f2f68e83aefd205f19b))
+* don't send the apikey to another host on a redirect ([#1230](https://github.com/supabase/supabase-csharp/issues/1230)) ([27ef43c](https://github.com/supabase/supabase-csharp/commit/27ef43cc344826e111d6bdad91875b77c2347b10))
+* **postgrest:** keep filters on columns named like a request option ([#1234](https://github.com/supabase/supabase-csharp/issues/1234)) ([85f565d](https://github.com/supabase/supabase-csharp/commit/85f565d6ab154be5f7902e33f94da0060b83bf42))
+* **postgrest:** quote list filter values that the literal would misread ([#1241](https://github.com/supabase/supabase-csharp/issues/1241)) ([0cd19b1](https://github.com/supabase/supabase-csharp/commit/0cd19b1ff0f32e5e2bf57e5948056540ee612a43))
+* **postgrest:** send enum filter values as the column stores them ([#1240](https://github.com/supabase/supabase-csharp/issues/1240)) ([0862176](https://github.com/supabase/supabase-csharp/commit/086217647712f3416cd7332fe80b3189034e0d01))
+* **realtime:** don't repeat the API key in the handshake headers ([#1231](https://github.com/supabase/supabase-csharp/issues/1231)) ([2e501ae](https://github.com/supabase/supabase-csharp/commit/2e501aea6eebb338fd3b8d6575655241004a4ed2))
+* send Storage requests through the shared proxy ([#1225](https://github.com/supabase/supabase-csharp/issues/1225)) ([fc97b6c](https://github.com/supabase/supabase-csharp/commit/fc97b6c9775d250371061f0426ae800392050aff))
+
 ## [8.19.0](https://github.com/supabase/supabase-csharp/compare/v8.18.0...v8.19.0) (2026-12-21)
 
 
